@@ -494,8 +494,9 @@ class _AnimatedSearchHintState extends State<_AnimatedSearchHint> {
     super.initState();
     if (widget.suggestions.length > 1) {
       _timer = Timer.periodic(_hold, (_) {
-        if (mounted)
+        if (mounted) {
           setState(() => _index = (_index + 1) % widget.suggestions.length);
+        }
       });
     }
   }
@@ -522,29 +523,34 @@ class _AnimatedSearchHintState extends State<_AnimatedSearchHint> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
-      child: SizedBox(
-        height: 20,
-        child: ClipRect(
-          child: still
-              ? Align(alignment: Alignment.centerLeft, child: text)
-              : AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  switchInCurve: Motion.enter,
-                  switchOutCurve: Motion.enter,
-                  transitionBuilder: (child, anim) => SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0, 0.9),
-                      end: Offset.zero,
-                    ).animate(anim),
-                    child: FadeTransition(opacity: anim, child: child),
+      // No fixed height: at a large text scale a 20dp box sliced the
+      // descenders off the hint. The line sizes itself instead.
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: still
+            ? text
+            : AnimatedSwitcher(
+                duration: const Duration(milliseconds: 420),
+                // One phrase leaves before the next arrives. Fading both
+                // over the same window left two legible labels stacked in
+                // the search field for a third of a second in every cycle,
+                // on the busiest control of the home screen. The interval
+                // holds the incoming phrase at zero opacity until the
+                // outgoing one has gone -- the switcher drives the outgoing
+                // child with the same animation in reverse, so one curve
+                // sequences both halves.
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim.drive(
+                    CurveTween(curve: const Interval(0.55, 1.0)),
                   ),
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [...previous, ?current],
-                  ),
-                  child: text,
+                  child: child,
                 ),
-        ),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...previous, ?current],
+                ),
+                child: text,
+              ),
       ),
     );
   }
