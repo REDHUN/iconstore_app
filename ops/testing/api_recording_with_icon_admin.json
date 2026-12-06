@@ -1,0 +1,1215 @@
+{
+  "notes": [],
+  "results": {
+    "auth_logout": {
+      "shape": {
+        "data": "bool",
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "bad_token": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "brands": {
+      "shape": {
+        "data": [
+          {
+            "id": "int",
+            "logo": "str",
+            "name": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "config": {
+      "shape": {
+        "data": {
+          "currency": {
+            "name": "str",
+            "symbol": "str"
+          },
+          "payout_methods": [
+            {
+              "key": "str",
+              "label": "str"
+            }
+          ],
+          "slots": [
+            {
+              "key": "str",
+              "label": "str"
+            }
+          ],
+          "states": [
+            {
+              "id": "int",
+              "name": "str"
+            }
+          ],
+          "support_email": "bool",
+          "support_phone": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "devices_register": {
+      "shape": {
+        "data": "bool",
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "home": {
+      "shape": {
+        "data": {
+          "brands": [
+            {
+              "id": "int",
+              "logo": "str",
+              "name": "str"
+            }
+          ],
+          "deals": [
+            {
+              "brand": "str",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "new_price": "float",
+              "price": "float",
+              "saving_pct": "int",
+              "warranty_months": "int"
+            }
+          ],
+          "market_listings": [
+            {
+              "brand": "str",
+              "brand_id": "int",
+              "city": "str",
+              "condition": "str",
+              "condition_label": "str",
+              "distance_km": "null",
+              "id": "int",
+              "image": "str",
+              "image_count": "int",
+              "is_inspected": "bool",
+              "is_mine": "bool",
+              "is_saved": "bool",
+              "lat": "float",
+              "lng": "float",
+              "model": "str",
+              "model_id": "int",
+              "price": "float",
+              "published_at": "str",
+              "state": "str",
+              "state_label": "str",
+              "storage": "str",
+              "title": "str"
+            }
+          ],
+          "repair_issues": [
+            {
+              "description": "str",
+              "icon": "str",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "warranty_months": "int"
+            }
+          ],
+          "sell_models": [
+            {
+              "brand": {
+                "id": "int",
+                "logo": "str",
+                "name": "str"
+              },
+              "display_name": "str",
+              "id": "int",
+              "image": "str",
+              "max_buyback_price": "float",
+              "name": "str",
+              "release_year": "int",
+              "series": "str"
+            }
+          ],
+          "store_categories": [
+            {
+              "color": "str",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "product_count": "null",
+              "subtitle": "str"
+            }
+          ],
+          "stores": []
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "listing_detail": {
+      "shape": {
+        "data": {
+          "age": "str",
+          "brand": "str",
+          "brand_id": "int",
+          "city": "str",
+          "condition": "str",
+          "condition_label": "str",
+          "contact": "null",
+          "contact_count": "null",
+          "description": "str",
+          "distance_km": "null",
+          "favourite_count": "int",
+          "has_bill": "bool",
+          "has_box": "bool",
+          "id": "int",
+          "image": "str",
+          "image_count": "int",
+          "images": [
+            {
+              "id": "int",
+              "url": "str"
+            }
+          ],
+          "inspected_on": "null",
+          "inspection_note": "null",
+          "is_inspected": "bool",
+          "is_mine": "bool",
+          "is_saved": "bool",
+          "lat": "float",
+          "lng": "float",
+          "model": "str",
+          "model_id": "int",
+          "place_label": "str",
+          "price": "float",
+          "published_at": "str",
+          "seller": {
+            "active_listings": "int",
+            "member_since": "str",
+            "name": "str"
+          },
+          "state": "str",
+          "state_label": "str",
+          "storage": "str",
+          "title": "str",
+          "view_count": "null"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "listing_save": {
+      "shape": {
+        "data": {
+          "favourite_count": "int",
+          "id": "int",
+          "is_saved": "bool"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_listings": {
+      "shape": {
+        "data": {
+          "brands": [
+            {
+              "id": "int",
+              "logo": "str",
+              "name": "str"
+            }
+          ],
+          "cities": [
+            {
+              "count": "int",
+              "name": "str"
+            }
+          ],
+          "has_more": "bool",
+          "items": [
+            {
+              "brand": "str",
+              "brand_id": "int",
+              "city": "str",
+              "condition": "str",
+              "condition_label": "str",
+              "distance_km": "null",
+              "id": "int",
+              "image": "str",
+              "image_count": "int",
+              "is_inspected": "bool",
+              "is_mine": "bool",
+              "is_saved": "bool",
+              "lat": "float",
+              "lng": "float",
+              "model": "str",
+              "model_id": "int",
+              "price": "float",
+              "published_at": "str",
+              "state": "str",
+              "state_label": "str",
+              "storage": "str",
+              "title": "str"
+            }
+          ],
+          "sort": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_listings_for_fixtures": {
+      "shape": {
+        "data": {
+          "brands": [
+            {
+              "id": "int",
+              "logo": "str",
+              "name": "str"
+            }
+          ],
+          "cities": [
+            {
+              "count": "int",
+              "name": "str"
+            }
+          ],
+          "has_more": "bool",
+          "items": [
+            {
+              "brand": "str",
+              "brand_id": "int",
+              "city": "str",
+              "condition": "str",
+              "condition_label": "str",
+              "distance_km": "null",
+              "id": "int",
+              "image": "str",
+              "image_count": "int",
+              "is_inspected": "bool",
+              "is_mine": "bool",
+              "is_saved": "bool",
+              "lat": "float",
+              "lng": "float",
+              "model": "str",
+              "model_id": "int",
+              "price": "float",
+              "published_at": "str",
+              "state": "str",
+              "state_label": "str",
+              "storage": "str",
+              "title": "str"
+            }
+          ],
+          "sort": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_my_listings": {
+      "shape": {
+        "data": [],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_places": {
+      "shape": {
+        "data": [],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_saved": {
+      "shape": {
+        "data": [],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_threads": {
+      "shape": {
+        "data": {
+          "items": [],
+          "unread": "int"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_threads_unread": {
+      "shape": {
+        "data": {
+          "unread": "int"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "market_threads_without_token": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "me": {
+      "shape": {
+        "data": {
+          "city": "str",
+          "email": "str",
+          "id": "int",
+          "name": "str",
+          "phone": "str",
+          "state": "str",
+          "state_id": "int",
+          "street": "str",
+          "street2": "bool",
+          "zip": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "me_after_logout": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "me_with_staff_token": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "me_without_token": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "model_detail": {
+      "shape": {
+        "data": {
+          "brand": {
+            "id": "int",
+            "logo": "str",
+            "name": "str"
+          },
+          "display_name": "str",
+          "id": "int",
+          "image": "str",
+          "launch_price": "float",
+          "max_buyback_price": "float",
+          "name": "str",
+          "release_year": "int",
+          "repair_prices": [
+            {
+              "compare_price": "float",
+              "duration": "str",
+              "id": "int",
+              "issue": {
+                "description": "str",
+                "icon": "str",
+                "id": "int",
+                "image": "str",
+                "name": "str",
+                "warranty_months": "int"
+              },
+              "part_quality": "str",
+              "price": "float",
+              "warranty_months": "int"
+            }
+          ],
+          "series": "str",
+          "specs": {
+            "battery": "str",
+            "display": "str",
+            "front_camera": "str",
+            "network": "str",
+            "os": "str",
+            "processor": "str",
+            "rear_camera": "str"
+          },
+          "variants": [
+            {
+              "id": "int",
+              "max_price": "float",
+              "name": "str",
+              "ram": "str",
+              "storage": "str"
+            }
+          ]
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "model_detail_missing": {
+      "error_code": "not_found",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 404
+    },
+    "models": {
+      "shape": {
+        "data": [
+          {
+            "brand": {
+              "id": "int",
+              "logo": "str",
+              "name": "str"
+            },
+            "display_name": "str",
+            "id": "int",
+            "image": "str",
+            "max_buyback_price": "float",
+            "name": "str",
+            "release_year": "int",
+            "series": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "models_for_fixtures": {
+      "shape": {
+        "data": [
+          {
+            "brand": {
+              "id": "int",
+              "logo": "str",
+              "name": "str"
+            },
+            "display_name": "str",
+            "id": "int",
+            "image": "str",
+            "max_buyback_price": "float",
+            "name": "str",
+            "release_year": "int",
+            "series": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "notifications": {
+      "shape": {
+        "data": {
+          "items": [
+            {
+              "body": "str",
+              "created_at": "str",
+              "id": "int",
+              "is_read": "bool",
+              "res_id": "int",
+              "res_model": "str",
+              "title": "str"
+            }
+          ],
+          "unread": "int"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "otp_request": {
+      "shape": {
+        "data": {
+          "dev_code": "str",
+          "expires_in": "int",
+          "phone": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "otp_verify": {
+      "shape": {
+        "data": {
+          "is_new": "bool",
+          "role": "str",
+          "token": "str",
+          "user": {
+            "city": "str",
+            "email": "str",
+            "id": "int",
+            "name": "str",
+            "phone": "str",
+            "state": "str",
+            "state_id": "int",
+            "street": "str",
+            "street2": "bool",
+            "zip": "str"
+          }
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "otp_verify_wrong_code": {
+      "error_code": "validation_error",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 400
+    },
+    "repair_bookings": {
+      "shape": {
+        "data": [],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "repair_issues": {
+      "shape": {
+        "data": [
+          {
+            "description": "str",
+            "icon": "str",
+            "id": "int",
+            "image": "str",
+            "name": "str",
+            "warranty_months": "int"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "repair_prices": {
+      "shape": {
+        "data": [
+          {
+            "compare_price": "float",
+            "duration": "str",
+            "id": "int",
+            "issue": {
+              "description": "str",
+              "icon": "str",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "warranty_months": "int"
+            },
+            "part_quality": "str",
+            "price": "float",
+            "warranty_months": "int"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "repair_series": {
+      "shape": {
+        "data": [
+          "str"
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "sell_questions": {
+      "shape": {
+        "data": [
+          {
+            "help": "str",
+            "id": "int",
+            "options": [
+              {
+                "icon": "bool",
+                "id": "int",
+                "name": "str"
+              }
+            ],
+            "question": "str",
+            "section": "str",
+            "type": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "sell_questions_again": {
+      "shape": {
+        "data": [
+          {
+            "help": "str",
+            "id": "int",
+            "options": [
+              {
+                "icon": "bool",
+                "id": "int",
+                "name": "str"
+              }
+            ],
+            "question": "str",
+            "section": "str",
+            "type": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "sell_questions_for_model": {
+      "shape": {
+        "data": [
+          {
+            "help": "str",
+            "id": "int",
+            "options": [
+              {
+                "icon": "bool",
+                "id": "int",
+                "name": "str"
+              }
+            ],
+            "question": "str",
+            "section": "str",
+            "type": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "sell_quote": {
+      "shape": {
+        "data": {
+          "deductions": [
+            {
+              "amount": "float",
+              "label": "str"
+            }
+          ],
+          "max_price": "float",
+          "price": "int",
+          "variant": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "sell_quote_unknown_variant": {
+      "error_code": "not_found",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 404
+    },
+    "sell_requests": {
+      "shape": {
+        "data": [
+          {
+            "created_at": "str",
+            "device": "str",
+            "final_price": "float",
+            "id": "int",
+            "image": "str",
+            "name": "str",
+            "pickup_date": "null",
+            "pickup_slot": "bool",
+            "pickup_slot_label": "null",
+            "quoted_price": "float",
+            "service_mode": "str",
+            "state": "str",
+            "state_label": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "sell_requests_without_token": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "session": {
+      "shape": {
+        "data": {
+          "role": "str",
+          "user": {
+            "city": "str",
+            "email": "str",
+            "id": "int",
+            "name": "str",
+            "phone": "str",
+            "state": "str",
+            "state_id": "int",
+            "street": "str",
+            "street2": "bool",
+            "zip": "str"
+          }
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "session_anonymous": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "shop_banners": {
+      "shape": {
+        "data": [
+          {
+            "action": "str",
+            "badge": "str",
+            "bg_color": "str",
+            "bg_color_end": "str",
+            "brand_id": "null",
+            "category_id": "int",
+            "cta_label": "str",
+            "headline": "str",
+            "id": "int",
+            "image": "str",
+            "product_id": "null",
+            "subtitle": "str",
+            "text_color": "str",
+            "type": "str",
+            "url": "null"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "shop_categories": {
+      "shape": {
+        "data": [
+          {
+            "color": "str",
+            "id": "int",
+            "image": "str",
+            "name": "str",
+            "product_count": "int",
+            "subtitle": "str"
+          }
+        ],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "shop_home": {
+      "shape": {
+        "data": {
+          "banners": [
+            {
+              "action": "str",
+              "badge": "str",
+              "bg_color": "str",
+              "bg_color_end": "str",
+              "brand_id": "null",
+              "category_id": "int",
+              "cta_label": "str",
+              "headline": "str",
+              "id": "int",
+              "image": "str",
+              "product_id": "null",
+              "subtitle": "str",
+              "text_color": "str",
+              "type": "str",
+              "url": "null"
+            }
+          ],
+          "brands": [
+            {
+              "id": "int",
+              "logo": "str",
+              "name": "str"
+            }
+          ],
+          "categories": [
+            {
+              "color": "str",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "product_count": "int",
+              "subtitle": "str"
+            }
+          ],
+          "deals": [
+            {
+              "brand": "str",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "new_price": "float",
+              "price": "float",
+              "saving_pct": "int",
+              "warranty_months": "int"
+            }
+          ],
+          "total": "int",
+          "usps": [
+            {
+              "icon": "str",
+              "label": "str"
+            }
+          ]
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "shop_orders": {
+      "shape": {
+        "data": [],
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "shop_products": {
+      "shape": {
+        "data": {
+          "brands": [
+            {
+              "id": "int",
+              "logo": "str",
+              "name": "str"
+            }
+          ],
+          "has_more": "bool",
+          "items": [
+            {
+              "brand": "str",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "new_price": "float",
+              "price": "float",
+              "saving_pct": "int",
+              "warranty_months": "int"
+            }
+          ],
+          "page": "int",
+          "total": "int"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "staff_jobs": {
+      "shape": {
+        "data": {
+          "pickups": [
+            {
+              "city": "str",
+              "created_at": "str",
+              "customer": "str",
+              "device": "str",
+              "final_price": "float",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "phone": "str",
+              "pickup_date": "str",
+              "pickup_slot": "str",
+              "pickup_slot_label": "str",
+              "quoted_price": "float",
+              "service_mode": "str",
+              "state": "str",
+              "state_label": "str"
+            }
+          ],
+          "repairs": [
+            {
+              "amount_total": "float",
+              "booking_date": "str",
+              "booking_slot": "str",
+              "booking_slot_label": "str",
+              "city": "str",
+              "created_at": "str",
+              "customer": "str",
+              "device": "str",
+              "id": "int",
+              "image": "str",
+              "issues": [
+                "str"
+              ],
+              "name": "str",
+              "phone": "str",
+              "service_mode": "str",
+              "service_mode_label": "str",
+              "state": "str",
+              "state_label": "str"
+            }
+          ],
+          "today": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "staff_jobs_unassigned": {
+      "shape": {
+        "data": {
+          "pickups": [
+            {
+              "city": "str",
+              "created_at": "str",
+              "customer": "str",
+              "device": "str",
+              "final_price": "float",
+              "id": "int",
+              "image": "str",
+              "name": "str",
+              "phone": "str",
+              "pickup_date": "str",
+              "pickup_slot": "str",
+              "pickup_slot_label": "str",
+              "quoted_price": "float",
+              "service_mode": "str",
+              "state": "str",
+              "state_label": "str"
+            }
+          ],
+          "repairs": [
+            {
+              "amount_total": "float",
+              "booking_date": "str",
+              "booking_slot": "str",
+              "booking_slot_label": "str",
+              "city": "str",
+              "created_at": "str",
+              "customer": "str",
+              "device": "str",
+              "id": "int",
+              "image": "str",
+              "issues": [
+                "str"
+              ],
+              "name": "str",
+              "phone": "str",
+              "service_mode": "str",
+              "service_mode_label": "str",
+              "state": "str",
+              "state_label": "str"
+            }
+          ],
+          "today": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "staff_jobs_with_customer_token": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "staff_jobs_without_token": {
+      "error_code": "unauthorized",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "staff_login": {
+      "shape": {
+        "data": {
+          "role": "str",
+          "token": "str",
+          "user": {
+            "id": "int",
+            "image": "str",
+            "is_manager": "bool",
+            "login": "str",
+            "name": "str",
+            "phone": "str"
+          }
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "staff_login_wrong_password": {
+      "error_code": "access_denied",
+      "shape": {
+        "error": {
+          "code": "str",
+          "message": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 401
+    },
+    "staff_logout": {
+      "shape": {
+        "data": "bool",
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "staff_me": {
+      "shape": {
+        "data": {
+          "id": "int",
+          "image": "str",
+          "is_manager": "bool",
+          "login": "str",
+          "name": "str",
+          "phone": "str"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "staff_pickup_detail": {
+      "shape": {
+        "data": {
+          "address": {
+            "city": "str",
+            "state": "str",
+            "state_id": "int",
+            "street": "str",
+            "street2": "null",
+            "zip": "str"
+          },
+          "answers": [
+            "str"
+          ],
+          "can_cancel": "bool",
+          "created_at": "str",
+          "customer": "str",
+          "customer_note": "bool",
+          "device": "str",
+          "final_price": "float",
+          "id": "int",
+          "image": "str",
+          "imei": "str",
+          "inspection_findings": [
+            "str"
+          ],
+          "inspection_option_ids": [
+            "int"
+          ],
+          "inspection_price": "float",
+          "model_id": "int",
+          "name": "str",
+          "option_ids": [
+            "int"
+          ],
+          "paid_date": "null",
+          "payout_method": "str",
+          "payout_reference": "bool",
+          "phone": "str",
+          "pickup_date": "str",
+          "pickup_slot": "str",
+          "pickup_slot_label": "str",
+          "questions": [
+            {
+              "help": "str",
+              "id": "int",
+              "options": [
+                {
+                  "icon": "bool",
+                  "id": "int",
+                  "name": "str"
+                }
+              ],
+              "question": "str",
+              "section": "str",
+              "type": "str"
+            }
+          ],
+          "quoted_price": "float",
+          "service_mode": "str",
+          "state": "str",
+          "state_label": "str",
+          "store": "null",
+          "upi_id": "str",
+          "variant_id": "int"
+        },
+        "ok": "bool"
+      },
+      "status": 200
+    },
+    "stores": {
+      "shape": {
+        "data": [],
+        "ok": "bool"
+      },
+      "status": 200
+    }
+  }
+}

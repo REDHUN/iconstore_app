@@ -142,9 +142,11 @@ What the 56 calls include:
   device model → 404, a token after logout → 401.
 
 Every call returned the expected status on both databases, with zero structural
-differences. The harness is at
-`<scratch>/api_regression.py`; it is a test fixture, not part of the shipped
-code.
+differences — the two recordings are byte-identical.
+
+The harness and both recordings are committed under `ops/testing/`, with a
+README explaining how to re-run the comparison. The recordings hold structures
+only, never values, so they carry no customer data and no tokens.
 
 ## 4. User interface
 
