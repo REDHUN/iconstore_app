@@ -219,10 +219,14 @@ class StatusTimeline extends StatelessWidget {
 
 /// One record — an order, a repair, a sell request — as a card.
 ///
-/// The amount sits on the title's baseline rather than being centred down the
-/// row, so a one-line and a two-line record still show their price in the same
-/// place. Below the title, the status is the first thing read and the detail
-/// line fills whatever width is left.
+/// The title gets the full width of the card; the status and the amount share
+/// the line beneath it. Putting the amount beside the title instead looked
+/// tidier at one text size and overflowed at another: a 320dp phone with text
+/// scaled to 1.6 leaves about 170dp for that column, which a five-figure
+/// rupee amount alone can fill. The two sit in a [Wrap], so when they
+/// genuinely cannot share a line the amount drops to its own rather than
+/// being truncated — the price is the one thing on this card that must never
+/// be shown partially.
 class RequestRecordTile extends StatelessWidget {
   final Map<String, dynamic> record;
   final String subtitle;
@@ -259,44 +263,38 @@ class RequestRecordTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${record['device'] ?? record['name']}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: IconType.title,
-                      ),
-                    ),
-                    const SizedBox(width: IconSpace.sm),
-                    Text(
-                      inr(amount),
-                      style: IconType.price.copyWith(fontSize: 15.5),
-                    ),
-                  ],
+                Text(
+                  '${record['device'] ?? record['name']}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: IconType.title,
                 ),
+                if (subtitle.trim().isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.caption.copyWith(color: d.textSecondary),
+                  ),
+                ],
                 const SizedBox(height: IconSpace.sm),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: IconSpace.sm,
+                  runSpacing: IconSpace.xs + 2,
                   children: [
                     StatusChip(
                       '${record['state']}',
                       '${record['state_label'] ?? record['state']}',
                     ),
-                    if (subtitle.trim().isNotEmpty) ...[
-                      const SizedBox(width: IconSpace.sm),
-                      Expanded(
-                        child: Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: IconType.caption.copyWith(
-                            color: d.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
+                    Text(
+                      inr(amount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: IconType.price.copyWith(fontSize: 15.5),
+                    ),
                   ],
                 ),
               ],

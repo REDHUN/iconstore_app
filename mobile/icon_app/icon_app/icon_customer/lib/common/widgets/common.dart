@@ -977,6 +977,8 @@ class StatusChip extends StatelessWidget {
       ),
       child: Text(
         label ?? state,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: IconType.badge.copyWith(
           fontSize: 12,
           fontWeight: FontWeight.w600,

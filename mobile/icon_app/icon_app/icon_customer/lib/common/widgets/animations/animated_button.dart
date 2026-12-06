@@ -105,13 +105,23 @@ class BrandButton extends StatelessWidget {
               Icon(icon, size: 20, color: fg),
               const SizedBox(width: 10),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                color: fg,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
+            // Flexible, not a bare Text: a hug-width button sets its own
+            // 28dp side padding and then let the label run past the screen.
+            // Any empty state with a slightly long action — "Start shopping",
+            // "Browse listings" — overflowed a 320dp phone, and every label
+            // overflows once the user scales their text up far enough.
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
           ],
