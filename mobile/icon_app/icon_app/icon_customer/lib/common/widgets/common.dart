@@ -5,6 +5,7 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import 'animations/animated_empty_state.dart';
 import 'shimmer.dart';
 
 /// Tactile haptic feedback presets used across buttons, selections, and confirmations.
@@ -387,10 +388,19 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = back || onBack != null;
+    final d = IconDesign.of(context);
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, canPop ? 12 : 20, 20, 8),
+        // The screen gutter, not 20: the header used to sit 4dp further in
+        // than the cards and grids beneath it, so the title and the content
+        // it titled were on two different left edges.
+        padding: EdgeInsets.fromLTRB(
+          IconSpace.screen,
+          canPop ? IconSpace.md : IconSpace.xl,
+          IconSpace.screen,
+          IconSpace.sm,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -402,7 +412,7 @@ class PageHeader extends StatelessWidget {
                     tooltip: 'Back',
                     onTap: onBack ?? () => Navigator.maybePop(context),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: IconSpace.md),
                 ],
                 Expanded(
                   child: Column(
@@ -412,9 +422,9 @@ class PageHeader extends StatelessWidget {
                       if (eyebrow != null)
                         Text(
                           eyebrow!,
-                          style: const TextStyle(
+                          style: IconType.caption.copyWith(
                             fontSize: 12,
-                            color: IconColors.muted,
+                            color: d.textSecondary,
                           ),
                         ),
                       Text(
@@ -430,19 +440,25 @@ class PageHeader extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             subtitle!,
-                            style: const TextStyle(
+                            style: IconType.caption.copyWith(
                               fontSize: 13,
-                              color: IconColors.muted,
+                              color: d.textSecondary,
                             ),
                           ),
                         ),
                     ],
                   ),
                 ),
-                for (final a in actions) ...[const SizedBox(width: 8), a],
+                for (final a in actions) ...[
+                  const SizedBox(width: IconSpace.sm),
+                  a,
+                ],
               ],
             ),
-            if (bottom != null) ...[const SizedBox(height: 14), bottom!],
+            if (bottom != null) ...[
+              const SizedBox(height: IconSpace.lg - 2),
+              bottom!,
+            ],
           ],
         ),
       ),
@@ -724,53 +740,50 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
   }
 }
 
+/// A full-screen failure, with the illustration and the offline/server split
+/// the design system defines.
+///
+/// This used to be a grey cloud glyph over the exception's `toString()`, which
+/// made a dropped connection and a 500 look identical and read like the user
+/// had done something wrong. It now forwards to [AnimatedErrorView], so the
+/// ~16 screens that already call `ErrorView` get the illustrated state, and a
+/// network failure gets copy the user can act on ("check your connection")
+/// instead of a stack-trace fragment.
+///
+/// New code should prefer `IconErrorState` from the design system; this stays
+/// as the name the older screens already use.
 class ErrorView extends StatelessWidget {
   final Object error;
   final VoidCallback onRetry;
 
-  const ErrorView(this.error, {super.key, required this.onRetry});
+  /// Shrinks the illustration for use inside a card, sheet or tab body.
+  final bool compact;
+
+  const ErrorView(
+    this.error, {
+    super.key,
+    required this.onRetry,
+    this.compact = false,
+  });
+
+  /// Whether [error] is a connectivity failure rather than a server failure.
+  static bool isOffline(Object? error) =>
+      error is ApiException && (error.code == 'network' || error.status == 0);
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: IconColors.border),
-              ),
-              child: const Icon(
-                Icons.cloud_off_outlined,
-                color: IconColors.muted,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              '$error',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: IconColors.body),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: 160,
-              child: OutlinedButton(
-                onPressed: () {
-                  AppHaptics.light();
-                  onRetry();
-                },
-                child: const Text('Try again'),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final offline = isOffline(error);
+    return AnimatedErrorView(
+      offline: offline,
+      // The transport failing is not news to the user, so the exception text
+      // is dropped there in favour of the design system's own copy. A server
+      // error usually carries a message worth showing.
+      message: offline ? null : '$error',
+      compact: compact,
+      onRetry: () {
+        AppHaptics.light();
+        onRetry();
+      },
     );
   }
 }
@@ -820,13 +833,12 @@ class GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    padding: const EdgeInsets.only(left: IconSpace.xs, bottom: IconSpace.sm),
     child: Text(
       text,
-      style: const TextStyle(
+      style: IconType.label.copyWith(
         fontSize: 13,
-        fontWeight: FontWeight.w500,
-        color: IconColors.muted,
+        color: IconDesign.of(context).textSecondary,
       ),
     ),
   );
@@ -838,22 +850,31 @@ class GroupCard extends StatelessWidget {
   const GroupCard({super.key, required this.children});
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: IconColors.border),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const Divider(indent: 16, endIndent: 16),
-          children[i],
+  Widget build(BuildContext context) {
+    final d = IconDesign.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: d.card,
+        borderRadius: BorderRadius.circular(IconRadius.xxl),
+        border: Border.all(color: d.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: IconSpace.lg,
+                endIndent: IconSpace.lg,
+                color: d.divider,
+              ),
+            children[i],
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class GroupTile extends StatelessWidget {
@@ -940,17 +961,27 @@ class StatusChip extends StatelessWidget {
       'inspected' ||
       'in_progress' ||
       'awaiting_payment' => (IconPalette.warningSoft, IconPalette.warning),
-      _ => (IconColors.ink, IconColors.lime),
+      // Anything unmatched is an early, neutral state — draft, new, quoted.
+      // It used to be a near-black pill with lime text, which made the least
+      // important status the loudest thing in a list of records.
+      _ => (IconPalette.primarySoft, IconPalette.primary),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: IconSpace.sm + 2,
+        vertical: IconSpace.xs,
+      ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(IconRadius.pill),
       ),
       child: Text(
         label ?? state,
-        style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 12),
+        style: IconType.badge.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: fg,
+        ),
       ),
     );
   }
@@ -1111,10 +1142,11 @@ class PriceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
+    final d = IconDesign.of(context);
+    final style = (bold ? IconType.price : IconType.body).copyWith(
       fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
       fontSize: bold ? 17 : 14,
-      color: color ?? (bold ? IconColors.ink : IconColors.body),
+      color: color ?? (bold ? d.textPrimary : d.textSecondary),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -1146,19 +1178,22 @@ class BottomAction extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.fromLTRB(
-      20,
-      14,
-      20,
-      14 + MediaQuery.of(context).padding.bottom,
-    ),
-    decoration: BoxDecoration(
-      color: background ?? AppColors.white,
-      border: Border(top: BorderSide(color: borderColor ?? IconColors.border)),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final d = IconDesign.of(context);
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        IconSpace.screen,
+        IconSpace.lg - 2,
+        IconSpace.screen,
+        IconSpace.lg - 2 + MediaQuery.of(context).padding.bottom,
+      ),
+      decoration: BoxDecoration(
+        color: background ?? d.card,
+        border: Border(top: BorderSide(color: borderColor ?? d.border)),
+      ),
+      child: child,
+    );
+  }
 }
 
 /// Bottom bar with a label/amount on the left and a primary button on the right.
@@ -1168,10 +1203,10 @@ class TotalBar extends StatelessWidget {
   final String action;
   final VoidCallback? onPressed;
 
-  /// Optional palette overrides. Left null the bar stays as it always was:
-  /// white, legacy hairline, near-black button. The store passes its forest
-  /// green so the bar matches the header above it, without moving repair,
-  /// sell or checkout off black.
+  /// Optional palette overrides. Left null, every one of these resolves from
+  /// the active [IconDesign], which is what the store, cart and product page
+  /// used to pass by hand — six hardcoded light-mode colours per call site,
+  /// which is also why those bars stayed white in dark mode.
   final Color? accent;
   final Color? onAccent;
   final Color? labelColor;
@@ -1194,49 +1229,50 @@ class TotalBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => BottomAction(
-    background: background,
-    borderColor: borderColor,
-    child: Row(
-      children: [
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: labelColor ?? IconColors.muted,
+  Widget build(BuildContext context) {
+    final d = IconDesign.of(context);
+    return BottomAction(
+      background: background,
+      borderColor: borderColor,
+      child: Row(
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: IconType.caption.copyWith(
+                  fontSize: 12,
+                  color: labelColor ?? d.textSecondary,
+                ),
               ),
-            ),
-            Text(
-              amount,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.4,
-                color: amountColor,
+              Text(
+                amount,
+                style: IconType.price.copyWith(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.4,
+                  color: amountColor ?? d.textPrimary,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: FilledButton(
-            onPressed: onPressed,
-            style: accent == null
-                ? null
-                : FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: onAccent ?? AppColors.white,
-                  ),
-            child: Text(action),
+            ],
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(width: IconSpace.lg - 2),
+          Expanded(
+            child: FilledButton(
+              onPressed: onPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: accent ?? d.primary,
+                foregroundColor: onAccent ?? d.onPrimary,
+              ),
+              child: Text(action),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Segmented section switcher pill: Store | Marketplace | Repair.

@@ -76,6 +76,17 @@ class IconSpace {
   static const grid = 12.0;
 
   static const screenH = EdgeInsets.symmetric(horizontal: screen);
+
+  /// The padding of a scrolling screen body: the screen gutter either side, a
+  /// small lead-in under the header, and enough tail for the last card to
+  /// clear a bottom bar.
+  ///
+  /// Before this existed, every form screen wrote its own
+  /// `fromLTRB(20, 12, 20, 24)`, which put the account, profile and checkout
+  /// forms on a 20dp gutter while every list and grid in the app sat on 16 —
+  /// a 4dp mismatch that is invisible on one screen and obvious when you
+  /// navigate between two.
+  static const listPad = EdgeInsets.fromLTRB(screen, md, screen, xxl);
 }
 
 /// Corner radii. Cards and fields are 14–16; pills are stadium-shaped.
