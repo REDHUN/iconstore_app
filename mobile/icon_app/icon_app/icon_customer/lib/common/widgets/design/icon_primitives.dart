@@ -361,26 +361,38 @@ class IconSectionHeader extends StatelessWidget {
           ),
       child: Row(
         children: [
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: IconType.section,
+          // The title, the count and the gap before the action used to be
+          // three flex-1 children of one Row, so the title was capped at a
+          // third of the width however short the count was: "Best deals
+          // today" rendered as "Best deals t..." on an ordinary phone, and
+          // "Shop by category" lost its last word at a 1.3x text scale.
+          //
+          // One tight Expanded now owns the whole left side. Inside it the
+          // count takes its intrinsic width and the title takes everything
+          // that is left, so the title only ellipsises under real pressure.
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.section,
+                  ),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: IconSpace.sm),
+                  Text(
+                    trailing!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.caption,
+                  ),
+                ],
+              ],
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: IconSpace.sm),
-            Flexible(
-              child: Text(
-                trailing!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: IconType.caption,
-              ),
-            ),
-          ],
-          const Spacer(),
           if (showAction)
             TextButton(
               onPressed: () {
