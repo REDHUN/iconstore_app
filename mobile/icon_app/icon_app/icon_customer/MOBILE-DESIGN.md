@@ -12,7 +12,7 @@ tell does not translate, it says so below.
 
 - **Mode:** preserve. The brand is good and the app is deployed; the job is to
   enforce the system that already exists, not to replace it.
-- **Audit artefact:** `design-baseline.json` (29 findings, impact-rated, with
+- **Audit artefact:** `design-baseline.json` (30 findings, impact-rated, with
   statuses and the ones explicitly dismissed).
 - **Last run:** 2026-12-06. Design Score **B**, AI Slop Score **A**
   (from C+ / A−).
@@ -248,6 +248,28 @@ been passed. See `MOBILE-NAV-PROPOSAL.md` for the current-vs-proposed diff.
   consistency is a trust signal.
 - The store home banner is purple Apple marketing art; the brand's green and
   lime appear nowhere above the fold.
+
+### The delta, by category
+
+Rubric re-run against the shipped code. 14 of 30 findings closed.
+
+| Category | Before | After | What moved |
+|---|---|---|---|
+| navigation | D | D | Nothing — gated behind the proposal |
+| anatomy | C | B | Chips hug their labels; headings get their width |
+| typography | D | B | The scale is coherent; adoption (`009`) is the next run |
+| color | C | B | One name per colour; dark mode still unreachable (`011`) |
+| surfaces | A− | A− | Gallery scrim added; icon-chip rows (`015`) remain |
+| states | A− | A− | Retry meets the tap floor; two generations remain (`017`) |
+| interaction | C | A | Tap targets, the search hint, haptics |
+| forms | C | A− | Autofill, keyboard types, the next/done chain |
+| performance | A | A | Unchanged |
+| copy | C+ | A− | Sentence case, em-dashes, "Nearby", error wording |
+
+**Design Score: B** (raw 3.2). It is *capped* at B, not earned at B — the
+method holds the score at B while any high finding is open, and four are
+(`001`, `009`, `011`, `029`). Two of those four are the gated navigation work.
+**AI Slop Score: A** — every tell-mapped finding is closed.
 
 ---
 

@@ -284,5 +284,23 @@
     "FINDING-008",
     "FINDING-019",
     "FINDING-020"
-  ]
+  ],
+  "scores": {
+    "designScore": "B",
+    "designScoreRaw": 3.2,
+    "designScoreCapped": true,
+    "slopScore": "A",
+    "categories": {
+      "navigation": "D",
+      "anatomy": "B",
+      "typography": "B",
+      "color": "B",
+      "surfaces": "A-",
+      "states": "A-",
+      "interaction": "A",
+      "forms": "A-",
+      "performance": "A",
+      "copy": "A-"
+    }
+  }
 }
