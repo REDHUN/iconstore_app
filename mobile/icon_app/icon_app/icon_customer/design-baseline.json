@@ -231,6 +231,14 @@
       "tell": "proposed: THE ORPHANED FLOW",
       "summary": "The whole sell-to-iCON flow is unreachable. sell_start -> sell_variant -> sell_questions -> sell_quote -> sell_booking is internally wired, sell_requests and sell_request_detail exist, the repository has fetchSellRequests() and Odoo has the admin screens and reporting -- but nothing in the app constructs SellStartScreen or SellRequestsScreen. The login screen advertises it (\"Save quotes and come back to them\", \"Get paid to your saved UPI ID\").",
       "status": "open (in the navigation proposal)"
+    },
+    {
+      "id": "FINDING-030",
+      "impact": "polish",
+      "category": "layout",
+      "tell": null,
+      "summary": "On a 2-column marketplace grid card the meta line (place, distance, age) is one ellipsising row, so a long place name cuts the age: 'Thiruvananthapuram Corpor...'. Found while fixing FINDING-025: splitting the line into two Texts so the age always survived overflowed the row in narrow viewports, which ui_smoke_test caught. The real fix is in how much width the card gives that line -- a card layout change, not a string change -- so it is deferred rather than patched.",
+      "status": "open"
     }
   ],
   "dismissed": [

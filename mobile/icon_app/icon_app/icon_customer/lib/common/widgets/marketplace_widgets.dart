@@ -304,6 +304,11 @@ class ListingCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
               const SizedBox(width: 3),
+              // Deliberately one Text and not three: a single ellipsising
+              // line cannot overflow a narrow grid card, where splitting the
+              // place from the age did. On a 2-column card the tail of this
+              // line can still be cut (FINDING-030); fixing that is a card
+              // layout question, not a string question.
               Expanded(
                 child: Text(
                   '${l['city']}${marketplaceDistanceText(l['distance_km']) ?? ''}'

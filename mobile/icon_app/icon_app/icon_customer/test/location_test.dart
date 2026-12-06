@@ -249,5 +249,37 @@ void main() {
       expect(find.textContaining('Alappuzha ·'), findsOneWidget);
       expect(find.textContaining('km'), findsNothing);
     });
+
+    testWidgets('a very close seller reads as Nearby, not "0 m"', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        ListingCard(listing: {...listing, 'distance_km': 0.0}),
+      );
+      expect(find.textContaining('Nearby'), findsOneWidget);
+      expect(find.textContaining('0 m'), findsNothing);
+    });
+
+    testWidgets('a long place name cuts the line, it does not break the row', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        ListingCard(
+          listing: {
+            ...listing,
+            'city': 'Thiruvananthapuram Corporation Area',
+            'distance_km': 0.0,
+          },
+        ),
+      );
+      // Place, distance and age are one ellipsising line on purpose. Splitting
+      // them so the age always survived overflowed the row on a narrow grid
+      // card, which is the worse failure: an ellipsis is a reading problem,
+      // a RenderFlex overflow is a broken screen.
+      expect(find.textContaining('Thiruvananthapuram'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

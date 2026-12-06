@@ -179,7 +179,11 @@ still match what they matched before.
   Known acronyms stay uppercase.
 - **`FINDING-025`** A seller in your own town rendered as "0 m". Under 100m the
   card now says "Nearby"; the geocoding is not precise enough for the number to
-  mean anything.
+  mean anything. "Nearby" is longer than "0 m", so on a narrow card it pushed
+  the age into an ellipsis. Splitting place and age into two Texts so the age
+  always survived overflowed the row instead -- `ui_smoke_test` caught it. The
+  line stays a single ellipsising Text: an ellipsis is a reading problem, an
+  overflow is a broken screen. Logged as `FINDING-030`.
 - **`FINDING-027`, `FINDING-028`** "View More" → "View more"; five em-dashes in
   UI strings replaced. En-dashes in ranges ("6–12 months") are correct and stay.
 
@@ -232,6 +236,7 @@ been passed. See `MOBILE-NAV-PROPOSAL.md` for the current-vs-proposed diff.
 | `023` phone input unformatted | medium | Placeholder shows "98765 43210", input shows "9876500104" |
 | `026` Terms / Privacy are not links | medium | **Needs real URLs** — none exist in the codebase and inventing them would be worse than the current state |
 | `004` Server row in Account | polish | **Product decision, not a defect.** The developer guide tells field testers to set a LAN address here, so it was left working |
+| `030` long place name cuts the ad's age | polish | The card's meta line is one ellipsising row. The fix is how much width the card gives it, which is a card layout change, not a string change |
 | `014` launch icon off-brand | polish | The native launch screen is black with a blue underline against a dark-green-and-lime brand. An asset change |
 
 ### Not app bugs — data to fix in Odoo
