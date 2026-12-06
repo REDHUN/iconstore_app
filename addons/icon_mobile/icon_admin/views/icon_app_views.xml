@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        App management.
+
+        Banners, categories, sessions and notifications are read by the Flutter
+        app through /api/v1/shop/home and /api/v1/notifications. The API
+        serialisers are untouched, so nothing here can change a response the app
+        already depends on: these are back-office views over the same records.
+    -->
+
+    <record id="view_icon_admin_store_banner_list" model="ir.ui.view">
+        <field name="name">icon.store.banner.list.icon.admin</field>
+        <field name="model">icon.store.banner</field>
+        <field name="inherit_id" ref="icon_mobile_api.view_icon_store_banner_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="width">220px</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_store_banner" model="ir.actions.act_window">
+        <field name="name">Store Banners</field>
+        <field name="res_model">icon.store.banner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first banner</p>
+            <p>Banners are the carousel at the top of the store home screen in the app. A banner
+               shows only while it is published and inside its visibility dates: the
+               <b>Live now</b> column tells you which ones customers are seeing right now.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_store_category" model="ir.actions.act_window">
+        <field name="name">Store Categories</field>
+        <field name="res_model">icon.store.category</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first category</p>
+            <p>Categories are the "Shop by category" strip in the app. Each one selects
+               refurbished phones by brand, tag or price, and the <b>Phones</b> column shows how
+               many it currently matches.</p>
+        </field>
+    </record>
+
+    <!--
+        App sessions hold the hash of a live mobile login token, never the token
+        itself. Archiving a row signs that device out.
+    -->
+    <record id="action_icon_admin_app_session" model="ir.actions.act_window">
+        <field name="name">App Sessions</field>
+        <field name="res_model">icon.mobile.token</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No app sessions</p>
+            <p>One row per signed-in device. Archive a row to sign that device out; expired
+               sessions are cleaned up automatically.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_app_notification" model="ir.actions.act_window">
+        <field name="name">App Notifications</field>
+        <field name="res_model">icon.mobile.notification</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No notifications sent yet</p>
+            <p>Every in-app notification, with whether the customer has read it. Status changes on
+               sell requests and repairs raise these automatically.</p>
+        </field>
+    </record>
+
+</odoo>

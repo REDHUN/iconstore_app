@@ -1,0 +1,187 @@
+// ---------------------------------------------------------------------------
+// iCON Store administration - workspace styling
+//
+// Every rule below is nested inside .o_icon_admin_active, a class the sidebar
+// component puts on <body> while the iCON workspace is open and removes when
+// the user leaves it. Sales, Inventory, Settings and every other application
+// therefore look exactly as they did before this module was installed.
+//
+// Nothing here manipulates the DOM or overrides an Odoo component: it is
+// styling on top of the native list, form and kanban views, so search,
+// filters, group-by, pagination, breadcrumbs, export and chatter all keep
+// working untouched.
+// ---------------------------------------------------------------------------
+
+.o_icon_admin_active {
+
+    // ------------------------------------------------------------------
+    // Layout: make room for the sidebar.
+    // ------------------------------------------------------------------
+    .o_action_manager {
+        margin-left: $icon-sidebar-width;
+        transition: margin-left $icon-transition;
+        background-color: $icon-surface;
+    }
+
+    &.o_icon_admin_collapsed .o_action_manager {
+        margin-left: $icon-sidebar-collapsed;
+    }
+
+    // Tablet and narrow desktop: the sidebar overlays instead of pushing, so
+    // the content never gets squeezed below a usable width.
+    @include media-breakpoint-down(lg) {
+        .o_action_manager,
+        &.o_icon_admin_collapsed .o_action_manager {
+            margin-left: 0;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Content surface: white, as asked, with the chrome toned down.
+    // ------------------------------------------------------------------
+    .o_content,
+    .o_list_renderer,
+    .o_form_view,
+    .o_kanban_renderer {
+        background-color: $icon-surface;
+    }
+
+    .o_control_panel {
+        background-color: $icon-surface;
+        border-bottom: 1px solid $icon-border;
+        box-shadow: none;
+    }
+
+    .o_breadcrumb {
+        .o_last_breadcrumb_item {
+            font-weight: 600;
+            color: $icon-text;
+        }
+        a {
+            color: $icon-text-muted;
+            &:hover { color: $icon-brand; }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Typography: one scale, consistently applied.
+    // ------------------------------------------------------------------
+    .o_form_view .oe_title h1 input,
+    .o_form_view .oe_title h1 {
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: $icon-text;
+    }
+
+    .o_horizontal_separator,
+    .o_form_view .o_group .o_horizontal_separator {
+        color: $icon-text-muted;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        border-bottom: 1px solid $icon-border;
+        padding-bottom: $icon-space-1;
+    }
+
+    // ------------------------------------------------------------------
+    // Lists: readable rows, subtle lines, no decoration.
+    // ------------------------------------------------------------------
+    .o_list_view {
+        thead th {
+            background-color: $icon-surface-sunken;
+            border-bottom: 1px solid $icon-border-strong;
+            color: $icon-text-muted;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        tbody tr.o_data_row {
+            border-bottom: 1px solid $icon-border;
+
+            > td {
+                padding-top: $icon-space-2;
+                padding-bottom: $icon-space-2;
+                color: $icon-text;
+            }
+
+            &:hover > td { background-color: $icon-brand-tint; }
+        }
+
+        // Money and counts read far faster right-aligned and tabular.
+        td.o_list_number,
+        td.o_field_monetary,
+        th.o_list_number_th {
+            font-variant-numeric: tabular-nums;
+        }
+
+        tfoot {
+            background-color: $icon-surface-sunken;
+            border-top: 2px solid $icon-border-strong;
+            font-weight: 600;
+            td { font-variant-numeric: tabular-nums; }
+        }
+    }
+
+    // Status badges: one shape, four meanings, never truncated.
+    .o_field_badge > span,
+    .o_list_view .o_field_badge .badge {
+        display: inline-block;
+        max-width: none;
+        overflow: visible;
+        padding: 3px $icon-space-2;
+        border: 0;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.4;
+        white-space: nowrap;
+        text-overflow: clip;
+    }
+
+    .o_field_badge .text-bg-info    { background-color: $icon-info-tint !important;    color: $icon-info !important; }
+    .o_field_badge .text-bg-warning { background-color: $icon-warning-tint !important; color: $icon-warning !important; }
+    .o_field_badge .text-bg-success { background-color: $icon-success-tint !important; color: $icon-success !important; }
+    .o_field_badge .text-bg-danger  { background-color: $icon-danger-tint !important;  color: $icon-danger !important; }
+
+    // ------------------------------------------------------------------
+    // Buttons: the primary action is the brand colour, once per screen.
+    // ------------------------------------------------------------------
+    .btn-primary {
+        background-color: $icon-brand;
+        border-color: $icon-brand;
+        font-weight: 500;
+
+        &:hover, &:focus, &:active {
+            background-color: $icon-brand-dark !important;
+            border-color: $icon-brand-dark !important;
+        }
+    }
+
+    .o_form_statusbar .o_arrow_button.o_arrow_button_current {
+        color: $icon-brand;
+        font-weight: 600;
+    }
+
+    // ------------------------------------------------------------------
+    // Empty, loading and error states: centred, quiet, and they say what to do.
+    // ------------------------------------------------------------------
+    .o_view_nocontent {
+        .o_view_nocontent_smiling_face,
+        .o_nocontent_help p:first-child {
+            color: $icon-text;
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+        .o_nocontent_help p { color: $icon-text-muted; }
+    }
+
+    .o_form_view .o_notebook .nav-link.active {
+        border-bottom-color: $icon-brand;
+        color: $icon-text;
+        font-weight: 600;
+    }
+}

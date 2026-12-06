@@ -1,0 +1,260 @@
+// ---------------------------------------------------------------------------
+// iCON Store administration sidebar
+//
+// Fixed below the navbar, the full height of the viewport. The content area is
+// pushed aside by the margin rule in scss/icon_admin.scss, which only applies
+// while the body carries .o_icon_admin_active -- so when the sidebar is not
+// rendered, nothing is shifted.
+// ---------------------------------------------------------------------------
+
+.o_icon_sidebar {
+    position: fixed;
+    top: $o-navbar-height;
+    bottom: 0;
+    left: 0;
+    z-index: 900;              // under dialogs and notifications, over content
+    display: flex;
+    flex-direction: column;
+    width: $icon-sidebar-width;
+    background-color: $icon-sidebar-bg;
+    border-right: 1px solid $icon-border;
+    transition: width $icon-transition, transform $icon-transition;
+    overflow: hidden;
+
+    &.o_icon_sidebar_collapsed {
+        width: $icon-sidebar-collapsed;
+    }
+
+    // ------------------------------------------------------------------
+    // Head
+    // ------------------------------------------------------------------
+    .o_icon_sidebar_head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: $icon-space-2;
+        height: 48px;
+        padding: 0 $icon-space-2 0 $icon-space-4;
+        border-bottom: 1px solid $icon-border;
+        flex: 0 0 auto;
+    }
+
+    .o_icon_sidebar_brand {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: $icon-text-subtle;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .o_icon_sidebar_collapse {
+        padding: $icon-space-1 $icon-space-2;
+        border: 0;
+        border-radius: $icon-radius;
+        color: $icon-text-subtle;
+        background: transparent;
+        line-height: 1;
+
+        &:hover {
+            background-color: $icon-brand-tint;
+            color: $icon-brand;
+        }
+        &:focus-visible {
+            outline: 2px solid $icon-brand;
+            outline-offset: 1px;
+        }
+    }
+
+    &.o_icon_sidebar_collapsed .o_icon_sidebar_head {
+        justify-content: center;
+        padding: 0;
+    }
+
+    // ------------------------------------------------------------------
+    // Items
+    // ------------------------------------------------------------------
+    .o_icon_sidebar_items {
+        flex: 1 1 auto;
+        margin: 0;
+        padding: $icon-space-2 0 $icon-space-5;
+        list-style: none;
+        overflow-y: auto;
+        overflow-x: hidden;
+
+        // A quiet scrollbar: visible when needed, invisible otherwise.
+        scrollbar-width: thin;
+        &::-webkit-scrollbar { width: 8px; }
+        &::-webkit-scrollbar-thumb {
+            background-color: $icon-border-strong;
+            border-radius: 999px;
+        }
+        &::-webkit-scrollbar-track { background: transparent; }
+    }
+
+    .o_icon_sidebar_item {
+        display: flex;
+        align-items: center;
+        gap: $icon-space-3;
+        width: 100%;
+        padding: $icon-space-2 $icon-space-4;
+        border: 0;
+        border-left: 3px solid transparent;
+        background: transparent;
+        color: $icon-text;
+        font-size: 0.875rem;
+        text-align: left;
+        line-height: 1.4;
+        transition: background-color $icon-transition, color $icon-transition;
+
+        &:hover {
+            background-color: $icon-brand-tint;
+            color: $icon-brand-dark;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $icon-brand;
+            outline-offset: -2px;
+        }
+
+        // The current screen. The left bar is what the eye finds first when
+        // scanning a long sidebar, so it carries the state, not the text colour
+        // alone -- which also keeps it legible without relying on colour.
+        &.o_icon_sidebar_active {
+            background-color: $icon-brand-tint-hover;
+            border-left-color: $icon-brand;
+            color: $icon-brand-dark;
+            font-weight: 600;
+        }
+
+        // A closed group that contains the current screen: a hint, not a claim.
+        &.o_icon_sidebar_has_active {
+            border-left-color: $icon-border-strong;
+            font-weight: 600;
+        }
+    }
+
+    .o_icon_sidebar_icon {
+        flex: 0 0 18px;
+        width: 18px;
+        font-size: 0.9375rem;
+        text-align: center;
+        color: $icon-text-subtle;
+    }
+
+    .o_icon_sidebar_item:hover .o_icon_sidebar_icon,
+    .o_icon_sidebar_item.o_icon_sidebar_active .o_icon_sidebar_icon {
+        color: inherit;
+    }
+
+    .o_icon_sidebar_label {
+        flex: 1 1 auto;
+        // Long menu names wrap onto a second line rather than being cut off.
+        overflow-wrap: break-word;
+    }
+
+    .o_icon_sidebar_caret {
+        flex: 0 0 auto;
+        color: $icon-text-subtle;
+        font-size: 0.875rem;
+        transition: transform $icon-transition;
+    }
+
+    .o_icon_sidebar_group_open > .o_icon_sidebar_group_head .o_icon_sidebar_caret {
+        transform: rotate(180deg);
+    }
+
+    .o_icon_sidebar_group_head {
+        font-weight: 500;
+    }
+
+    // ------------------------------------------------------------------
+    // Submenus
+    // ------------------------------------------------------------------
+    .o_icon_sidebar_children {
+        margin: 0 0 $icon-space-2;
+        padding: 0;
+        list-style: none;
+
+        .o_icon_sidebar_child {
+            // Indented to the depth of the parent's label, so the hierarchy is
+            // readable without a connector line.
+            padding-left: $icon-space-4 + 18px + $icon-space-3;
+            font-size: 0.8125rem;
+            color: $icon-text-muted;
+
+            &:hover { color: $icon-brand-dark; }
+            &.o_icon_sidebar_active { color: $icon-brand-dark; }
+        }
+    }
+
+    &.o_icon_sidebar_collapsed {
+        .o_icon_sidebar_item {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+            border-left-width: 0;
+            border-right: 3px solid transparent;
+
+            &.o_icon_sidebar_active,
+            &.o_icon_sidebar_has_active {
+                border-right-color: $icon-brand;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tablet and below: the sidebar slides in over the content.
+// ---------------------------------------------------------------------------
+@include media-breakpoint-down(lg) {
+    .o_icon_sidebar {
+        transform: translateX(-100%);
+        box-shadow: 2px 0 12px rgba(0, 0, 0, 0.12);
+
+        &.o_icon_sidebar_overlay_open {
+            transform: translateX(0);
+        }
+
+        // Icons only is pointless when the sidebar is an overlay you opened on
+        // purpose, so it always shows its labels there.
+        &.o_icon_sidebar_collapsed {
+            width: $icon-sidebar-width;
+        }
+    }
+}
+
+.o_icon_sidebar_toggle {
+    position: fixed;
+    top: $o-navbar-height + 6px;
+    left: $icon-space-2;
+    z-index: 901;
+    padding: $icon-space-1 $icon-space-2;
+    border: 1px solid $icon-border;
+    border-radius: $icon-radius;
+    background-color: $icon-surface;
+    color: $icon-text-muted;
+    line-height: 1;
+
+    &:hover { color: $icon-brand; }
+    &:focus-visible {
+        outline: 2px solid $icon-brand;
+        outline-offset: 1px;
+    }
+}
+
+.o_icon_sidebar_backdrop {
+    position: fixed;
+    inset: $o-navbar-height 0 0 0;
+    z-index: 899;
+    background-color: rgba(0, 0, 0, 0.25);
+}
+
+// The toggle button would sit on top of the breadcrumbs, so the control panel
+// starts a little further right while it is on screen.
+.o_icon_admin_active {
+    @include media-breakpoint-down(lg) {
+        .o_control_panel { padding-left: 44px; }
+    }
+}

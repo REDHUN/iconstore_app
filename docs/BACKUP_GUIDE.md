@@ -120,7 +120,7 @@ proved the reference backup:
 $odoo = 'C:\Program Files\Odoo 19.0.20261203'
 & "$odoo\python\python.exe" "$odoo\server\odoo-bin" `
   -c .local-native\odoo.conf -d <restored_db> --db_port 55440 `
-  --dbfilter= --no-http --stop-after-init --logfile=
+  --db-filter= --no-http --stop-after-init --logfile=
 ```
 
 `105 modules loaded` with no `ERROR` or `CRITICAL` means the restored database is

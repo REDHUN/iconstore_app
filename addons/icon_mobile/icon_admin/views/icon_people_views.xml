@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Customers and staff.
+
+        Both are res.partner / res.users records that already exist; these
+        actions open them through the iCON lens. The staff screens reuse the two
+        groups icon_base owns (Staff / Technician and Store Manager) and the
+        icon_is_staff flag icon_mobile_api adds, so nothing about mobile
+        authentication changes.
+    -->
+
+    <!-- Customers: everyone who has bought, sold or repaired with iCON. -->
+    <record id="view_icon_admin_customer_list" model="ir.ui.view">
+        <field name="name">res.partner.list.icon.admin</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list sample="1" class="o_icon_admin_list">
+                <field name="display_name" string="Customer" width="220px"/>
+                <field name="phone" widget="phone" string="Phone" width="150px"/>
+                <field name="email" widget="email" width="200px" optional="show"/>
+                <field name="city" width="140px" optional="show"/>
+                <field name="state_id" string="State" width="140px" optional="hide"/>
+                <field name="zip" string="PIN Code" width="110px" optional="hide"/>
+                <field name="create_date" string="Registered" widget="date" width="120px" optional="show"/>
+                <field name="country_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_customer_search" model="ir.ui.view">
+        <field name="name">res.partner.search.icon.admin</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Customers">
+                <field name="name" filter_domain="['|', '|', ('display_name', 'ilike', self), ('phone', 'ilike', self), ('email', 'ilike', self)]"
+                       string="Customer"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="city"/>
+                <filter name="icon_registered" string="Registered" date="create_date"/>
+                <group>
+                    <filter name="icon_group_city" string="City" context="{'group_by': 'city'}"/>
+                    <filter name="icon_group_state" string="State" context="{'group_by': 'state_id'}"/>
+                    <filter name="icon_group_registered" string="Registered Month" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!--
+        A customer is a contact that owns at least one iCON document. Counting
+        every res.partner would include suppliers and company contacts, so the
+        domain walks the two document models instead.
+    -->
+    <record id="action_icon_admin_customer" model="ir.actions.act_window">
+        <field name="name">Customer List</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">['|', '|',
+            ('icon_buyback_order_ids', '!=', False),
+            ('icon_repair_booking_ids', '!=', False),
+            ('customer_rank', '&gt;', 0)]</field>
+        <field name="search_view_id" ref="view_icon_admin_customer_search"/>
+        <field name="context">{'default_customer_rank': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No customers yet</p>
+            <p>Customers appear here when they sell a phone, book a repair or place an order in
+               the app or the webshop.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_customer_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_icon_admin_customer_list"/>
+        <field name="act_window_id" ref="action_icon_admin_customer"/>
+    </record>
+    <record id="action_icon_admin_customer_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="action_icon_admin_customer"/>
+    </record>
+    <record id="action_icon_admin_customer_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="act_window_id" ref="action_icon_admin_customer"/>
+    </record>
+
+    <!--
+        Customer history: every sell request, repair and order of one customer,
+        reached from the smart buttons on the contact form rather than as a
+        screen of its own, because that is where somebody looking at a customer
+        already is.
+    -->
+    <record id="view_icon_admin_partner_form" model="ir.ui.view">
+        <field name="name">res.partner.form.icon.admin</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_icon_view_buyback_orders" type="object" class="oe_stat_button"
+                        icon="fa-mobile" invisible="icon_buyback_order_count == 0"
+                        groups="icon_base.group_icon_user">
+                    <field name="icon_buyback_order_count" widget="statinfo" string="Sell Requests"/>
+                </button>
+                <button name="action_icon_view_repair_bookings" type="object" class="oe_stat_button"
+                        icon="fa-wrench" invisible="icon_repair_booking_count == 0"
+                        groups="icon_base.group_icon_user">
+                    <field name="icon_repair_booking_count" widget="statinfo" string="Repairs"/>
+                </button>
+                <button name="action_icon_view_marketplace_ads" type="object" class="oe_stat_button"
+                        icon="fa-bullhorn" invisible="icon_marketplace_listing_count == 0"
+                        groups="icon_base.group_icon_user">
+                    <field name="icon_marketplace_listing_count" widget="statinfo" string="Marketplace Ads"/>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <!--
+        Staff. res.users, narrowed to the people who hold an iCON role. The
+        business administrator may create and edit these; res_users.py refuses
+        any attempt to hand out technical access along the way.
+    -->
+    <record id="view_icon_admin_staff_list" model="ir.ui.view">
+        <field name="name">res.users.list.icon.admin</field>
+        <field name="model">res.users</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list sample="1" class="o_icon_admin_list">
+                <field name="name" string="Staff Member" width="200px"/>
+                <field name="login" string="Login" width="180px"/>
+                <field name="phone" widget="phone" width="150px" optional="show"/>
+                <field name="email" widget="email" width="200px" optional="hide"/>
+                <field name="icon_is_staff" string="iCON App Staff" widget="boolean_toggle" width="140px"/>
+                <field name="login_date" string="Last Login" width="150px" optional="show"/>
+                <field name="active" string="Active" widget="boolean_toggle" width="100px" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_staff_search" model="ir.ui.view">
+        <field name="name">res.users.search.icon.admin</field>
+        <field name="model">res.users</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Staff">
+                <field name="name" string="Staff Member"/>
+                <field name="login"/>
+                <field name="phone"/>
+                <!--
+                    Every row this screen shows already holds the Staff /
+                    Technician role, because that is the action's domain, so a
+                    "uses the staff app" filter would select all of them. What
+                    is worth filtering is who has actually signed in.
+                -->
+                <filter name="icon_signed_in" string="Has Signed In" domain="[('login_date', '!=', False)]"/>
+                <filter name="icon_never_signed_in" string="Never Signed In" domain="[('login_date', '=', False)]"/>
+                <separator/>
+                <filter name="icon_inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="icon_group_login" string="Last Login" context="{'group_by': 'login_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_staff" model="ir.actions.act_window">
+        <field name="name">Staff Members</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('share', '=', False),
+                              ('all_group_ids', 'in', [ref('icon_base.group_icon_user')])]</field>
+        <field name="search_view_id" ref="view_icon_admin_staff_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No staff members yet</p>
+            <p>Give a user the <b>iCON Store / Staff / Technician</b> role to let them pick up
+               pickups, inspections and repair jobs in the staff app. The mobile number is the
+               login.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_staff_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_icon_admin_staff_list"/>
+        <field name="act_window_id" ref="action_icon_admin_staff"/>
+    </record>
+    <record id="action_icon_admin_staff_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="action_icon_admin_staff"/>
+    </record>
+    <record id="action_icon_admin_staff_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="act_window_id" ref="action_icon_admin_staff"/>
+    </record>
+
+    <!--
+        Pickup Agents and Technicians are roles by use, not by group: this
+        platform has one staff group, and the same person can collect a phone in
+        the morning and repair one in the afternoon. So rather than invent two
+        groups that the buyback and repair models do not know about, these two
+        screens show the work itself, grouped by the person doing it.
+    -->
+    <record id="action_icon_admin_pickup_agent" model="ir.actions.act_window">
+        <field name="name">Pickup Agents</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('agent_id', '!=', False)]</field>
+        <field name="context">{'search_default_group_agent': 1, 'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No pickups assigned yet</p>
+            <p>Every assigned pickup, grouped by the agent carrying it out. Assign an agent on the
+               sell request itself.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_technician" model="ir.actions.act_window">
+        <field name="name">Technicians</field>
+        <field name="res_model">icon.repair.booking</field>
+        <field name="view_mode">list,kanban,calendar,form</field>
+        <field name="domain">[('technician_id', '!=', False)]</field>
+        <field name="context">{'search_default_group_technician': 1, 'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No repairs assigned yet</p>
+            <p>Every assigned repair, grouped by the technician working on it. Assign a technician
+               on the repair booking itself.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -97,7 +97,7 @@ To open it in a browser, start a second Odoo on another port. `dbfilter` in
 $odoo = 'C:\Program Files\Odoo 19.0.20261203'
 & "$odoo\python\python.exe" "$odoo\server\odoo-bin" `
   -c .local-native\odoo.conf -d icon_inspect --db_port 55440 `
-  --dbfilter= --http-port 8098 --logfile=
+  --db-filter= --http-port 8098 --logfile=
 # then open http://localhost:8098/web/login
 ```
 
@@ -279,7 +279,7 @@ scratch database (section 2) and run the upgrade there first:
 ```powershell
 $odoo = 'C:\Program Files\Odoo 19.0.20261203'
 & "$odoo\python\python.exe" "$odoo\server\odoo-bin" `
-  -c .local-native\odoo.conf -d icon_inspect --db_port 55440 --dbfilter= `
+  -c .local-native\odoo.conf -d icon_inspect --db_port 55440 --db-filter= `
   -u icon_admin --stop-after-init --no-http --logfile=
 ```
 

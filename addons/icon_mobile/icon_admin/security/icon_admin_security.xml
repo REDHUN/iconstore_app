@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        The iCON Business Administrator.
+
+        This role runs the shop. It is deliberately NOT a technical
+        administrator: it does not imply base.group_system or
+        base.group_erp_manager, so Apps, Settings, the developer tools, the
+        security groups and database management stay out of reach. Section 9 of
+        docs/SECURITY_AND_ROLES.md explains where each boundary is enforced.
+
+        It inherits Store Manager (and through it Staff / Technician and
+        base.group_user), so every access right the iCON modules already grant
+        to the shop team applies unchanged. The standard groups added on top are
+        the ones the reused Odoo models need: contacts, sales, purchase, stock
+        and customer invoices. Each is an operational group, never a
+        configuration or settings group.
+    -->
+    <record id="group_icon_admin" model="res.groups">
+        <field name="name">Business Administrator</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="icon_base.res_groups_privilege_icon"/>
+        <field name="comment">Runs the iCON Store business: buyback, repairs, the online store,
+the marketplace, inventory, the catalog, customers, staff, app content, business
+reports and business configuration.
+
+This role has no technical access. Apps, Settings, the developer tools, security
+groups and database management belong to the system administrator.</field>
+        <field name="implied_ids" eval="[
+            Command.link(ref('icon_base.group_icon_manager')),
+            Command.link(ref('base.group_partner_manager')),
+            Command.link(ref('sales_team.group_sale_salesman_all_leads')),
+            Command.link(ref('purchase.group_purchase_user')),
+            Command.link(ref('stock.group_stock_user')),
+            Command.link(ref('stock.group_stock_manager')),
+            Command.link(ref('account.group_account_invoice')),
+        ]"/>
+    </record>
+
+    <!--
+        The system administrator keeps every authorised technical right it has
+        today AND gains the iCON workspace, so nothing it could reach before
+        becomes unreachable. Granting the group this way (rather than editing the
+        admin user) also covers any future system administrator.
+    -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('icon_admin.group_icon_admin'))]"/>
+    </record>
+
+    <!--
+        Record rules.
+
+        Menu hiding is not security, so the rules below constrain the data
+        itself. They are additive: no existing rule is modified, and none of
+        them narrows what any existing role could already see.
+    -->
+
+    <!--
+        Private buyer/seller conversations.
+
+        Plain staff could read every marketplace message. Moderation only ever
+        needs the conversations that were reported or already closed, so that is
+        all plain staff may read now. Business administrators and store managers
+        keep full moderation access, and the mobile API is unaffected: the
+        customer endpoints reach threads through sudo() with their own
+        ownership checks.
+    -->
+    <record id="rule_icon_marketplace_thread_staff" model="ir.rule">
+        <field name="name">Marketplace chats: plain staff only see flagged conversations</field>
+        <field name="model_id" ref="icon_mobile_api.model_icon_marketplace_thread"/>
+        <field name="domain_force">['|', ('is_closed', '=', True), ('listing_id.report_count', '>', 0)]</field>
+        <field name="groups" eval="[Command.link(ref('icon_base.group_icon_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_icon_marketplace_thread_manager" model="ir.rule">
+        <field name="name">Marketplace chats: moderators see all</field>
+        <field name="model_id" ref="icon_mobile_api.model_icon_marketplace_thread"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('icon_base.group_icon_manager'))]"/>
+    </record>
+
+    <record id="rule_icon_marketplace_message_staff" model="ir.rule">
+        <field name="name">Marketplace messages: plain staff only see flagged conversations</field>
+        <field name="model_id" ref="icon_mobile_api.model_icon_marketplace_message"/>
+        <field name="domain_force">['|', ('thread_id.is_closed', '=', True), ('thread_id.listing_id.report_count', '>', 0)]</field>
+        <field name="groups" eval="[Command.link(ref('icon_base.group_icon_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_icon_marketplace_message_manager" model="ir.rule">
+        <field name="name">Marketplace messages: moderators see all</field>
+        <field name="model_id" ref="icon_mobile_api.model_icon_marketplace_message"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('icon_base.group_icon_manager'))]"/>
+    </record>
+
+    <!--
+        App sessions carry the hash of a live mobile login token. Plain staff
+        have no reason to browse other people's sessions; only the business
+        administrator and the system administrator need that list, to revoke a
+        session. (The existing access rows already stop at Store Manager; this
+        rule adds the multi-company boundary and documents the intent.)
+    -->
+    <record id="rule_icon_mobile_token_company" model="ir.rule">
+        <field name="name">App sessions: multi-company</field>
+        <field name="model_id" ref="icon_mobile_api.model_icon_mobile_token"/>
+        <field name="domain_force">['|', ('user_id.company_id', 'in', company_ids), ('user_id.company_id', '=', False)]</field>
+    </record>
+
+    <!-- Multi-company boundaries on the iCON models that carry a company. -->
+    <record id="rule_icon_device_model_company" model="ir.rule">
+        <field name="name">Device models: multi-company</field>
+        <field name="model_id" ref="icon_base.model_icon_device_model"/>
+        <field name="domain_force">['|', ('company_id', 'in', company_ids), ('company_id', '=', False)]</field>
+    </record>
+
+    <!--
+        Privilege escalation.
+
+        Creating and editing staff accounts is part of the business
+        administrator's job, so security/ir.model.access.csv grants it read,
+        write and create on res.users (never unlink: an account that has done
+        work is archived, not deleted). That means it can write
+        res.users.group_ids, and nothing in Odoo stops a user from granting
+        itself a group it does not have. Two things close that door:
+
+        * res_users.py refuses, server-side, any write or create that would
+          hand out base.group_system or base.group_erp_manager, or a group that
+          implies one of them. That covers the form, direct RPC and a hand-made
+          request alike.
+        * the rule below keeps business administrators out of the user records
+          of technical administrators altogether, so they cannot change an
+          administrator's password or archive the account either.
+
+        res.groups, ir.rule and ir.model.access stay unreachable, so the other
+        route (editing the groups themselves) is closed as well.
+    -->
+    <record id="rule_res_users_no_system_users" model="ir.rule">
+        <field name="name">Users: business administrators do not manage technical administrators</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <!--
+            A rule domain is evaluated at runtime, not when this file is
+            loaded, so ref() is not available here; the group is looked up
+            through the evaluated user's own environment instead.
+        -->
+        <field name="domain_force">[('all_group_ids', 'not in', [user.env.ref('base.group_system').id])]</field>
+        <field name="groups" eval="[Command.link(ref('icon_admin.group_icon_admin'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <!--
+        Group rules are combined with OR across the groups a user belongs to, so
+        this one gives the technical administrator back the unrestricted access
+        it has today. Without it the rule above would also apply to the system
+        administrator, which now inherits the business administrator role.
+    -->
+    <record id="rule_res_users_system_admin" model="ir.rule">
+        <field name="name">Users: technical administrators manage every user</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('base.group_system'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+</odoo>

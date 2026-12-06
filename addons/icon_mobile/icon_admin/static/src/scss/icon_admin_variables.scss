@@ -1,0 +1,57 @@
+// ---------------------------------------------------------------------------
+// iCON Store administration - design tokens
+//
+// One place for the values the administration workspace uses, so a change of
+// brand colour or spacing is a change here and nowhere else. Everything is
+// scoped under .o_icon_admin_active (set on <body> only while the iCON
+// workspace is open), so no other Odoo application inherits any of it.
+// ---------------------------------------------------------------------------
+
+// Brand
+$icon-brand:            #F2621C;       // iCON orange, from the mobile app
+$icon-brand-dark:       #C94E12;
+$icon-brand-tint:       rgba(242, 98, 28, 0.08);
+$icon-brand-tint-hover: rgba(242, 98, 28, 0.14);
+
+// Surfaces: a pure white content area, as asked, with a slightly recessed
+// sidebar so the two read as different planes without needing a shadow.
+$icon-surface:          #FFFFFF;
+$icon-surface-sunken:   #FAFAF9;
+$icon-sidebar-bg:       #FFFFFF;
+
+// Lines. Subtle: a border should separate, not decorate.
+$icon-border:           #E6E4E1;
+$icon-border-strong:    #D6D3CE;
+
+// Text
+$icon-text:             #1A1A18;
+$icon-text-muted:       #6B6862;
+$icon-text-subtle:      #918D86;
+
+// Status, used for badges and dashboard cards. These are the four meanings the
+// iCON workflows actually have: waiting, in progress, done, and wrong.
+$icon-info:             #2563EB;
+$icon-info-tint:        rgba(37, 99, 235, 0.10);
+$icon-warning:          #B45309;
+$icon-warning-tint:     rgba(180, 83, 9, 0.10);
+$icon-success:          #15803D;
+$icon-success-tint:     rgba(21, 128, 61, 0.10);
+$icon-danger:           #B91C1C;
+$icon-danger-tint:      rgba(185, 28, 28, 0.10);
+
+// Geometry
+$icon-radius:           6px;
+$icon-radius-lg:        10px;
+$icon-sidebar-width:    248px;
+$icon-sidebar-collapsed: 56px;
+
+// Spacing scale, in multiples of 4px, so vertical rhythm stays consistent.
+$icon-space-1:          4px;
+$icon-space-2:          8px;
+$icon-space-3:          12px;
+$icon-space-4:          16px;
+$icon-space-5:          24px;
+$icon-space-6:          32px;
+
+// Motion: enough to show that something moved, not enough to wait for.
+$icon-transition:       140ms ease;

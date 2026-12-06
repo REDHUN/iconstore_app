@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        The iCON Store administration navigation.
+
+        The existing menu items are reparented into the new structure rather
+        than copied, so there is exactly one "Sell Requests" entry and it still
+        opens icon_buyback's own action. Only groups that genuinely had no menu
+        before get a new one.
+
+        The old grouping folders (Operations, Mobile App, Store Home) end up
+        with no children. Odoo hides a folder that has no visible action beneath
+        it, so they disappear on their own and nothing is deleted.
+
+        Visibility follows the two groups icon_base owns: operational work is
+        open to Staff / Technician as it is today, while customers, staff,
+        app content, reports and configuration need Store Manager. The
+        business administrator inherits both.
+    -->
+
+    <!-- ===================== Dashboard ===================== -->
+    <menuitem id="menu_icon_admin_dashboard"
+              name="Dashboard"
+              parent="icon_base.menu_icon_root"
+              action="action_icon_admin_dashboard"
+              sequence="1"
+              groups="icon_base.group_icon_manager"/>
+
+    <!-- ===================== Buyback ===================== -->
+    <menuitem id="menu_icon_admin_buyback"
+              name="Buyback"
+              parent="icon_base.menu_icon_root"
+              sequence="10"/>
+
+    <record id="icon_buyback.menu_icon_buyback_order" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_buyback"/>
+        <field name="sequence">10</field>
+    </record>
+    <menuitem id="menu_icon_admin_pickup"
+              name="Pickup Management"
+              parent="menu_icon_admin_buyback"
+              action="action_icon_admin_pickup"
+              sequence="20"/>
+    <menuitem id="menu_icon_admin_inspection"
+              name="Device Inspections"
+              parent="menu_icon_admin_buyback"
+              action="action_icon_admin_inspection"
+              sequence="30"/>
+    <menuitem id="menu_icon_admin_buyback_payment"
+              name="Purchases &amp; Payments"
+              parent="menu_icon_admin_buyback"
+              action="action_icon_admin_buyback_payment"
+              sequence="40"
+              groups="icon_base.group_icon_manager"/>
+
+    <!-- ===================== Repairs ===================== -->
+    <menuitem id="menu_icon_admin_repair"
+              name="Repairs"
+              parent="icon_base.menu_icon_root"
+              sequence="20"/>
+
+    <record id="icon_repair.menu_icon_repair_booking" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_repair"/>
+        <field name="sequence">10</field>
+    </record>
+    <menuitem id="menu_icon_admin_repair_job"
+              name="Repair Jobs"
+              parent="menu_icon_admin_repair"
+              action="action_icon_admin_repair_job"
+              sequence="20"/>
+    <menuitem id="menu_icon_admin_repair_history"
+              name="Repair History"
+              parent="menu_icon_admin_repair"
+              action="action_icon_admin_repair_history"
+              sequence="30"/>
+    <record id="icon_repair.menu_icon_repair_price" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_repair"/>
+        <field name="sequence">40</field>
+    </record>
+
+    <!-- ===================== Online Store ===================== -->
+    <menuitem id="menu_icon_admin_store"
+              name="Online Store"
+              parent="icon_base.menu_icon_root"
+              sequence="30"/>
+
+    <record id="icon_refurb.menu_icon_refurb_products" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_store"/>
+        <field name="sequence">10</field>
+    </record>
+    <menuitem id="menu_icon_admin_customer_order"
+              name="Customer Orders"
+              parent="menu_icon_admin_store"
+              action="action_icon_admin_customer_order"
+              sequence="20"/>
+    <menuitem id="menu_icon_admin_return"
+              name="Returns"
+              parent="menu_icon_admin_store"
+              action="action_icon_admin_return"
+              sequence="30"/>
+
+    <!-- ===================== Marketplace ===================== -->
+    <menuitem id="menu_icon_admin_marketplace"
+              name="Marketplace"
+              parent="icon_base.menu_icon_root"
+              sequence="40"/>
+
+    <record id="icon_mobile_api.menu_icon_marketplace_listing" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_marketplace"/>
+        <field name="sequence">10</field>
+    </record>
+    <menuitem id="menu_icon_admin_marketplace_moderation"
+              name="Ad Moderation"
+              parent="menu_icon_admin_marketplace"
+              action="action_icon_admin_marketplace_moderation"
+              sequence="20"/>
+    <!--
+        Chats are private conversations between two customers. Store Manager and
+        above only, and the record rules in security/icon_admin_security.xml
+        keep plain staff to the conversations that were reported or closed.
+    -->
+    <record id="icon_mobile_api.menu_icon_marketplace_thread" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_marketplace"/>
+        <field name="sequence">30</field>
+        <field name="group_ids" eval="[Command.set([ref('icon_base.group_icon_manager')])]"/>
+    </record>
+    <menuitem id="menu_icon_admin_marketplace_reports"
+              name="Reports &amp; Complaints"
+              parent="menu_icon_admin_marketplace"
+              action="action_icon_admin_marketplace_reports"
+              sequence="40"/>
+
+    <!-- ===================== Inventory ===================== -->
+    <menuitem id="menu_icon_admin_inventory"
+              name="Inventory"
+              parent="icon_base.menu_icon_root"
+              sequence="50"/>
+
+    <record id="icon_refurb.menu_icon_refurb_units" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_inventory"/>
+        <field name="sequence">10</field>
+    </record>
+    <menuitem id="menu_icon_admin_available_stock"
+              name="Available Stock"
+              parent="menu_icon_admin_inventory"
+              action="action_icon_admin_available_stock"
+              sequence="20"/>
+    <menuitem id="menu_icon_admin_stock_move"
+              name="Stock Movements"
+              parent="menu_icon_admin_inventory"
+              action="action_icon_admin_stock_move"
+              sequence="30"/>
+    <menuitem id="menu_icon_admin_warehouse"
+              name="Warehouses"
+              parent="menu_icon_admin_inventory"
+              action="action_icon_admin_warehouse"
+              sequence="40"
+              groups="icon_base.group_icon_manager"/>
+
+    <!-- ===================== Catalog ===================== -->
+    <!-- icon_base already owns this folder; it moves down the list. -->
+    <record id="icon_base.menu_icon_catalog" model="ir.ui.menu">
+        <field name="sequence">60</field>
+    </record>
+    <menuitem id="menu_icon_admin_buyback_price"
+              name="Buyback Prices"
+              parent="icon_base.menu_icon_catalog"
+              action="action_icon_admin_buyback_price"
+              sequence="50"
+              groups="icon_base.group_icon_manager"/>
+
+    <!-- ===================== Customers ===================== -->
+    <menuitem id="menu_icon_admin_customers"
+              name="Customers"
+              parent="icon_base.menu_icon_root"
+              sequence="70"
+              groups="icon_base.group_icon_manager"/>
+    <menuitem id="menu_icon_admin_customer"
+              name="Customer List"
+              parent="menu_icon_admin_customers"
+              action="action_icon_admin_customer"
+              sequence="10"/>
+    <!--
+        There is no separate "Customer History" screen: a customer's whole
+        history is on the contact itself, behind the Sell Requests, Repairs and
+        Marketplace Ads buttons that icon_admin adds to the contact form. One
+        place to look rather than two.
+    -->
+
+    <!-- ===================== Staff ===================== -->
+    <menuitem id="menu_icon_admin_people"
+              name="Staff"
+              parent="icon_base.menu_icon_root"
+              sequence="75"
+              groups="icon_base.group_icon_manager"/>
+    <menuitem id="menu_icon_admin_staff"
+              name="Staff Members"
+              parent="menu_icon_admin_people"
+              action="action_icon_admin_staff"
+              sequence="10"/>
+    <menuitem id="menu_icon_admin_pickup_agent"
+              name="Pickup Agents"
+              parent="menu_icon_admin_people"
+              action="action_icon_admin_pickup_agent"
+              sequence="20"/>
+    <menuitem id="menu_icon_admin_technician"
+              name="Technicians"
+              parent="menu_icon_admin_people"
+              action="action_icon_admin_technician"
+              sequence="30"/>
+
+    <!-- ===================== App Management ===================== -->
+    <menuitem id="menu_icon_admin_app"
+              name="App Management"
+              parent="icon_base.menu_icon_root"
+              sequence="80"
+              groups="icon_base.group_icon_manager"/>
+
+    <record id="icon_mobile_api.menu_icon_store_banner" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_app"/>
+        <field name="sequence">10</field>
+    </record>
+    <record id="icon_mobile_api.menu_icon_store_category" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_app"/>
+        <field name="sequence">20</field>
+    </record>
+    <record id="icon_mobile_api.menu_icon_mobile_token" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_app"/>
+        <field name="sequence">30</field>
+    </record>
+    <record id="icon_mobile_api.menu_icon_mobile_notification" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_icon_admin_app"/>
+        <field name="sequence">40</field>
+    </record>
+
+    <!-- ===================== Reports ===================== -->
+    <menuitem id="menu_icon_admin_reports"
+              name="Reports"
+              parent="icon_base.menu_icon_root"
+              sequence="85"
+              groups="icon_base.group_icon_manager"/>
+    <menuitem id="menu_icon_admin_report_sales"
+              name="Sales Report"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_sales"
+              sequence="10"/>
+    <menuitem id="menu_icon_admin_report_buyback"
+              name="Buyback Report"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_buyback"
+              sequence="20"/>
+    <menuitem id="menu_icon_admin_report_repair"
+              name="Repair Report"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_repair"
+              sequence="30"/>
+    <menuitem id="menu_icon_admin_report_inventory"
+              name="Inventory Report"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_inventory"
+              sequence="40"/>
+    <menuitem id="menu_icon_admin_report_marketplace"
+              name="Marketplace Report"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_marketplace"
+              sequence="50"/>
+    <menuitem id="menu_icon_admin_report_customer"
+              name="Customer Report"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_customer"
+              sequence="60"/>
+    <menuitem id="menu_icon_admin_report_store"
+              name="Store Report"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_store"
+              sequence="70"/>
+    <menuitem id="menu_icon_admin_report_agent"
+              name="Pickup Agent Performance"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_agent"
+              sequence="80"/>
+    <menuitem id="menu_icon_admin_report_technician"
+              name="Technician Performance"
+              parent="menu_icon_admin_reports"
+              action="action_icon_admin_report_technician"
+              sequence="90"/>
+
+    <!-- ===================== Configuration ===================== -->
+    <!--
+        icon_base owns this folder and already holds Stores, Condition
+        Questions, Repair Issues and Quality Check Points. It stays where it is,
+        at the bottom.
+    -->
+    <record id="icon_base.menu_icon_config" model="ir.ui.menu">
+        <field name="sequence">95</field>
+    </record>
+
+</odoo>

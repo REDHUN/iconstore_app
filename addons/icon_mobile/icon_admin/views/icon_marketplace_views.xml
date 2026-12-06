@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Marketplace.
+
+        Ads go live immediately in this platform: there is no pending-approval
+        state on icon.marketplace.listing, so there is no approval queue to show
+        and none is invented here. Moderation is reactive - an ad that buyers
+        report, or one that is already hidden - and that is exactly what the
+        moderation screen below selects. See docs/KNOWN_ISSUES.md.
+    -->
+
+    <record id="view_icon_admin_marketplace_listing_list" model="ir.ui.view">
+        <field name="name">icon.marketplace.listing.list.icon.admin</field>
+        <field name="model">icon.marketplace.listing</field>
+        <field name="inherit_id" ref="icon_mobile_api.view_icon_marketplace_listing_list"/>
+        <field name="arch" type="xml">
+            <field name="published_at" position="attributes">
+                <attribute name="string">Posted</attribute>
+                <attribute name="width">140px</attribute>
+            </field>
+            <field name="name" position="attributes">
+                <attribute name="string">Advertisement</attribute>
+                <attribute name="width">280px</attribute>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="string">Seller</attribute>
+                <attribute name="width">180px</attribute>
+            </field>
+            <field name="price" position="attributes">
+                <attribute name="string">Asking Price</attribute>
+                <attribute name="width">130px</attribute>
+            </field>
+            <field name="report_count" position="attributes">
+                <attribute name="string">Reports</attribute>
+                <attribute name="width">100px</attribute>
+            </field>
+            <field name="state" position="attributes">
+                <attribute name="string">Status</attribute>
+                <attribute name="width">150px</attribute>
+            </field>
+            <field name="city" position="after">
+                <field name="brand_id" string="Brand" width="110px" optional="hide"/>
+                <field name="model_id" string="Device Model" width="180px" optional="hide"/>
+                <field name="image_count" string="Photos" width="90px" optional="hide"/>
+                <field name="has_location" string="Located" width="90px" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_marketplace_listing_search" model="ir.ui.view">
+        <field name="name">icon.marketplace.listing.search.icon.admin</field>
+        <field name="model">icon.marketplace.listing</field>
+        <field name="inherit_id" ref="icon_mobile_api.view_icon_marketplace_listing_search"/>
+        <field name="arch" type="xml">
+            <!--
+                Active, iCON inspected, Missing a location, Reported and Hidden
+                already exist on the parent view and are not repeated. What is
+                added is the distinction a moderator works by: reported AND
+                still visible to buyers.
+            -->
+            <field name="brand_id" position="after">
+                <field name="model_id" string="Device Model"/>
+                <field name="phone" string="Contact Phone"/>
+            </field>
+            <group position="before">
+                <separator/>
+                <filter name="icon_reported_live" string="Reported, Still Live"
+                        domain="[('report_count', '&gt;', 0), ('state', '=', 'active')]"/>
+                <filter name="icon_not_inspected" string="Not Inspected" domain="[('is_inspected', '=', False)]"/>
+                <!-- image_count is computed and not stored, so the search is on the photos themselves. -->
+                <filter name="icon_no_photos" string="No Photos" domain="[('image_ids', '=', False)]"/>
+                <filter name="icon_sold" string="Marked Sold" domain="[('state', '=', 'sold')]"/>
+                <separator/>
+                <filter name="icon_posted" string="Posted" date="published_at"/>
+            </group>
+            <filter name="group_city" position="after">
+                <filter name="icon_group_brand" string="Brand" context="{'group_by': 'brand_id'}"/>
+                <filter name="icon_group_condition" string="Condition" context="{'group_by': 'condition'}"/>
+                <filter name="icon_group_posted" string="Posted Month" context="{'group_by': 'published_at:month'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <!--
+        Ad moderation: everything a moderator has to look at, and nothing else.
+        Reported-and-still-live first, because that is the ad doing harm right
+        now.
+    -->
+    <record id="action_icon_admin_marketplace_moderation" model="ir.actions.act_window">
+        <field name="name">Ad Moderation</field>
+        <field name="res_model">icon.marketplace.listing</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">['|', ('report_count', '&gt;', 0), ('state', '=', 'hidden')]</field>
+        <field name="context">{'search_default_icon_reported_live': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to moderate</p>
+            <p>Ads that buyers have reported, and ads already hidden by iCON, appear here. Ads go
+               live without approval, so this queue is empty until somebody reports something.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_marketplace_reports" model="ir.actions.act_window">
+        <field name="name">Reports &amp; Complaints</field>
+        <field name="res_model">icon.marketplace.listing</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('report_count', '&gt;', 0)]</field>
+        <field name="context">{'search_default_group_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No reported ads</p>
+            <p>Every ad buyers have reported, whether it is still live or already hidden, with its
+               report count.</p>
+        </field>
+    </record>
+
+    <!--
+        Chats. These are private conversations between two customers: the
+        business administrator and store managers can read them to moderate
+        abuse, and plain staff now only reach the ones that were reported or
+        closed (record rules in security/icon_admin_security.xml).
+    -->
+    <record id="action_icon_admin_marketplace_chat" model="ir.actions.act_window">
+        <field name="name">Marketplace Chats</field>
+        <field name="res_model">icon.marketplace.thread</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open_chats': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No chats yet</p>
+            <p>Buyers message sellers from the app. These conversations are private: open one only
+               when moderating a report, and close a chat that is being misused.</p>
+        </field>
+    </record>
+
+</odoo>

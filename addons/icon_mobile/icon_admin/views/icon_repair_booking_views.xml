@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Repair bookings, improved. Extensions of the views icon_repair owns; the
+        Booked -> Confirmed -> Repairing -> Ready -> Delivered workflow is
+        untouched.
+    -->
+
+    <record id="view_icon_admin_repair_booking_list" model="ir.ui.view">
+        <field name="name">icon.repair.booking.list.icon.admin</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="inherit_id" ref="icon_repair.view_icon_repair_booking_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="string">Reference</attribute>
+                <attribute name="width">130px</attribute>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="string">Customer</attribute>
+                <attribute name="width">180px</attribute>
+            </field>
+            <field name="model_id" position="attributes">
+                <attribute name="string">Device</attribute>
+                <attribute name="width">220px</attribute>
+            </field>
+            <field name="state" position="attributes">
+                <attribute name="string">Status</attribute>
+                <attribute name="width">150px</attribute>
+            </field>
+            <field name="model_id" position="after">
+                <field name="imei" string="IMEI" width="150px" optional="hide"/>
+                <field name="store_id" string="Store" width="140px" optional="hide"/>
+                <field name="warranty_end_date" string="Warranty Until" width="130px" optional="hide"/>
+            </field>
+            <list position="attributes">
+                <attribute name="multi_edit">1</attribute>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_repair_booking_search" model="ir.ui.view">
+        <field name="name">icon.repair.booking.search.icon.admin</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="inherit_id" ref="icon_repair.view_icon_repair_booking_search"/>
+        <field name="arch" type="xml">
+            <field name="technician_id" position="after">
+                <field name="store_id" string="Store"/>
+                <field name="city"/>
+            </field>
+            <filter name="open" position="before">
+                <filter name="state_booked" string="Booked" domain="[('state', '=', 'booked')]"/>
+                <filter name="state_confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="state_in_progress" string="Repairing" domain="[('state', '=', 'in_progress')]"/>
+                <filter name="state_ready" string="Ready" domain="[('state', '=', 'ready')]"/>
+                <filter name="state_done" string="Delivered" domain="[('state', '=', 'done')]"/>
+                <filter name="state_cancel" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+                <separator/>
+            </filter>
+            <filter name="under_warranty" position="after">
+                <separator/>
+                <filter name="unassigned" string="No Technician"
+                        domain="[('technician_id', '=', False), ('state', 'in', ('booked', 'confirmed'))]"/>
+                <filter name="to_collect" string="Ready for Collection" domain="[('state', '=', 'ready')]"/>
+                <separator/>
+                <filter name="booking_date_filter" string="Booking Date" date="booking_date"/>
+                <filter name="created" string="Created" date="create_date"/>
+                <separator/>
+                <filter name="from_app" string="From the App" domain="[('source', '=', 'app')]"/>
+            </filter>
+            <filter name="group_mode" position="after">
+                <filter name="group_store" string="Store" context="{'group_by': 'store_id'}"/>
+                <filter name="group_brand" string="Brand" context="{'group_by': 'brand_id'}"/>
+                <filter name="group_model" string="Device Model" context="{'group_by': 'model_id'}"/>
+                <filter name="group_booking_date" string="Booking Date" context="{'group_by': 'booking_date'}"/>
+                <filter name="group_created" string="Created Month" context="{'group_by': 'create_date:month'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <!--
+        Repair Jobs: the workshop's own screen, the open bookings grouped by
+        technician. "Repair Bookings" stays icon_repair.action_icon_repair_booking.
+    -->
+    <record id="action_icon_admin_repair_job" model="ir.actions.act_window">
+        <field name="name">Repair Jobs</field>
+        <field name="res_model">icon.repair.booking</field>
+        <field name="view_mode">list,kanban,calendar,form</field>
+        <field name="domain">[('state', 'in', ('booked', 'confirmed', 'in_progress', 'ready'))]</field>
+        <field name="context">{'search_default_group_technician': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No repair jobs open</p>
+            <p>Open repairs appear here, grouped by technician. Use <b>No Technician</b> to find
+               the ones nobody has picked up.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_repair_history" model="ir.actions.act_window">
+        <field name="name">Repair History</field>
+        <field name="res_model">icon.repair.booking</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', 'in', ('done', 'cancel'))]</field>
+        <field name="context">{'search_default_group_created': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No finished repairs yet</p>
+            <p>Delivered and cancelled repairs are kept here, with their warranty end dates.</p>
+        </field>
+    </record>
+
+</odoo>

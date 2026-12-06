@@ -1,0 +1,409 @@
+// ---------------------------------------------------------------------------
+// iCON Store administration dashboard
+// ---------------------------------------------------------------------------
+
+.o_icon_dashboard {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: $icon-surface;
+    color: $icon-text;
+    overflow: hidden;
+
+    // ------------------------------------------------------------------
+    // Filter bar
+    // ------------------------------------------------------------------
+    .o_icon_dash_bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: $icon-space-3;
+        padding: $icon-space-4 $icon-space-5;
+        border-bottom: 1px solid $icon-border;
+        flex: 0 0 auto;
+    }
+
+    .o_icon_dash_bar_main {
+        display: flex;
+        align-items: baseline;
+        gap: $icon-space-3;
+        min-width: 0;
+    }
+
+    .o_icon_dash_title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+
+    .o_icon_dash_period {
+        font-size: 0.8125rem;
+        color: $icon-text-subtle;
+    }
+
+    .o_icon_dash_filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $icon-space-3;
+    }
+
+    // A segmented control: one row of periods, the chosen one filled.
+    .o_icon_dash_ranges {
+        display: inline-flex;
+        flex-wrap: wrap;
+        border: 1px solid $icon-border;
+        border-radius: $icon-radius;
+        overflow: hidden;
+    }
+
+    .o_icon_dash_range {
+        padding: 5px $icon-space-3;
+        border: 0;
+        border-right: 1px solid $icon-border;
+        border-radius: 0;
+        background-color: $icon-surface;
+        color: $icon-text-muted;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        white-space: nowrap;
+
+        &:last-child { border-right: 0; }
+        &:hover { background-color: $icon-brand-tint; color: $icon-brand-dark; }
+        &:focus-visible { outline: 2px solid $icon-brand; outline-offset: -2px; }
+
+        &.o_icon_dash_range_active {
+            background-color: $icon-brand;
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+    }
+
+    .o_icon_dash_custom,
+    .o_icon_dash_store {
+        display: flex;
+        align-items: center;
+        gap: $icon-space-2;
+
+        input, select { width: auto; min-width: 140px; }
+    }
+
+    .o_icon_dash_label {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: $icon-text-subtle;
+    }
+
+    .o_icon_dash_refresh {
+        padding: 5px $icon-space-3;
+        border: 1px solid $icon-border;
+        border-radius: $icon-radius;
+        background-color: $icon-surface;
+        color: $icon-text-muted;
+
+        &:hover { color: $icon-brand; border-color: $icon-brand; }
+        &:focus-visible { outline: 2px solid $icon-brand; outline-offset: 1px; }
+    }
+
+    // ------------------------------------------------------------------
+    // Body
+    // ------------------------------------------------------------------
+    .o_icon_dash_body {
+        flex: 1 1 auto;
+        padding: $icon-space-5;
+        overflow-y: auto;
+    }
+
+    // While a reload is in flight the old figures stay on screen but visibly
+    // go quiet, so nobody reads a stale number as a current one.
+    .o_icon_dash_stale {
+        opacity: 0.55;
+        pointer-events: none;
+        transition: opacity $icon-transition;
+    }
+
+    .o_icon_dash_section {
+        margin-bottom: $icon-space-6;
+    }
+
+    .o_icon_dash_heading {
+        margin: 0 0 $icon-space-3;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: $icon-text-subtle;
+    }
+
+    // ------------------------------------------------------------------
+    // Loading, error and empty states
+    // ------------------------------------------------------------------
+    .o_icon_dash_state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: $icon-space-3;
+        min-height: 320px;
+        color: $icon-text-muted;
+        text-align: center;
+
+        h2 { margin: 0; font-size: 1.125rem; font-weight: 600; color: $icon-text; }
+        p { margin: 0; max-width: 42ch; }
+    }
+
+    .o_icon_dash_state_error {
+        color: $icon-danger;
+        p { color: $icon-text-muted; }
+    }
+
+    .o_icon_dash_empty {
+        display: flex;
+        align-items: center;
+        gap: $icon-space-3;
+        padding: $icon-space-4;
+        border: 1px dashed $icon-border-strong;
+        border-radius: $icon-radius;
+        color: $icon-text-muted;
+        font-size: 0.875rem;
+
+        .fa { color: $icon-success; font-size: 1.125rem; }
+    }
+
+    // ------------------------------------------------------------------
+    // Money tiles
+    // ------------------------------------------------------------------
+    .o_icon_dash_money {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: $icon-space-3;
+    }
+
+    .o_icon_dash_tile {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: $icon-space-1;
+        padding: $icon-space-4;
+        border: 1px solid $icon-border;
+        border-radius: $icon-radius-lg;
+        background-color: $icon-surface;
+        text-align: left;
+        transition: border-color $icon-transition, background-color $icon-transition;
+
+        &:hover {
+            border-color: $icon-brand;
+            background-color: $icon-brand-tint;
+        }
+        &:focus-visible { outline: 2px solid $icon-brand; outline-offset: 1px; }
+    }
+
+    .o_icon_dash_tile_label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: $icon-text-subtle;
+    }
+
+    .o_icon_dash_tile_value {
+        font-size: 1.5rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: $icon-text;
+    }
+
+    .o_icon_dash_tile_hint {
+        font-size: 0.75rem;
+        color: $icon-text-muted;
+    }
+
+    // ------------------------------------------------------------------
+    // Pending actions
+    // ------------------------------------------------------------------
+    .o_icon_dash_pending {
+        border: 1px solid $icon-border;
+        border-radius: $icon-radius-lg;
+        overflow: hidden;
+    }
+
+    .o_icon_dash_pending_row {
+        display: flex;
+        align-items: center;
+        gap: $icon-space-3;
+        width: 100%;
+        padding: $icon-space-3 $icon-space-4;
+        border: 0;
+        border-bottom: 1px solid $icon-border;
+        background-color: $icon-surface;
+        text-align: left;
+
+        &:last-child { border-bottom: 0; }
+        &:hover { background-color: $icon-brand-tint; }
+        &:focus-visible { outline: 2px solid $icon-brand; outline-offset: -2px; }
+    }
+
+    .o_icon_dash_pending_icon {
+        flex: 0 0 20px;
+        width: 20px;
+        text-align: center;
+        color: $icon-warning;
+    }
+
+    .o_icon_dash_pending_text {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .o_icon_dash_pending_label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: $icon-text;
+    }
+
+    .o_icon_dash_pending_hint {
+        font-size: 0.75rem;
+        color: $icon-text-muted;
+    }
+
+    .o_icon_dash_pending_count {
+        flex: 0 0 auto;
+        min-width: 2.5rem;
+        padding: 2px $icon-space-2;
+        border-radius: 999px;
+        background-color: $icon-warning-tint;
+        color: $icon-warning;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
+    .o_icon_dash_pending_go {
+        flex: 0 0 auto;
+        color: $icon-text-subtle;
+    }
+
+    // ------------------------------------------------------------------
+    // Count cards
+    // ------------------------------------------------------------------
+    .o_icon_dash_cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: $icon-space-3;
+    }
+
+    .o_icon_dash_card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: $icon-space-1;
+        padding: $icon-space-4;
+        border: 1px solid $icon-border;
+        border-radius: $icon-radius-lg;
+        background-color: $icon-surface;
+        text-align: left;
+        transition: border-color $icon-transition, background-color $icon-transition;
+
+        &:hover {
+            border-color: $icon-brand;
+            background-color: $icon-brand-tint;
+        }
+        &:focus-visible { outline: 2px solid $icon-brand; outline-offset: 1px; }
+
+        // A zero is still information; it just should not shout.
+        &.o_icon_dash_card_zero {
+            .o_icon_dash_card_value { color: $icon-text-subtle; }
+            .o_icon_dash_card_icon { opacity: 0.4; }
+        }
+    }
+
+    .o_icon_dash_card_icon {
+        font-size: 1rem;
+        color: $icon-brand;
+    }
+
+    .o_icon_dash_card_value {
+        font-size: 1.625rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        color: $icon-text;
+    }
+
+    .o_icon_dash_card_label {
+        font-size: 0.8125rem;
+        color: $icon-text-muted;
+        // Long labels wrap rather than being cut off.
+        overflow-wrap: break-word;
+    }
+
+    // ------------------------------------------------------------------
+    // Charts
+    // ------------------------------------------------------------------
+    .o_icon_dash_chart_row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: $icon-space-3;
+        margin-top: $icon-space-3;
+    }
+
+    .o_icon_dash_chart {
+        padding: $icon-space-4;
+        border: 1px solid $icon-border;
+        border-radius: $icon-radius-lg;
+        background-color: $icon-surface;
+    }
+
+    .o_icon_dash_chart_title {
+        margin: 0 0 $icon-space-3;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: $icon-text;
+    }
+
+    // Chart.js sizes itself to its parent, so the parent must have a height.
+    .o_icon_dash_canvas {
+        position: relative;
+        height: 220px;
+    }
+
+    .o_icon_dash_canvas_tall {
+        height: 300px;
+    }
+
+    .o_icon_dash_chart_empty {
+        margin: 0;
+        padding: $icon-space-5 0;
+        color: $icon-text-subtle;
+        font-size: 0.8125rem;
+        text-align: center;
+    }
+
+    .o_icon_dash_footnote {
+        margin: 0;
+        padding-top: $icon-space-4;
+        border-top: 1px solid $icon-border;
+        color: $icon-text-subtle;
+        font-size: 0.75rem;
+        max-width: 90ch;
+    }
+
+    // ------------------------------------------------------------------
+    // Tablet
+    // ------------------------------------------------------------------
+    @include media-breakpoint-down(md) {
+        .o_icon_dash_bar { padding: $icon-space-3; }
+        .o_icon_dash_body { padding: $icon-space-3; }
+        .o_icon_dash_canvas_tall { height: 240px; }
+    }
+}

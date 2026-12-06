@@ -248,7 +248,7 @@ if ($TargetDatabase -and $TargetDatabase -ne $liveDb) {
     Write-Host "  The data was restored into '$TargetDatabase'. The live database '$liveDb' was not changed." -ForegroundColor Yellow
     Write-Host "  To start Odoo against it:" -ForegroundColor Yellow
     Write-Host "    & 'C:\Program Files\Odoo 19.0.20261203\python\python.exe' 'C:\Program Files\Odoo 19.0.20261203\server\odoo-bin' -c .local-native\odoo.conf -d $TargetDatabase --db_port $dbPort"
-    Write-Host "  (the configuration file sets dbfilter to the live database only; pass --dbfilter= to reach a restored copy)" -ForegroundColor DarkGray
+    Write-Host "  (the configuration file sets dbfilter to the live database only; pass --db-filter= to reach a restored copy)" -ForegroundColor DarkGray
 }
 else {
     Write-Host '  Start the application with:  .\Start-IconNative.ps1' -ForegroundColor Yellow

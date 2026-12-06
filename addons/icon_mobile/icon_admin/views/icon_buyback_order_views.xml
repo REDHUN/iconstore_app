@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Sell requests, improved.
+
+        Odoo is the only administration panel, so these are extensions of the
+        views icon_buyback already owns rather than a second set: one improved
+        screen that the shop team and the business administrator both use. The
+        workflow, the states and the buttons are untouched - nothing here
+        changes how a request moves from one state to the next.
+    -->
+
+    <record id="view_icon_admin_buyback_order_list" model="ir.ui.view">
+        <field name="name">icon.buyback.order.list.icon.admin</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="inherit_id" ref="icon_buyback.view_icon_buyback_order_list"/>
+        <field name="arch" type="xml">
+
+            <!-- Widths: a reference, a customer and a device name all fit now. -->
+            <field name="name" position="attributes">
+                <attribute name="string">Reference</attribute>
+                <attribute name="width">130px</attribute>
+            </field>
+            <field name="create_date" position="attributes">
+                <attribute name="string">Requested</attribute>
+                <attribute name="widget">date</attribute>
+                <attribute name="width">110px</attribute>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="string">Customer</attribute>
+                <attribute name="width">180px</attribute>
+            </field>
+            <field name="phone" position="attributes">
+                <attribute name="widget">phone</attribute>
+                <attribute name="width">130px</attribute>
+            </field>
+            <field name="variant_id" position="attributes">
+                <attribute name="string">Device</attribute>
+                <attribute name="width">260px</attribute>
+            </field>
+            <field name="pickup_date" position="attributes">
+                <attribute name="string">Pickup</attribute>
+                <attribute name="width">110px</attribute>
+            </field>
+            <field name="pickup_slot" position="attributes">
+                <attribute name="string">Slot</attribute>
+                <attribute name="width">150px</attribute>
+            </field>
+            <field name="agent_id" position="attributes">
+                <attribute name="string">Pickup Agent</attribute>
+                <attribute name="width">150px</attribute>
+            </field>
+            <field name="quoted_price" position="attributes">
+                <attribute name="string">Quoted</attribute>
+                <attribute name="sum">Quoted total</attribute>
+                <attribute name="width">120px</attribute>
+            </field>
+            <!--
+                A sell request carries final_price 0 until the inspection sets
+                it, and an inspection can legitimately end at 0. Hiding the cell
+                before the inspection - rather than hiding a zero - keeps a
+                real zero visible and stops an undecided price from reading as
+                "we offered nothing".
+            -->
+            <field name="final_price" position="attributes">
+                <attribute name="string">Final</attribute>
+                <attribute name="sum">Final total</attribute>
+                <attribute name="width">120px</attribute>
+                <attribute name="invisible">state in ('new', 'scheduled')</attribute>
+            </field>
+            <!-- Full status labels, never truncated. -->
+            <field name="state" position="attributes">
+                <attribute name="string">Status</attribute>
+                <attribute name="width">170px</attribute>
+            </field>
+
+            <!-- Columns the shop asked for, all off by default but one click away. -->
+            <field name="variant_id" position="before">
+                <field name="brand_id" string="Brand" width="110px" optional="hide"/>
+            </field>
+            <field name="variant_id" position="after">
+                <field name="imei" string="IMEI" width="150px" optional="hide"/>
+                <field name="service_mode" string="Mode" width="140px" optional="hide"/>
+            </field>
+            <field name="agent_id" position="after">
+                <field name="store_id" string="Store" width="140px" optional="hide"/>
+            </field>
+            <field name="final_price" position="after">
+                <field name="payout_method" string="Payout" width="120px" optional="hide"/>
+                <field name="payout_reference" string="Payout Ref." width="150px" optional="hide"/>
+            </field>
+            <field name="state" position="after">
+                <field name="activity_ids" widget="list_activity" optional="hide"/>
+            </field>
+
+            <!-- Collected-not-yet-paid is the row that costs money to forget. -->
+            <list position="attributes">
+                <attribute name="decoration-bf">state == 'purchased'</attribute>
+                <attribute name="multi_edit">1</attribute>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_buyback_order_search" model="ir.ui.view">
+        <field name="name">icon.buyback.order.search.icon.admin</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="inherit_id" ref="icon_buyback.view_icon_buyback_order_search"/>
+        <field name="arch" type="xml">
+
+            <!-- More ways in: device, brand, store, city. -->
+            <field name="model_id" position="after">
+                <field name="variant_id" string="Device"/>
+                <field name="brand_id" string="Brand"/>
+                <field name="store_id" string="Store"/>
+                <field name="city"/>
+            </field>
+
+            <!-- One filter per real state, with the label the model gives it. -->
+            <filter name="open" position="before">
+                <filter name="state_new" string="Pickup Requested" domain="[('state', '=', 'new')]"/>
+                <filter name="state_scheduled" string="Pickup Scheduled" domain="[('state', '=', 'scheduled')]"/>
+                <filter name="state_inspected" string="Inspected" domain="[('state', '=', 'inspected')]"/>
+                <filter name="state_purchased" string="Device Collected" domain="[('state', '=', 'purchased')]"/>
+                <filter name="state_cancel" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+                <separator/>
+            </filter>
+
+            <filter name="open" position="after">
+                <filter name="to_inspect" string="Awaiting Inspection"
+                        domain="[('state', 'in', ('new', 'scheduled'))]"/>
+                <filter name="to_buy" string="To Buy" domain="[('state', '=', 'inspected')]"/>
+            </filter>
+
+            <!-- Work that is waiting for somebody. -->
+            <filter name="paid" position="after">
+                <separator/>
+                <filter name="unassigned" string="No Pickup Agent"
+                        domain="[('service_mode', '=', 'pickup'), ('agent_id', '=', False),
+                                 ('state', 'in', ('new', 'scheduled'))]"/>
+                <filter name="overdue" string="Pickup Overdue"
+                        domain="[('state', '=', 'scheduled'),
+                                 ('pickup_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="pickup_date" string="Pickup Date" date="pickup_date"/>
+                <filter name="requested_date" string="Requested" date="create_date"/>
+                <separator/>
+                <filter name="from_app" string="From the App" domain="[('source', '=', 'app')]"/>
+                <filter name="doorstep" string="Doorstep Pickup" domain="[('service_mode', '=', 'pickup')]"/>
+                <filter name="at_store" string="Drop at Store" domain="[('service_mode', '=', 'store')]"/>
+            </filter>
+
+            <filter name="group_date" position="after">
+                <filter name="group_model" string="Device Model" context="{'group_by': 'model_id'}"/>
+                <filter name="group_store" string="Store" context="{'group_by': 'store_id'}"/>
+                <filter name="group_mode" string="Service Mode" context="{'group_by': 'service_mode'}"/>
+                <filter name="group_payout" string="Payout Method" context="{'group_by': 'payout_method'}"/>
+                <filter name="group_requested" string="Requested Month" context="{'group_by': 'create_date:month'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <!--
+        Focused actions for the stages that had no screen of their own. Each
+        reuses the model, the views and the workflow icon_buyback owns; only the
+        domain and the default grouping differ, so a menu entry lands on exactly
+        the work it promises. "Sell Requests" itself stays
+        icon_buyback.action_icon_buyback_order - there is no second copy of it.
+    -->
+    <record id="action_icon_admin_pickup" model="ir.actions.act_window">
+        <field name="name">Pickup Management</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('state', 'in', ('new', 'scheduled'))]</field>
+        <field name="context">{'search_default_group_agent': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No pickups to organise</p>
+            <p>Requests waiting for a pickup appear here, grouped by agent. Use
+               <b>No Pickup Agent</b> to find the ones nobody is collecting yet.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_inspection" model="ir.actions.act_window">
+        <field name="name">Device Inspections</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('state', 'in', ('scheduled', 'inspected'))]</field>
+        <field name="context">{'search_default_group_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to inspect</p>
+            <p>A collected device is inspected, its condition is re-checked and the final price is
+               agreed, before the purchase order is created.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_buyback_payment" model="ir.actions.act_window">
+        <field name="name">Purchases &amp; Payments</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', 'in', ('inspected', 'purchased', 'paid'))]</field>
+        <field name="context">{'search_default_group_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to pay</p>
+            <p>Inspected devices are bought, which creates the purchase order, and the customer is
+               then paid by UPI, bank transfer or cash.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,97 @@
+# Changelog
+
+## 2026-12-06 — iCON Store administration panel
+
+Odoo becomes a dedicated iCON Store business management workspace. One new
+addon, `addons/icon_mobile/icon_admin`. No separate admin application was built,
+and the Flutter customer and staff apps were not changed.
+
+### Added
+
+* **`icon_admin` addon** (`19.0.1.0.0`). Adds no business models and no business
+  tables: its only model is an `AbstractModel` holding one read-only aggregation
+  method. Every screen reads records the existing iCON modules already own.
+* **iCON Business Administrator role** (`icon_admin.group_icon_admin`). Runs the
+  business; cannot reach Apps, Settings, the developer tools, the security groups
+  or database management. The system administrator keeps every right it had and
+  additionally gains the workspace.
+* **Server-side privilege-escalation guard** on `res.users.write` and `create`.
+  A business administrator cannot grant `base.group_system` or
+  `base.group_erp_manager`, or a group that implies one, to itself or to anyone
+  else — through the form, direct RPC, or a hand-made request.
+* **Dashboard** as the landing page, computed from the live database with
+  grouped ORM aggregation: money tiles, a "needs attention" list, count cards per
+  business area, four charts, and date and store filters. Every figure links
+  through to the matching filtered Odoo view. No hardcoded or fabricated values.
+* **Sidebar navigation** for the iCON workspace: expandable groups, nested
+  submenus, icons, active highlighting, a collapsed rail, a tablet overlay, and
+  permission-based visibility taken from Odoo's own menu tree. Native actions,
+  breadcrumbs and browser history keep working.
+* **Improved administration screens** for sell requests, repairs, refurbished
+  stock, device units, the marketplace, the catalog and the app content: full
+  status labels with no truncation, sensible column widths, date and currency
+  formatting, and more filters and group-bys.
+* **Nine business reports** as native pivot, graph and list views: sales,
+  buyback, repair, inventory, marketplace, customer, store, and performance per
+  pickup agent and per technician.
+* **Customer history** on the contact form as three smart buttons — sell
+  requests, repairs, marketplace ads — each opening the existing filtered list.
+* **48 automated tests**, including two tours that run in real headless Chrome.
+* **Documentation**: implementation, user guide, security and roles, backup,
+  restore, database migration, test report, known issues.
+* **Operations tooling** (added earlier the same day): `ops/Backup-IconProject.ps1`,
+  `ops/Verify-IconBackup.ps1`, `ops/Restore-IconProject.ps1`.
+
+### Changed
+
+* **Existing iCON menu items were reparented**, not recreated. Every XML ID,
+  action and bookmark still resolves; only `parent_id` and `sequence` changed.
+* **Unrelated applications are hidden for the business administrator only**,
+  through Odoo's supported `_load_menus_blacklist` hook, which filters per user
+  at load time. No standard menu record was edited, no module was uninstalled,
+  and no other user's navigation changed.
+* **`base.group_system` now implies `icon_admin.group_icon_admin`**, so the
+  system administrator can use the new workspace. It loses nothing: a companion
+  record rule restores its unrestricted access to user records.
+* **The landing page** for business administrators is the dashboard, set through
+  `res.users.action_id` ("Home Action"). A user who has chosen their own home
+  action keeps it, and the system administrator's is untouched.
+* **`aria-expanded` and `aria-pressed` now carry the strings `"true"` and
+  `"false"`.** OWL renders a boolean `t-att-` value as an HTML boolean
+  attribute, which assistive technology does not announce as a state. Found by a
+  browser test.
+* **The customer history counts no longer use `sudo()`.** They are computed with
+  the caller's own rights, so the figure agrees with what the button beside it
+  opens, and a user who cannot read the model sees zero rather than a count they
+  cannot act on.
+
+### Restricted
+
+* **Ordinary staff can now read only the marketplace conversations that were
+  reported or closed**, instead of all of them. Store managers and business
+  administrators keep full moderation access, and the mobile API is unaffected.
+  This is the one behaviour change that takes access away; announce it to the
+  team before deploying. `docs/DATABASE_MIGRATION.md` names the two rules to
+  delete to restore the old behaviour.
+* Multi-company record rules added on `icon.mobile.token` and
+  `icon.device.model`.
+
+### Unchanged
+
+* **The mobile REST API.** 56 endpoint calls were compared between a database
+  with `icon_admin` installed and the same data without it: identical status
+  codes, identical response structures, zero differences. Customer OTP login and
+  staff password login both still work.
+* **The Flutter applications.** No source file was modified; the existing suite
+  of 109 tests passes.
+* **Existing staff security.** Staff / Technician and Store Manager keep exactly
+  the rights they had.
+* **Odoo core.** No core file was modified, and there is no DOM manipulation.
+
+### Not done
+
+* `icon_admin` has **not** been installed on the live database. The verified
+  pre-install backup, the procedure and the verification steps are ready; the
+  install itself is waiting for explicit approval.
+* See `docs/KNOWN_ISSUES.md` for the features the current data model cannot
+  support, which were documented rather than faked.
