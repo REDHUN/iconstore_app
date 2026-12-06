@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
 import '../../../core/colors/app_colors.dart';
+import '../../../core/design.dart';
 import '../../../state/market_state.dart';
 import '../../login/login_screen.dart';
 
@@ -55,6 +56,32 @@ class ListingGallery extends StatelessWidget {
                       ),
                     ),
                   ),
+          ),
+          // The photo is full-bleed on purpose, which puts the clock and the
+          // battery on top of whatever a seller happened to photograph.
+          // They were legible against the pale studio shots in the demo data
+          // and would have disappeared against a dark one. This scrim only
+          // covers the status bar and the control row, and fades out before
+          // the photo proper.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: top + IconSize.minTap + IconSpace.lg,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.black.withValues(alpha: 0.28),
+                      AppColors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
           Positioned(
             top: top + 12,

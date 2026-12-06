@@ -161,7 +161,10 @@ class IconInlineError extends StatelessWidget {
               onPressed: onRetry,
               style: TextButton.styleFrom(
                 foregroundColor: IconPalette.error,
-                minimumSize: const Size(0, 32),
+                // Was 32 high, under the 48dp floor this design system
+                // declares for itself -- and this is the only way out of a
+                // section that failed to load.
+                minimumSize: const Size(0, IconSize.minTap),
                 padding: const EdgeInsets.symmetric(horizontal: IconSpace.sm),
               ),
               child: const Text('Retry'),

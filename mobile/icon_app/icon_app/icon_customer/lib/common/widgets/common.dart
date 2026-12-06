@@ -73,8 +73,14 @@ void showMessage(BuildContext context, Object error, {bool success = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        // The failure branch used to come up in brand dark green, so
+        // "Enter a valid 10 digit mobile number" looked exactly like
+        // "Profile saved". Every call site that does not pass success
+        // passes an error, a validation message or a failure, and the
+        // branch already fires the error haptic -- so it gets the error
+        // colour the palette has always defined.
         content: Text(text),
-        backgroundColor: success ? IconColors.success : IconPalette.primary,
+        backgroundColor: success ? IconColors.success : IconPalette.error,
         behavior: SnackBarBehavior.floating,
       ),
     );

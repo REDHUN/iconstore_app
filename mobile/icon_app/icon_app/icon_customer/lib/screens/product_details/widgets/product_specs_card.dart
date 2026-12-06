@@ -8,11 +8,40 @@ class ProductSpecsCard extends StatelessWidget {
 
   const ProductSpecsCard({super.key, required this.specs});
 
+  /// Spec keys that are acronyms, so sentence-casing them would be wrong.
+  /// Capitalising the first letter of every backend key turned `os` into
+  /// "Os" on the product page.
+  static const _acronyms = {
+    'os',
+    'ram',
+    'rom',
+    'cpu',
+    'gpu',
+    'soc',
+    'nfc',
+    'sim',
+    'ip',
+    'lcd',
+    'oled',
+    'hdr',
+    'usb',
+    'otg',
+    'gps',
+    'mah',
+  };
+
   String _label(String key) {
-    final trimmed = key.replaceAll('_', ' ');
-    return trimmed.isEmpty
-        ? trimmed
-        : trimmed[0].toUpperCase() + trimmed.substring(1);
+    final trimmed = key.replaceAll('_', ' ').trim();
+    if (trimmed.isEmpty) return trimmed;
+    return trimmed
+        .split(' ')
+        .map(
+          (word) => _acronyms.contains(word.toLowerCase())
+              ? word.toUpperCase()
+              : word,
+        )
+        .join(' ')
+        .replaceFirstMapped(RegExp(r'^[a-z]'), (m) => m[0]!.toUpperCase());
   }
 
   @override
