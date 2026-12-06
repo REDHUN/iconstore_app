@@ -112,9 +112,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('offline and server failures read differently', (
-      tester,
-    ) async {
+    testWidgets('offline and server failures read differently', (tester) async {
       await _pump(
         tester,
         error: ApiException('Failed host lookup', code: 'network'),

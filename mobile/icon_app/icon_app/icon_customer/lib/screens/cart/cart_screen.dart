@@ -66,9 +66,7 @@ class _CartView extends StatelessWidget {
             builder: (context, s, _) => PageHeader(
               'Your cart',
               back: true,
-              subtitle: s.$2
-                  ? null
-                  : '${s.$1} ${s.$1 == 1 ? 'item' : 'items'}',
+              subtitle: s.$2 ? null : '${s.$1} ${s.$1 == 1 ? 'item' : 'items'}',
             ),
           ),
           Expanded(

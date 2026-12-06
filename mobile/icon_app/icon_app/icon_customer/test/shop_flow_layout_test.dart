@@ -9,8 +9,11 @@ import 'package:icon_customer/core/theme.dart';
 import 'package:icon_customer/screens/account/account_screen.dart';
 import 'package:icon_customer/screens/cart/cart_screen.dart';
 import 'package:icon_customer/screens/checkout/checkout_screen.dart';
+import 'package:icon_customer/screens/order_detail/order_detail_screen.dart';
 import 'package:icon_customer/screens/orders/orders_screen.dart';
 import 'package:icon_customer/screens/profile/profile_screen.dart';
+import 'package:icon_customer/screens/repair_detail/repair_detail_screen.dart';
+import 'package:icon_customer/screens/sell_request_detail/sell_request_detail_screen.dart';
 import 'package:icon_customer/state/auth_state.dart';
 import 'package:icon_customer/state/cart_state.dart';
 import 'package:icon_customer/state/market_state.dart';
@@ -202,5 +205,43 @@ void main() {
       expect(find.text('My orders'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('the record detail screens match the lists they open from', () {
+    // The record lists moved to the large title; these three are what a tap on
+    // a row opens, so they are where a leftover AppBar would be most jarring.
+    final screens = <String, Widget>{
+      'order detail': const OrderDetail(id: 1),
+      'repair detail': const RepairDetail(id: 1),
+      'sell request detail': const SellRequestDetail(id: 1),
+    };
+
+    for (final entry in screens.entries) {
+      testWidgets('${entry.key} shows the large title', (tester) async {
+        await http.runWithClient(
+          () => _pump(tester, entry.value, signedIn: true),
+          () => client,
+        );
+        expect(find.byType(PageHeader), findsOneWidget);
+        expect(find.byType(AppBar), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('${entry.key} holds up on a small phone at 1.6x', (
+        tester,
+      ) async {
+        await http.runWithClient(
+          () => _pump(
+            tester,
+            entry.value,
+            size: _sizes['small phone']!,
+            textScale: 1.6,
+            signedIn: true,
+          ),
+          () => client,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

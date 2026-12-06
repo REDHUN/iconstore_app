@@ -107,9 +107,19 @@ To change the family, change `IconType.fontFamily` and the `fonts:` block in
 `IconSpace` is a 4 dp scale. The ones you will use most:
 
 * `IconSpace.screen` (16) — horizontal padding of every screen
+* `IconSpace.listPad` — the padding of a scrolling screen body: the screen
+  gutter either side, a small lead-in under the header, and enough tail for the
+  last card to clear a bottom bar
 * `IconSpace.section` (24) — gap between two top-level sections
 * `IconSpace.heading` (12) — gap between a heading and its content
 * `IconSpace.grid` (12) — gap between product cards
+
+Use `IconSpace.listPad` rather than writing a `fromLTRB` per screen. The form
+screens each had their own `fromLTRB(20, 12, 20, 24)`, which put the account,
+profile and checkout bodies on a 20 dp gutter while every list and grid sat on
+16 — a 4 dp mismatch that is invisible on one screen and obvious the moment you
+navigate between two. `PageHeader` is on `IconSpace.screen` for the same
+reason: a title should share its content's left edge.
 
 `IconRadius`: cards and fields are 14–16, pills are stadium-shaped.
 `IconSize.control` is 48 — the height of a search field, a switcher and a
@@ -123,7 +133,14 @@ In `lib/shared/design/`. Each is presentational: the screen owns the state and
 passes callbacks.
 
 **`icon_primitives.dart`** — `IconCard`, `IconPressable`, `IconBadge`,
-`IconActionButton`, `IconSectionHeader`, `IconImagePanel`.
+`IconActionButton`, `IconSectionHeader`, `IconImagePanel`, `IconNotice`.
+
+`IconNotice` is the small bordered box that explains the state of the thing
+next to it — "that combination is sold out", "pay on delivery is unavailable
+here". It has four tones and deliberately no button: when the user has to *do*
+something, that belongs in a real action, not in a tinted box. It exists
+because the same box kept being hand-rolled per screen, each time with its own
+radius, padding and grey.
 
 **`icon_navigation.dart`** — `IconServiceSwitcher` (Store / Marketplace /
 Repair), `IconAppHeader`, `IconSearchBar`, `IconBottomNavigation`.
@@ -233,15 +250,44 @@ Three rules:
 screen for both failures is what makes an app look like it is blaming the user
 for its own outage.
 
+The legacy `ErrorView` in `common/widgets/common.dart` is not a second system:
+it forwards to the same illustrated state, so the older screens that call it
+get the offline/server split without being rewritten. Prefer `IconErrorState`
+in new code.
+
+`RequestRecordListView` is where these three states are easiest to lose. It is
+the shared body of Orders, Repairs and Sell requests, and it takes an
+`EmptyStateKind` so each screen names its own illustration and copy. Its empty
+case was once a bare centred string while `empty_orders.svg` sat unused in the
+bundle — if a record screen ever looks like that again, that is the regression.
+`test/request_records_test.dart` pins which state is shown for each input.
+
 ---
 
 ## 8. Dark mode
 
 `buildDarkTheme()` is complete and `IconDesign.dark` has its tokens, but
-`main.dart` pins `themeMode: ThemeMode.light`. A handful of pre-design-system
-screens still name light colours directly and would read as half-converted.
-Flip the mode once those screens resolve their colours from the scheme or from
-`IconDesign.of(context)`.
+`main.dart` still pins `themeMode: ThemeMode.light`, and that is correct for
+now: dark mode is not finished.
+
+What is done: the shared chrome (`PageHeader`, `BottomAction`, `TotalBar`,
+`GroupCard`, `GroupLabel`, `PriceRow`, `StatusChip`), the record screens and
+their detail pages, and the buying flow — cart, checkout, account, profile,
+product details — resolve their surfaces from `IconDesign.of(context)`.
+`TotalBar` in particular used to require six colours per call site, which is
+why those bars stayed white however the theme was set.
+
+What is left: roughly fifty files still name light surfaces directly, mostly
+the marketplace (`listing_details`, `chat_*`, `browse_tab`), the repair and
+sell flows, and the product-detail sub-widgets. Many of their `AppColors.white`
+uses are legitimate — white content sitting on the dark green brand surface —
+so they need reading, not a find-and-replace. Flip `themeMode` only once those
+are converted; a half-converted dark mode is worse than a light-only app.
+
+```bash
+# the files that still need reading
+grep -rln "AppColors.background\|AppColors.white\|AppColors.card" lib/screens
+```
 
 ---
 
@@ -256,3 +302,14 @@ flutter test
 the font, every screen at four window sizes and two text scales, and the
 individual components' contracts. Run it after any change to
 `design.dart` or `theme.dart`.
+
+`test/shop_flow_layout_test.dart` renders the buying flow — cart, checkout,
+account, profile, orders and the three record detail pages — at 320 / 390 /
+430 / 834 dp and at 1.6x text. `test/request_records_test.dart` pins the
+record list's three states.
+
+Render at 320 dp **and** at 1.6x text, not just at one comfortable size. Both
+overflow bugs found during the last design pass were invisible at 390 dp and
+1.0x: a hug-width `BrandButton` let its label run past the screen edge, which
+broke the action on every empty state, and a record tile's amount competed
+with its title for a column only 170 dp wide.
