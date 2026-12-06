@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/design.dart';
 import '../../state/auth_state.dart';
 import '../login/login_screen.dart';
 import '../my_listings/my_listings_screen.dart';
@@ -84,14 +84,17 @@ class _AccountView extends StatelessWidget {
           }
         };
 
+    final d = IconDesign.of(context);
+
     return Scaffold(
+      backgroundColor: d.background,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const PageHeader('Account'),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: IconSpace.listPad,
               children: [
                 AccountProfileCard(
                   user: user,
@@ -101,7 +104,7 @@ class _AccountView extends StatelessWidget {
                   ),
                   onLogin: () => ensureLoggedIn(context),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: IconSpace.xl),
                 const GroupLabel('Your activity'),
                 GroupCard(
                   children: [
@@ -122,7 +125,7 @@ class _AccountView extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: IconSpace.xl),
                 const GroupLabel('More'),
                 GroupCard(
                   children: [
@@ -149,17 +152,20 @@ class _AccountView extends StatelessWidget {
                       GroupTile(
                         Icons.logout,
                         'Log out',
-                        color: AppColors.error,
+                        color: IconPalette.error,
                         chevron: false,
                         onTap: () => context.read<AuthState>().logout(),
                       ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                const Text(
+                const SizedBox(height: IconSpace.xl),
+                Text(
                   'iCON · Sell · Buy refurbished · Repair',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: IconType.caption.copyWith(
+                    fontSize: 12,
+                    color: d.textSecondary,
+                  ),
                 ),
               ],
             ),

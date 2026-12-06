@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/booking_fields.dart';
 import '../../common/widgets/common.dart';
+import '../../core/design.dart';
 import '../../state/auth_state.dart';
 import 'profile_view_model.dart';
 
@@ -44,7 +45,10 @@ class _ProfileViewState extends State<_ProfileView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.read<ProfileViewModel>();
+    final d = IconDesign.of(context);
+
     return Scaffold(
+      backgroundColor: d.background,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -53,21 +57,26 @@ class _ProfileViewState extends State<_ProfileView> {
             child: Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                padding: IconSpace.listPad,
                 children: [
+                  const GroupLabel('Your details'),
                   TextFormField(
                     controller: vm.nameController,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(labelText: 'Name *'),
                     validator: (v) =>
                         (v ?? '').trim().isEmpty ? 'Required' : null,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: IconSpace.md),
                   TextFormField(
                     controller: vm.emailController,
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(labelText: 'Email'),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: IconSpace.xxl),
+                  const GroupLabel('Delivery address'),
                   AddressFields(
                     street: vm.streetController,
                     street2: vm.street2Controller,
