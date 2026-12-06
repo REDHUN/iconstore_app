@@ -19,7 +19,11 @@ class RepairPriceTile extends StatelessWidget {
     required this.onTap,
   });
 
-  void _showInfo(BuildContext context, Map<String, dynamic> issue, String meta) {
+  void _showInfo(
+    BuildContext context,
+    Map<String, dynamic> issue,
+    String meta,
+  ) {
     final desc = '${issue['description'] ?? ''}'.trim();
     showModalBottomSheet<void>(
       context: context,
@@ -104,12 +108,9 @@ class RepairPriceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final issue = Map<String, dynamic>.from(
-      (item['issue'] as Map?) ?? item,
-    );
-    final warranty = (item['warranty_months'] ??
-            issue['warranty_months'] ??
-            0) as int;
+    final issue = Map<String, dynamic>.from((item['issue'] as Map?) ?? item);
+    final warranty =
+        (item['warranty_months'] ?? issue['warranty_months'] ?? 0) as int;
     final duration = '${item['duration'] ?? ''}'.trim();
     final quality = '${item['part_quality'] ?? ''}'.trim();
     final meta = [

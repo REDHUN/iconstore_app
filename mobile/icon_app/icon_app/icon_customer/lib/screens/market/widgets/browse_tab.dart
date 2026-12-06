@@ -10,7 +10,6 @@ import '../../../common/widgets/shimmer.dart';
 import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/market_state.dart';
-import '../../account/account_screen.dart';
 import '../../listing_details/listing_details_screen.dart';
 import '../../location_picker/location_picker_screen.dart';
 import '../../post_listing/post_listing_screen.dart';
@@ -20,8 +19,13 @@ import 'market_filters_sheet.dart';
 /// Browse tab of [MarketScreen]: location header, search/filter bar, quick chips, and grid.
 class BrowseTab extends StatelessWidget {
   final VoidCallback onOpenChats;
+  final VoidCallback onPostAd;
 
-  const BrowseTab({super.key, required this.onOpenChats});
+  const BrowseTab({
+    super.key,
+    required this.onOpenChats,
+    required this.onPostAd,
+  });
 
   Future<void> _pickArea(BuildContext context) async {
     final market = context.read<MarketState>();
@@ -167,13 +171,12 @@ class BrowseTab extends StatelessWidget {
                 badge: market.unread,
                 onTap: onOpenChats,
               ),
+              // Account is a bottom-bar destination now, so this slot goes
+              // to the action the removed centre (+) used to carry.
               IconActionButton(
-                Icons.person_outline_rounded,
-                tooltip: 'Account',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AccountScreen()),
-                ),
+                Icons.add_circle_outline_rounded,
+                tooltip: 'Post an ad',
+                onTap: onPostAd,
               ),
             ],
           ),

@@ -6,6 +6,7 @@ import '../../common/widgets/common.dart';
 import '../../common/widgets/request_widgets.dart';
 import '../../core/design.dart';
 import '../sell_request_detail/sell_request_detail_screen.dart';
+import '../sell_start/sell_start_screen.dart';
 import 'sell_requests_view_model.dart';
 
 class SellRequestsScreen extends StatelessWidget {
@@ -52,7 +53,15 @@ class _SellRequestsView extends StatelessWidget {
                     'Get a price for the phone you are not using. The quote '
                     'and its pickup show up here.',
                 emptyActionLabel: 'Sell a phone',
-                onEmptyAction: () => Navigator.maybePop(context),
+                // Popping would land them back on Account, not on the thing
+                // the button names.
+                onEmptyAction: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SellStartScreen()),
+                  );
+                  await vm.load();
+                },
                 onRefresh: vm.load,
                 subtitleBuilder: (r) => '${r['name'] ?? ''}',
                 amountBuilder: (r) =>

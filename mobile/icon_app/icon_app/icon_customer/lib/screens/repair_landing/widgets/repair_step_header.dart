@@ -70,7 +70,10 @@ class RepairStepHeader extends StatelessWidget {
           padding: const EdgeInsets.only(top: 6, left: 36),
           child: Text(
             hint!,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
           ),
         ),
     ],

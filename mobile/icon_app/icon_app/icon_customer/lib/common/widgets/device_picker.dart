@@ -248,7 +248,6 @@ class _BrandGrid extends StatelessWidget {
           itemCount: vm.brands.length,
           itemBuilder: (_, i) => _BrandTile(
             brand: Map<String, dynamic>.from(vm.brands[i] as Map),
-            dark: i == 0,
             onTap: () {
               AppHaptics.tap();
               vm.selectBrand(Map<String, dynamic>.from(vm.brands[i] as Map));
@@ -266,25 +265,23 @@ class _BrandGrid extends StatelessWidget {
 
 class _BrandTile extends StatelessWidget {
   final Map<String, dynamic> brand;
-  final bool dark;
   final VoidCallback onTap;
 
-  const _BrandTile({
-    required this.brand,
-    required this.dark,
-    required this.onTap,
-  });
+  const _BrandTile({required this.brand, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final logo = brand['logo'];
+    // The first tile used to be painted dark green and have its logo forced
+    // white with a srcIn filter. It marked nothing -- the first brand is not
+    // selected or recommended -- and the filter flattened any logo that was
+    // not a transparent glyph into a solid white rectangle, which is what
+    // Apple's became. Every brand is now shown the same way.
     return Material(
-      color: dark ? IconPalette.primary : AppColors.white,
+      color: AppColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: dark
-            ? BorderSide.none
-            : const BorderSide(color: IconColors.border),
+        side: const BorderSide(color: IconColors.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -296,23 +293,15 @@ class _BrandTile extends StatelessWidget {
                     horizontal: 18,
                     vertical: 16,
                   ),
-                  child: dark
-                      ? ColorFiltered(
-                          colorFilter: const ColorFilter.mode(
-                            AppColors.white,
-                            BlendMode.srcIn,
-                          ),
-                          child: Image.network(logo),
-                        )
-                      : Image.network(logo),
+                  child: Image.network(logo),
                 )
               : Text(
                   '${brand['name']}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
-                    color: dark ? AppColors.white : IconPalette.textPrimary,
+                    color: IconPalette.textPrimary,
                   ),
                 ),
         ),

@@ -5,31 +5,19 @@ import '../../repositories/market_repository.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
 
-/// Coordinates bottom-bar tab state inside [MarketScreen].
+/// Warms the shared [MarketState] when Market opens.
+///
+/// This used to own the market's own five-tab bar as well; that bar is gone,
+/// and the unread count it showed is read straight from [MarketState] by the
+/// header's chats action.
 class MarketTabViewModel extends ChangeNotifier {
   final MarketState _market;
-  int _tab = 0;
 
   MarketTabViewModel(this._market);
-
-  int get tab => _tab;
 
   void init() {
     _market.init();
     _market.refreshUnread();
-  }
-
-  bool selectTab(int index) {
-    if (index == _tab) return false;
-    _tab = index;
-    notifyListeners();
-    return true;
-  }
-
-  void forceTab(int index) {
-    if (_tab == index) return;
-    _tab = index;
-    notifyListeners();
   }
 }
 

@@ -63,9 +63,7 @@ class ProductSpecsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: BoxDecoration(
                 border: i < rows.length - 1
-                    ? const Border(
-                        bottom: BorderSide(color: AppColors.border),
-                      )
+                    ? const Border(bottom: BorderSide(color: AppColors.border))
                     : null,
               ),
               child: Row(

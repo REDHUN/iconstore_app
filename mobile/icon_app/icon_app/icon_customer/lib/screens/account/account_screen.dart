@@ -10,6 +10,8 @@ import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
 import '../repairs/repairs_screen.dart';
+import '../saved_listings/saved_listings_screen.dart';
+import '../sell_requests/sell_requests_screen.dart';
 import '../stores/stores_screen.dart';
 import 'account_view_model.dart';
 import 'widgets/account_profile_card.dart';
@@ -122,6 +124,16 @@ class _AccountView extends StatelessWidget {
                       Icons.sell_outlined,
                       'My marketplace ads',
                       onTap: open(() => const MyListingsScreen()),
+                    ),
+                    GroupTile(
+                      Icons.favorite_border_rounded,
+                      'Saved ads',
+                      onTap: open(() => const SavedListingsScreen()),
+                    ),
+                    GroupTile(
+                      Icons.currency_rupee_rounded,
+                      'Sell requests',
+                      onTap: open(() => const SellRequestsScreen()),
                     ),
                     GroupTile(
                       Icons.build_outlined,

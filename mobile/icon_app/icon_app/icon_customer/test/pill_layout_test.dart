@@ -20,9 +20,7 @@ void main() {
           body: Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              for (final l in labels) Pill(l, onTap: () {}),
-            ],
+            children: [for (final l in labels) Pill(l, onTap: () {})],
           ),
         ),
       ),
@@ -62,10 +60,7 @@ void main() {
         .map(
           (l) => tester
               .getTopLeft(
-                find.ancestor(
-                  of: find.text(l),
-                  matching: find.byType(Pill),
-                ),
+                find.ancestor(of: find.text(l), matching: find.byType(Pill)),
               )
               .dy,
         )

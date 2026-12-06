@@ -7,7 +7,10 @@ import '../../repositories/shop_repository.dart';
 import '../../state/market_state.dart';
 
 /// Top-level bottom bar destinations of [MainShell].
-enum ShellTab { browse, search, profile }
+///
+/// The first three keep the service ids 0/1/2 that [ShopRepository] persists,
+/// so the launcher still reopens on the service the user left.
+enum ShellTab { store, market, repair, sell, account }
 
 /// Coordinates startup loading flags and splash completion handoff for the app launcher.
 class LauncherViewModel extends ChangeNotifier {
@@ -62,49 +65,30 @@ class LauncherViewModel extends ChangeNotifier {
   }
 }
 
-/// Manages active bottom tab and active browse service state in [MainShell].
+/// Manages the active destination of [MainShell]'s single bottom bar.
 class MainShellViewModel extends ChangeNotifier {
   final ShopRepository _shopRepository;
 
-  ShellTab _tab = ShellTab.browse;
-  int _section;
+  ShellTab _tab;
 
   MainShellViewModel({int initialService = 0, ShopRepository? shopRepository})
-    : _section = initialService.clamp(0, 2),
+    : _tab = ShellTab.values[initialService.clamp(0, 2)],
       _shopRepository = shopRepository ?? resolve<ShopRepository>();
 
   ShellTab get tab => _tab;
   int get tabIndex => _tab.index;
-  int get section => _section;
-  bool get storeMode => _section == 0;
-  bool get showShellNav => _tab != ShellTab.browse || _section == 0;
 
   void setTab(int index) {
     final next = ShellTab.values[index.clamp(0, ShellTab.values.length - 1)];
     if (next == _tab) return;
     _tab = next;
     notifyListeners();
+    // Store, Market and Repair are still services 0, 1 and 2 on disk, so what
+    // the launcher reopens on is unchanged. Sell and Account are not services
+    // and deliberately do not overwrite that choice.
+    if (next.index <= 2) _shopRepository.setActiveService(next.index);
   }
 
-  void setSection(int index) {
-    final clamped = index.clamp(0, 2);
-    if (clamped == _section) return;
-    _section = clamped;
-    notifyListeners();
-    _shopRepository.setActiveService(clamped);
-  }
-
-  /// Backward-compatible mapping from old 5-tab indices onto the 3 services.
-  /// Returns true if handled within the shell, false if AccountScreen must be pushed.
-  bool goToLegacyTab(int index) {
-    const map = [0, 0, 1, 2, -1];
-    final target = index >= 0 && index < map.length ? map[index] : 0;
-    if (target == -1) {
-      setTab(ShellTab.profile.index);
-      return true;
-    }
-    setTab(ShellTab.browse.index);
-    setSection(target);
-    return true;
-  }
+  /// Open one of the three services: 0 = Store, 1 = Market, 2 = Repair.
+  void setSection(int index) => setTab(index.clamp(0, 2));
 }

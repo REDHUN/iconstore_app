@@ -6,7 +6,6 @@ import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
 import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
-import '../account/account_screen.dart';
 import '../login/login_screen.dart';
 import '../repair_brand/repair_select_brand_screen.dart';
 import '../repair_model/repair_select_model_screen.dart';
@@ -135,14 +134,6 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
             tooltip: 'My repairs',
             onTap: () => _openMyRepairs(context),
           ),
-          IconActionButton(
-            Icons.person_outline_rounded,
-            tooltip: 'Account',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AccountScreen()),
-            ),
-          ),
         ],
       ),
     );
@@ -186,8 +177,7 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
                       stepKey: _step2Key,
                       number: 2,
                       title: 'Top Brands',
-                      hint:
-                          'Choose your phone brand to see series and models.',
+                      hint: 'Choose your phone brand to see series and models.',
                     ),
                     const SizedBox(height: 14),
                     RepairTopBrandsGrid(

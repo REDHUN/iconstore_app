@@ -93,11 +93,7 @@ class CrosshairPin extends StatelessWidget {
           offset: Offset(0, lifted ? -0.22 : 0),
           duration: duration,
           curve: Motion.enter,
-          child: const Icon(
-            Icons.place,
-            size: 42,
-            color: AppColors.primary,
-          ),
+          child: const Icon(Icons.place, size: 42, color: AppColors.primary),
         ),
         AnimatedScale(
           scale: lifted ? 1 : 0.6,

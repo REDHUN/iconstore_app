@@ -14,7 +14,12 @@ import 'package:icon_customer/screens/repair_landing/repair_landing_screen.dart'
 import 'package:icon_customer/screens/chat_list/chat_list_screen.dart';
 import 'package:icon_customer/screens/chat_thread/chat_thread_screen.dart';
 import 'package:icon_customer/screens/listing_details/listing_details_screen.dart';
+import 'package:icon_customer/common/widgets/design/icon_navigation.dart';
+import 'package:icon_customer/screens/account/account_screen.dart';
 import 'package:icon_customer/screens/market/market_screen.dart';
+import 'package:icon_customer/screens/saved_listings/saved_listings_screen.dart';
+import 'package:icon_customer/screens/sell_requests/sell_requests_screen.dart';
+import 'package:icon_customer/screens/sell_start/sell_start_screen.dart';
 import 'package:icon_customer/screens/my_listings/my_listings_screen.dart';
 import 'package:icon_customer/screens/post_listing/post_listing_screen.dart';
 import 'package:icon_customer/screens/product_details/product_details_screen.dart';
@@ -465,6 +470,10 @@ void main() {
     'product': () => const ProductScreen(productId: 1),
     'repair issues': () => const RepairIssuesScreen(modelId: 9),
     'repair picker': () => const RepairStartScreen(),
+    'sell picker': () => const SellStartScreen(),
+    'sell requests': () => const SellRequestsScreen(),
+    'saved ads': () => const SavedListingsScreen(),
+    'account': () => const AccountScreen(),
     'login': () => const LoginScreen(),
   };
   for (final e in screens.entries) {
@@ -474,49 +483,102 @@ void main() {
     });
   }
 
-  testWidgets('tabs render without layout errors', (tester) async {
+  // A screen pushed as its own route has to bring its own Scaffold. Nothing
+  // throws when it does not -- Flutter just draws the text on black with a
+  // yellow underline, which no assertion about exceptions will ever catch.
+  final pushedRoots = <String, Widget Function()>{
+    'saved ads': () => const SavedListingsScreen(),
+    'sell requests': () => const SellRequestsScreen(),
+    'sell picker': () => const SellStartScreen(),
+    'my ads': () => const MyListingsScreen(),
+    'chats': () => const ChatListScreen(),
+    'account': () => const AccountScreen(),
+  };
+  for (final e in pushedRoots.entries) {
+    testWidgets('${e.key} brings its own Scaffold', (tester) async {
+      await http.runWithClient(() => _show(tester, e.value()), () => client);
+      expect(
+        find.byType(Scaffold),
+        findsAtLeastNWidgets(1),
+        reason: '${e.key} is pushed as a route and must stand on its own',
+      );
+    });
+  }
+
+  testWidgets('one bar reaches every destination and is never swapped', (
+    tester,
+  ) async {
     await http.runWithClient(() async {
       await _show(tester, const MainShell());
-      // The switcher's labels: 'Store', not 'iCON Store', which is now only
-      // the store header's title.
-      for (final label in ['Store', 'Marketplace', 'Repair']) {
-        await tester.tap(find.text(label).last);
-        for (var i = 0; i < 5; i++) {
+      final bar = find.byType(IconBottomNavigation);
+      expect(bar, findsOneWidget);
+
+      // Each destination, its own root, and the bar still whole underneath.
+      // 'Sell' had no entry point anywhere in the app before this change.
+      for (final (label, root) in [
+        ('Store', 'Shop by category'),
+        ('Market', 'Marketplace'),
+        ('Repair', 'What needs fixing?'),
+        ('Sell', 'Sell your phone'),
+        ('Account', 'Account'),
+      ]) {
+        await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+        for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(
+          find.text(root),
+          findsAtLeastNWidgets(1),
+          reason: '$label should show $root',
+        );
+        // The whole point of the change: the bottom of the screen means the
+        // same thing everywhere. Repair used to remove this bar and Market
+        // used to replace it with five tabs of its own.
+        expect(bar, findsOneWidget, reason: '$label must keep the shell bar');
+        for (final other in ['Store', 'Market', 'Repair', 'Sell', 'Account']) {
+          expect(
+            find.descendant(of: bar, matching: find.text(other)),
+            findsOneWidget,
+            reason: '$other must still be one tap away from $label',
+          );
         }
       }
     }, () => client);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('repair: tapping an issue navigates to Select Brand then Select Model', (
-    tester,
-  ) async {
-    await http.runWithClient(() async {
-      await _show(tester, const RepairStartScreen());
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.text('What needs fixing?'), findsOneWidget);
+  testWidgets(
+    'repair: tapping an issue navigates to Select Brand then Select Model',
+    (tester) async {
+      await http.runWithClient(() async {
+        await _show(tester, const RepairStartScreen());
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.text('What needs fixing?'), findsOneWidget);
 
-      await tester.tap(find.text('Screen').first);
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.text('Select Brand'), findsAtLeastNWidgets(1));
-      expect(find.text('Service: '), findsOneWidget);
-      expect(find.text('Screen'), findsAtLeastNWidgets(1));
+        await tester.tap(find.text('Screen').first);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.text('Select Brand'), findsAtLeastNWidgets(1));
+        expect(find.text('Service: '), findsOneWidget);
+        expect(find.text('Screen'), findsAtLeastNWidgets(1));
 
-      await tester.tap(find.text('Apple').last);
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.text('Select Model'), findsAtLeastNWidgets(1));
-      expect(find.text('iPhone 16'), findsAtLeastNWidgets(1));
-      expect(find.text(_models.first['display_name'] as String), findsOneWidget);
-    }, () => client);
-    expect(tester.takeException(), isNull);
-  });
+        await tester.tap(find.text('Apple').last);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.text('Select Model'), findsAtLeastNWidgets(1));
+        expect(find.text('iPhone 16'), findsAtLeastNWidgets(1));
+        expect(
+          find.text(_models.first['display_name'] as String),
+          findsOneWidget,
+        );
+      }, () => client);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('repair: the store option shows store branches when selected', (
     tester,
@@ -576,33 +638,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'marketplace bar switches between browse, chats, my ads and saved',
-    (tester) async {
-      await http.runWithClient(() async {
-        await _show(tester, const MarketScreen());
-        expect(find.text('Fresh listings'), findsOneWidget);
-        expect(find.text('Selling your phone?'), findsOneWidget);
-        expect(find.text('All India'), findsOneWidget);
-        for (final (tab, heading) in [
-          ('Chats', 'Your conversations about phones'),
-          ('Saved', 'Phones you tapped the heart on'),
-          ('My ads', 'The phones you are selling'),
-        ]) {
-          await tester.tap(find.text(tab));
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 50));
-          }
-          expect(
-            find.text(heading),
-            findsOneWidget,
-            reason: 'tapping $tab should show its tab',
-          );
-        }
-      }, () => client);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('market is the feed; its bar became header actions', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await _show(tester, const MarketScreen());
+      expect(find.text('Fresh listings'), findsOneWidget);
+      expect(find.text('Selling your phone?'), findsOneWidget);
+      expect(find.text('All India'), findsOneWidget);
+
+      // The five-slot bar with the lime (+) is gone.
+      for (final gone in ['Browse', 'My ads', 'Saved']) {
+        expect(
+          find.text(gone),
+          findsNothing,
+          reason: '$gone was a tab of the removed market bar',
+        );
+      }
+      // What it carried is still one tap away, in the header.
+      expect(find.byTooltip('Chats'), findsOneWidget);
+      expect(find.byTooltip('Post an ad'), findsOneWidget);
+    }, () => client);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the per-user lists are gathered under Account', (tester) async {
+    await http.runWithClient(() async {
+      await _show(tester, const AccountScreen());
+      // Saved ads and my ads came off the market bar; sell requests had no
+      // entry point at all.
+      for (final tile in [
+        'My orders',
+        'My marketplace ads',
+        'Saved ads',
+        'Sell requests',
+        'Repairs',
+      ]) {
+        expect(find.text(tile), findsOneWidget, reason: tile);
+      }
+    }, () => client);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('the heart fills once the ad is saved', (tester) async {
     final market = MarketState();

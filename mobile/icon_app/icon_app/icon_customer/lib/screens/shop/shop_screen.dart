@@ -53,40 +53,23 @@ const _kHomeLayout = [
 ];
 
 class ShopScreen extends StatelessWidget {
-  final int activeSection;
-  final ValueChanged<int>? onSelectSection;
   final bool showProfileAction;
 
-  const ShopScreen({
-    super.key,
-    this.activeSection = 0,
-    this.onSelectSection,
-    this.showProfileAction = true,
-  });
+  const ShopScreen({super.key, this.showProfileAction = true});
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => ShopViewModel()..load(),
-      child: _ShopView(
-        activeSection: activeSection,
-        onSelectSection: onSelectSection,
-        showProfileAction: showProfileAction,
-      ),
+      child: _ShopView(showProfileAction: showProfileAction),
     );
   }
 }
 
 class _ShopView extends StatelessWidget {
-  final int activeSection;
-  final ValueChanged<int>? onSelectSection;
   final bool showProfileAction;
 
-  const _ShopView({
-    required this.activeSection,
-    required this.onSelectSection,
-    required this.showProfileAction,
-  });
+  const _ShopView({required this.showProfileAction});
 
   void _openList(
     BuildContext context, {
@@ -213,7 +196,6 @@ class _ShopView extends StatelessWidget {
   Widget _header(BuildContext context) {
     final d = IconDesign.of(context);
     final cartCount = context.select<CartState, int>((c) => c.count);
-    final onSelect = onSelectSection;
 
     return SliverPersistentHeader(
       pinned: true,
@@ -222,12 +204,9 @@ class _ShopView extends StatelessWidget {
         topInset: MediaQuery.of(context).padding.top,
         background: d.background,
         borderColor: d.border,
-        switcher: onSelect == null
-            ? null
-            : IconServiceSwitcher(
-                activeIndex: activeSection,
-                onSelect: onSelect,
-              ),
+        // The segmented service switcher that used to sit here is gone:
+        // Store, Market and Repair are bottom-bar destinations now.
+        switcher: null,
         header: IconAppHeader(
           title: 'iCON Store',
           cartCount: cartCount,

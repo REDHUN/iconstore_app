@@ -27,7 +27,9 @@ void main() {
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
           child: Scaffold(
-            body: Center(child: SizedBox(width: width, child: header)),
+            body: Center(
+              child: SizedBox(width: width, child: header),
+            ),
           ),
         ),
       ),

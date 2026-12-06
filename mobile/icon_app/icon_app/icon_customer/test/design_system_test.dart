@@ -353,7 +353,7 @@ void main() {
       expect(yOf('Shop by brand'), lessThan(yOf('Best deals today')));
     });
 
-    testWidgets('the search bar stays pinned while the switcher collapses', (
+    testWidgets('the search bar stays pinned as the header collapses', (
       tester,
     ) async {
       await http.runWithClient(
@@ -361,7 +361,6 @@ void main() {
         () => client,
       );
       expect(find.byType(IconSearchBar), findsOne);
-      expect(find.text('Marketplace'), findsOne);
 
       // Scroll the page well past the header's own height.
       await tester.drag(
@@ -372,29 +371,15 @@ void main() {
         await tester.pump(const Duration(milliseconds: 60));
       }
 
-      // Search survives the scroll; the switcher has gone, and gone entirely
-      // rather than being left as a row of half-clipped tabs.
+      // Search survives the scroll at its full height.
       expect(find.byType(IconSearchBar), findsOne);
       expect(
         tester.getSize(find.byType(IconSearchBar)).height,
         IconSearchBar.height,
       );
-      final switcher = tester.widgetList(find.byType(IconServiceSwitcher));
-      if (switcher.isNotEmpty) {
-        final opacity = tester
-            .widgetList<Opacity>(
-              find.ancestor(
-                of: find.byType(IconServiceSwitcher),
-                matching: find.byType(Opacity),
-              ),
-            )
-            .map((o) => o.opacity);
-        expect(
-          opacity.every((o) => o == 0 || o == 1),
-          isTrue,
-          reason: 'the switcher is shown whole or not at all',
-        );
-      }
+      // The segmented service switcher that used to collapse out of this
+      // header is gone -- the services are bottom-bar destinations now.
+      expect(find.byType(IconServiceSwitcher), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

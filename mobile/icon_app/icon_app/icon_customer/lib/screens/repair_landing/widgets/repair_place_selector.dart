@@ -124,9 +124,7 @@ class RepairPlaceSelector extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: on
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+                        color: on ? AppColors.primary : AppColors.textSecondary,
                       ),
                     ),
                   ),

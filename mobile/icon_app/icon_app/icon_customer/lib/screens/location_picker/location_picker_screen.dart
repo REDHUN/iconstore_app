@@ -289,7 +289,10 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
               child: Text(
                 'No places match that. Try a nearby town or district.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                ),
               ),
             ),
         ],

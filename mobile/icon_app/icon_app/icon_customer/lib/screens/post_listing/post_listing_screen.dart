@@ -436,7 +436,10 @@ class _PostListingViewState extends State<_PostListingView> {
           const SizedBox(height: 2),
           Text(
             hint,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textSecondary,
+            ),
           ),
         ],
       ],

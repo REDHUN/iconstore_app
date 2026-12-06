@@ -96,11 +96,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
   String? get _serviceSummary {
     if (_selectedIssueIds.isEmpty) return null;
     return _selectedIssueIds
-        .map(
-          (id) => RepairIssueVisual.shortLabel(
-            _issueNames[id] ?? 'Service',
-          ),
-        )
+        .map((id) => RepairIssueVisual.shortLabel(_issueNames[id] ?? 'Service'))
         .join(', ');
   }
 

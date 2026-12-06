@@ -201,7 +201,10 @@ class _ListingView extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           text,
-          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: AppColors.textSecondary,
+          ),
         ),
       ],
     ),

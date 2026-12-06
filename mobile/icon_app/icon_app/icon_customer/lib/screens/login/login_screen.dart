@@ -359,7 +359,11 @@ class _LoginView extends StatelessWidget {
     const Text(
       'By continuing you agree to the iCON Terms and Privacy policy.',
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.textSecondary),
+      style: TextStyle(
+        fontSize: 12,
+        height: 1.5,
+        color: AppColors.textSecondary,
+      ),
     ),
     const SizedBox(height: 12),
     const Divider(),

@@ -65,7 +65,10 @@ class ProductSummary extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             chosenNames.join(' · '),
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
           ),
         ],
         const SizedBox(height: 12),

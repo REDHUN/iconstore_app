@@ -34,10 +34,7 @@ class RepairDeviceBanner extends StatelessWidget {
             children: [
               const Text(
                 'Your device',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.mutedOnDark,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.mutedOnDark),
               ),
               const SizedBox(height: 2),
               Text(
