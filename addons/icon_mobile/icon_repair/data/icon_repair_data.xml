@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_icon_repair_booking" model="ir.sequence">
+        <field name="name">iCON Repair Booking</field>
+        <field name="code">icon.repair.booking</field>
+        <field name="prefix">REP/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="product_category_repair_services" model="product.category">
+        <field name="name">Repair Services</field>
+    </record>
+    <record id="issue_screen" model="icon.repair.issue">
+        <field name="name">Screen Replacement</field>
+        <field name="sequence">10</field>
+        <field name="icon">fa-mobile</field>
+        <field name="description">Cracked glass, touch or display issues</field>
+        <field name="default_warranty_months">6</field>
+        <field name="default_duration">60 mins</field>
+    </record>
+    <record id="issue_battery" model="icon.repair.issue">
+        <field name="name">Battery Replacement</field>
+        <field name="sequence">20</field>
+        <field name="icon">fa-battery-half</field>
+        <field name="description">Fast draining, swelling or not charging</field>
+        <field name="default_warranty_months">6</field>
+        <field name="default_duration">45 mins</field>
+    </record>
+    <record id="issue_back_panel" model="icon.repair.issue">
+        <field name="name">Back Panel Replacement</field>
+        <field name="sequence">30</field>
+        <field name="icon">fa-square-o</field>
+        <field name="description">Cracked or scratched back glass</field>
+        <field name="default_warranty_months">3</field>
+        <field name="default_duration">60 mins</field>
+    </record>
+    <record id="issue_charging_port" model="icon.repair.issue">
+        <field name="name">Charging Port Repair</field>
+        <field name="sequence">40</field>
+        <field name="icon">fa-plug</field>
+        <field name="description">Loose connection or not charging</field>
+        <field name="default_warranty_months">3</field>
+        <field name="default_duration">45 mins</field>
+    </record>
+    <record id="issue_back_camera" model="icon.repair.issue">
+        <field name="name">Back Camera Repair</field>
+        <field name="sequence">50</field>
+        <field name="icon">fa-camera-retro</field>
+        <field name="description">Blurry, black screen or not focusing</field>
+        <field name="default_warranty_months">3</field>
+        <field name="default_duration">45 mins</field>
+    </record>
+    <record id="issue_front_camera" model="icon.repair.issue">
+        <field name="name">Front Camera Repair</field>
+        <field name="sequence">60</field>
+        <field name="icon">fa-camera</field>
+        <field name="description">Selfie camera not working</field>
+        <field name="default_warranty_months">3</field>
+        <field name="default_duration">45 mins</field>
+    </record>
+    <record id="issue_speaker" model="icon.repair.issue">
+        <field name="name">Speaker / Earpiece Repair</field>
+        <field name="sequence">70</field>
+        <field name="icon">fa-volume-up</field>
+        <field name="description">No sound or distorted audio</field>
+        <field name="default_warranty_months">3</field>
+        <field name="default_duration">40 mins</field>
+    </record>
+    <record id="issue_mic" model="icon.repair.issue">
+        <field name="name">Microphone Repair</field>
+        <field name="sequence">80</field>
+        <field name="icon">fa-microphone</field>
+        <field name="description">Caller cannot hear you</field>
+        <field name="default_warranty_months">3</field>
+        <field name="default_duration">40 mins</field>
+    </record>
+    <record id="issue_water" model="icon.repair.issue">
+        <field name="name">Water Damage Treatment</field>
+        <field name="sequence">90</field>
+        <field name="icon">fa-tint</field>
+        <field name="description">Device got wet and stopped working</field>
+        <field name="default_warranty_months">0</field>
+        <field name="default_duration">24 hrs</field>
+    </record>
+    <record id="issue_software" model="icon.repair.issue">
+        <field name="name">Software / Data Recovery</field>
+        <field name="sequence">100</field>
+        <field name="icon">fa-cog</field>
+        <field name="description">Hanging, boot loop, OS update</field>
+        <field name="default_warranty_months">1</field>
+        <field name="default_duration">2 hrs</field>
+    </record>
+    <record id="issue_buttons" model="icon.repair.issue">
+        <field name="name">Power / Volume Button Repair</field>
+        <field name="sequence">110</field>
+        <field name="icon">fa-dot-circle-o</field>
+        <field name="description">Buttons stuck or not responding</field>
+        <field name="default_warranty_months">3</field>
+        <field name="default_duration">45 mins</field>
+    </record>
+</odoo>

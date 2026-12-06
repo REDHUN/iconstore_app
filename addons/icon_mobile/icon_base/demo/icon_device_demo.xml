@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="model_iphone_15" model="icon.device.model">
+        <field name="name">iPhone 15</field>
+        <field name="brand_id" ref="icon_base.brand_apple"/>
+        <field name="release_year">2023</field>
+        <field name="launch_price">79900</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">iOS 17</field>
+        <field name="processor">A16 Bionic</field>
+        <field name="display">6.1" Super Retina XDR OLED</field>
+        <field name="rear_camera">48 MP + 12 MP</field>
+        <field name="front_camera">12 MP</field>
+        <field name="battery">3349 mAh</field>
+    </record>
+    <record id="variant_iphone_15_0" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_15"/>
+        <field name="sequence">0</field>
+        <field name="ram">6 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">52000</field>
+    </record>
+    <record id="variant_iphone_15_1" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_15"/>
+        <field name="sequence">1</field>
+        <field name="ram">6 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">58000</field>
+    </record>
+    <record id="variant_iphone_15_2" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_15"/>
+        <field name="sequence">2</field>
+        <field name="ram">6 GB</field>
+        <field name="storage">512 GB</field>
+        <field name="buyback_base_price">64000</field>
+    </record>
+    <record id="model_iphone_14" model="icon.device.model">
+        <field name="name">iPhone 14</field>
+        <field name="brand_id" ref="icon_base.brand_apple"/>
+        <field name="release_year">2022</field>
+        <field name="launch_price">79900</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">iOS 16</field>
+        <field name="processor">A15 Bionic</field>
+        <field name="display">6.1" Super Retina XDR OLED</field>
+        <field name="rear_camera">12 MP + 12 MP</field>
+        <field name="front_camera">12 MP</field>
+        <field name="battery">3279 mAh</field>
+    </record>
+    <record id="variant_iphone_14_0" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_14"/>
+        <field name="sequence">0</field>
+        <field name="ram">6 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">40000</field>
+    </record>
+    <record id="variant_iphone_14_1" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_14"/>
+        <field name="sequence">1</field>
+        <field name="ram">6 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">45000</field>
+    </record>
+    <record id="model_iphone_13" model="icon.device.model">
+        <field name="name">iPhone 13</field>
+        <field name="brand_id" ref="icon_base.brand_apple"/>
+        <field name="release_year">2021</field>
+        <field name="launch_price">79900</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">iOS 15</field>
+        <field name="processor">A15 Bionic</field>
+        <field name="display">6.1" Super Retina XDR OLED</field>
+        <field name="rear_camera">12 MP + 12 MP</field>
+        <field name="front_camera">12 MP</field>
+        <field name="battery">3240 mAh</field>
+    </record>
+    <record id="variant_iphone_13_0" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_13"/>
+        <field name="sequence">0</field>
+        <field name="ram">4 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">32000</field>
+    </record>
+    <record id="variant_iphone_13_1" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_13"/>
+        <field name="sequence">1</field>
+        <field name="ram">4 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">36000</field>
+    </record>
+    <record id="model_iphone_12" model="icon.device.model">
+        <field name="name">iPhone 12</field>
+        <field name="brand_id" ref="icon_base.brand_apple"/>
+        <field name="release_year">2020</field>
+        <field name="launch_price">79900</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">iOS 14</field>
+        <field name="processor">A14 Bionic</field>
+        <field name="display">6.1" Super Retina XDR OLED</field>
+        <field name="rear_camera">12 MP + 12 MP</field>
+        <field name="front_camera">12 MP</field>
+        <field name="battery">2815 mAh</field>
+    </record>
+    <record id="variant_iphone_12_0" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_12"/>
+        <field name="sequence">0</field>
+        <field name="ram">4 GB</field>
+        <field name="storage">64 GB</field>
+        <field name="buyback_base_price">20000</field>
+    </record>
+    <record id="variant_iphone_12_1" model="icon.device.variant">
+        <field name="model_id" ref="model_iphone_12"/>
+        <field name="sequence">1</field>
+        <field name="ram">4 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">23000</field>
+    </record>
+    <record id="model_galaxy_s24" model="icon.device.model">
+        <field name="name">Galaxy S24</field>
+        <field name="brand_id" ref="icon_base.brand_samsung"/>
+        <field name="release_year">2024</field>
+        <field name="launch_price">79999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 14</field>
+        <field name="processor">Exynos 2400</field>
+        <field name="display">6.2" Dynamic AMOLED 2X 120Hz</field>
+        <field name="rear_camera">50 MP + 12 MP + 10 MP</field>
+        <field name="front_camera">12 MP</field>
+        <field name="battery">4000 mAh</field>
+    </record>
+    <record id="variant_galaxy_s24_0" model="icon.device.variant">
+        <field name="model_id" ref="model_galaxy_s24"/>
+        <field name="sequence">0</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">48000</field>
+    </record>
+    <record id="variant_galaxy_s24_1" model="icon.device.variant">
+        <field name="model_id" ref="model_galaxy_s24"/>
+        <field name="sequence">1</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">512 GB</field>
+        <field name="buyback_base_price">54000</field>
+    </record>
+    <record id="model_galaxy_s23" model="icon.device.model">
+        <field name="name">Galaxy S23</field>
+        <field name="brand_id" ref="icon_base.brand_samsung"/>
+        <field name="release_year">2023</field>
+        <field name="launch_price">74999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 13</field>
+        <field name="processor">Snapdragon 8 Gen 2</field>
+        <field name="display">6.1" Dynamic AMOLED 2X 120Hz</field>
+        <field name="rear_camera">50 MP + 12 MP + 10 MP</field>
+        <field name="front_camera">12 MP</field>
+        <field name="battery">3900 mAh</field>
+    </record>
+    <record id="variant_galaxy_s23_0" model="icon.device.variant">
+        <field name="model_id" ref="model_galaxy_s23"/>
+        <field name="sequence">0</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">30000</field>
+    </record>
+    <record id="variant_galaxy_s23_1" model="icon.device.variant">
+        <field name="model_id" ref="model_galaxy_s23"/>
+        <field name="sequence">1</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">34000</field>
+    </record>
+    <record id="model_galaxy_a54" model="icon.device.model">
+        <field name="name">Galaxy A54 5G</field>
+        <field name="brand_id" ref="icon_base.brand_samsung"/>
+        <field name="release_year">2023</field>
+        <field name="launch_price">38999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 13</field>
+        <field name="processor">Exynos 1380</field>
+        <field name="display">6.4" Super AMOLED 120Hz</field>
+        <field name="rear_camera">50 MP + 12 MP + 5 MP</field>
+        <field name="front_camera">32 MP</field>
+        <field name="battery">5000 mAh</field>
+    </record>
+    <record id="variant_galaxy_a54_0" model="icon.device.variant">
+        <field name="model_id" ref="model_galaxy_a54"/>
+        <field name="sequence">0</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">14000</field>
+    </record>
+    <record id="variant_galaxy_a54_1" model="icon.device.variant">
+        <field name="model_id" ref="model_galaxy_a54"/>
+        <field name="sequence">1</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">16000</field>
+    </record>
+    <record id="model_oneplus_12" model="icon.device.model">
+        <field name="name">OnePlus 12</field>
+        <field name="brand_id" ref="icon_base.brand_oneplus"/>
+        <field name="release_year">2024</field>
+        <field name="launch_price">64999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 14</field>
+        <field name="processor">Snapdragon 8 Gen 3</field>
+        <field name="display">6.82" LTPO AMOLED 120Hz</field>
+        <field name="rear_camera">50 MP + 64 MP + 48 MP</field>
+        <field name="front_camera">32 MP</field>
+        <field name="battery">5400 mAh</field>
+    </record>
+    <record id="variant_oneplus_12_0" model="icon.device.variant">
+        <field name="model_id" ref="model_oneplus_12"/>
+        <field name="sequence">0</field>
+        <field name="ram">12 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">38000</field>
+    </record>
+    <record id="variant_oneplus_12_1" model="icon.device.variant">
+        <field name="model_id" ref="model_oneplus_12"/>
+        <field name="sequence">1</field>
+        <field name="ram">16 GB</field>
+        <field name="storage">512 GB</field>
+        <field name="buyback_base_price">44000</field>
+    </record>
+    <record id="model_nord_ce3" model="icon.device.model">
+        <field name="name">Nord CE 3 5G</field>
+        <field name="brand_id" ref="icon_base.brand_oneplus"/>
+        <field name="release_year">2023</field>
+        <field name="launch_price">26999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 13</field>
+        <field name="processor">Snapdragon 782G</field>
+        <field name="display">6.7" AMOLED 120Hz</field>
+        <field name="rear_camera">50 MP + 8 MP + 2 MP</field>
+        <field name="front_camera">16 MP</field>
+        <field name="battery">5000 mAh</field>
+    </record>
+    <record id="variant_nord_ce3_0" model="icon.device.variant">
+        <field name="model_id" ref="model_nord_ce3"/>
+        <field name="sequence">0</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">9500</field>
+    </record>
+    <record id="variant_nord_ce3_1" model="icon.device.variant">
+        <field name="model_id" ref="model_nord_ce3"/>
+        <field name="sequence">1</field>
+        <field name="ram">12 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">11500</field>
+    </record>
+    <record id="model_redmi_note_13_pro" model="icon.device.model">
+        <field name="name">Redmi Note 13 Pro 5G</field>
+        <field name="brand_id" ref="icon_base.brand_xiaomi"/>
+        <field name="release_year">2024</field>
+        <field name="launch_price">25999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 13</field>
+        <field name="processor">Snapdragon 7s Gen 2</field>
+        <field name="display">6.67" AMOLED 120Hz</field>
+        <field name="rear_camera">200 MP + 8 MP + 2 MP</field>
+        <field name="front_camera">16 MP</field>
+        <field name="battery">5100 mAh</field>
+    </record>
+    <record id="variant_redmi_note_13_pro_0" model="icon.device.variant">
+        <field name="model_id" ref="model_redmi_note_13_pro"/>
+        <field name="sequence">0</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">10500</field>
+    </record>
+    <record id="variant_redmi_note_13_pro_1" model="icon.device.variant">
+        <field name="model_id" ref="model_redmi_note_13_pro"/>
+        <field name="sequence">1</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">12000</field>
+    </record>
+    <record id="model_pixel_8" model="icon.device.model">
+        <field name="name">Pixel 8</field>
+        <field name="brand_id" ref="icon_base.brand_google"/>
+        <field name="release_year">2023</field>
+        <field name="launch_price">75999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 14</field>
+        <field name="processor">Google Tensor G3</field>
+        <field name="display">6.2" Actua OLED 120Hz</field>
+        <field name="rear_camera">50 MP + 12 MP</field>
+        <field name="front_camera">10.5 MP</field>
+        <field name="battery">4575 mAh</field>
+    </record>
+    <record id="variant_pixel_8_0" model="icon.device.variant">
+        <field name="model_id" ref="model_pixel_8"/>
+        <field name="sequence">0</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">34000</field>
+    </record>
+    <record id="variant_pixel_8_1" model="icon.device.variant">
+        <field name="model_id" ref="model_pixel_8"/>
+        <field name="sequence">1</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">38000</field>
+    </record>
+    <record id="model_vivo_v29" model="icon.device.model">
+        <field name="name">V29 5G</field>
+        <field name="brand_id" ref="icon_base.brand_vivo"/>
+        <field name="release_year">2023</field>
+        <field name="launch_price">32999</field>
+        <field name="is_popular" eval="True"/>
+        <field name="os">Android 13</field>
+        <field name="processor">Snapdragon 778G</field>
+        <field name="display">6.78" AMOLED 120Hz</field>
+        <field name="rear_camera">50 MP + 8 MP + 2 MP</field>
+        <field name="front_camera">50 MP</field>
+        <field name="battery">4600 mAh</field>
+    </record>
+    <record id="variant_vivo_v29_0" model="icon.device.variant">
+        <field name="model_id" ref="model_vivo_v29"/>
+        <field name="sequence">0</field>
+        <field name="ram">8 GB</field>
+        <field name="storage">128 GB</field>
+        <field name="buyback_base_price">12000</field>
+    </record>
+    <record id="variant_vivo_v29_1" model="icon.device.variant">
+        <field name="model_id" ref="model_vivo_v29"/>
+        <field name="sequence">1</field>
+        <field name="ram">12 GB</field>
+        <field name="storage">256 GB</field>
+        <field name="buyback_base_price">14500</field>
+    </record>
+</odoo>

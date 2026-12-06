@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- splashGround in splash_screen.dart, which is the splash artwork's own
+         background. The OS launch window, the Flutter splash and the animated
+         wordmark are then all one colour, so neither handover shows a seam. It
+         is deliberately not themed for night: the splash is always light. -->
+    <color name="launch_background">#FCFCFC</color>
+</resources>

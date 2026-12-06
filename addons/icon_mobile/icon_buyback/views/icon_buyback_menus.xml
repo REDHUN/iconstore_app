@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_icon_buyback_order" name="Sell Requests" action="action_icon_buyback_order"
+              parent="icon_base.menu_icon_operations" sequence="10"/>
+    <menuitem id="menu_icon_buyback_question" action="action_icon_buyback_question"
+              parent="icon_base.menu_icon_config" sequence="20"/>
+</odoo>

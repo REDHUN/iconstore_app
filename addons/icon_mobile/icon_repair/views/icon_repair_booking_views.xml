@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_repair_booking_list" model="ir.ui.view">
+        <field name="name">icon.repair.booking.list</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancel'" sample="1">
+                <field name="name"/>
+                <field name="create_date" string="Booked On" optional="show"/>
+                <field name="partner_id"/>
+                <field name="phone" optional="show"/>
+                <field name="model_id"/>
+                <field name="service_mode" optional="show"/>
+                <field name="booking_date" optional="show"/>
+                <field name="booking_slot" optional="show"/>
+                <field name="technician_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('booked', 'confirmed')" decoration-warning="state == 'in_progress'"
+                       decoration-success="state in ('ready', 'done')" decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_repair_booking_kanban" model="ir.ui.view">
+        <field name="name">icon.repair.booking.kanban</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column" quick_create="false" sample="1">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="amount_total" widget="monetary"/>
+                        </div>
+                        <field name="model_id"/>
+                        <field name="partner_id" class="text-muted"/>
+                        <footer>
+                            <div class="small text-muted">
+                                <field name="booking_date"/> <field name="service_mode"/>
+                            </div>
+                            <field name="technician_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_icon_repair_booking_calendar" model="ir.ui.view">
+        <field name="name">icon.repair.booking.calendar</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="arch" type="xml">
+            <calendar date_start="booking_date" color="technician_id" mode="week" all_day="booking_date" quick_create="0">
+                <field name="partner_id"/>
+                <field name="model_id"/>
+                <field name="booking_slot"/>
+                <field name="technician_id" filters="1"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_icon_repair_booking_form" model="ir.ui.view">
+        <field name="name">icon.repair.booking.form</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'booked'"/>
+                    <button name="action_start" type="object" string="Start Repair" class="btn-primary" invisible="state != 'confirmed'"/>
+                    <button name="action_create_sale_order" type="object" string="Create Quotation"
+                            invisible="sale_order_id or state in ('cancel', 'done')"/>
+                    <button name="action_create_repair_order" type="object" string="Create Repair Order"
+                            invisible="repair_order_id or state in ('cancel', 'done')"
+                            help="Create a standard Repair order to consume spare parts from inventory"/>
+                    <button name="action_ready" type="object" string="Mark Ready" class="btn-primary" invisible="state != 'in_progress'"/>
+                    <button name="action_done" type="object" string="Deliver" class="btn-primary" invisible="state != 'ready'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"/>
+                    <button name="action_reset" type="object" string="Reset to Booked" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="booked,confirmed,in_progress,ready,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_sale_order" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="not sale_order_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Quotation</span></div>
+                        </button>
+                        <button name="action_view_repair_order" type="object" class="oe_stat_button" icon="fa-wrench"
+                                invisible="not repair_order_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Repair Order</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Device">
+                            <field name="model_id" options="{'no_create': True}" readonly="state not in ('booked', 'confirmed')"/>
+                            <field name="imei"/>
+                            <field name="source"/>
+                        </group>
+                        <group string="Customer">
+                            <field name="partner_id"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                        </group>
+                        <group string="Service">
+                            <field name="service_mode" widget="radio"/>
+                            <field name="store_id" invisible="service_mode != 'store'" required="service_mode == 'store'"/>
+                            <field name="booking_date"/>
+                            <field name="booking_slot"/>
+                            <field name="technician_id" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Warranty" invisible="state != 'done'">
+                            <field name="done_date"/>
+                            <field name="warranty_end_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Repairs" name="repairs">
+                            <field name="line_ids" readonly="state in ('done', 'cancel')">
+                                <list editable="bottom">
+                                    <field name="repair_price_id" options="{'no_create': True}"/>
+                                    <field name="issue_id"/>
+                                    <field name="part_quality" optional="show"/>
+                                    <field name="warranty_months"/>
+                                    <field name="price" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="currency_id" invisible="1"/>
+                                <field name="amount_total"/>
+                            </group>
+                            <field name="customer_note" placeholder="Problem described by the customer..."/>
+                        </page>
+                        <page string="Address" name="address">
+                            <group>
+                                <group>
+                                    <field name="street"/>
+                                    <field name="street2"/>
+                                    <field name="city"/>
+                                </group>
+                                <group>
+                                    <field name="zip"/>
+                                    <field name="state_id" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Internal Notes" name="notes">
+                            <field name="internal_note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_icon_repair_booking_search" model="ir.ui.view">
+        <field name="name">icon.repair.booking.search</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="phone"/>
+                <field name="imei"/>
+                <field name="model_id"/>
+                <field name="technician_id"/>
+                <filter name="my" string="My Jobs" domain="[('technician_id', '=', uid)]"/>
+                <filter name="today" string="Today" domain="[('booking_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('booked', 'confirmed', 'in_progress', 'ready'))]"/>
+                <filter name="under_warranty" string="Under Warranty"
+                        domain="[('warranty_end_date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_technician" string="Technician" context="{'group_by': 'technician_id'}"/>
+                    <filter name="group_mode" string="Service Mode" context="{'group_by': 'service_mode'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_repair_booking" model="ir.actions.act_window">
+        <field name="name">Repair Bookings</field>
+        <field name="res_model">icon.repair.booking</field>
+        <field name="view_mode">list,kanban,calendar,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No repair bookings yet</p>
+            <p>Customers book repairs from the website <b>/repair</b> or the mobile app.</p>
+        </field>
+    </record>
+</odoo>

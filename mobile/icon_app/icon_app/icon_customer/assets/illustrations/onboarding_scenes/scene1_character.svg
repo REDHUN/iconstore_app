@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><g id="character" stroke-linejoin="round" stroke-linecap="round">
+<path d="M218 295 L269 295 L300 421 Q289 437 267 430 L245 344 L217 430 Q197 438 182 424Z" fill="#103c36" stroke="#092f28" stroke-width="5" />
+<path d="M183 420 Q197 413 216 426 L220 450 Q220 459 204 460 H163 Q153 459 155 450 Q158 441 183 420Z M268 426 Q285 413 300 420 Q325 441 329 450 Q331 460 318 460 H275 Q263 460 264 450Z" fill="#fff" stroke="#103c36" stroke-width="4" />
+<path d="M158 450 H218 M266 450 H327" stroke="#a4b9b5" stroke-width="3" /><path d="M179 434 L193 437 M174 441 L188 444 M288 437 L302 434 M294 444 L308 441" stroke="#17654d" stroke-width="4" />
+<path d="M266 204 Q295 194 310 157 L337 169 Q322 216 282 235Z" fill="#14684c" stroke="#093e30" stroke-width="5" />
+<path d="M231 177 L230 200 L258 207 L260 175" fill="#efad76" />
+<path d="M205 214 Q184 197 201 185 Q220 171 244 188 Q263 177 278 192 Q288 203 273 216Z" fill="#207c59" stroke="#093e30" stroke-width="5" />
+<path d="M205 206 Q234 193 269 208 Q284 237 292 292 Q296 308 278 311 H208 Q195 310 198 294 L204 252" fill="#14684c" stroke="#093e30" stroke-width="5" />
+<path d="M211 211 Q184 226 169 258 Q161 280 203 296 L218 278 Q191 266 190 263 L210 240" fill="#207c59" stroke="#093e30" stroke-width="5" />
+<path d="M205 280 Q215 272 226 282 L216 298 Q204 298 199 291Z" fill="#ffc58f" stroke="#093e30" stroke-width="3" />
+<path d="M230 268 H270 Q277 281 280 296 Q251 303 217 298 Q227 284 230 268Z" fill="#1c7957" stroke="#0b503c" stroke-width="3" />
+<path d="M234 207 L237 239 M251 207 L255 239" stroke="#fff" stroke-width="4" />
+<ellipse cx="241" cy="145" rx="39" ry="42" fill="#ffc58f" />
+<path d="M207 156 Q182 137 200 113 Q214 94 244 98 Q276 98 282 125 Q285 137 277 144 Q271 124 261 120 Q250 138 226 137 Q221 149 207 156Z" fill="#092f28" />
+<circle cx="207" cy="155" r="11" fill="#ffc58f" /><ellipse cx="239" cy="148" rx="3.5" ry="5" fill="#092f28" /><ellipse cx="263" cy="145" rx="3.5" ry="5" fill="#092f28" /><path d="M245 161 Q253 170 261 159" fill="none" stroke="#092f28" stroke-width="3" />
+<g id="held-phone" transform="translate(299 79) rotate(12 33 55)"><rect width="66" height="112" rx="15" fill="#092f28" /><rect x="6" y="6" width="54" height="100" rx="10" fill="#c9fa46" /><path d="M7 70 L49 7 Q60 9 60 19 L7 91Z" fill="#e6ff9b" /><rect x="23" y="12" width="20" height="5" rx="2.5" fill="#092f28" /></g>
+<g fill="#ffc58f" stroke="#092f28" stroke-width="3"><circle cx="365" cy="137" r="8" /><circle cx="362" cy="151" r="8" /><circle cx="359" cy="165" r="8" /></g>
+</g></svg>

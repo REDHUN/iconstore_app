@@ -1,0 +1,368 @@
+import 'package:flutter/material.dart';
+
+import 'colors/app_colors.dart';
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// iCON design system — colour aliases delegated to [AppColors], plus type,
+/// spacing, radius and elevation.
+/// ─────────────────────────────────────────────────────────────────────────────
+
+/// The iCON palette. Dark green and lime on pure white.
+class IconPalette {
+  const IconPalette._();
+
+  // ── Brand ──────────────────────────────────────────────────────────────────
+  static const primary = AppColors.primary;
+  static const primaryDeep = AppColors.primaryDeep;
+  static const primarySoft = AppColors.primarySoft;
+  static const accent = AppColors.accent;
+  static const accentSoft = AppColors.accentSoft;
+
+  // ── Surfaces ───────────────────────────────────────────────────────────────
+  static const background = AppColors.background;
+  static const card = AppColors.card;
+  static const imageBackground = AppColors.imageBackground;
+  static const fill = AppColors.fill;
+
+  // ── Content ────────────────────────────────────────────────────────────────
+  static const textPrimary = AppColors.textPrimary;
+  static const textSecondary = AppColors.textSecondary;
+  static const textDisabled = AppColors.textDisabled;
+  static const onPrimary = AppColors.onPrimary;
+  static const onAccent = AppColors.onAccent;
+
+  // ── Lines ──────────────────────────────────────────────────────────────────
+  static const border = AppColors.border;
+  static const divider = AppColors.divider;
+
+  // ── Status ─────────────────────────────────────────────────────────────────
+  static const success = AppColors.success;
+  static const successSoft = AppColors.successSoft;
+  static const error = AppColors.error;
+  static const errorSoft = AppColors.errorSoft;
+  static const warning = AppColors.warning;
+  static const warningSoft = AppColors.warningSoft;
+
+  // ── Dark mode ──────────────────────────────────────────────────────────────
+  static const darkBackground = AppColors.darkBackground;
+  static const darkCard = AppColors.darkCard;
+  static const darkImageBackground = AppColors.darkImageBackground;
+  static const darkBorder = AppColors.darkBorder;
+  static const darkTextPrimary = AppColors.darkTextPrimary;
+  static const darkTextSecondary = AppColors.darkTextSecondary;
+}
+
+/// The 4 dp spacing scale. Every gap in the app is one of these.
+class IconSpace {
+  const IconSpace._();
+
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 20.0;
+  static const xxl = 24.0;
+
+  /// Horizontal padding of every screen.
+  static const screen = 16.0;
+
+  /// Vertical gap between two top-level sections.
+  static const section = 24.0;
+
+  /// Gap between a section heading and its content.
+  static const heading = 12.0;
+
+  /// Gap between cards in the product grid.
+  static const grid = 12.0;
+
+  static const screenH = EdgeInsets.symmetric(horizontal: screen);
+}
+
+/// Corner radii. Cards and fields are 14–16; pills are stadium-shaped.
+class IconRadius {
+  const IconRadius._();
+
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 14.0;
+  static const xl = 16.0;
+  static const xxl = 20.0;
+  static const pill = 999.0;
+
+  static final card = BorderRadius.circular(xl);
+  static final panel = BorderRadius.circular(md);
+  static final field = BorderRadius.circular(lg);
+  static final stadium = BorderRadius.circular(pill);
+}
+
+/// Standard component heights, so controls line up across screens.
+class IconSize {
+  const IconSize._();
+
+  /// Search field, segmented switcher, primary button.
+  static const control = 48.0;
+
+  /// Compact button, chip, icon button inside a header.
+  static const controlSm = 40.0;
+
+  /// Header icon buttons.
+  static const iconButton = 40.0;
+
+  /// The smallest a tappable area may be, whatever it looks like.
+  ///
+  /// 48dp is Android's floor (Material) and clears iOS's 44pt, so one number
+  /// serves both. This is the *hit* area, not the paint: a 36px pill or a 24px
+  /// checkbox is fine as long as what accepts the tap is this big. Material's
+  /// own buttons already pad themselves to 48 — this constant is for the places
+  /// that use a bare [InkWell] or [GestureDetector] and so get no padding.
+  static const minTap = 48.0;
+
+  static const iconSm = 16.0;
+  static const icon = 20.0;
+  static const iconLg = 24.0;
+
+  /// The square image area at the top of a product card.
+  static const productImage = 136.0;
+
+  /// A product card's total height in the two-column grid.
+  static const productCard = 286.0;
+}
+
+/// The type scale. One family, six roles, no ad-hoc sizes.
+///
+/// Sizes are in logical pixels and scale with the platform text-size setting;
+/// nothing here fixes a `textScaler`, so accessibility scaling works.
+class IconType {
+  const IconType._();
+
+  /// Bundled in `assets/fonts` (Inter 4.1, OFL). Change this one constant to
+  /// move the whole app to another family.
+  static const fontFamily = 'Inter';
+
+  /// 22–24 sp bold. Screen titles.
+  static const page = TextStyle(
+    fontSize: 23,
+    fontWeight: FontWeight.w700,
+    height: 1.22,
+    letterSpacing: -0.5,
+    color: IconPalette.textPrimary,
+  );
+
+  /// 18–20 sp semibold. "Best deals today".
+  static const section = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    height: 1.28,
+    letterSpacing: -0.3,
+    color: IconPalette.textPrimary,
+  );
+
+  /// 15–16 sp semibold. Card and row titles that are not products.
+  static const title = TextStyle(
+    fontSize: 15.5,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: -0.2,
+    color: IconPalette.textPrimary,
+  );
+
+  /// 14–15 sp semibold, two lines max. Product names.
+  static const product = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: -0.1,
+    color: IconPalette.textPrimary,
+  );
+
+  /// 18–20 sp bold. The selling price.
+  static const price = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: -0.4,
+    color: IconPalette.textPrimary,
+  );
+
+  /// The struck-through original price.
+  static const priceWas = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w400,
+    height: 1.2,
+    color: IconPalette.textSecondary,
+    decoration: TextDecoration.lineThrough,
+    decorationColor: IconPalette.textSecondary,
+  );
+
+  /// 14 sp. Running text.
+  static const body = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.42,
+    color: IconPalette.textPrimary,
+  );
+
+  /// 12–13 sp. Metadata, captions, hints.
+  static const caption = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w400,
+    height: 1.35,
+    color: IconPalette.textSecondary,
+  );
+
+  /// 11–12 sp semibold uppercase-ish. Badges and pills.
+  static const badge = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: 0.1,
+  );
+
+  /// 14 sp medium. Button labels.
+  static const button = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.2,
+    letterSpacing: -0.1,
+  );
+
+  /// 14 sp semibold. Emphasised labels inside controls.
+  static const label = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: -0.1,
+    color: IconPalette.textPrimary,
+  );
+}
+
+/// The design system as a [ThemeExtension], so a widget can reach the tokens
+/// through `Theme.of(context)` and a future dark mode can hand it different
+/// values without touching call sites.
+@immutable
+class IconDesign extends ThemeExtension<IconDesign> {
+  final Color primary;
+
+  /// Content drawn on top of [primary]. Not always white: in dark mode the
+  /// primary surface is lime, so anything on it has to go dark green.
+  final Color onPrimary;
+
+  final Color accent;
+  final Color background;
+  final Color card;
+  final Color imageBackground;
+  final Color fill;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color border;
+  final Color divider;
+  final Color success;
+  final Color error;
+
+  const IconDesign({
+    required this.primary,
+    required this.onPrimary,
+    required this.accent,
+    required this.background,
+    required this.card,
+    required this.imageBackground,
+    required this.fill,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.border,
+    required this.divider,
+    required this.success,
+    required this.error,
+  });
+
+  static const light = IconDesign(
+    primary: IconPalette.primary,
+    onPrimary: IconPalette.onPrimary,
+    accent: IconPalette.accent,
+    background: IconPalette.background,
+    card: IconPalette.card,
+    imageBackground: IconPalette.imageBackground,
+    fill: IconPalette.fill,
+    textPrimary: IconPalette.textPrimary,
+    textSecondary: IconPalette.textSecondary,
+    border: IconPalette.border,
+    divider: IconPalette.divider,
+    success: IconPalette.success,
+    error: IconPalette.error,
+  );
+
+  static const dark = IconDesign(
+    primary: IconPalette.accent,
+    onPrimary: IconPalette.onAccent,
+    accent: IconPalette.accent,
+    background: IconPalette.darkBackground,
+    card: IconPalette.darkCard,
+    imageBackground: IconPalette.darkImageBackground,
+    fill: IconPalette.darkCard,
+    textPrimary: IconPalette.darkTextPrimary,
+    textSecondary: IconPalette.darkTextSecondary,
+    border: IconPalette.darkBorder,
+    divider: IconPalette.darkBorder,
+    success: IconPalette.success,
+    error: IconPalette.error,
+  );
+
+  /// The tokens in scope, falling back to [light] so a widget still renders
+  /// correctly if it is built outside the app's theme (tests, previews).
+  static IconDesign of(BuildContext context) =>
+      Theme.of(context).extension<IconDesign>() ?? light;
+
+  @override
+  IconDesign copyWith({
+    Color? primary,
+    Color? onPrimary,
+    Color? accent,
+    Color? background,
+    Color? card,
+    Color? imageBackground,
+    Color? fill,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? border,
+    Color? divider,
+    Color? success,
+    Color? error,
+  }) {
+    return IconDesign(
+      primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
+      accent: accent ?? this.accent,
+      background: background ?? this.background,
+      card: card ?? this.card,
+      imageBackground: imageBackground ?? this.imageBackground,
+      fill: fill ?? this.fill,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      border: border ?? this.border,
+      divider: divider ?? this.divider,
+      success: success ?? this.success,
+      error: error ?? this.error,
+    );
+  }
+
+  @override
+  IconDesign lerp(IconDesign? other, double t) {
+    if (other == null) return this;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    return IconDesign(
+      primary: c(primary, other.primary),
+      onPrimary: c(onPrimary, other.onPrimary),
+      accent: c(accent, other.accent),
+      background: c(background, other.background),
+      card: c(card, other.card),
+      imageBackground: c(imageBackground, other.imageBackground),
+      fill: c(fill, other.fill),
+      textPrimary: c(textPrimary, other.textPrimary),
+      textSecondary: c(textSecondary, other.textSecondary),
+      border: c(border, other.border),
+      divider: c(divider, other.divider),
+      success: c(success, other.success),
+      error: c(error, other.error),
+    );
+  }
+}

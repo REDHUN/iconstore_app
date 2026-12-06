@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============ Shared website building blocks for iCON pages ============ -->
+
+    <!-- Page hero. Params: title, subtitle (optional), kicker (optional) -->
+    <template id="page_hero" name="iCON Page Hero">
+        <section class="icon-page-hero">
+            <div class="container py-4 py-lg-5">
+                <div t-if="kicker" class="icon-kicker" t-out="kicker"/>
+                <h1 class="icon-page-title" t-out="title"/>
+                <p t-if="subtitle" class="lead text-muted mb-0" t-out="subtitle"/>
+                <t t-out="0"/>
+            </div>
+        </section>
+    </template>
+
+    <!-- Step indicator. Params: steps (list of labels), current (1-based int) -->
+    <template id="steps" name="iCON Steps">
+        <ol class="icon-steps list-unstyled d-flex flex-wrap gap-2 mb-4">
+            <t t-foreach="steps" t-as="step">
+                <li t-attf-class="icon-step #{'is-done' if step_index + 1 &lt; current else ''} #{'is-active' if step_index + 1 == current else ''}">
+                    <span class="icon-step-num" t-out="step_index + 1"/>
+                    <span class="icon-step-label" t-out="step"/>
+                </li>
+            </t>
+        </ol>
+    </template>
+
+    <!-- Device image with graceful placeholder. Params: device (icon.device.model), size -->
+    <template id="device_image" name="iCON Device Image">
+        <t t-set="size" t-value="size or 'image_256'"/>
+        <div class="icon-device-img">
+            <img t-if="device.image_128" t-att-src="'/web/image/icon.device.model/%s/%s' % (device.id, size)"
+                 t-att-alt="device.display_name" loading="lazy"/>
+            <i t-else="" class="fa fa-mobile" role="img" aria-hidden="true"/>
+        </div>
+    </template>
+
+    <!-- Brand grid. Params: brands, url_prefix (e.g. '/sell-phone/brand/') -->
+    <template id="brand_grid" name="iCON Brand Grid">
+        <div class="row g-3 icon-brand-grid">
+            <div t-foreach="brands" t-as="brand" class="col-6 col-sm-4 col-md-3 col-lg-2">
+                <a t-att-href="url_prefix + slug(brand)" class="icon-brand-tile">
+                    <img t-if="brand.logo" t-att-src="'/web/image/icon.device.brand/%s/logo' % brand.id"
+                         t-att-alt="brand.name" loading="lazy"/>
+                    <span t-else="" class="icon-brand-name" t-out="brand.name"/>
+                </a>
+            </div>
+        </div>
+    </template>
+
+    <!-- Model grid. Params: device_models, url_prefix -->
+    <template id="model_grid" name="iCON Model Grid">
+        <div class="row g-3 icon-model-grid">
+            <div t-foreach="device_models" t-as="device" class="col-6 col-md-4 col-lg-3 col-xl-2">
+                <a t-att-href="url_prefix + slug(device)" class="icon-card icon-model-tile h-100">
+                    <t t-call="icon_base.device_image"/>
+                    <div class="icon-model-name" t-out="device.name"/>
+                </a>
+            </div>
+            <div t-if="not device_models" class="col-12">
+                <div class="alert alert-info mb-0">No models available yet. Please contact our store.</div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Form field error. Params: errors (dict), fname -->
+    <template id="field_error" name="iCON Field Error">
+        <div t-if="errors.get(fname)" class="invalid-feedback d-block" t-out="errors.get(fname)"/>
+    </template>
+
+    <!-- Trust strip (used on several pages) -->
+    <template id="trust_strip" name="iCON Trust Strip">
+        <div class="row g-3 icon-trust-strip text-center">
+            <div class="col-6 col-lg-3">
+                <i class="fa fa-bolt"/><div class="fw-semibold">Instant Price</div><small class="text-muted">Quote in 60 seconds</small>
+            </div>
+            <div class="col-6 col-lg-3">
+                <i class="fa fa-truck"/><div class="fw-semibold">Free Doorstep Pickup</div><small class="text-muted">At your convenient slot</small>
+            </div>
+            <div class="col-6 col-lg-3">
+                <i class="fa fa-inr"/><div class="fw-semibold">Instant UPI Payment</div><small class="text-muted">Paid on the spot</small>
+            </div>
+            <div class="col-6 col-lg-3">
+                <i class="fa fa-shield"/><div class="fw-semibold">Warranty</div><small class="text-muted">On repairs &amp; refurbished phones</small>
+            </div>
+        </div>
+    </template>
+</odoo>

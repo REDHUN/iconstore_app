@@ -1,0 +1,215 @@
+// iCON website look - purple / magenta re-commerce style.
+// Only styling: page content, images and templates are unchanged.
+// Font: Montserrat (loaded through the website's font setting).
+
+:root {
+    --icon-ink: #232323;
+    --icon-accent: #5019a0;          // deep purple: links, outlines
+    --icon-accent-soft: #f1ecf9;     // lavender: search, selected options
+    --icon-magenta: #c82d8c;
+    --icon-gradient: linear-gradient(45deg, #c82d8c, #7f19a0);
+    --icon-band: linear-gradient(120deg, #4a0f9e 0%, #6a11b0 55%, #9a1a8f 100%);
+    --icon-surface: #f6f6f6;
+    --icon-border: #e2e2e2;
+    --icon-radius: 10px;
+    --icon-footer: #121212;
+}
+
+// ---------------------------------------------------------------- base
+body,
+.btn,
+.form-control,
+h1, h2, h3, h4, h5, h6,
+.navbar {
+    font-family: 'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;
+}
+body { color: var(--icon-ink); }
+a { color: var(--icon-accent); }
+a:hover { color: var(--icon-magenta); }
+
+.icon-section-title {
+    text-transform: uppercase;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: var(--icon-ink);
+}
+.icon-kicker { color: var(--icon-magenta); }
+
+// Buttons: pills, gradient for the main action
+.btn { border-radius: 999px; font-weight: 600; }
+.btn-primary,
+.btn-primary:focus {
+    background: var(--icon-gradient);
+    border: 0;
+    color: #fff;
+    box-shadow: none;
+}
+.btn-primary:hover,
+.btn-primary:active {
+    background: linear-gradient(45deg, #b0247a, #6c1489);
+    color: #fff;
+}
+.btn-dark { background: var(--icon-ink); border-color: var(--icon-ink); }
+.btn-outline-primary {
+    border-color: var(--icon-accent);
+    color: var(--icon-accent);
+    &:hover { background: var(--icon-accent); border-color: var(--icon-accent); color: #fff; }
+}
+
+// "View all" / "All brands" links next to section titles: outlined pills
+.icon-home .d-flex > a.small.fw-semibold {
+    border: 1px solid var(--icon-accent);
+    border-radius: 999px;
+    padding: .2rem .75rem;
+    background: #fff;
+    color: var(--icon-accent);
+    font-weight: 500 !important;
+    text-decoration: none;
+    &:hover { background: var(--icon-accent); color: #fff; }
+}
+
+// ---------------------------------------------------------------- header / footer
+header#top {
+    .navbar { background: #fff; border-bottom: 1px solid var(--icon-border); }
+    .nav-link { color: var(--icon-ink); font-weight: 500; }
+    .nav-link:hover,
+    .nav-link.active { color: var(--icon-accent); }
+}
+footer#bottom,
+#footer {
+    background: var(--icon-footer) !important;
+    color: #d6d6d6 !important;
+    h1, h2, h3, h4, h5, h6 { color: #fff; }
+    a { color: #d6d6d6; }
+    a:hover { color: #fff; }
+}
+.o_footer_copyright {
+    background: #0a0a0a !important;
+    color: #9a9a9a !important;
+    a { color: #bdbdbd; }
+}
+
+// ---------------------------------------------------------------- hero
+.icon-home-hero {
+    background: radial-gradient(900px 420px at 88% 0%, rgba(200, 45, 140, .55), transparent 60%), var(--icon-band);
+    .icon-kicker { color: #f6c5e6 !important; }
+    .input-group {
+        background: var(--icon-accent-soft);
+        border-radius: 12px;
+        padding: .3rem;
+        .form-control {
+            background: transparent;
+            border-radius: 10px !important;
+            box-shadow: none;
+        }
+        .btn { border-radius: 10px !important; }
+    }
+}
+.icon-service-card {
+    border-radius: var(--icon-radius);
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .22);
+    .fa { color: #fff; }
+    &:hover { background: rgba(255, 255, 255, .2); }
+}
+
+// ---------------------------------------------------------------- trust strip
+.icon-home section:has(> .container > .icon-trust-strip) {
+    background: var(--icon-surface);
+    border-bottom: 0 !important;
+}
+.icon-trust-strip {
+    .fa { color: var(--icon-ink); font-size: 1.5rem; margin-bottom: .3rem; }
+    .fw-semibold { font-weight: 600; }
+}
+
+// ---------------------------------------------------------------- cards & images
+.icon-card {
+    border: 1px solid var(--icon-border);
+    border-radius: var(--icon-radius);
+    box-shadow: none;
+    &:hover {
+        border-color: var(--icon-accent);
+        box-shadow: 0 4px 16px rgba(80, 25, 160, .10);
+        transform: translateY(-2px);
+    }
+}
+// Brand and model tiles: product photo on a light grey tile, name below
+.icon-brand-tile { background: var(--icon-surface); border-color: transparent; border-radius: 6px; }
+.icon-model-tile {
+    background: var(--icon-surface);
+    border-color: transparent;
+    border-radius: 6px;
+    .icon-model-name { font-weight: 600; }
+    .text-success { color: var(--icon-accent) !important; }
+}
+.icon-device-img img { object-fit: contain; }
+
+// Refurbished cards: white card, photo centred, gradient badges
+.icon-refurb-card {
+    background: #fff;
+    padding: 1rem;
+    .icon-device-img { padding: .5rem 0; }
+    .icon-refurb-save {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+        background: var(--icon-gradient);
+        color: #fff;
+        font-weight: 700;
+        font-size: .8rem;
+        padding: .2rem .4rem;
+        border-radius: 5px;
+    }
+    .mt-auto .fw-bold {
+        display: inline-block;
+        background: var(--icon-gradient);
+        color: #fff;
+        font-size: .95rem !important;
+        padding: 0 .4rem;
+        border-radius: 3px;
+    }
+}
+
+// Refurbished deals: full-width purple band with white cards
+.icon-home section.icon-surface:has(.icon-refurb-card) {
+    background: var(--icon-band);
+    .icon-section-title { color: #fff; }
+    .d-flex > a.small.fw-semibold { border-color: #fff; }
+}
+
+// ---------------------------------------------------------------- steps / banners
+.icon-step-circle { background: var(--icon-gradient); }
+.icon-app-banner { background: var(--icon-band); border-radius: 16px; }
+
+// Option chips and steps used on sell / repair pages
+.icon-option input:checked + .icon-option-body {
+    border-color: var(--icon-accent);
+    background: var(--icon-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--icon-accent);
+}
+
+// ---------------------------------------------------------------- shop (website_sale)
+.oe_product_cart {
+    border: 1px solid var(--icon-border) !important;
+    border-radius: var(--icon-radius) !important;
+    overflow: hidden;
+    box-shadow: none !important;
+    &:hover { border-color: var(--icon-accent) !important; }
+    .oe_product_image img { object-fit: contain; }
+    .o_wsale_product_information .product_price .oe_price {
+        background: var(--icon-gradient);
+        color: #fff;
+        padding: 0 .35rem;
+        border-radius: 3px;
+        font-weight: 700;
+    }
+}
+.o_wsale_products_searchbar_form .input-group,
+form.o_searchbar_form .input-group {
+    background: var(--icon-accent-soft);
+    border-radius: 12px;
+    .form-control { background: transparent; border: 0; }
+}

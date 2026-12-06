@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="website.default_website" model="website">
+            <field name="name">iCON</field>
+        </record>
+    </data>
+
+    <record id="menu_sell_phone" model="website.menu">
+        <field name="name">Sell Phone</field>
+        <field name="url">/sell-phone</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">11</field>
+    </record>
+    <record id="menu_buy_refurbished" model="website.menu">
+        <field name="name">Buy Refurbished</field>
+        <field name="url">/buy-refurbished-phones</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">12</field>
+    </record>
+    <record id="menu_repair" model="website.menu">
+        <field name="name">Repair</field>
+        <field name="url">/repair</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">13</field>
+    </record>
+    <record id="menu_stores" model="website.menu">
+        <field name="name">Stores</field>
+        <field name="url">/stores</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">14</field>
+    </record>
+</odoo>

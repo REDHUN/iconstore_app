@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="repair_index" name="Phone Repair">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Mobile Phone Repair at Your Doorstep</t>
+            <div id="wrap" class="icon-repair">
+                <t t-call="icon_base.page_hero">
+                    <t t-set="kicker">Phone repair</t>
+                    <t t-set="title">Expert phone repair, at your doorstep</t>
+                    <t t-set="subtitle">Fixed prices, genuine-quality parts, certified technicians and up to 6 months warranty.</t>
+                    <form action="/repair" method="get" class="mt-4" role="search">
+                        <div class="input-group input-group-lg" style="max-width: 640px;">
+                            <span class="input-group-text bg-white"><i class="fa fa-search"/></span>
+                            <input type="search" name="q" class="form-control" t-att-value="search"
+                                   placeholder="Search your phone model" aria-label="Search model"/>
+                            <button class="btn btn-dark px-4" type="submit">Search</button>
+                        </div>
+                    </form>
+                </t>
+                <div class="container py-5">
+                    <t t-if="search">
+                        <h2 class="icon-section-title">Results for "<t t-out="search"/>"</h2>
+                        <t t-call="icon_base.model_grid">
+                            <t t-set="device_models" t-value="search_results"/>
+                            <t t-set="url_prefix" t-value="'/repair/model/'"/>
+                        </t>
+                        <hr class="my-5"/>
+                    </t>
+                    <h2 class="icon-section-title">Select your brand</h2>
+                    <t t-call="icon_base.brand_grid">
+                        <t t-set="url_prefix" t-value="'/repair/brand/'"/>
+                    </t>
+
+                    <h2 class="icon-section-title mt-5">What needs fixing?</h2>
+                    <div class="row g-3">
+                        <div t-foreach="issues" t-as="issue" class="col-6 col-md-4 col-lg-3">
+                            <div class="icon-card h-100">
+                                <img t-if="issue.image_128" t-attf-src="/web/image/icon.repair.issue/#{issue.id}/image_128"
+                                     t-att-alt="issue.name" class="mb-2 rounded" style="width: 56px; height: 56px; object-fit: contain;"/>
+                                <i t-else="" t-attf-class="fa #{issue.icon or 'fa-wrench'} fa-2x mb-2" style="color: var(--icon-accent);"/>
+                                <div class="fw-semibold" t-out="issue.name"/>
+                                <small class="text-muted" t-out="issue.description"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <t t-if="popular_models">
+                        <h2 class="icon-section-title mt-5">Popular models</h2>
+                        <t t-call="icon_base.model_grid">
+                            <t t-set="device_models" t-value="popular_models"/>
+                            <t t-set="url_prefix" t-value="'/repair/model/'"/>
+                        </t>
+                    </t>
+                    <div class="oe_structure"/>
+                    <div class="row g-3 mt-5 text-center icon-trust-strip">
+                        <div class="col-6 col-lg-3"><i class="fa fa-home"/><div class="fw-semibold">Doorstep Repair</div><small class="text-muted">Fixed in front of you</small></div>
+                        <div class="col-6 col-lg-3"><i class="fa fa-certificate"/><div class="fw-semibold">Quality Parts</div><small class="text-muted">Original &amp; premium options</small></div>
+                        <div class="col-6 col-lg-3"><i class="fa fa-user-circle"/><div class="fw-semibold">Certified Experts</div><small class="text-muted">Trained technicians</small></div>
+                        <div class="col-6 col-lg-3"><i class="fa fa-shield"/><div class="fw-semibold">Repair Warranty</div><small class="text-muted">Up to 6 months</small></div>
+                    </div>
+                    <div class="oe_structure"/>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="repair_brand" name="Phone Repair - Brand">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="'%s Phone Repair' % brand.name"/>
+            <div id="wrap" class="icon-repair">
+                <div class="container py-4">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/repair">Repair</a></li>
+                            <li class="breadcrumb-item active" t-out="brand.name"/>
+                        </ol>
+                    </nav>
+                    <t t-call="icon_base.steps">
+                        <t t-set="steps" t-value="repair_steps"/>
+                        <t t-set="current" t-value="1"/>
+                    </t>
+                    <h1 class="icon-page-title h2 mb-4"><t t-out="brand.name"/> phone repair</h1>
+                    <t t-call="icon_base.model_grid">
+                        <t t-set="url_prefix" t-value="'/repair/model/'"/>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="repair_model" name="Phone Repair - Select Issues">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="'%s Repair' % device.display_name"/>
+            <div id="wrap" class="icon-repair">
+                <div class="container py-4">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/repair">Repair</a></li>
+                            <li class="breadcrumb-item"><a t-att-href="'/repair/brand/%s' % slug(device.brand_id)" t-out="device.brand_id.name"/></li>
+                            <li class="breadcrumb-item active" t-out="device.name"/>
+                        </ol>
+                    </nav>
+                    <t t-call="icon_base.steps">
+                        <t t-set="steps" t-value="repair_steps"/>
+                        <t t-set="current" t-value="2"/>
+                    </t>
+                    <form t-att-action="'/repair/schedule/%s' % slug(device)" method="post" class="row g-4">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="col-lg-8">
+                            <h1 class="h3 fw-bold">What's wrong with your <t t-out="device.display_name"/>?</h1>
+                            <p class="text-muted">Select one or more repairs. Prices include parts and labour.</p>
+                            <div t-if="error" class="alert alert-danger" t-out="error"/>
+                            <div class="row g-3">
+                                <div t-foreach="prices" t-as="price" class="col-md-6">
+                                    <label class="icon-option h-100">
+                                        <input type="checkbox" name="price_ids" t-att-value="price.id"/>
+                                        <span class="icon-option-body d-flex gap-3">
+                                            <img t-if="price.issue_id.image_128" t-attf-src="/web/image/icon.repair.issue/#{price.issue_id.id}/image_128"
+                                                 t-att-alt="price.issue_id.name" class="rounded" style="width: 40px; height: 40px; object-fit: contain;"/>
+                                            <i t-else="" t-attf-class="fa #{price.issue_id.icon or 'fa-wrench'} fa-2x" style="color: var(--icon-accent); width: 32px;"/>
+                                            <span class="flex-grow-1">
+                                                <span class="d-block fw-semibold" t-out="price.issue_id.name"/>
+                                                <small class="d-block text-muted">
+                                                    <span t-field="price.part_quality"/>
+                                                    <t t-if="price.warranty_months"> · <t t-out="price.warranty_months"/> months warranty</t>
+                                                    <t t-if="price.duration"> · <t t-out="price.duration"/></t>
+                                                </small>
+                                                <span class="d-block mt-1">
+                                                    <span class="fw-bold fs-5" t-out="price.price" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                                    <del t-if="price.compare_price &gt; price.price" class="text-muted small ms-1"
+                                                         t-out="price.compare_price" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </label>
+                                </div>
+                                <div t-if="not prices" class="col-12">
+                                    <div class="alert alert-info">Prices for this model are not online yet. Please call your nearest iCON store.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="icon-card icon-summary text-center">
+                                <t t-call="icon_base.device_image"><t t-set="size" t-value="'image_512'"/></t>
+                                <h2 class="h5 fw-bold mt-2" t-out="device.display_name"/>
+                                <button type="submit" class="btn btn-dark btn-lg w-100 mt-3" t-att-disabled="not prices or None">
+                                    Continue <i class="fa fa-arrow-right ms-1"/>
+                                </button>
+                                <a t-att-href="'/repair/brand/%s' % slug(device.brand_id)" class="small d-block mt-2">Change model</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="repair_schedule" name="Phone Repair - Schedule">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="'Book %s Repair' % device.display_name"/>
+            <div id="wrap" class="icon-repair">
+                <div class="container py-4">
+                    <t t-call="icon_base.steps">
+                        <t t-set="steps" t-value="repair_steps"/>
+                        <t t-set="current" t-value="3"/>
+                    </t>
+                    <div class="row g-4">
+                        <div class="col-lg-5 order-lg-2">
+                            <div class="icon-card icon-summary">
+                                <div class="d-flex gap-3 align-items-center">
+                                    <div style="width: 80px;"><t t-call="icon_base.device_image"/></div>
+                                    <div class="fw-bold" t-out="device.display_name"/>
+                                </div>
+                                <hr/>
+                                <table class="table table-sm small mb-2">
+                                    <tr t-foreach="prices" t-as="price">
+                                        <td>
+                                            <t t-out="price.issue_id.name"/>
+                                            <div class="text-muted"><t t-if="price.warranty_months"><t t-out="price.warranty_months"/> months warranty</t></div>
+                                        </td>
+                                        <td class="text-end" t-out="price.price" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </tr>
+                                    <tr t-if="compare_total &gt; total" class="text-success">
+                                        <td>You save</td>
+                                        <td class="text-end" t-out="compare_total - total" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </tr>
+                                </table>
+                                <div class="d-flex justify-content-between align-items-end">
+                                    <span class="text-muted">Total (pay after repair)</span>
+                                    <span class="fs-3 fw-bold" t-out="total" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </div>
+                                <a t-att-href="'/repair/model/%s' % slug(device)" class="small">Change repairs</a>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7 order-lg-1">
+                            <form action="/repair/book" method="post" class="icon-card p-4" novalidate="novalidate">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <input type="hidden" name="model_id" t-att-value="device.id"/>
+                                <input type="hidden" name="price_ids" t-att-value="price_ids"/>
+                                <h2 class="h4 fw-bold mb-3">Where should we fix it?</h2>
+                                <div t-if="errors" class="alert alert-danger">Please correct the highlighted fields.</div>
+                                <t t-set="mode" t-value="values.get('service_mode') or 'doorstep'"/>
+                                <div class="row g-2 mb-3">
+                                    <t t-foreach="[('doorstep', 'At my doorstep', 'fa-home'), ('pickup', 'Pickup &amp; drop', 'fa-truck'), ('store', 'Visit a store', 'fa-map-marker')]" t-as="m">
+                                        <div class="col-4" t-if="m[0] != 'store' or stores">
+                                            <label class="icon-option h-100">
+                                                <input type="radio" name="service_mode" t-att-value="m[0]" t-att-checked="mode == m[0] or None"
+                                                       onchange="var s=this.value=='store';document.getElementById('icon_addr_fields').classList.toggle('d-none',s);document.getElementById('icon_store_fields').classList.toggle('d-none',!s);"/>
+                                                <span class="icon-option-body text-center small"><i t-attf-class="fa #{m[2]} d-block fs-4 mb-1"/><t t-out="m[1]"/></span>
+                                            </label>
+                                        </div>
+                                    </t>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="r_name">Full name *</label>
+                                        <input id="r_name" name="name" t-att-value="values.get('name')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('name') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'name'"/></t>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="r_phone">Mobile number *</label>
+                                        <input id="r_phone" name="phone" type="tel" t-att-value="values.get('phone')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('phone') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'phone'"/></t>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="r_email">Email</label>
+                                        <input id="r_email" name="email" type="email" t-att-value="values.get('email')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('email') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'email'"/></t>
+                                    </div>
+                                </div>
+                                <div id="icon_addr_fields" t-attf-class="row g-3 mt-0 #{'d-none' if mode == 'store' else ''}">
+                                    <div class="col-12">
+                                        <label class="form-label" for="r_street">Address *</label>
+                                        <input id="r_street" name="street" t-att-value="values.get('street')" placeholder="House no., street, area"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('street') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'street'"/></t>
+                                    </div>
+                                    <div class="col-12">
+                                        <input name="street2" t-att-value="values.get('street2')" class="form-control" placeholder="Landmark (optional)" aria-label="Landmark"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="r_city">City *</label>
+                                        <input id="r_city" name="city" t-att-value="values.get('city')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('city') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'city'"/></t>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="r_zip">PIN code *</label>
+                                        <input id="r_zip" name="zip" inputmode="numeric" maxlength="6" t-att-value="values.get('zip')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('zip') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'zip'"/></t>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="r_state">State</label>
+                                        <select id="r_state" name="state_id" class="form-select">
+                                            <option value="">Select...</option>
+                                            <option t-foreach="states" t-as="st" t-att-value="st.id"
+                                                    t-att-selected="str(st.id) == str(values.get('state_id')) or None" t-out="st.name"/>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="icon_store_fields" t-attf-class="mt-3 #{'' if mode == 'store' else 'd-none'}">
+                                    <label class="form-label" for="r_store">Choose a store *</label>
+                                    <select id="r_store" name="store_id" t-attf-class="form-select #{'is-invalid' if errors.get('store_id') else ''}">
+                                        <option t-foreach="stores" t-as="store" t-att-value="store.id"
+                                                t-att-selected="str(store.id) == str(values.get('store_id')) or None">
+                                            <t t-out="store.name"/> - <t t-out="store.city"/>
+                                        </option>
+                                    </select>
+                                    <t t-call="icon_base.field_error"><t t-set="fname" t-value="'store_id'"/></t>
+                                </div>
+                                <div class="row g-3 mt-0">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="r_date">Date *</label>
+                                        <select id="r_date" name="booking_date" t-attf-class="form-select #{'is-invalid' if errors.get('booking_date') else ''}">
+                                            <option t-foreach="dates" t-as="d" t-att-value="d" t-att-selected="str(d) == values.get('booking_date') or None">
+                                                <t t-out="d.strftime('%a, %d %b')"/><t t-if="d_index == 0"> (Today)</t><t t-elif="d_index == 1"> (Tomorrow)</t>
+                                            </option>
+                                        </select>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'booking_date'"/></t>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="r_slot">Time slot *</label>
+                                        <select id="r_slot" name="booking_slot" t-attf-class="form-select #{'is-invalid' if errors.get('booking_slot') else ''}">
+                                            <option t-foreach="slots" t-as="slot" t-att-value="slot[0]"
+                                                    t-att-selected="slot[0] == values.get('booking_slot') or None" t-out="slot[1]"/>
+                                        </select>
+                                    </div>
+                                </div>
+                                <textarea name="customer_note" class="form-control mt-3" rows="2" aria-label="Problem description"
+                                          placeholder="Describe the problem (optional)" t-out="values.get('customer_note')"/>
+                                <button type="submit" class="btn btn-dark btn-lg w-100 mt-4">Book repair</button>
+                                <p class="small text-muted text-center mt-2 mb-0">No advance payment. Pay after the repair.</p>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

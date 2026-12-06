@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="homepage" inherit_id="website.homepage" name="iCON Homepage">
+        <xpath expr="//div[@id='wrap']" position="replace">
+            <t t-set="icon" t-value="website._icon_homepage_data()"/>
+            <t t-set="currency" t-value="icon['currency']"/>
+            <div id="wrap" class="icon-home">
+
+                <!-- HERO -->
+                <section class="icon-home-hero">
+                    <div class="container py-5">
+                        <div class="row align-items-center g-4">
+                            <div class="col-lg-6">
+                                <div class="icon-kicker text-white-50">Sell · Buy · Repair</div>
+                                <h1 class="display-5 fw-bold text-white mb-3">Your phone deserves a second life.</h1>
+                                <p class="lead text-white-50 mb-4">Sell your old phone for instant cash, buy certified refurbished phones with warranty, or get it repaired at your doorstep.</p>
+                                <form action="/sell-phone" method="get" role="search">
+                                    <div class="input-group input-group-lg">
+                                        <input type="search" name="q" class="form-control border-0"
+                                               placeholder="Which phone do you want to sell?" aria-label="Search your phone"/>
+                                        <button class="btn btn-primary px-4" type="submit">Get Price</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-4">
+                                        <a href="/sell-phone" class="icon-service-card">
+                                            <i class="fa fa-inr"/>
+                                            <span class="fw-bold">Sell Phone</span>
+                                            <small>Instant cash &amp; free pickup</small>
+                                        </a>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <a href="/buy-refurbished-phones" class="icon-service-card">
+                                            <i class="fa fa-mobile"/>
+                                            <span class="fw-bold">Buy Refurbished</span>
+                                            <small>Up to 50% off, with warranty</small>
+                                        </a>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <a href="/repair" class="icon-service-card">
+                                            <i class="fa fa-wrench"/>
+                                            <span class="fw-bold">Repair Phone</span>
+                                            <small>Doorstep repair, fixed price</small>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="oe_structure"/>
+
+                <!-- TRUST -->
+                <section class="py-4 border-bottom">
+                    <div class="container">
+                        <t t-call="icon_base.trust_strip"/>
+                    </div>
+                </section>
+
+                <!-- SELL: BRANDS + MODELS -->
+                <section class="py-5">
+                    <div class="container">
+                        <div class="d-flex justify-content-between align-items-end mb-3">
+                            <h2 class="icon-section-title mb-0">Sell your old phone</h2>
+                            <a href="/sell-phone" class="small fw-semibold">All brands <i class="fa fa-angle-right"/></a>
+                        </div>
+                        <t t-call="icon_base.brand_grid">
+                            <t t-set="brands" t-value="icon['brands']"/>
+                            <t t-set="url_prefix" t-value="'/sell-phone/brand/'"/>
+                        </t>
+                        <div class="row g-3 mt-2" t-if="icon['sell_models']">
+                            <div t-foreach="icon['sell_models']" t-as="device" class="col-6 col-md-4 col-lg-2">
+                                <a t-att-href="'/sell-phone/model/%s' % slug(device)" class="icon-card icon-model-tile h-100">
+                                    <t t-call="icon_base.device_image"/>
+                                    <div class="icon-model-name" t-out="device.display_name"/>
+                                    <div class="small text-muted">Get up to</div>
+                                    <div class="fw-bold text-success"
+                                         t-out="max(device.variant_ids.mapped('buyback_base_price') or [0])"
+                                         t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- REFURBISHED DEALS -->
+                <section class="py-5 icon-surface" t-if="icon['products']">
+                    <div class="container">
+                        <div class="d-flex justify-content-between align-items-end mb-3">
+                            <h2 class="icon-section-title mb-0">Refurbished deals</h2>
+                            <a href="/buy-refurbished-phones" class="small fw-semibold">View all <i class="fa fa-angle-right"/></a>
+                        </div>
+                        <div class="row g-3">
+                            <div t-foreach="icon['products']" t-as="product" class="col-6 col-md-4 col-lg-3">
+                                <t t-call="icon_refurb.refurb_card"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- REPAIR -->
+                <section class="py-5">
+                    <div class="container">
+                        <div class="d-flex justify-content-between align-items-end mb-3">
+                            <h2 class="icon-section-title mb-0">Phone repair at your doorstep</h2>
+                            <a href="/repair" class="small fw-semibold">Book a repair <i class="fa fa-angle-right"/></a>
+                        </div>
+                        <div class="row g-3">
+                            <div t-foreach="icon['issues']" t-as="issue" class="col-6 col-md-3">
+                                <a href="/repair" class="icon-card h-100 text-center">
+                                    <i t-attf-class="fa #{issue.icon or 'fa-wrench'} fa-2x mb-2" style="color: var(--icon-accent);"/>
+                                    <div class="fw-semibold" t-out="issue.name"/>
+                                    <small class="text-muted" t-if="issue.default_warranty_months">
+                                        <t t-out="issue.default_warranty_months"/> months warranty
+                                    </small>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="oe_structure"/>
+
+                <!-- HOW IT WORKS -->
+                <section class="py-5 icon-surface">
+                    <div class="container">
+                        <h2 class="icon-section-title text-center">Selling is this simple</h2>
+                        <div class="row g-4 text-center">
+                            <div class="col-md-4">
+                                <div class="icon-step-circle">1</div>
+                                <h5 class="fw-bold mt-3">Check price</h5>
+                                <p class="text-muted">Pick your phone, answer a few questions and see your price instantly.</p>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="icon-step-circle">2</div>
+                                <h5 class="fw-bold mt-3">Free pickup</h5>
+                                <p class="text-muted">Choose a time slot. Our agent comes to you, or drop it at a store.</p>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="icon-step-circle">3</div>
+                                <h5 class="fw-bold mt-3">Instant payment</h5>
+                                <p class="text-muted">Money is sent to your UPI or bank account right after a quick check.</p>
+                            </div>
+                        </div>
+                        <div class="text-center mt-2">
+                            <a href="/sell-phone" class="btn btn-dark btn-lg">Sell now</a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STORES -->
+                <section class="py-5" t-if="icon['stores']">
+                    <div class="container">
+                        <div class="d-flex justify-content-between align-items-end mb-3">
+                            <h2 class="icon-section-title mb-0">Visit an iCON store</h2>
+                            <a href="/stores" class="small fw-semibold">All stores <i class="fa fa-angle-right"/></a>
+                        </div>
+                        <div class="row g-3">
+                            <div t-foreach="icon['stores']" t-as="store" class="col-md-4">
+                                <div class="icon-card h-100">
+                                    <div class="fw-bold"><i class="fa fa-map-marker me-1" style="color: var(--icon-accent);"/> <t t-out="store.name"/></div>
+                                    <div class="small text-muted mt-1" t-out="store._get_address_line()"/>
+                                    <div class="small mt-2" t-if="store.opening_hours"><i class="fa fa-clock-o"/> <t t-out="store.opening_hours"/></div>
+                                    <a t-if="store.phone" class="small d-block mt-1" t-att-href="'tel:%s' % store.phone"><i class="fa fa-phone"/> <t t-out="store.phone"/></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- APP BANNER -->
+                <section class="py-5">
+                    <div class="container">
+                        <div class="icon-app-banner">
+                            <div class="row align-items-center g-3">
+                                <div class="col-md-8">
+                                    <h2 class="fw-bold text-white mb-2">The iCON app is coming soon</h2>
+                                    <p class="text-white-50 mb-0">Sell, buy and repair from your phone. Track pickups and repairs live.</p>
+                                </div>
+                                <div class="col-md-4 text-md-end">
+                                    <span class="btn btn-light disabled me-2"><i class="fa fa-android"/> Android</span>
+                                    <span class="btn btn-light disabled"><i class="fa fa-apple"/> iOS</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <div class="oe_structure"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>

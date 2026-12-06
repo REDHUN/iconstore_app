@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Card used on the landing page and the homepage. Params: product, currency -->
+    <template id="refurb_card" name="iCON Refurbished Card">
+        <a t-att-href="product.website_url" class="icon-card icon-refurb-card h-100 d-flex flex-column">
+            <div class="position-relative">
+                <span t-if="product.refurb_saving_pct" class="icon-refurb-save">-<t t-out="product.refurb_saving_pct"/>%</span>
+                <div class="icon-device-img" style="height: 170px;">
+                    <img t-if="product.image_128" t-att-src="'/web/image/product.template/%s/image_512' % product.id"
+                         t-att-alt="product.name" loading="lazy"/>
+                    <img t-elif="product.device_model_id.image_128"
+                         t-att-src="'/web/image/icon.device.model/%s/image_512' % product.device_model_id.id"
+                         t-att-alt="product.name" loading="lazy"/>
+                    <i t-else="" class="fa fa-mobile"/>
+                </div>
+            </div>
+            <div class="mt-2 fw-semibold" t-out="product.name"/>
+            <div class="small text-muted mb-1">
+                <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/> months warranty
+            </div>
+            <div class="mt-auto">
+                <span class="small text-muted">From</span>
+                <span class="fw-bold fs-5" t-out="product.list_price" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                <del t-if="product.new_price &gt; product.list_price" class="small text-muted ms-1"
+                     t-out="product.new_price" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+            </div>
+        </a>
+    </template>
+
+    <template id="refurbished_landing" name="Buy Refurbished Phones">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Buy Certified Refurbished Phones</t>
+            <t t-set="shop_url" t-value="'/shop/category/%s' % slug(category) if category else '/shop'"/>
+            <div id="wrap" class="icon-refurb">
+                <t t-call="icon_base.page_hero">
+                    <t t-set="kicker">Certified refurbished</t>
+                    <t t-set="title">Like-new phones. Up to 50% off.</t>
+                    <t t-set="subtitle">Every phone passes a 15-point quality check, comes with a warranty and a 7-day replacement guarantee.</t>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a t-att-href="shop_url" class="btn btn-dark btn-lg">Shop all <t t-out="product_count"/> phones</a>
+                        <a href="#icon-grades" class="btn btn-outline-dark btn-lg">Condition guide</a>
+                    </div>
+                </t>
+                <div class="container py-5">
+                    <t t-if="brands">
+                        <h2 class="icon-section-title">Shop by brand</h2>
+                        <div class="d-flex flex-wrap gap-2 mb-5">
+                            <a t-foreach="brands" t-as="brand" class="btn btn-light border rounded-pill px-3"
+                               t-att-href="'%s?search=%s' % (shop_url, brand.name)" t-out="brand.name"/>
+                        </div>
+                    </t>
+
+                    <h2 class="icon-section-title">Best deals</h2>
+                    <div class="row g-3">
+                        <div t-foreach="products" t-as="product" class="col-6 col-md-4 col-lg-3">
+                            <t t-call="icon_refurb.refurb_card"/>
+                        </div>
+                        <div t-if="not products" class="col-12">
+                            <div class="alert alert-info">New stock arriving soon. Check back shortly!</div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-4" t-if="products">
+                        <a t-att-href="shop_url" class="btn btn-outline-dark">View all refurbished phones</a>
+                    </div>
+
+                    <div class="oe_structure"/>
+
+                    <h2 id="icon-grades" class="icon-section-title mt-5">Condition guide</h2>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="icon-card h-100">
+                                <span class="icon-badge-soft">Fair</span>
+                                <p class="mt-2 mb-0 text-muted">Visible scratches or minor dents on the body. The screen may have light scratches that are not visible when the display is on. 100% functional.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="icon-card h-100">
+                                <span class="icon-badge-soft">Good</span>
+                                <p class="mt-2 mb-0 text-muted">Light signs of use on the body, hardly visible at arm's length. Screen free of scratches. 100% functional.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="icon-card h-100">
+                                <span class="icon-badge-soft">Excellent</span>
+                                <p class="mt-2 mb-0 text-muted">Looks like new. No visible scratches on the body or screen. Battery health 85% or better. 100% functional.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h2 class="icon-section-title mt-5">Why buy refurbished from iCON?</h2>
+                    <div class="row g-3 text-center icon-trust-strip">
+                        <div class="col-6 col-lg-3"><i class="fa fa-check-square-o"/><div class="fw-semibold">15-Point Quality Check</div><small class="text-muted">Tested by experts</small></div>
+                        <div class="col-6 col-lg-3"><i class="fa fa-shield"/><div class="fw-semibold">Up to 12 Months Warranty</div><small class="text-muted">Hassle-free claims</small></div>
+                        <div class="col-6 col-lg-3"><i class="fa fa-refresh"/><div class="fw-semibold">7-Day Replacement</div><small class="text-muted">No questions asked</small></div>
+                        <div class="col-6 col-lg-3"><i class="fa fa-credit-card"/><div class="fw-semibold">UPI, Cards &amp; EMI</div><small class="text-muted">Secure payments</small></div>
+                    </div>
+                    <div class="oe_structure"/>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Product page: refurbished info + specs -->
+    <template id="product_refurb_info" inherit_id="website_sale.product" name="iCON Refurbished Info" priority="30">
+        <xpath expr="//div[@id='o_wsale_product_details_content']" position="inside">
+            <t t-if="product.is_refurbished">
+                <div class="icon-refurb-info mt-4">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="icon-badge-soft"><i class="fa fa-check-circle"/> Certified Refurbished</span>
+                        <span t-if="product.refurb_warranty_months" class="icon-badge-soft">
+                            <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/> months warranty
+                        </span>
+                        <span class="icon-badge-soft"><i class="fa fa-refresh"/> 7-day replacement</span>
+                    </div>
+                    <div t-if="product.new_price &gt; product.list_price" class="small text-muted mb-3">
+                        Price when new:
+                        <del t-out="product.new_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                        <span class="text-success fw-semibold ms-1">Save up to <t t-out="product.refurb_saving_pct"/>%</span>
+                    </div>
+                    <t t-set="device" t-value="product.sudo().device_model_id"/>
+                    <div t-if="device" class="icon-specs">
+                        <h3 class="h6 fw-bold">Key specifications</h3>
+                        <table class="table table-sm small mb-0">
+                            <tr t-if="device.display"><th class="text-muted fw-normal">Display</th><td t-out="device.display"/></tr>
+                            <tr t-if="device.processor"><th class="text-muted fw-normal">Processor</th><td t-out="device.processor"/></tr>
+                            <tr t-if="device.rear_camera"><th class="text-muted fw-normal">Rear camera</th><td t-out="device.rear_camera"/></tr>
+                            <tr t-if="device.front_camera"><th class="text-muted fw-normal">Front camera</th><td t-out="device.front_camera"/></tr>
+                            <tr t-if="device.battery"><th class="text-muted fw-normal">Battery</th><td t-out="device.battery"/></tr>
+                            <tr t-if="device.os"><th class="text-muted fw-normal">OS</th><td t-out="device.os"/></tr>
+                            <tr t-if="device.network"><th class="text-muted fw-normal">Network</th><td t-out="device.network"/></tr>
+                        </table>
+                    </div>
+                    <a href="/buy-refurbished-phones#icon-grades" class="small d-inline-block mt-2">What do Fair / Good / Excellent mean?</a>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Shop tile: warranty badge -->
+    <template id="products_item_refurb" inherit_id="website_sale.products_item" name="iCON Refurbished Tile Badge">
+        <xpath expr="//h2[hasclass('o_wsale_products_item_title')]" position="after">
+            <div t-if="product.is_refurbished" class="small text-muted icon-tile-badge">
+                <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/>M warranty
+                <span t-if="product.refurb_saving_pct" class="text-success fw-semibold ms-1">-<t t-out="product.refurb_saving_pct"/>% vs new</span>
+            </div>
+        </xpath>
+    </template>
+</odoo>

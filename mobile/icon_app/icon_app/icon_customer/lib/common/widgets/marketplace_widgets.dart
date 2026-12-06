@@ -1,0 +1,318 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/colors/app_colors.dart';
+import '../../core/design.dart';
+import '../../core/format.dart';
+import '../../screens/login/login_screen.dart';
+import '../../state/market_state.dart';
+import 'common.dart';
+import 'design/icon_primitives.dart';
+import 'shimmer.dart';
+
+const kMarketplaceConditions = {
+  'like_new': ('Like new', 'No visible marks. Works perfectly.'),
+  'good': ('Good', 'Light signs of use. Everything works.'),
+  'fair': ('Fair', 'Visible scratches or dents. Everything works.'),
+  'needs_repair': ('Needs repair', 'Something is broken or not working.'),
+};
+
+/// Formatted distance string for a marketplace card, or null if not centred.
+String? marketplaceDistanceText(Object? km) {
+  if (km is! num) return null;
+  return km < 1
+      ? ' · ${(km * 1000).round()} m'
+      : ' · ${km.toStringAsFixed(km < 10 ? 1 : 0)} km';
+}
+
+String? distanceText(Object? km) => marketplaceDistanceText(km);
+
+/// Cover photo that fills its container, with the phone silhouette as fallback.
+class ListingPhoto extends StatelessWidget {
+  final String? url;
+  final BorderRadius radius;
+
+  const ListingPhoto(
+    this.url, {
+    super.key,
+    this.radius = const BorderRadius.all(Radius.circular(IconRadius.md)),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      color: AppColors.imageBackground,
+      alignment: Alignment.center,
+      child: LayoutBuilder(
+        builder: (_, c) =>
+            PhoneMock(height: (c.maxHeight * 0.6).clamp(24.0, 160.0)),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: radius,
+      child: url == null
+          ? fallback
+          : Image.network(
+              url!,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              errorBuilder: (_, _, _) => fallback,
+              loadingBuilder: (c, child, p) => p == null
+                  ? child
+                  : const ShimmerBox(
+                      width: double.infinity,
+                      height: double.infinity,
+                      radius: BorderRadius.zero,
+                    ),
+            ),
+    );
+  }
+}
+
+/// Green "iCON inspected" badge applied to staff-verified marketplace listings.
+class InspectedBadge extends StatelessWidget {
+  final bool compact;
+
+  const InspectedBadge({super.key, this.compact = true});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: compact ? 7 : 10,
+      vertical: compact ? 4 : 6,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(IconRadius.sm),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.verified_rounded,
+          size: compact ? 11 : 14,
+          color: AppColors.accent,
+        ),
+        SizedBox(width: compact ? 4 : 6),
+        Text(
+          'iCON inspected',
+          style: IconType.badge.copyWith(
+            color: AppColors.white,
+            fontSize: compact ? 9.5 : 12,
+            letterSpacing: -0.1,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ConditionTag extends StatelessWidget {
+  final String label;
+
+  const _ConditionTag(this.label);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: AppColors.white.withValues(alpha: 0.94),
+      borderRadius: BorderRadius.circular(IconRadius.sm),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Text(
+      label,
+      style: IconType.badge.copyWith(
+        fontSize: 10.5,
+        color: AppColors.textPrimary,
+      ),
+    ),
+  );
+}
+
+/// Heart toggle wired directly to [MarketState] saved state.
+class SaveHeart extends StatelessWidget {
+  final int listingId;
+  final bool dark;
+
+  const SaveHeart(this.listingId, {super.key, this.dark = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = context.select<MarketState, bool>(
+      (m) => m.isSaved(listingId),
+    );
+    return Material(
+      color: dark
+          ? AppColors.black.withValues(alpha: 0.35)
+          : AppColors.white.withValues(alpha: 0.94),
+      shape: CircleBorder(
+        side: dark
+            ? BorderSide.none
+            : const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () async {
+          AppHaptics.tap();
+          if (!await ensureLoggedIn(context) || !context.mounted) return;
+          context.read<MarketState>().toggleSaved(listingId);
+        },
+        child: SizedBox(
+          width: 30,
+          height: 30,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: Icon(
+              saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              key: ValueKey(saved),
+              size: 16,
+              color: saved
+                  ? AppColors.error
+                  : (dark ? AppColors.white : AppColors.primary),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Marketplace listing card showing seller photo, condition/inspected tags, price, and location.
+class ListingCard extends StatelessWidget {
+  final Map<String, dynamic> listing;
+  final VoidCallback? onTap;
+
+  const ListingCard({super.key, required this.listing, this.onTap});
+
+  static const gridExtent = 288.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = IconDesign.of(context);
+    final l = listing;
+    final sold = l['state'] == 'sold';
+    final id = l['id'] as int;
+    final photoCount = (l['image_count'] ?? 0) as num;
+    final inspected = l['is_inspected'] == true;
+    final titleBoxHeight =
+        MediaQuery.textScalerOf(context).scale(IconType.product.fontSize!) *
+        IconType.product.height! *
+        2;
+
+    return IconCard(
+      padding: const EdgeInsets.all(IconSpace.sm),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: d.imageBackground,
+                borderRadius: BorderRadius.circular(IconRadius.md),
+                border: Border.all(color: d.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ListingPhoto(
+                      l['image'] as String?,
+                      radius: BorderRadius.zero,
+                    ),
+                  ),
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: sold
+                        ? const IconBadge.primary('Sold')
+                        : _ConditionTag('${l['condition_label']}'),
+                  ),
+                  Positioned(top: 6, right: 6, child: SaveHeart(id)),
+                  if (inspected)
+                    const Positioned(
+                      left: 6,
+                      bottom: 6,
+                      child: InspectedBadge(),
+                    ),
+                  if (photoCount > 1 && !inspected)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.scrimDark,
+                          borderRadius: BorderRadius.circular(IconRadius.sm),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.photo_library_outlined,
+                              size: 11,
+                              color: AppColors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${photoCount.toInt()}',
+                              style: IconType.badge.copyWith(
+                                fontSize: 10.5,
+                                color: AppColors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: IconSpace.sm),
+          Text(
+            inr(l['price'] as num?),
+            style: IconType.price.copyWith(fontSize: 17),
+          ),
+          const SizedBox(height: 3),
+          SizedBox(
+            height: titleBoxHeight,
+            child: Text(
+              '${l['title']}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: IconType.product.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(
+                Icons.place_outlined,
+                size: 12,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 3),
+              Expanded(
+                child: Text(
+                  '${l['city']}${marketplaceDistanceText(l['distance_km']) ?? ''}'
+                  ' · ${timeAgo(l['published_at'] as String?)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: IconType.caption.copyWith(fontSize: 11, height: 1.25),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

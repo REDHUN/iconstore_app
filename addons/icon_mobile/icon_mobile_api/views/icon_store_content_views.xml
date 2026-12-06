@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══ Hero banners ══════════════════════════════════════════════════ -->
+
+    <record id="view_icon_store_banner_list" model="ir.ui.view">
+        <field name="name">icon.store.banner.list</field>
+        <field name="model">icon.store.banner</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not is_live">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="banner_type"/>
+                <field name="headline"/>
+                <field name="badge" optional="show"/>
+                <field name="action"/>
+                <field name="date_start" optional="show"/>
+                <field name="date_end" optional="show"/>
+                <field name="is_live" widget="boolean_toggle" readonly="1"/>
+                <field name="is_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_store_banner_kanban" model="ir.ui.view">
+        <field name="name">icon.store.banner.kanban</field>
+        <field name="model">icon.store.banner</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex gap-3">
+                            <field name="image_128" widget="image" class="o_image_64_cover"/>
+                            <div>
+                                <strong><field name="name"/></strong>
+                                <div class="text-muted">
+                                    <field name="banner_type"/>
+                                    <span invisible="banner_type != 'content'">
+                                        &#8226; <field name="headline"/>
+                                    </span>
+                                </div>
+                                <div><field name="is_published" widget="boolean_toggle"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_icon_store_banner_form" model="ir.ui.view">
+        <field name="name">icon.store.banner.form</field>
+        <field name="model">icon.store.banner</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_256'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Year-end sale"/></h1>
+                    </div>
+                    <group>
+                        <group string="Content">
+                            <field name="banner_type" widget="radio"/>
+                            <field name="badge" placeholder="YEAR-END SALE"
+                                   invisible="banner_type != 'content'"/>
+                            <field name="headline" placeholder="Up to 50% off certified phones"
+                                   invisible="banner_type != 'content'"
+                                   required="banner_type == 'content'"/>
+                            <field name="subtitle" placeholder="Every phone tested on 50+ points"
+                                   invisible="banner_type != 'content'"/>
+                            <field name="cta_label" invisible="banner_type != 'content'"/>
+                        </group>
+                        <group string="Tap action">
+                            <field name="action"/>
+                            <field name="category_id" invisible="action != 'category'"
+                                   required="action == 'category'"/>
+                            <field name="brand_id" invisible="action != 'brand'"
+                                   required="action == 'brand'"/>
+                            <field name="product_tmpl_id" invisible="action != 'product'"
+                                   required="action == 'product'"/>
+                            <field name="url" invisible="action != 'url'" required="action == 'url'"
+                                   placeholder="https://..."/>
+                        </group>
+                        <group string="Visibility">
+                            <field name="is_published"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="sequence"/>
+                            <field name="is_live"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Colours">
+                            <field name="bg_color" widget="color" placeholder="#FF7A3D"/>
+                            <field name="bg_color_end" widget="color" placeholder="#F2621C"
+                                   invisible="banner_type != 'content'"/>
+                            <field name="text_color" widget="color" placeholder="#FFFFFF"
+                                   invisible="banner_type != 'content'"/>
+                        </group>
+                    </group>
+                    <div class="text-muted" invisible="banner_type != 'content'">
+                        The image sits on the right of the banner in the app. A PNG with a transparent
+                        background works best.
+                    </div>
+                    <div class="text-muted" invisible="banner_type != 'image'">
+                        The image fills the whole banner, cropped to roughly 7:3 (about 1200 &#215; 510 px).
+                        The app draws no badge, headline or button over it, so put every word the
+                        customer should read into the artwork itself. The background colour only shows
+                        while the image loads.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_store_banner" model="ir.actions.act_window">
+        <field name="name">Store Banners</field>
+        <field name="res_model">icon.store.banner</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first hero banner</p>
+            <p>Banners are the sliding cards at the top of the iCON Store home screen in the app.</p>
+        </field>
+    </record>
+
+    <!-- ══ Store categories ══════════════════════════════════════════════ -->
+
+    <record id="view_icon_store_category_list" model="ir.ui.view">
+        <field name="name">icon.store.category.list</field>
+        <field name="model">icon.store.category</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="subtitle" optional="show"/>
+                <field name="brand_ids" widget="many2many_tags" optional="show"/>
+                <field name="min_price" optional="hide"/>
+                <field name="max_price" optional="hide"/>
+                <field name="product_count"/>
+                <field name="is_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_store_category_kanban" model="ir.ui.view">
+        <field name="name">icon.store.category.kanban</field>
+        <field name="model">icon.store.category</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex gap-3 align-items-center">
+                            <field name="image_128" widget="image" class="o_image_64_cover"/>
+                            <div>
+                                <strong><field name="name"/></strong>
+                                <div class="text-muted"><field name="product_count"/> phones</div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_icon_store_category_form" model="ir.ui.view">
+        <field name="name">icon.store.category.form</field>
+        <field name="model">icon.store.category</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_products" type="object" class="oe_stat_button" icon="fa-mobile">
+                            <field name="product_count" widget="statinfo" string="Phones"/>
+                        </button>
+                    </div>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_256'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Apple"/></h1>
+                        <field name="subtitle" placeholder="from ₹18,999"/>
+                    </div>
+                    <group>
+                        <group string="Selects these phones">
+                            <field name="brand_ids" widget="many2many_tags"/>
+                            <field name="tag_ids" widget="many2many_tags"/>
+                            <field name="min_price"/>
+                            <field name="max_price"/>
+                        </group>
+                        <group string="Display">
+                            <field name="is_published"/>
+                            <field name="sequence"/>
+                            <field name="color" widget="color" placeholder="#F4F4F2"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        Leave every filter empty to show the whole refurbished catalog in this category.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_store_category" model="ir.actions.act_window">
+        <field name="name">Store Categories</field>
+        <field name="res_model">icon.store.category</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first store category</p>
+            <p>Categories are the image tiles under the banner on the iCON Store home screen.</p>
+        </field>
+    </record>
+
+    <!-- ══ Menus ═════════════════════════════════════════════════════════ -->
+
+    <menuitem id="menu_icon_store_content" name="Store Home" parent="icon_base.menu_icon_config" sequence="55"/>
+    <menuitem id="menu_icon_store_banner" action="action_icon_store_banner"
+              parent="menu_icon_store_content" sequence="10"/>
+    <menuitem id="menu_icon_store_category" action="action_icon_store_category"
+              parent="menu_icon_store_content" sequence="20"/>
+
+</odoo>

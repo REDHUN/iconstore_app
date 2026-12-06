@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_production_lot_form_refurb" model="ir.ui.view">
+        <field name="name">stock.lot.form.icon.refurb</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header invisible="not is_refurbished">
+                    <button name="action_qc_pass" type="object" string="QC Passed" class="btn-primary"
+                            invisible="qc_state == 'passed'"/>
+                    <button name="action_qc_fail" type="object" string="QC Failed" invisible="qc_state == 'failed'"/>
+                    <field name="qc_state" widget="statusbar"/>
+                </header>
+            </xpath>
+            <group name="description" position="before">
+                <field name="is_refurbished" invisible="1"/>
+                <group string="Refurbishment" name="icon_refurb" invisible="not is_refurbished">
+                    <group>
+                        <field name="imei2"/>
+                        <field name="refurb_grade" widget="radio" options="{'horizontal': true}"/>
+                        <field name="battery_health"/>
+                    </group>
+                    <group>
+                        <field name="qc_progress" widget="progressbar"/>
+                        <field name="qc_date"/>
+                        <field name="qc_user_id"/>
+                    </group>
+                    <label for="qc_check_ids" string="Quality checks passed"/>
+                    <div>
+                        <field name="qc_check_ids" widget="many2many_checkboxes"/>
+                        <button name="action_qc_check_all" type="object" string="Tick all" class="btn-link p-0"
+                                invisible="qc_state == 'passed'"/>
+                    </div>
+                    <field name="qc_notes" colspan="2"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+    <record id="view_production_lot_list_refurb" model="ir.ui.view">
+        <field name="name">stock.lot.list.icon.refurb</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="refurb_grade" optional="show"/>
+                <field name="battery_health" optional="hide"/>
+                <field name="qc_state" optional="show" widget="badge"
+                       decoration-success="qc_state == 'passed'" decoration-danger="qc_state == 'failed'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_icon_refurb_units" model="ir.actions.act_window">
+        <field name="name">Device Units (IMEI)</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_refurbished', '=', True)]</field>
+        <field name="context">{'search_default_group_by_product': 1, 'display_complete': True}</field>
+    </record>
+
+    <record id="action_icon_refurb_check" model="ir.actions.act_window">
+        <field name="name">Quality Check Points</field>
+        <field name="res_model">icon.refurb.check</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_icon_refurb_check_list" model="ir.ui.view">
+        <field name="name">icon.refurb.check.list</field>
+        <field name="model">icon.refurb.check</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="category"/>
+            </list>
+        </field>
+    </record>
+</odoo>

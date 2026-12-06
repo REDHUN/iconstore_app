@@ -1,0 +1,518 @@
+import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
+
+import '../../common/widgets/location_field.dart';
+import '../../core/colors/app_colors.dart';
+import '../../state/market_state.dart';
+import 'location_picker_view_model.dart';
+import 'widgets/centre_target.dart';
+import 'widgets/location_hint.dart';
+
+export '../../common/widgets/location_field.dart'
+    show LocationChoice, LocationField;
+export 'widgets/centre_target.dart'
+    show mapFitZoom, mapMetresPerPixel, mapRingFraction;
+
+/// Opens the picker for browsing (a circle, with All India allowed).
+Future<LocationChoice?> pickBrowseArea(
+  BuildContext context,
+  MarketState market,
+) => Navigator.push<LocationChoice>(
+  context,
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => LocationPickerScreen(
+      initial: market.place,
+      initialRadiusKm: market.radiusKm,
+      title: 'Location',
+    ),
+  ),
+);
+
+/// Opens the picker for an ad (one exact spot, no circle).
+Future<MarketPlace?> pickListingLocation(
+  BuildContext context, {
+  MarketPlace? initial,
+}) async {
+  final choice = await Navigator.push<LocationChoice>(
+    context,
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => LocationPickerScreen(
+        initial: initial,
+        withRadius: false,
+        title: 'Where is the phone?',
+      ),
+    ),
+  );
+  return choice?.place;
+}
+
+class LocationPickerScreen extends StatelessWidget {
+  final MarketPlace? initial;
+  final double initialRadiusKm;
+  final bool withRadius;
+  final String title;
+
+  const LocationPickerScreen({
+    super.key,
+    this.initial,
+    this.initialRadiusKm = MarketState.defaultRadiusKm,
+    this.withRadius = true,
+    this.title = 'Location',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => LocationPickerViewModel(
+        initial: initial,
+        initialRadiusKm: initialRadiusKm,
+        withRadius: withRadius,
+      ),
+      child: _LocationPickerView(title: title, withRadius: withRadius),
+    );
+  }
+}
+
+class _LocationPickerView extends StatefulWidget {
+  final String title;
+  final bool withRadius;
+
+  const _LocationPickerView({required this.title, required this.withRadius});
+
+  @override
+  State<_LocationPickerView> createState() => _LocationPickerViewState();
+}
+
+class _LocationPickerViewState extends State<_LocationPickerView> {
+  // Map controller and viewport measurement stay local as purely visual map state.
+  GoogleMapController? _map;
+  bool _selfMove = false;
+  Size? _mapBox;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<LocationPickerViewModel>().onRequestCameraMove = _moveCamera;
+  }
+
+  @override
+  void dispose() {
+    _map?.dispose();
+    super.dispose();
+  }
+
+  void _moveCamera() {
+    if (!mounted) return;
+    final vm = context.read<LocationPickerViewModel>();
+    final zoom = mapFitZoom(
+      radiusKm: widget.withRadius ? vm.radiusKm : 2.0,
+      lat: vm.centre.latitude,
+      viewportShortSide:
+          _mapBox?.shortestSide ?? MediaQuery.sizeOf(context).shortestSide,
+    );
+    _selfMove = true;
+    _map?.animateCamera(CameraUpdate.newLatLngZoom(vm.centre, zoom));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      body: SafeArea(
+        child: Consumer<LocationPickerViewModel>(
+          builder: (context, vm, _) => Column(
+            children: [
+              _bar(context),
+              _searchBox(vm),
+              if (vm.error != null) _errorNote(vm),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: _mapView(context, vm)),
+                    if (vm.showingSuggestions)
+                      Positioned.fill(child: _suggestionList(vm)),
+                  ],
+                ),
+              ),
+              _footer(context, vm),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+    child: Row(
+      children: [
+        IconButton(
+          icon: const Icon(Icons.close_rounded),
+          tooltip: 'Close',
+          onPressed: () => Navigator.pop(context),
+        ),
+        Expanded(
+          child: Text(
+            widget.title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        const SizedBox(width: 48),
+      ],
+    ),
+  );
+
+  Widget _searchBox(LocationPickerViewModel vm) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+    child: TextField(
+      controller: vm.searchController,
+      focusNode: vm.searchFocus,
+      onChanged: vm.onQueryChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Search for a city or area',
+        prefixIcon: const Icon(Icons.search, size: 20),
+        filled: true,
+        fillColor: AppColors.surfaceMuted,
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(99),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(99),
+          borderSide: const BorderSide(color: AppColors.headerGreen),
+        ),
+        suffixIcon: vm.searchController.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(
+                  Icons.cancel,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
+                onPressed: vm.clearSearch,
+              ),
+      ),
+    ),
+  );
+
+  Widget _errorNote(LocationPickerViewModel vm) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 17,
+            color: AppColors.warning,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              vm.error!,
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: AppColors.warning,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: vm.openSettings,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.warning,
+              visualDensity: VisualDensity.compact,
+            ),
+            child: const Text('Settings', style: TextStyle(fontSize: 12.5)),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _suggestionList(LocationPickerViewModel vm) {
+    return Container(
+      color: AppColors.white,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          if (vm.searching)
+            const LinearProgressIndicator(
+              minHeight: 2,
+              color: AppColors.headerGreen,
+            ),
+          _currentLocationTile(vm),
+          for (final s in vm.suggestions)
+            ListTile(
+              leading: const Icon(
+                Icons.place_outlined,
+                color: AppColors.headerInk,
+              ),
+              title: Text(
+                '${s['name']}',
+                style: const TextStyle(fontSize: 15.5),
+              ),
+              subtitle: '${s['detail']}'.isEmpty
+                  ? null
+                  : Text(
+                      '${s['detail']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+              shape: const Border(bottom: BorderSide(color: AppColors.divider)),
+              onTap: () => vm.choosePlace('${s['place_id']}'),
+            ),
+          if (!vm.searching &&
+              vm.suggestions.isEmpty &&
+              vm.searchController.text.trim().length >= 2)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 28, 20, 20),
+              child: Text(
+                'No places match that. Try a nearby town or district.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _currentLocationTile(LocationPickerViewModel vm) => ListTile(
+    leading: vm.resolving
+        ? const SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.headerGreen,
+            ),
+          )
+        : const Icon(Icons.my_location_rounded, color: AppColors.headerGreen),
+    title: const Text(
+      'Use my current location',
+      style: TextStyle(
+        fontSize: 15.5,
+        fontWeight: FontWeight.w600,
+        color: AppColors.headerGreen,
+      ),
+    ),
+    shape: const Border(bottom: BorderSide(color: AppColors.divider)),
+    onTap: vm.resolving ? null : () => vm.useCurrentLocation(),
+  );
+
+  Widget _mapView(BuildContext context, LocationPickerViewModel vm) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              _mapBox = box.biggest;
+              return GoogleMap(
+                initialCameraPosition: vm.startPosition,
+                onMapCreated: (c) {
+                  _map = c;
+                  if (vm.picked != null) _moveCamera();
+                },
+                onTap: (t) => _map?.animateCamera(CameraUpdate.newLatLng(t)),
+                onCameraMoveStarted: () => vm.moving.value = true,
+                onCameraMove: (pos) => vm.camera.value = pos,
+                onCameraIdle: () {
+                  vm.moving.value = false;
+                  if (_selfMove) {
+                    _selfMove = false;
+                  } else {
+                    vm.nameSpot(vm.camera.value.target);
+                  }
+                },
+                myLocationEnabled: false,
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: false,
+                mapToolbarEnabled: false,
+              );
+            },
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CentreTarget(
+              camera: vm.camera,
+              moving: vm.moving,
+              radiusKm: widget.withRadius ? vm.radiusKm : null,
+            ),
+          ),
+        ),
+        Positioned(
+          right: 14,
+          top: 14,
+          child: FloatingActionButton.small(
+            heroTag: 'picker-locate',
+            backgroundColor: AppColors.white,
+            foregroundColor: AppColors.headerGreen,
+            onPressed: vm.resolving ? null : () => vm.useCurrentLocation(),
+            tooltip: 'Use my current location',
+            child: const Icon(Icons.my_location_rounded, size: 18),
+          ),
+        ),
+        if (vm.picked == null)
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 16,
+            child: LocationHint(
+              widget.withRadius
+                  ? 'Move the map to put your area inside the circle, search for it '
+                        'above, or use your current location.'
+                  : 'Move the map to put the pin where the phone is, search for the '
+                        'area above, or use your current location.',
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _footer(BuildContext context, LocationPickerViewModel vm) {
+    final picked = vm.picked;
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        12,
+        16,
+        12 + MediaQuery.of(context).padding.bottom,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (picked != null) ...[
+            Row(
+              children: [
+                const Icon(Icons.place, size: 17, color: AppColors.headerGreen),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        picked.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (picked.label.isNotEmpty)
+                        Text(
+                          picked.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (widget.withRadius) ...[
+            Row(
+              children: [
+                const Text(
+                  'Search within',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  MarketState.radiusText(vm.radiusKm),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.headerGreen,
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              value: MarketState.radiusChoices
+                  .indexOf(vm.radiusKm)
+                  .toDouble()
+                  .clamp(0, 5),
+              min: 0,
+              max: (MarketState.radiusChoices.length - 1).toDouble(),
+              divisions: MarketState.radiusChoices.length - 1,
+              activeColor: AppColors.headerGreen,
+              onChanged: (v) =>
+                  vm.setRadius(MarketState.radiusChoices[v.round()]),
+            ),
+          ],
+          Row(
+            children: [
+              if (widget.withRadius) ...[
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
+                    onPressed: () =>
+                        Navigator.pop(context, LocationChoice.anywhere),
+                    child: const Text('All India'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                flex: 2,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    backgroundColor: AppColors.headerGreen,
+                    foregroundColor: AppColors.white,
+                  ),
+                  onPressed: picked == null
+                      ? null
+                      : () => Navigator.pop(
+                          context,
+                          LocationChoice(picked, vm.radiusKm),
+                        ),
+                  child: const Text('Apply'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

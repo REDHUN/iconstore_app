@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!--
+        The app loads banner and category artwork straight from /web/image with
+        no session, so those reads arrive as the public user. The access rows in
+        ir.model.access.csv let that user read these two models at all; these
+        rules keep it to the records the shop team has actually published, the
+        same shape as website_sale's public rule on product.template.
+    -->
+
+    <record id="icon_store_banner_public" model="ir.rule">
+        <field name="name">Public store banner</field>
+        <field name="model_id" ref="model_icon_store_banner"/>
+        <field name="domain_force">[('is_published', '=', True)]</field>
+        <field name="groups" eval="[
+            Command.link(ref('base.group_public')),
+            Command.link(ref('base.group_portal')),
+        ]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="icon_store_category_public" model="ir.rule">
+        <field name="name">Public store category</field>
+        <field name="model_id" ref="model_icon_store_category"/>
+        <field name="domain_force">[('is_published', '=', True)]</field>
+        <field name="groups" eval="[
+            Command.link(ref('base.group_public')),
+            Command.link(ref('base.group_portal')),
+        ]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+</odoo>

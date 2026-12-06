@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_repair_issue_public,icon.repair.issue public,model_icon_repair_issue,base.group_public,1,0,0,0
+access_icon_repair_issue_portal,icon.repair.issue portal,model_icon_repair_issue,base.group_portal,1,0,0,0
+access_icon_repair_issue_user,icon.repair.issue user,model_icon_repair_issue,icon_base.group_icon_user,1,0,0,0
+access_icon_repair_issue_manager,icon.repair.issue manager,model_icon_repair_issue,icon_base.group_icon_manager,1,1,1,1
+access_icon_repair_price_public,icon.repair.price public,model_icon_repair_price,base.group_public,1,0,0,0
+access_icon_repair_price_portal,icon.repair.price portal,model_icon_repair_price,base.group_portal,1,0,0,0
+access_icon_repair_price_user,icon.repair.price user,model_icon_repair_price,icon_base.group_icon_user,1,0,0,0
+access_icon_repair_price_manager,icon.repair.price manager,model_icon_repair_price,icon_base.group_icon_manager,1,1,1,1
+access_icon_repair_booking_portal,icon.repair.booking portal,model_icon_repair_booking,base.group_portal,1,0,0,0
+access_icon_repair_booking_user,icon.repair.booking user,model_icon_repair_booking,icon_base.group_icon_user,1,1,1,0
+access_icon_repair_booking_manager,icon.repair.booking manager,model_icon_repair_booking,icon_base.group_icon_manager,1,1,1,1
+access_icon_repair_booking_line_portal,icon.repair.booking.line portal,model_icon_repair_booking_line,base.group_portal,1,0,0,0
+access_icon_repair_booking_line_user,icon.repair.booking.line user,model_icon_repair_booking_line,icon_base.group_icon_user,1,1,1,1

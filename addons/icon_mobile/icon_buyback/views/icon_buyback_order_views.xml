@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_buyback_order_list" model="ir.ui.view">
+        <field name="name">icon.buyback.order.list</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancel'" decoration-success="state == 'paid'" sample="1">
+                <field name="name"/>
+                <field name="create_date" string="Requested" optional="show"/>
+                <field name="partner_id"/>
+                <field name="phone" optional="show"/>
+                <field name="variant_id"/>
+                <field name="city" optional="hide"/>
+                <field name="pickup_date" optional="show"/>
+                <field name="pickup_slot" optional="show"/>
+                <field name="agent_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="quoted_price" sum="Total"/>
+                <field name="final_price" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="source" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('new', 'purchased')" decoration-warning="state in ('scheduled', 'inspected')"
+                       decoration-success="state == 'paid'" decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_buyback_order_kanban" model="ir.ui.view">
+        <field name="name">icon.buyback.order.kanban</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column" quick_create="false" sample="1">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="quoted_price" widget="monetary"/>
+                        </div>
+                        <field name="variant_id"/>
+                        <field name="partner_id" class="text-muted"/>
+                        <footer>
+                            <div class="small text-muted">
+                                <field name="pickup_date"/> <field name="pickup_slot"/>
+                            </div>
+                            <field name="agent_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_icon_buyback_order_form" model="ir.ui.view">
+        <field name="name">icon.buyback.order.form</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_schedule" type="object" string="Schedule Pickup" class="btn-primary"
+                            invisible="state != 'new'"/>
+                    <button name="action_start_inspection" type="object" string="Copy Answers to Inspection"
+                            invisible="state not in ('new', 'scheduled') or inspection_option_ids"/>
+                    <button name="action_inspect" type="object" string="Confirm Inspection" class="btn-primary"
+                            invisible="state not in ('scheduled',)"/>
+                    <button name="action_inspect" type="object" string="Confirm Inspection"
+                            invisible="state != 'new'"/>
+                    <button name="action_create_purchase" type="object" string="Buy Device" class="btn-primary"
+                            invisible="state != 'inspected'"
+                            confirm="This confirms a purchase order for the device at the final price. Continue?"/>
+                    <button name="action_mark_paid" type="object" string="Mark as Paid" class="btn-primary"
+                            invisible="state != 'purchased'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('paid', 'cancel')"/>
+                    <button name="action_reset" type="object" string="Reset to Requested" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,scheduled,inspected,purchased,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchase" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="not purchase_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Purchase</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Device">
+                            <field name="variant_id" options="{'no_create': True}" readonly="state not in ('new', 'scheduled')"/>
+                            <field name="brand_id" invisible="1"/>
+                            <field name="imei" placeholder="15 digit IMEI (dial *#06#)"/>
+                            <field name="source"/>
+                        </group>
+                        <group string="Price">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="quoted_price"/>
+                            <field name="inspection_price" invisible="state not in ('new', 'scheduled')"/>
+                            <field name="final_price" readonly="state in ('purchased', 'paid', 'cancel')"/>
+                        </group>
+                        <group string="Customer">
+                            <field name="partner_id" readonly="state in ('purchased', 'paid')"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                        </group>
+                        <group string="Pickup">
+                            <field name="service_mode" widget="radio" options="{'horizontal': true}"/>
+                            <field name="store_id" invisible="service_mode != 'store'" required="service_mode == 'store'"/>
+                            <field name="pickup_date" invisible="service_mode != 'pickup'"/>
+                            <field name="pickup_slot" invisible="service_mode != 'pickup'"/>
+                            <field name="agent_id" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Condition" name="condition">
+                            <group>
+                                <field name="option_ids" widget="many2many_tags" readonly="state != 'new'"
+                                       string="Declared by customer"/>
+                                <field name="inspection_option_ids" widget="many2many_tags"
+                                       readonly="state not in ('new', 'scheduled')" string="Found at inspection"/>
+                            </group>
+                        </page>
+                        <page string="Address" name="address">
+                            <group>
+                                <group>
+                                    <field name="street"/>
+                                    <field name="street2"/>
+                                    <field name="city"/>
+                                </group>
+                                <group>
+                                    <field name="zip"/>
+                                    <field name="state_id" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Payout" name="payout">
+                            <group>
+                                <group>
+                                    <field name="payout_method" widget="radio"/>
+                                    <field name="upi_id" invisible="payout_method != 'upi'"/>
+                                    <field name="bank_account_holder" invisible="payout_method != 'bank'"/>
+                                    <field name="bank_account_number" invisible="payout_method != 'bank'"/>
+                                    <field name="bank_ifsc" invisible="payout_method != 'bank'"/>
+                                </group>
+                                <group>
+                                    <field name="payout_reference" readonly="state == 'paid'"/>
+                                    <field name="paid_date"/>
+                                    <field name="purchase_id"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <group>
+                                <field name="customer_note"/>
+                            </group>
+                            <field name="internal_note" placeholder="Internal notes..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_icon_buyback_order_search" model="ir.ui.view">
+        <field name="name">icon.buyback.order.search</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="phone"/>
+                <field name="imei"/>
+                <field name="model_id"/>
+                <field name="agent_id"/>
+                <filter name="my" string="My Pickups" domain="[('agent_id', '=', uid)]"/>
+                <filter name="today" string="Pickups Today" domain="[('pickup_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('new', 'scheduled', 'inspected', 'purchased'))]"/>
+                <filter name="to_pay" string="To Pay" domain="[('state', '=', 'purchased')]"/>
+                <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <separator/>
+                <filter name="website" string="Website / App" domain="[('source', 'in', ('website', 'app'))]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_brand" string="Brand" context="{'group_by': 'brand_id'}"/>
+                    <filter name="group_agent" string="Agent" context="{'group_by': 'agent_id'}"/>
+                    <filter name="group_date" string="Pickup Date" context="{'group_by': 'pickup_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_buyback_order" model="ir.actions.act_window">
+        <field name="name">Sell Requests</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No sell requests yet</p>
+            <p>Customers request a quote and a pickup from the website <b>/sell-phone</b> or the mobile app.</p>
+        </field>
+    </record>
+</odoo>

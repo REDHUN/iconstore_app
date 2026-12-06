@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_buyback_question_list" model="ir.ui.view">
+        <field name="name">icon.buyback.question.list</field>
+        <field name="model">icon.buyback.question</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="section"/>
+                <field name="question_type"/>
+                <field name="device_type" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_buyback_question_form" model="ir.ui.view">
+        <field name="name">icon.buyback.question.form</field>
+        <field name="model">icon.buyback.question</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="section"/>
+                            <field name="question_type" widget="radio"/>
+                        </group>
+                        <group>
+                            <field name="help_text"/>
+                            <field name="device_type"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="option_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="deduction_type"/>
+                            <field name="deduction"/>
+                            <field name="icon" optional="hide"/>
+                        </list>
+                    </field>
+                    <div class="text-muted">
+                        Deductions are applied on the variant's <i>Max Buyback Price</i>. Total % deduction is capped at 90%.
+                        Use a negative deduction to give a bonus.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_buyback_question" model="ir.actions.act_window">
+        <field name="name">Condition Questions</field>
+        <field name="res_model">icon.buyback.question</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

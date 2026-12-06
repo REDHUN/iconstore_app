@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="stores_page" name="iCON Stores">
+        <t t-call="website.layout">
+            <t t-set="additional_title">iCON Stores Near You</t>
+            <div id="wrap">
+                <t t-call="icon_base.page_hero">
+                    <t t-set="kicker">Store locator</t>
+                    <t t-set="title">Find an iCON store near you</t>
+                    <t t-set="subtitle">Walk in to sell your phone, pick up a refurbished phone or get a repair done while you wait.</t>
+                </t>
+                <div class="container py-5">
+                    <div t-if="cities" class="d-flex flex-wrap gap-2 mb-4">
+                        <a href="/stores" t-attf-class="btn btn-sm rounded-pill #{'btn-dark' if not current_city else 'btn-light border'}">All cities</a>
+                        <a t-foreach="cities" t-as="c" t-att-href="'/stores?city=%s' % c"
+                           t-attf-class="btn btn-sm rounded-pill #{'btn-dark' if current_city and current_city.lower() == c.lower() else 'btn-light border'}" t-out="c"/>
+                    </div>
+                    <div class="row g-3">
+                        <div t-foreach="stores" t-as="store" class="col-md-6 col-lg-4">
+                            <div class="icon-card h-100">
+                                <img t-if="store.image_128" t-att-src="'/web/image/icon.store/%s/image_512' % store.id"
+                                     class="img-fluid rounded mb-3" t-att-alt="store.name" loading="lazy"/>
+                                <h2 class="h5 fw-bold" t-out="store.name"/>
+                                <div class="small text-muted" t-out="store._get_address_line()"/>
+                                <div class="small mt-2" t-if="store.opening_hours"><i class="fa fa-clock-o"/> <t t-out="store.opening_hours"/></div>
+                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                    <span t-if="store.offers_sell" class="icon-badge-soft">Sell</span>
+                                    <span t-if="store.offers_buy" class="icon-badge-soft">Buy refurbished</span>
+                                    <span t-if="store.offers_repair" class="icon-badge-soft">Repair</span>
+                                </div>
+                                <div class="d-flex gap-2 mt-3">
+                                    <a t-if="store.phone" class="btn btn-sm btn-outline-dark" t-att-href="'tel:%s' % store.phone"><i class="fa fa-phone"/> Call</a>
+                                    <a t-if="store.map_url" class="btn btn-sm btn-dark" t-att-href="store.map_url" target="_blank" rel="noopener"><i class="fa fa-map-o"/> Directions</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div t-if="not stores" class="col-12"><div class="alert alert-info">No stores found.</div></div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

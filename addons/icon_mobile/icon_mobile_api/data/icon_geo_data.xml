@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!--
+        Server-side Google key, used only by Odoo for Places Autocomplete, Place Details and
+        reverse geocoding. Restrict it by IP to this server. The map the app draws uses a
+        separate, app-restricted Maps SDK key that lives in the Flutter project.
+    -->
+    <record id="param_google_maps_server_key" model="ir.config_parameter">
+        <field name="key">icon_mobile_api.google_maps_server_key</field>
+        <field name="value"></field>
+    </record>
+    <!-- ISO country code place search is biased to. -->
+    <record id="param_places_region" model="ir.config_parameter">
+        <field name="key">icon_mobile_api.places_region</field>
+        <field name="value">in</field>
+    </record>
+
+    <!--
+        Ads posted before the location picker existed only have a city name. This gives them
+        coordinates so they appear in radius searches. Each distinct city costs one lookup
+        the first time and nothing afterwards, because icon.geo.cache keeps the answer.
+    -->
+    <record id="cron_geocode_marketplace_listings" model="ir.cron">
+        <field name="name">iCON: geocode marketplace ads missing a location</field>
+        <field name="model_id" ref="model_icon_marketplace_listing"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_geocode_missing()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

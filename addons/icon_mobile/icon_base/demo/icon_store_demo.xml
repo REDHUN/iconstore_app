@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="store_alappuzha" model="icon.store">
+        <field name="name">iCON Alappuzha</field>
+        <field name="street">Mullakkal Road</field>
+        <field name="city">Alappuzha</field>
+        <field name="zip">688011</field>
+        <field name="state_id" ref="base.state_in_kl"/>
+        <field name="phone">+91 90000 00001</field>
+    </record>
+    <record id="store_kochi" model="icon.store">
+        <field name="name">iCON Kochi</field>
+        <field name="street">MG Road</field>
+        <field name="city">Kochi</field>
+        <field name="zip">682016</field>
+        <field name="state_id" ref="base.state_in_kl"/>
+        <field name="phone">+91 90000 00002</field>
+    </record>
+</odoo>

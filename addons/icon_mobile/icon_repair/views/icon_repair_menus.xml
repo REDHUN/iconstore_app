@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_icon_repair_booking" name="Repair Bookings" action="action_icon_repair_booking"
+              parent="icon_base.menu_icon_operations" sequence="20"/>
+    <menuitem id="menu_icon_repair_price" action="action_icon_repair_price"
+              parent="icon_base.menu_icon_catalog" sequence="40"/>
+    <menuitem id="menu_icon_repair_issue" action="action_icon_repair_issue"
+              parent="icon_base.menu_icon_config" sequence="30"/>
+</odoo>

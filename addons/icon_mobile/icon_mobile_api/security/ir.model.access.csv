@@ -1,0 +1,25 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_mobile_token_manager,icon.mobile.token manager,model_icon_mobile_token,icon_base.group_icon_manager,1,1,0,1
+access_icon_mobile_notification_manager,icon.mobile.notification manager,model_icon_mobile_notification,icon_base.group_icon_manager,1,1,1,1
+access_icon_mobile_otp_system,icon.mobile.otp system,model_icon_mobile_otp,base.group_system,1,0,0,1
+access_icon_marketplace_listing_user,icon.marketplace.listing user,model_icon_marketplace_listing,icon_base.group_icon_user,1,1,0,0
+access_icon_marketplace_listing_manager,icon.marketplace.listing manager,model_icon_marketplace_listing,icon_base.group_icon_manager,1,1,1,1
+access_icon_marketplace_image_user,icon.marketplace.image user,model_icon_marketplace_image,icon_base.group_icon_user,1,0,0,0
+access_icon_marketplace_image_manager,icon.marketplace.image manager,model_icon_marketplace_image,icon_base.group_icon_manager,1,1,1,1
+access_icon_geo_cache_manager,icon.geo.cache manager,model_icon_geo_cache,icon_base.group_icon_manager,1,1,1,1
+access_icon_marketplace_favourite_user,icon.marketplace.favourite user,model_icon_marketplace_favourite,icon_base.group_icon_user,1,0,0,0
+access_icon_marketplace_favourite_manager,icon.marketplace.favourite manager,model_icon_marketplace_favourite,icon_base.group_icon_manager,1,1,1,1
+access_icon_marketplace_thread_user,icon.marketplace.thread user,model_icon_marketplace_thread,icon_base.group_icon_user,1,0,0,0
+access_icon_marketplace_thread_manager,icon.marketplace.thread manager,model_icon_marketplace_thread,icon_base.group_icon_manager,1,1,0,1
+access_icon_marketplace_message_user,icon.marketplace.message user,model_icon_marketplace_message,icon_base.group_icon_user,1,0,0,0
+access_icon_marketplace_message_manager,icon.marketplace.message manager,model_icon_marketplace_message,icon_base.group_icon_manager,1,1,0,1
+access_icon_store_banner_user,icon.store.banner user,model_icon_store_banner,icon_base.group_icon_user,1,0,0,0
+access_icon_store_banner_manager,icon.store.banner manager,model_icon_store_banner,icon_base.group_icon_manager,1,1,1,1
+access_icon_store_category_user,icon.store.category user,model_icon_store_category,icon_base.group_icon_user,1,0,0,0
+access_icon_store_category_manager,icon.store.category manager,model_icon_store_category,icon_base.group_icon_manager,1,1,1,1
+access_icon_store_banner_public,icon.store.banner public,model_icon_store_banner,base.group_public,1,0,0,0
+access_icon_store_banner_portal,icon.store.banner portal,model_icon_store_banner,base.group_portal,1,0,0,0
+access_icon_store_banner_employee,icon.store.banner employee,model_icon_store_banner,base.group_user,1,0,0,0
+access_icon_store_category_public,icon.store.category public,model_icon_store_category,base.group_public,1,0,0,0
+access_icon_store_category_portal,icon.store.category portal,model_icon_store_category,base.group_portal,1,0,0,0
+access_icon_store_category_employee,icon.store.category employee,model_icon_store_category,base.group_user,1,0,0,0

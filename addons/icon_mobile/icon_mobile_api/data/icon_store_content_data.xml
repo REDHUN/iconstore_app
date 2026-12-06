@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- ══ Store categories (image tiles on the app home screen) ═════════ -->
+
+    <record id="store_category_apple" model="icon.store.category">
+        <field name="name">Apple</field>
+        <field name="subtitle">iPhone, certified</field>
+        <field name="sequence">10</field>
+        <field name="color">#E9E4F7</field>
+        <field name="brand_ids" eval="[(6, 0, [ref('icon_base.brand_apple')])]"/>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/category/apple.png"/>
+    </record>
+
+    <record id="store_category_samsung" model="icon.store.category">
+        <field name="name">Samsung</field>
+        <field name="subtitle">Galaxy range</field>
+        <field name="sequence">20</field>
+        <field name="color">#DDE8FA</field>
+        <field name="brand_ids" eval="[(6, 0, [ref('icon_base.brand_samsung')])]"/>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/category/samsung.png"/>
+    </record>
+
+    <record id="store_category_oneplus" model="icon.store.category">
+        <field name="name">OnePlus</field>
+        <field name="subtitle">Fast and clean</field>
+        <field name="sequence">30</field>
+        <field name="color">#E2F3EC</field>
+        <field name="brand_ids" eval="[(6, 0, [ref('icon_base.brand_oneplus')])]"/>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/category/oneplus.png"/>
+    </record>
+
+    <record id="store_category_budget" model="icon.store.category">
+        <field name="name">Under 15K</field>
+        <field name="subtitle">Everyday phones</field>
+        <field name="sequence">40</field>
+        <field name="color">#FFEEDF</field>
+        <field name="max_price">15000</field>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/category/budget.png"/>
+    </record>
+
+    <record id="store_category_flagship" model="icon.store.category">
+        <field name="name">Flagships</field>
+        <field name="subtitle">From 40K</field>
+        <field name="sequence">50</field>
+        <field name="color">#EFEFEA</field>
+        <field name="min_price">40000</field>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/category/flagship.png"/>
+    </record>
+
+    <record id="store_category_xiaomi" model="icon.store.category">
+        <field name="name">Xiaomi</field>
+        <field name="subtitle">Value picks</field>
+        <field name="sequence">60</field>
+        <field name="color">#FDE6E6</field>
+        <field name="brand_ids" eval="[(6, 0, [ref('icon_base.brand_xiaomi')])]"/>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/category/accessory.png"/>
+    </record>
+
+    <!-- ══ Hero banners ══════════════════════════════════════════════════ -->
+
+    <record id="store_banner_sale" model="icon.store.banner">
+        <field name="name">Year-end sale</field>
+        <field name="badge">YEAR-END SALE</field>
+        <field name="headline">Up to 50% off certified phones</field>
+        <field name="subtitle">Every phone tested on 50+ points</field>
+        <field name="cta_label">Shop now</field>
+        <field name="sequence">10</field>
+        <field name="action">products</field>
+        <field name="bg_color">#FF7A3D</field>
+        <field name="bg_color_end">#F2621C</field>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/banner/phone_sand.png"/>
+    </record>
+
+    <record id="store_banner_apple" model="icon.store.banner">
+        <field name="name">iPhone deals</field>
+        <field name="badge">APPLE WEEK</field>
+        <field name="headline">iPhones from ₹18,999</field>
+        <field name="subtitle">12-month iCON warranty included</field>
+        <field name="cta_label">See iPhones</field>
+        <field name="sequence">20</field>
+        <field name="action">category</field>
+        <field name="category_id" ref="store_category_apple"/>
+        <field name="bg_color">#5B4BD8</field>
+        <field name="bg_color_end">#3A2EA6</field>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/banner/phone_ink.png"/>
+    </record>
+
+    <record id="store_banner_warranty" model="icon.store.banner">
+        <field name="name">Warranty promise</field>
+        <field name="badge">ICON PROMISE</field>
+        <field name="headline">12-month warranty, 7-day replacement</field>
+        <field name="subtitle">Free delivery across India</field>
+        <field name="cta_label">Browse phones</field>
+        <field name="sequence">30</field>
+        <field name="action">products</field>
+        <field name="bg_color">#0F6B55</field>
+        <field name="bg_color_end">#0A4F3F</field>
+        <field name="image_1920" type="base64" file="icon_mobile_api/static/img/banner/phone_ink.png"/>
+    </record>
+
+</odoo>

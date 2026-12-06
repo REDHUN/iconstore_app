@@ -1,0 +1,795 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="price_iphone_15_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">22399</field>
+        <field name="compare_price">30249</field>
+    </record>
+    <record id="price_iphone_15_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">7199</field>
+        <field name="compare_price">9699</field>
+    </record>
+    <record id="price_iphone_15_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">9599</field>
+        <field name="compare_price">12949</field>
+    </record>
+    <record id="price_iphone_15_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">3999</field>
+        <field name="compare_price">5399</field>
+    </record>
+    <record id="price_iphone_15_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">11199</field>
+        <field name="compare_price">15099</field>
+    </record>
+    <record id="price_iphone_15_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">6399</field>
+        <field name="compare_price">8649</field>
+    </record>
+    <record id="price_iphone_15_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">3199</field>
+        <field name="compare_price">4299</field>
+    </record>
+    <record id="price_iphone_15_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">2899</field>
+        <field name="compare_price">3899</field>
+    </record>
+    <record id="price_iphone_15_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_iphone_15_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_iphone_15_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_15"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">2399</field>
+        <field name="compare_price">3249</field>
+    </record>
+    <record id="price_iphone_14_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">19599</field>
+        <field name="compare_price">26449</field>
+    </record>
+    <record id="price_iphone_14_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">6299</field>
+        <field name="compare_price">8499</field>
+    </record>
+    <record id="price_iphone_14_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">8399</field>
+        <field name="compare_price">11349</field>
+    </record>
+    <record id="price_iphone_14_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">3499</field>
+        <field name="compare_price">4699</field>
+    </record>
+    <record id="price_iphone_14_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">9799</field>
+        <field name="compare_price">13249</field>
+    </record>
+    <record id="price_iphone_14_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">5599</field>
+        <field name="compare_price">7549</field>
+    </record>
+    <record id="price_iphone_14_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">2799</field>
+        <field name="compare_price">3799</field>
+    </record>
+    <record id="price_iphone_14_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">2499</field>
+        <field name="compare_price">3349</field>
+    </record>
+    <record id="price_iphone_14_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_iphone_14_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_iphone_14_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_14"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">2099</field>
+        <field name="compare_price">2849</field>
+    </record>
+    <record id="price_iphone_13_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">16799</field>
+        <field name="compare_price">22699</field>
+    </record>
+    <record id="price_iphone_13_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">5399</field>
+        <field name="compare_price">7299</field>
+    </record>
+    <record id="price_iphone_13_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">7199</field>
+        <field name="compare_price">9699</field>
+    </record>
+    <record id="price_iphone_13_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">2999</field>
+        <field name="compare_price">4049</field>
+    </record>
+    <record id="price_iphone_13_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">8399</field>
+        <field name="compare_price">11349</field>
+    </record>
+    <record id="price_iphone_13_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">4799</field>
+        <field name="compare_price">6499</field>
+    </record>
+    <record id="price_iphone_13_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">2399</field>
+        <field name="compare_price">3249</field>
+    </record>
+    <record id="price_iphone_13_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">2149</field>
+        <field name="compare_price">2899</field>
+    </record>
+    <record id="price_iphone_13_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_iphone_13_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_iphone_13_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_13"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">1799</field>
+        <field name="compare_price">2449</field>
+    </record>
+    <record id="price_iphone_12_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">13999</field>
+        <field name="compare_price">18899</field>
+    </record>
+    <record id="price_iphone_12_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">4499</field>
+        <field name="compare_price">6049</field>
+    </record>
+    <record id="price_iphone_12_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">5999</field>
+        <field name="compare_price">8099</field>
+    </record>
+    <record id="price_iphone_12_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">2499</field>
+        <field name="compare_price">3349</field>
+    </record>
+    <record id="price_iphone_12_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">6999</field>
+        <field name="compare_price">9449</field>
+    </record>
+    <record id="price_iphone_12_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">3999</field>
+        <field name="compare_price">5399</field>
+    </record>
+    <record id="price_iphone_12_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">1999</field>
+        <field name="compare_price">2699</field>
+    </record>
+    <record id="price_iphone_12_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">1799</field>
+        <field name="compare_price">2449</field>
+    </record>
+    <record id="price_iphone_12_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_iphone_12_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_iphone_12_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_iphone_12"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_galaxy_s24_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">20999</field>
+        <field name="compare_price">28349</field>
+    </record>
+    <record id="price_galaxy_s24_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">6749</field>
+        <field name="compare_price">9099</field>
+    </record>
+    <record id="price_galaxy_s24_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">8999</field>
+        <field name="compare_price">12149</field>
+    </record>
+    <record id="price_galaxy_s24_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">3749</field>
+        <field name="compare_price">5049</field>
+    </record>
+    <record id="price_galaxy_s24_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">10499</field>
+        <field name="compare_price">14149</field>
+    </record>
+    <record id="price_galaxy_s24_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">5999</field>
+        <field name="compare_price">8099</field>
+    </record>
+    <record id="price_galaxy_s24_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">2999</field>
+        <field name="compare_price">4049</field>
+    </record>
+    <record id="price_galaxy_s24_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">2699</field>
+        <field name="compare_price">3649</field>
+    </record>
+    <record id="price_galaxy_s24_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_galaxy_s24_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_galaxy_s24_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s24"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">2249</field>
+        <field name="compare_price">3049</field>
+    </record>
+    <record id="price_galaxy_s23_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">18199</field>
+        <field name="compare_price">24549</field>
+    </record>
+    <record id="price_galaxy_s23_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">5849</field>
+        <field name="compare_price">7899</field>
+    </record>
+    <record id="price_galaxy_s23_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">7799</field>
+        <field name="compare_price">10549</field>
+    </record>
+    <record id="price_galaxy_s23_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">3249</field>
+        <field name="compare_price">4399</field>
+    </record>
+    <record id="price_galaxy_s23_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">9099</field>
+        <field name="compare_price">12299</field>
+    </record>
+    <record id="price_galaxy_s23_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">5199</field>
+        <field name="compare_price">6999</field>
+    </record>
+    <record id="price_galaxy_s23_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">2599</field>
+        <field name="compare_price">3499</field>
+    </record>
+    <record id="price_galaxy_s23_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">2349</field>
+        <field name="compare_price">3149</field>
+    </record>
+    <record id="price_galaxy_s23_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_galaxy_s23_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_galaxy_s23_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">1949</field>
+        <field name="compare_price">2649</field>
+    </record>
+    <record id="price_galaxy_a54_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">8399</field>
+        <field name="compare_price">11349</field>
+    </record>
+    <record id="price_galaxy_a54_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">2699</field>
+        <field name="compare_price">3649</field>
+    </record>
+    <record id="price_galaxy_a54_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">3599</field>
+        <field name="compare_price">4849</field>
+    </record>
+    <record id="price_galaxy_a54_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_galaxy_a54_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">4199</field>
+        <field name="compare_price">5649</field>
+    </record>
+    <record id="price_galaxy_a54_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">2399</field>
+        <field name="compare_price">3249</field>
+    </record>
+    <record id="price_galaxy_a54_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">1199</field>
+        <field name="compare_price">1599</field>
+    </record>
+    <record id="price_galaxy_a54_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">1099</field>
+        <field name="compare_price">1499</field>
+    </record>
+    <record id="price_galaxy_a54_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_galaxy_a54_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_galaxy_a54_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_galaxy_a54"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">899</field>
+        <field name="compare_price">1199</field>
+    </record>
+    <record id="price_oneplus_12_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">15399</field>
+        <field name="compare_price">20799</field>
+    </record>
+    <record id="price_oneplus_12_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">4949</field>
+        <field name="compare_price">6699</field>
+    </record>
+    <record id="price_oneplus_12_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">6599</field>
+        <field name="compare_price">8899</field>
+    </record>
+    <record id="price_oneplus_12_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">2749</field>
+        <field name="compare_price">3699</field>
+    </record>
+    <record id="price_oneplus_12_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">7699</field>
+        <field name="compare_price">10399</field>
+    </record>
+    <record id="price_oneplus_12_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">4399</field>
+        <field name="compare_price">5949</field>
+    </record>
+    <record id="price_oneplus_12_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">2199</field>
+        <field name="compare_price">2949</field>
+    </record>
+    <record id="price_oneplus_12_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">1999</field>
+        <field name="compare_price">2699</field>
+    </record>
+    <record id="price_oneplus_12_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_oneplus_12_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_oneplus_12_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">1649</field>
+        <field name="compare_price">2249</field>
+    </record>
+    <record id="price_nord_ce3_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">6299</field>
+        <field name="compare_price">8499</field>
+    </record>
+    <record id="price_nord_ce3_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">1999</field>
+        <field name="compare_price">2699</field>
+    </record>
+    <record id="price_nord_ce3_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">2699</field>
+        <field name="compare_price">3649</field>
+    </record>
+    <record id="price_nord_ce3_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">1099</field>
+        <field name="compare_price">1499</field>
+    </record>
+    <record id="price_nord_ce3_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">3149</field>
+        <field name="compare_price">4249</field>
+    </record>
+    <record id="price_nord_ce3_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">1799</field>
+        <field name="compare_price">2449</field>
+    </record>
+    <record id="price_nord_ce3_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">899</field>
+        <field name="compare_price">1199</field>
+    </record>
+    <record id="price_nord_ce3_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_nord_ce3_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_nord_ce3_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_nord_ce3_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_nord_ce3"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">699</field>
+        <field name="compare_price">949</field>
+    </record>
+    <record id="price_redmi_note_13_pro_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">5599</field>
+        <field name="compare_price">7549</field>
+    </record>
+    <record id="price_redmi_note_13_pro_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">1799</field>
+        <field name="compare_price">2449</field>
+    </record>
+    <record id="price_redmi_note_13_pro_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">2399</field>
+        <field name="compare_price">3249</field>
+    </record>
+    <record id="price_redmi_note_13_pro_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">999</field>
+        <field name="compare_price">1349</field>
+    </record>
+    <record id="price_redmi_note_13_pro_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">2799</field>
+        <field name="compare_price">3799</field>
+    </record>
+    <record id="price_redmi_note_13_pro_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">1599</field>
+        <field name="compare_price">2149</field>
+    </record>
+    <record id="price_redmi_note_13_pro_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_redmi_note_13_pro_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">699</field>
+        <field name="compare_price">949</field>
+    </record>
+    <record id="price_redmi_note_13_pro_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_redmi_note_13_pro_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_redmi_note_13_pro_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">599</field>
+        <field name="compare_price">799</field>
+    </record>
+    <record id="price_pixel_8_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">16799</field>
+        <field name="compare_price">22699</field>
+    </record>
+    <record id="price_pixel_8_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">5399</field>
+        <field name="compare_price">7299</field>
+    </record>
+    <record id="price_pixel_8_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">7199</field>
+        <field name="compare_price">9699</field>
+    </record>
+    <record id="price_pixel_8_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">2999</field>
+        <field name="compare_price">4049</field>
+    </record>
+    <record id="price_pixel_8_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">8399</field>
+        <field name="compare_price">11349</field>
+    </record>
+    <record id="price_pixel_8_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">4799</field>
+        <field name="compare_price">6499</field>
+    </record>
+    <record id="price_pixel_8_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">2399</field>
+        <field name="compare_price">3249</field>
+    </record>
+    <record id="price_pixel_8_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">2149</field>
+        <field name="compare_price">2899</field>
+    </record>
+    <record id="price_pixel_8_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_pixel_8_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_pixel_8_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_pixel_8"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">1799</field>
+        <field name="compare_price">2449</field>
+    </record>
+    <record id="price_vivo_v29_screen" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_screen"/>
+        <field name="price">7699</field>
+        <field name="compare_price">10399</field>
+    </record>
+    <record id="price_vivo_v29_battery" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_battery"/>
+        <field name="price">2499</field>
+        <field name="compare_price">3349</field>
+    </record>
+    <record id="price_vivo_v29_back_panel" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_back_panel"/>
+        <field name="price">3299</field>
+        <field name="compare_price">4449</field>
+    </record>
+    <record id="price_vivo_v29_charging_port" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_charging_port"/>
+        <field name="price">1399</field>
+        <field name="compare_price">1899</field>
+    </record>
+    <record id="price_vivo_v29_back_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_back_camera"/>
+        <field name="price">3849</field>
+        <field name="compare_price">5199</field>
+    </record>
+    <record id="price_vivo_v29_front_camera" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_front_camera"/>
+        <field name="price">2199</field>
+        <field name="compare_price">2949</field>
+    </record>
+    <record id="price_vivo_v29_speaker" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_speaker"/>
+        <field name="price">1099</field>
+        <field name="compare_price">1499</field>
+    </record>
+    <record id="price_vivo_v29_mic" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_mic"/>
+        <field name="price">999</field>
+        <field name="compare_price">1349</field>
+    </record>
+    <record id="price_vivo_v29_water" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_water"/>
+        <field name="price">1499</field>
+        <field name="compare_price">1999</field>
+    </record>
+    <record id="price_vivo_v29_software" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_software"/>
+        <field name="price">799</field>
+        <field name="compare_price">1099</field>
+    </record>
+    <record id="price_vivo_v29_buttons" model="icon.repair.price">
+        <field name="model_id" ref="icon_base.model_vivo_v29"/>
+        <field name="issue_id" ref="icon_repair.issue_buttons"/>
+        <field name="price">849</field>
+        <field name="compare_price">1149</field>
+    </record>
+</odoo>

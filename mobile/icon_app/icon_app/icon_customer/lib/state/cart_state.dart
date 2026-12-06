@@ -1,0 +1,69 @@
+import 'package:flutter/foundation.dart';
+
+class CartItem {
+  final int productId;
+  final String name;
+  final String? image;
+  final double price;
+  int qty;
+  CartItem({
+    required this.productId,
+    required this.name,
+    this.image,
+    required this.price,
+    this.qty = 1,
+  });
+}
+
+class CartState extends ChangeNotifier {
+  final List<CartItem> items = [];
+
+  int get count => items.fold(0, (s, i) => s + i.qty);
+  double get total => items.fold(0, (s, i) => s + i.price * i.qty);
+
+  void add(CartItem item) {
+    final existing = items.where((i) => i.productId == item.productId);
+    if (existing.isNotEmpty) {
+      existing.first.qty += 1;
+    } else {
+      items.add(item);
+    }
+    notifyListeners();
+  }
+
+  /// Sets a line's quantity, removing the line at zero.
+  ///
+  /// [add] is the only way the quantity ever went up, and nothing could bring
+  /// it down again: a bag that read "3 ×" could only be emptied and rebuilt.
+  /// Capped at [maxQty] so a stuck finger cannot order ninety phones.
+  void setQty(int productId, int qty) {
+    if (qty <= 0) {
+      remove(productId);
+      return;
+    }
+    final line = items.where((i) => i.productId == productId).firstOrNull;
+    if (line == null || line.qty == qty) return;
+    line.qty = qty.clamp(1, maxQty);
+    notifyListeners();
+  }
+
+  /// A refurbished phone is a one-or-two purchase, not a bulk order; the cap
+  /// is here so the stepper has a defined ceiling rather than growing forever.
+  static const maxQty = 10;
+
+  void remove(int productId) {
+    items.removeWhere((i) => i.productId == productId);
+    notifyListeners();
+  }
+
+  /// Puts a removed line back where it was, for the undo in the cart.
+  void insert(int index, CartItem item) {
+    items.insert(index.clamp(0, items.length), item);
+    notifyListeners();
+  }
+
+  void clear() {
+    items.clear();
+    notifyListeners();
+  }
+}

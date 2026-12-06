@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/motion.dart';
+import '../../../core/theme.dart';
+
+/// Page dots where the active one stretches into a pill.
+///
+/// Driven by a continuous page value (`PageController.page`), so the pill
+/// grows and shrinks with the drag rather than snapping when the page settles.
+class AnimatedPageIndicator extends StatelessWidget {
+  final int count;
+
+  /// Continuous page position, e.g. 1.4 while dragging from page 1 to 2.
+  final double page;
+
+  final Color active;
+  final Color inactive;
+
+  const AnimatedPageIndicator({
+    super.key,
+    required this.count,
+    required this.page,
+    this.active = IconBrand.primary,
+    this.inactive = IconBrand.border,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [for (var i = 0; i < count; i++) _dot(i)],
+    );
+  }
+
+  Widget _dot(int i) {
+    // 1 when this dot is the page, 0 when it is a page or more away.
+    final t = (1 - (page - i).abs()).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3.5),
+      child: Container(
+        height: 7,
+        width: 7 + 25 * t,
+        decoration: BoxDecoration(
+          color: Color.lerp(inactive, active, t),
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+    );
+  }
+}
+
+/// The same indicator for callers that only know the settled index.
+class SteppedPageIndicator extends StatelessWidget {
+  final int count;
+  final int index;
+
+  const SteppedPageIndicator({
+    super.key,
+    required this.count,
+    required this.index,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      for (var i = 0; i < count; i++)
+        AnimatedContainer(
+          duration: motionOf(context, Motion.micro),
+          curve: Motion.enter,
+          margin: const EdgeInsets.symmetric(horizontal: 3.5),
+          height: 7,
+          width: i == index ? 32 : 7,
+          decoration: BoxDecoration(
+            color: i == index ? IconBrand.primary : IconBrand.border,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+    ],
+  );
+}

@@ -1,0 +1,309 @@
+import 'package:flutter/material.dart';
+
+import '../../core/di/service_locator.dart';
+import '../../repositories/market_repository.dart';
+import '../../state/auth_state.dart';
+import '../../state/market_state.dart';
+
+/// Coordinates bottom-bar tab state inside [MarketScreen].
+class MarketTabViewModel extends ChangeNotifier {
+  final MarketState _market;
+  int _tab = 0;
+
+  MarketTabViewModel(this._market);
+
+  int get tab => _tab;
+
+  void init() {
+    _market.init();
+    _market.refreshUnread();
+  }
+
+  bool selectTab(int index) {
+    if (index == _tab) return false;
+    _tab = index;
+    notifyListeners();
+    return true;
+  }
+
+  void forceTab(int index) {
+    if (_tab == index) return;
+    _tab = index;
+    notifyListeners();
+  }
+}
+
+/// Manages Marketplace browse feed pagination, search, location scope sync, and filters.
+class BrowseListingsViewModel extends ChangeNotifier {
+  static const Map<String, String> baseSorts = {
+    'newest': 'Newest first',
+    'price_asc': 'Price: low to high',
+    'price_desc': 'Price: high to low',
+  };
+  static const Map<String, String> nearestSort = {'nearest': 'Nearest first'};
+
+  final MarketState _market;
+  final MarketRepository _repository;
+
+  final TextEditingController searchController = TextEditingController();
+  final ScrollController scrollController = ScrollController();
+
+  final List<dynamic> _items = [];
+  List<dynamic> _brands = const [];
+  int? _brandId;
+  String _sort = 'newest';
+  String? _condition;
+  bool _inspectedOnly = false;
+  int? _maxPrice;
+  int _page = 1;
+  bool _hasMore = true;
+  bool _loading = false;
+  Object? _error;
+  String? _loadedScope;
+  bool _disposed = false;
+
+  BrowseListingsViewModel({
+    required MarketState marketState,
+    MarketRepository? repository,
+  }) : _market = marketState,
+       _repository = repository ?? resolve<MarketRepository>() {
+    _loadedScope = _scopeKey;
+    _market.addListener(_onMarketChanged);
+    scrollController.addListener(_onScroll);
+  }
+
+  List<dynamic> get items => List.unmodifiable(_items);
+  List<dynamic> get brands => _brands;
+  int? get brandId => _brandId;
+  String get sort => _sort;
+  String? get condition => _condition;
+  bool get inspectedOnly => _inspectedOnly;
+  int? get maxPrice => _maxPrice;
+  bool get loading => _loading;
+  Object? get error => _error;
+
+  String get _scopeKey {
+    final p = _market.place;
+    return p == null ? 'all' : '${p.lat},${p.lng},${_market.radiusKm}';
+  }
+
+  int get filterCount => [
+    _condition != null,
+    _maxPrice != null,
+    _inspectedOnly,
+    _sort != 'newest',
+  ].where((b) => b).length;
+
+  bool get hasChipNarrowing =>
+      _brandId != null || _condition != null || _inspectedOnly;
+
+  bool get hasAnyFilter =>
+      searchController.text.isNotEmpty ||
+      _brandId != null ||
+      _market.hasPlace ||
+      filterCount > 0;
+
+  String get sortLabel =>
+      baseSorts[_sort] ?? nearestSort[_sort] ?? 'Newest first';
+
+  void _onScroll() {
+    if (!scrollController.hasClients) return;
+    if (scrollController.position.pixels >
+        scrollController.position.maxScrollExtent - 300) {
+      load();
+    }
+  }
+
+  void _onMarketChanged() {
+    if (_disposed) return;
+    final nextScope = _scopeKey;
+    if (_loadedScope != nextScope) {
+      _loadedScope = nextScope;
+      load(reset: true);
+    }
+  }
+
+  Future<void> load({bool reset = false}) async {
+    if (_loading && !reset) return;
+    if (!reset && !_hasMore) return;
+    _loading = true;
+    _error = null;
+    if (reset) {
+      _page = 1;
+      _items.clear();
+      _hasMore = true;
+    }
+    notifyListeners();
+
+    try {
+      final data = await _repository.fetchListings({
+        'page': _page,
+        'q': searchController.text.trim(),
+        'brand_id': _brandId,
+        'sort': _sort,
+        'condition': _condition,
+        'max_price': _maxPrice,
+        'inspected': _inspectedOnly ? '1' : null,
+        ..._market.scopeQuery,
+      });
+      if (_disposed) return;
+      final fetched = (data['items'] as List?) ?? const [];
+      _market.syncSaved(fetched);
+      _items.addAll(fetched);
+      if (data['brands'] != null) _brands = data['brands'] as List;
+      _hasMore = data['has_more'] == true;
+      if (data['sort'] is String) _sort = data['sort'] as String;
+      _page += 1;
+    } catch (e) {
+      if (_disposed) return;
+      _error = e;
+    } finally {
+      if (!_disposed) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void clearChipNarrowing() {
+    _brandId = null;
+    _condition = null;
+    _inspectedOnly = false;
+    load(reset: true);
+  }
+
+  void toggleBrand(int id) {
+    _brandId = _brandId == id ? null : id;
+    load(reset: true);
+  }
+
+  void toggleCondition(String key) {
+    _condition = _condition == key ? null : key;
+    load(reset: true);
+  }
+
+  void toggleInspected() {
+    _inspectedOnly = !_inspectedOnly;
+    load(reset: true);
+  }
+
+  void setSort(String value) {
+    if (_sort == value) return;
+    _sort = value;
+    load(reset: true);
+  }
+
+  void applyFilterSheet({
+    required String sort,
+    required String? condition,
+    required bool inspectedOnly,
+    required int? maxPrice,
+  }) {
+    _sort = sort;
+    _condition = condition;
+    _inspectedOnly = inspectedOnly;
+    _maxPrice = maxPrice;
+    load(reset: true);
+  }
+
+  void clearAllFilters() {
+    searchController.clear();
+    _brandId = null;
+    _condition = null;
+    _maxPrice = null;
+    _inspectedOnly = false;
+    _sort = 'newest';
+    _market.setPlace(null);
+    load(reset: true);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _market.removeListener(_onMarketChanged);
+    scrollController.removeListener(_onScroll);
+    scrollController.dispose();
+    searchController.dispose();
+    super.dispose();
+  }
+}
+
+/// Manages saved shortlist loading and automatic refresh when auth or saved IDs change.
+class SavedListingsViewModel extends ChangeNotifier {
+  final AuthState _auth;
+  final MarketState _market;
+  final MarketRepository _repository;
+
+  bool _loading = true;
+  Object? _error;
+  List<dynamic> _items = const [];
+  int _knownSavedCount = -1;
+  bool _knownLoggedIn = false;
+  bool _disposed = false;
+
+  SavedListingsViewModel({
+    required AuthState authState,
+    required MarketState marketState,
+    MarketRepository? repository,
+  }) : _auth = authState,
+       _market = marketState,
+       _repository = repository ?? resolve<MarketRepository>() {
+    _knownLoggedIn = _auth.loggedIn;
+    _knownSavedCount = _market.savedIds.length;
+    _auth.addListener(_onDependencyChanged);
+    _market.addListener(_onDependencyChanged);
+  }
+
+  bool get loggedIn => _auth.loggedIn;
+  bool get loading => _loading;
+  Object? get error => _error;
+  List<dynamic> get items => _items;
+
+  void _onDependencyChanged() {
+    if (_disposed) return;
+    final loggedInNow = _auth.loggedIn;
+    final savedNow = _market.savedIds.length;
+    if (loggedInNow != _knownLoggedIn || savedNow != _knownSavedCount) {
+      _knownLoggedIn = loggedInNow;
+      _knownSavedCount = savedNow;
+      load();
+    }
+  }
+
+  Future<void> load() async {
+    if (!_auth.loggedIn) {
+      if (_disposed) return;
+      _loading = false;
+      _error = null;
+      _items = const [];
+      notifyListeners();
+      return;
+    }
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final items = await _repository.fetchSavedListings();
+      if (_disposed) return;
+      _market.syncSaved(items);
+      _knownSavedCount = _market.savedIds.length;
+      _items = items;
+    } catch (e) {
+      if (_disposed) return;
+      _error = e;
+    } finally {
+      if (!_disposed) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _auth.removeListener(_onDependencyChanged);
+    _market.removeListener(_onDependencyChanged);
+    super.dispose();
+  }
+}

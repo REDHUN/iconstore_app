@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_refurb_iphone_13" model="product.template">
+        <field name="name">Apple iPhone 13 (Refurbished)</field>
+        <field name="is_refurbished" eval="True"/>
+        <field name="device_model_id" ref="icon_base.model_iphone_13"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="tracking">serial</field>
+        <field name="list_price">38999</field>
+        <field name="refurb_warranty_months">6</field>
+        <field name="is_published" eval="True"/>
+        <field name="public_categ_ids" eval="[(4, ref('icon_refurb.public_category_refurbished'))]"/>
+        <field name="attribute_line_ids" eval="[
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_condition'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_condition_fair'), ref('icon_refurb.attr_condition_good'), ref('icon_refurb.attr_condition_excellent')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_storage'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_storage_128gb'), ref('icon_refurb.attr_storage_256gb')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_color'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_color_black'), ref('icon_refurb.attr_color_blue'), ref('icon_refurb.attr_color_white')])]}),
+        ]"/>
+    </record>
+    <record id="product_refurb_iphone_12" model="product.template">
+        <field name="name">Apple iPhone 12 (Refurbished)</field>
+        <field name="is_refurbished" eval="True"/>
+        <field name="device_model_id" ref="icon_base.model_iphone_12"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="tracking">serial</field>
+        <field name="list_price">27999</field>
+        <field name="refurb_warranty_months">6</field>
+        <field name="is_published" eval="True"/>
+        <field name="public_categ_ids" eval="[(4, ref('icon_refurb.public_category_refurbished'))]"/>
+        <field name="attribute_line_ids" eval="[
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_condition'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_condition_fair'), ref('icon_refurb.attr_condition_good'), ref('icon_refurb.attr_condition_excellent')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_storage'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_storage_64gb'), ref('icon_refurb.attr_storage_128gb')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_color'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_color_black'), ref('icon_refurb.attr_color_white'), ref('icon_refurb.attr_color_purple')])]}),
+        ]"/>
+    </record>
+    <record id="product_refurb_galaxy_s23" model="product.template">
+        <field name="name">Samsung Galaxy S23 (Refurbished)</field>
+        <field name="is_refurbished" eval="True"/>
+        <field name="device_model_id" ref="icon_base.model_galaxy_s23"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="tracking">serial</field>
+        <field name="list_price">36999</field>
+        <field name="refurb_warranty_months">6</field>
+        <field name="is_published" eval="True"/>
+        <field name="public_categ_ids" eval="[(4, ref('icon_refurb.public_category_refurbished'))]"/>
+        <field name="attribute_line_ids" eval="[
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_condition'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_condition_fair'), ref('icon_refurb.attr_condition_good'), ref('icon_refurb.attr_condition_excellent')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_storage'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_storage_128gb'), ref('icon_refurb.attr_storage_256gb')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_color'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_color_black'), ref('icon_refurb.attr_color_green')])]}),
+        ]"/>
+    </record>
+    <record id="product_refurb_oneplus_12" model="product.template">
+        <field name="name">OnePlus 12 (Refurbished)</field>
+        <field name="is_refurbished" eval="True"/>
+        <field name="device_model_id" ref="icon_base.model_oneplus_12"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="tracking">serial</field>
+        <field name="list_price">42999</field>
+        <field name="refurb_warranty_months">6</field>
+        <field name="is_published" eval="True"/>
+        <field name="public_categ_ids" eval="[(4, ref('icon_refurb.public_category_refurbished'))]"/>
+        <field name="attribute_line_ids" eval="[
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_condition'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_condition_fair'), ref('icon_refurb.attr_condition_good'), ref('icon_refurb.attr_condition_excellent')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_storage'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_storage_256gb'), ref('icon_refurb.attr_storage_512gb')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_color'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_color_black'), ref('icon_refurb.attr_color_green')])]}),
+        ]"/>
+    </record>
+    <record id="product_refurb_pixel_8" model="product.template">
+        <field name="name">Google Pixel 8 (Refurbished)</field>
+        <field name="is_refurbished" eval="True"/>
+        <field name="device_model_id" ref="icon_base.model_pixel_8"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="tracking">serial</field>
+        <field name="list_price">39999</field>
+        <field name="refurb_warranty_months">6</field>
+        <field name="is_published" eval="True"/>
+        <field name="public_categ_ids" eval="[(4, ref('icon_refurb.public_category_refurbished'))]"/>
+        <field name="attribute_line_ids" eval="[
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_condition'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_condition_fair'), ref('icon_refurb.attr_condition_good'), ref('icon_refurb.attr_condition_excellent')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_storage'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_storage_128gb')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_color'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_color_black'), ref('icon_refurb.attr_color_white')])]}),
+        ]"/>
+    </record>
+    <record id="product_refurb_redmi_note_13_pro" model="product.template">
+        <field name="name">Redmi Note 13 Pro 5G (Refurbished)</field>
+        <field name="is_refurbished" eval="True"/>
+        <field name="device_model_id" ref="icon_base.model_redmi_note_13_pro"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="tracking">serial</field>
+        <field name="list_price">15999</field>
+        <field name="refurb_warranty_months">6</field>
+        <field name="is_published" eval="True"/>
+        <field name="public_categ_ids" eval="[(4, ref('icon_refurb.public_category_refurbished'))]"/>
+        <field name="attribute_line_ids" eval="[
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_condition'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_condition_fair'), ref('icon_refurb.attr_condition_good'), ref('icon_refurb.attr_condition_excellent')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_storage'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_storage_128gb'), ref('icon_refurb.attr_storage_256gb')])]}),
+            (0, 0, {'attribute_id': ref('icon_refurb.product_attribute_color'), 'value_ids': [(6, 0, [ref('icon_refurb.attr_color_black'), ref('icon_refurb.attr_color_purple')])]}),
+        ]"/>
+    </record>
+    <!-- Condition and storage price extras on the demo products -->
+    <function model="product.template" name="_icon_demo_apply_price_extras">
+        <value eval="[ref('icon_refurb.product_refurb_iphone_13'), ref('icon_refurb.product_refurb_iphone_12'),
+                      ref('icon_refurb.product_refurb_galaxy_s23'), ref('icon_refurb.product_refurb_oneplus_12'),
+                      ref('icon_refurb.product_refurb_pixel_8'), ref('icon_refurb.product_refurb_redmi_note_13_pro')]"/>
+    </function>
+</odoo>

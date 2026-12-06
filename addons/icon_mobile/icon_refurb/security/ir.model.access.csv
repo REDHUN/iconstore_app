@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_refurb_check_user,icon.refurb.check user,model_icon_refurb_check,icon_base.group_icon_user,1,0,0,0
+access_icon_refurb_check_stock,icon.refurb.check stock,model_icon_refurb_check,stock.group_stock_user,1,0,0,0
+access_icon_refurb_check_manager,icon.refurb.check manager,model_icon_refurb_check,icon_base.group_icon_manager,1,1,1,1

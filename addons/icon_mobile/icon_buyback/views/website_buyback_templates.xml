@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ===================== /sell-phone ===================== -->
+    <template id="sell_index" name="Sell Phone">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Sell Old Phone for Instant Cash</t>
+            <div id="wrap" class="icon-sell">
+                <t t-call="icon_base.page_hero">
+                    <t t-set="kicker">Sell your phone</t>
+                    <t t-set="title">Sell your old phone for instant cash</t>
+                    <t t-set="subtitle">Get the best price in 60 seconds, free doorstep pickup and instant UPI payment.</t>
+                    <form action="/sell-phone" method="get" class="mt-4" role="search">
+                        <div class="input-group input-group-lg" style="max-width: 640px;">
+                            <span class="input-group-text bg-white"><i class="fa fa-search"/></span>
+                            <input type="search" name="q" class="form-control" t-att-value="search"
+                                   placeholder="Search your mobile, e.g. iPhone 13, Galaxy S23" aria-label="Search model"/>
+                            <button class="btn btn-dark px-4" type="submit">Search</button>
+                        </div>
+                    </form>
+                </t>
+
+                <div class="container py-5">
+                    <t t-if="search">
+                        <h2 class="icon-section-title">
+                            Results for "<t t-out="search"/>"
+                        </h2>
+                        <t t-call="icon_base.model_grid">
+                            <t t-set="device_models" t-value="search_results"/>
+                            <t t-set="url_prefix" t-value="'/sell-phone/model/'"/>
+                        </t>
+                        <hr class="my-5"/>
+                    </t>
+
+                    <h2 class="icon-section-title">Or choose your brand</h2>
+                    <t t-call="icon_base.brand_grid">
+                        <t t-set="url_prefix" t-value="'/sell-phone/brand/'"/>
+                    </t>
+
+                    <t t-if="popular_models">
+                        <h2 class="icon-section-title mt-5">Top selling models</h2>
+                        <t t-call="icon_base.model_grid">
+                            <t t-set="device_models" t-value="popular_models"/>
+                            <t t-set="url_prefix" t-value="'/sell-phone/model/'"/>
+                        </t>
+                    </t>
+
+                    <div class="oe_structure"/>
+
+                    <h2 class="icon-section-title mt-5">How it works</h2>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="icon-card h-100">
+                                <span class="icon-badge-soft mb-2">Step 1</span>
+                                <h5 class="fw-bold">Check price</h5>
+                                <p class="text-muted mb-0">Select your device and tell us about its condition. Our algorithm gives you the best price instantly.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="icon-card h-100">
+                                <span class="icon-badge-soft mb-2">Step 2</span>
+                                <h5 class="fw-bold">Schedule pickup</h5>
+                                <p class="text-muted mb-0">Book a free pickup from your home or work at a time slot that suits you, or drop it at an iCON store.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="icon-card h-100">
+                                <span class="icon-badge-soft mb-2">Step 3</span>
+                                <h5 class="fw-bold">Get paid instantly</h5>
+                                <p class="text-muted mb-0">After a quick device check, the money is sent to your UPI / bank account on the spot.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5">
+                        <t t-call="icon_base.trust_strip"/>
+                    </div>
+                    <div class="oe_structure"/>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===================== brand: choose model ===================== -->
+    <template id="sell_brand" name="Sell Phone - Brand">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="'Sell Old %s Phone' % brand.name"/>
+            <div id="wrap" class="icon-sell">
+                <div class="container py-4">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/sell-phone">Sell Phone</a></li>
+                            <li class="breadcrumb-item active" t-out="brand.name"/>
+                        </ol>
+                    </nav>
+                    <t t-call="icon_base.steps">
+                        <t t-set="steps" t-value="sell_steps"/>
+                        <t t-set="current" t-value="1"/>
+                    </t>
+                    <h1 class="icon-page-title h2 mb-4">Sell your old <t t-out="brand.name"/> phone</h1>
+                    <input type="search" class="form-control mb-4 icon-js-filter" placeholder="Filter models..."
+                           aria-label="Filter models" style="max-width: 420px;"
+                           onkeyup="var v=this.value.toLowerCase();document.querySelectorAll('.icon-model-grid > div').forEach(function(el){el.style.display=el.textContent.toLowerCase().indexOf(v)&gt;-1?'':'none';});"/>
+                    <t t-call="icon_base.model_grid">
+                        <t t-set="url_prefix" t-value="'/sell-phone/model/'"/>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===================== model: choose variant ===================== -->
+    <template id="sell_model" name="Sell Phone - Variant">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="'Sell %s' % device.display_name"/>
+            <div id="wrap" class="icon-sell">
+                <div class="container py-4">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/sell-phone">Sell Phone</a></li>
+                            <li class="breadcrumb-item"><a t-att-href="'/sell-phone/brand/%s' % slug(device.brand_id)" t-out="device.brand_id.name"/></li>
+                            <li class="breadcrumb-item active" t-out="device.name"/>
+                        </ol>
+                    </nav>
+                    <t t-call="icon_base.steps">
+                        <t t-set="steps" t-value="sell_steps"/>
+                        <t t-set="current" t-value="2"/>
+                    </t>
+                    <div class="row g-4 align-items-start">
+                        <div class="col-md-4 col-lg-3">
+                            <div class="icon-card text-center">
+                                <t t-call="icon_base.device_image"><t t-set="size" t-value="'image_512'"/></t>
+                                <h2 class="h5 fw-bold mt-3 mb-0" t-out="device.display_name"/>
+                            </div>
+                        </div>
+                        <div class="col-md-8 col-lg-9">
+                            <h1 class="h3 fw-bold">Choose a variant</h1>
+                            <p class="text-muted">Select the RAM and storage of your device. You can find it in Settings &gt; About phone.</p>
+                            <div class="row g-3">
+                                <div t-foreach="variants" t-as="variant" class="col-sm-6 col-lg-4">
+                                    <a t-att-href="'/sell-phone/evaluate/%s' % slug(variant)" class="icon-card h-100">
+                                        <div class="fw-bold fs-5" t-out="variant.name"/>
+                                        <div class="text-muted small">Get up to</div>
+                                        <div class="fw-bold text-success fs-4"
+                                             t-out="variant.buyback_base_price"
+                                             t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===================== condition questionnaire ===================== -->
+    <template id="sell_evaluate" name="Sell Phone - Condition">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="'Sell %s - Device condition' % device.display_name"/>
+            <div id="wrap" class="icon-sell">
+                <div class="container py-4">
+                    <t t-call="icon_base.steps">
+                        <t t-set="steps" t-value="sell_steps"/>
+                        <t t-set="current" t-value="3"/>
+                    </t>
+                    <form t-att-action="'/sell-phone/quote/%s' % slug(variant)" method="post" class="row g-4">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="col-lg-8 order-2 order-lg-1">
+                            <h1 class="h3 fw-bold mb-1">Tell us about your device</h1>
+                            <p class="text-muted">Answer honestly to get an accurate quote. The final price is confirmed at pickup.</p>
+                            <div t-if="missing" class="alert alert-danger">Please answer all the questions marked in red.</div>
+                            <t t-foreach="questions" t-as="question">
+                                <div t-attf-class="icon-question #{'border-danger' if question in missing else ''}">
+                                    <h5 class="mb-1" t-out="question.name"/>
+                                    <p t-if="question.help_text" class="text-muted small mb-3" t-out="question.help_text"/>
+                                    <div class="row g-2">
+                                        <t t-foreach="question.option_ids" t-as="option">
+                                            <div t-attf-class="#{'col-6' if question.question_type == 'single' and len(question.option_ids) &lt;= 2 else 'col-sm-6 col-md-4'}">
+                                                <label class="icon-option h-100">
+                                                    <input t-att-type="'radio' if question.question_type == 'single' else 'checkbox'"
+                                                           t-att-name="'q_%s' % question.id" t-att-value="option.id"
+                                                           t-att-checked="option in selected or None"
+                                                           t-att-required="question.question_type == 'single' or None"/>
+                                                    <span class="icon-option-body d-flex align-items-center gap-2">
+                                                        <i t-if="option.icon" t-attf-class="fa #{option.icon} text-muted"/>
+                                                        <span t-out="option.name"/>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                            <button type="submit" class="btn btn-dark btn-lg w-100 mt-2">Get my price <i class="fa fa-arrow-right ms-1"/></button>
+                        </div>
+                        <div class="col-lg-4 order-1 order-lg-2">
+                            <div class="icon-card icon-summary text-center">
+                                <t t-call="icon_base.device_image"/>
+                                <h2 class="h5 fw-bold mt-2 mb-0" t-out="device.display_name"/>
+                                <div class="text-muted" t-out="variant.name"/>
+                                <hr/>
+                                <div class="small text-muted">Get up to</div>
+                                <div class="icon-price-big" t-out="variant.buyback_base_price"
+                                     t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                <a t-att-href="'/sell-phone/model/%s' % slug(device)" class="small">Change variant</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===================== quote + booking ===================== -->
+    <template id="sell_quote" name="Sell Phone - Quote">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="'Your price for %s' % device.display_name"/>
+            <div id="wrap" class="icon-sell">
+                <div class="container py-4">
+                    <t t-call="icon_base.steps">
+                        <t t-set="steps" t-value="sell_steps"/>
+                        <t t-set="current" t-value="4"/>
+                    </t>
+                    <div class="row g-4">
+                        <!-- Quote summary -->
+                        <div class="col-lg-5">
+                            <div class="icon-card icon-summary">
+                                <div class="d-flex gap-3 align-items-center">
+                                    <div style="width: 90px;"><t t-call="icon_base.device_image"/></div>
+                                    <div>
+                                        <div class="fw-bold" t-out="device.display_name"/>
+                                        <div class="text-muted small" t-out="variant.name"/>
+                                    </div>
+                                </div>
+                                <hr/>
+                                <div class="small text-muted">Your selling price</div>
+                                <div class="icon-price-big" t-out="quote['price']"
+                                     t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                <table class="table table-sm small mt-3 mb-2">
+                                    <tr>
+                                        <td>Max price for this variant</td>
+                                        <td class="text-end" t-out="quote['base']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </tr>
+                                    <tr t-foreach="quote['lines']" t-as="line">
+                                        <td class="text-muted" t-out="line[0].name"/>
+                                        <td t-attf-class="text-end #{'text-danger' if line[1] &gt; 0 else 'text-success'}">
+                                            <t t-if="line[1] &gt; 0">- </t><t t-else="">+ </t>
+                                            <t t-out="abs(line[1])" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <a t-att-href="'/sell-phone/evaluate/%s' % slug(variant)" class="small">Recalculate</a>
+                                <div class="alert alert-light border small mt-3 mb-0">
+                                    <i class="fa fa-info-circle"/> The final price is confirmed after a quick device check at pickup.
+                                    Please remove your iCloud / Google account before handing over the device.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Booking form -->
+                        <div class="col-lg-7">
+                            <form action="/sell-phone/book" method="post" class="icon-card p-4" novalidate="novalidate">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <input type="hidden" name="variant_id" t-att-value="variant.id"/>
+                                <input type="hidden" name="option_ids" t-att-value="option_ids"/>
+                                <h2 class="h4 fw-bold mb-3">Book a free pickup</h2>
+                                <div t-if="errors" class="alert alert-danger">Please correct the highlighted fields.</div>
+
+                                <t t-set="mode" t-value="values.get('service_mode') or 'pickup'"/>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="icon-option">
+                                            <input type="radio" name="service_mode" value="pickup" t-att-checked="mode == 'pickup' or None"
+                                                   onchange="document.getElementById('icon_pickup_fields').classList.remove('d-none');document.getElementById('icon_store_fields').classList.add('d-none');"/>
+                                            <span class="icon-option-body"><i class="fa fa-truck me-1"/> Doorstep pickup</span>
+                                        </label>
+                                    </div>
+                                    <div class="col-6" t-if="stores">
+                                        <label class="icon-option">
+                                            <input type="radio" name="service_mode" value="store" t-att-checked="mode == 'store' or None"
+                                                   onchange="document.getElementById('icon_pickup_fields').classList.add('d-none');document.getElementById('icon_store_fields').classList.remove('d-none');"/>
+                                            <span class="icon-option-body"><i class="fa fa-map-marker me-1"/> Drop at a store</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="icon_name">Full name *</label>
+                                        <input id="icon_name" name="name" t-att-value="values.get('name')" required="required"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('name') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'name'"/></t>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="icon_phone">Mobile number *</label>
+                                        <input id="icon_phone" name="phone" type="tel" t-att-value="values.get('phone')" required="required"
+                                               placeholder="10 digit mobile" t-attf-class="form-control #{'is-invalid' if errors.get('phone') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'phone'"/></t>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="icon_email">Email</label>
+                                        <input id="icon_email" name="email" type="email" t-att-value="values.get('email')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('email') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'email'"/></t>
+                                    </div>
+                                </div>
+
+                                <div id="icon_pickup_fields" t-attf-class="row g-3 mt-0 #{'d-none' if mode == 'store' else ''}">
+                                    <div class="col-12">
+                                        <label class="form-label" for="icon_street">Pickup address *</label>
+                                        <input id="icon_street" name="street" t-att-value="values.get('street')" placeholder="House no., street, area"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('street') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'street'"/></t>
+                                    </div>
+                                    <div class="col-12">
+                                        <input name="street2" t-att-value="values.get('street2')" class="form-control" placeholder="Landmark (optional)" aria-label="Landmark"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="icon_city">City *</label>
+                                        <input id="icon_city" name="city" t-att-value="values.get('city')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('city') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'city'"/></t>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="icon_zip">PIN code *</label>
+                                        <input id="icon_zip" name="zip" inputmode="numeric" maxlength="6" t-att-value="values.get('zip')"
+                                               t-attf-class="form-control #{'is-invalid' if errors.get('zip') else ''}"/>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'zip'"/></t>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="icon_state">State</label>
+                                        <select id="icon_state" name="state_id" class="form-select">
+                                            <option value="">Select...</option>
+                                            <option t-foreach="states" t-as="st" t-att-value="st.id"
+                                                    t-att-selected="str(st.id) == str(values.get('state_id')) or None" t-out="st.name"/>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="icon_date">Pickup date *</label>
+                                        <select id="icon_date" name="pickup_date"
+                                                t-attf-class="form-select #{'is-invalid' if errors.get('pickup_date') else ''}">
+                                            <option t-foreach="pickup_dates" t-as="d" t-att-value="d"
+                                                    t-att-selected="str(d) == values.get('pickup_date') or None">
+                                                <t t-out="d.strftime('%a, %d %b')"/>
+                                                <t t-if="d_index == 0"> (Today)</t>
+                                                <t t-elif="d_index == 1"> (Tomorrow)</t>
+                                            </option>
+                                        </select>
+                                        <t t-call="icon_base.field_error"><t t-set="fname" t-value="'pickup_date'"/></t>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="icon_slot">Time slot *</label>
+                                        <select id="icon_slot" name="pickup_slot"
+                                                t-attf-class="form-select #{'is-invalid' if errors.get('pickup_slot') else ''}">
+                                            <option t-foreach="slots" t-as="slot" t-att-value="slot[0]"
+                                                    t-att-selected="slot[0] == values.get('pickup_slot') or None" t-out="slot[1]"/>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div id="icon_store_fields" t-attf-class="mt-3 #{'' if mode == 'store' else 'd-none'}">
+                                    <label class="form-label" for="icon_store">Choose a store *</label>
+                                    <select id="icon_store" name="store_id"
+                                            t-attf-class="form-select #{'is-invalid' if errors.get('store_id') else ''}">
+                                        <option t-foreach="stores" t-as="store" t-att-value="store.id"
+                                                t-att-selected="str(store.id) == str(values.get('store_id')) or None">
+                                            <t t-out="store.name"/> - <t t-out="store.city"/>
+                                        </option>
+                                    </select>
+                                    <t t-call="icon_base.field_error"><t t-set="fname" t-value="'store_id'"/></t>
+                                </div>
+
+                                <h3 class="h6 fw-bold mt-4">How would you like to get paid?</h3>
+                                <t t-set="payout" t-value="values.get('payout_method') or 'upi'"/>
+                                <div class="row g-2">
+                                    <div class="col-4" t-foreach="[('upi', 'UPI', 'fa-mobile'), ('bank', 'Bank', 'fa-university'), ('cash', 'Cash', 'fa-money')]" t-as="pm">
+                                        <label class="icon-option">
+                                            <input type="radio" name="payout_method" t-att-value="pm[0]" t-att-checked="payout == pm[0] or None"/>
+                                            <span class="icon-option-body text-center"><i t-attf-class="fa #{pm[2]} me-1"/><t t-out="pm[1]"/></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <input name="upi_id" t-att-value="values.get('upi_id')" placeholder="UPI ID (optional), e.g. name@okbank"
+                                           aria-label="UPI ID" t-attf-class="form-control #{'is-invalid' if errors.get('upi_id') else ''}"/>
+                                    <t t-call="icon_base.field_error"><t t-set="fname" t-value="'upi_id'"/></t>
+                                </div>
+                                <textarea name="customer_note" class="form-control mt-3" rows="2" placeholder="Anything we should know? (optional)"
+                                          aria-label="Note" t-out="values.get('customer_note')"/>
+                                <button type="submit" class="btn btn-dark btn-lg w-100 mt-4">
+                                    Confirm pickup &amp; sell for
+                                    <t t-out="quote['price']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </button>
+                                <p class="small text-muted text-center mt-2 mb-0">By continuing you agree to our terms of service.</p>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

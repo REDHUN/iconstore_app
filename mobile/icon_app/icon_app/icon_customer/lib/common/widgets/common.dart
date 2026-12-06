@@ -1,0 +1,1484 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/api.dart';
+import '../../core/format.dart';
+import '../../core/motion.dart';
+import '../../core/theme.dart';
+import 'shimmer.dart';
+
+/// Tactile haptic feedback presets used across buttons, selections, and confirmations.
+class AppHaptics {
+  static void tap() => HapticFeedback.selectionClick();
+  static void light() => HapticFeedback.lightImpact();
+  static void success() => HapticFeedback.mediumImpact();
+  static void error() => HapticFeedback.heavyImpact();
+}
+
+/// Subtle press-scale micro-interaction wrapper for cards and tiles.
+class BouncyTap extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  const BouncyTap({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.scale = 0.97,
+  });
+
+  @override
+  State<BouncyTap> createState() => _BouncyTapState();
+}
+
+class _BouncyTapState extends State<BouncyTap> {
+  bool _pressed = false;
+
+  void _set(bool v) {
+    if (_pressed != v && mounted) setState(() => _pressed = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _pressed ? widget.scale : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: widget.onTap == null
+            ? widget.child
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onTap,
+                child: widget.child,
+              ),
+      ),
+    );
+  }
+}
+
+void showMessage(BuildContext context, Object error, {bool success = false}) {
+  if (success) {
+    AppHaptics.success();
+  } else {
+    AppHaptics.error();
+  }
+  final text = error is ApiException ? error.message : error.toString();
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        backgroundColor: success ? IconColors.success : IconPalette.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+}
+
+/// Stylised phone silhouette, used while an image loads or when a model has none.
+class PhoneMock extends StatelessWidget {
+  final double height;
+  final Color rim;
+  const PhoneMock({
+    super.key,
+    required this.height,
+    this.rim = IconPalette.border,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final w = height / 2;
+    final r = height * 0.14;
+    return Container(
+      width: w,
+      height: height,
+      decoration: BoxDecoration(
+        color: IconPalette.card,
+        borderRadius: BorderRadius.circular(r),
+        border: Border.all(color: rim, width: 1.5),
+      ),
+      padding: EdgeInsets.all(height * 0.045),
+      child: Center(
+        child: Icon(
+          Icons.smartphone_outlined,
+          size: height * 0.34,
+          color: IconPalette.textDisabled,
+        ),
+      ),
+    );
+  }
+}
+
+class NetImage extends StatelessWidget {
+  final String? url;
+  final double height;
+  final BoxFit fit;
+
+  /// Full-bleed artwork (banners, hero images) that fills its card.
+  ///
+  /// The skeleton then runs edge to edge instead of being inset, and the
+  /// fallback is a plain panel rather than a phone outline: a banner that
+  /// fails to load should look like an empty card, not like a product.
+  final bool bleed;
+
+  const NetImage(
+    this.url, {
+    super.key,
+    this.height = 110,
+    this.fit = BoxFit.contain,
+    this.bleed = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Loading: a quiet shimmer. Inset for product images so the card's own
+    // panel still frames it; edge to edge for artwork that bleeds.
+    final Widget skeleton = SizedBox(
+      height: height,
+      width: bleed ? double.infinity : null,
+      child: Padding(
+        padding: EdgeInsets.all(bleed ? 0 : 6),
+        child: const ShimmerBox(
+          width: double.infinity,
+          height: double.infinity,
+        ),
+      ),
+    );
+
+    final Widget fallback = bleed
+        ? SizedBox(
+            height: height,
+            width: double.infinity,
+            child: const ColoredBox(color: IconColors.surfaceDeep),
+          )
+        : SizedBox(
+            height: height,
+            child: LayoutBuilder(
+              builder: (_, c) {
+                final h = (c.maxHeight.isFinite ? c.maxHeight : 110.0) * 0.8;
+                return Center(child: PhoneMock(height: h.clamp(24.0, 240.0)));
+              },
+            ),
+          );
+
+    if (url == null || url!.isEmpty) return fallback;
+    return SizedBox(
+      height: height,
+      child: Image.network(
+        url!,
+        fit: fit,
+        errorBuilder: (_, _, _) => fallback,
+        loadingBuilder: (c, child, p) => p == null ? child : skeleton,
+        // Decoding can finish a frame or two after the bytes arrive; fading
+        // over the skeleton keeps the artwork from popping in.
+        frameBuilder: (c, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded) return child;
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            child: frame == null
+                ? KeyedSubtree(key: const ValueKey('skeleton'), child: skeleton)
+                : KeyedSubtree(key: const ValueKey('image'), child: child),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Rounded off-white panel that frames a product image.
+class ImagePanel extends StatelessWidget {
+  final String? image;
+  final double height;
+  final Widget? badge;
+  final Color color;
+  const ImagePanel({
+    super.key,
+    this.image,
+    required this.height,
+    this.badge,
+    this.color = IconColors.surface,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    padding: const EdgeInsets.all(10),
+    child: Stack(
+      children: [
+        Positioned.fill(child: NetImage(image, height: height - 20)),
+        if (badge != null) Positioned(top: 0, left: 0, child: badge!),
+      ],
+    ),
+  );
+}
+
+/// Dark pill with lime text, e.g. "72% off".
+class DarkBadge extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+  const DarkBadge(this.text, {super.key, this.icon});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: icon == null ? 8 : 10,
+      vertical: icon == null ? 4 : 5,
+    ),
+    decoration: BoxDecoration(
+      color: IconPalette.primary,
+      borderRadius: BorderRadius.circular(icon == null ? IconRadius.sm : 13),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 14, color: IconColors.lime),
+          const SizedBox(width: 6),
+        ],
+        Text(
+          text,
+          style: const TextStyle(
+            color: IconColors.lime,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 44px round white button with a hairline border (back, bell, bag...).
+class CircleIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final int badge;
+  final bool dot;
+  final bool dark;
+  const CircleIconButton(
+    this.icon, {
+    super.key,
+    this.onTap,
+    this.tooltip,
+    this.badge = 0,
+    this.dot = false,
+    this.dark = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final btn = Material(
+      color: dark ? IconColors.inkSoft : AppColors.white,
+      shape: CircleBorder(
+        side: dark
+            ? BorderSide.none
+            : const BorderSide(color: IconColors.border),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap == null
+            ? null
+            : () {
+                AppHaptics.light();
+                onTap!();
+              },
+        child: SizedBox(
+          width: IconSize.minTap,
+          height: IconSize.minTap,
+          child: Icon(
+            icon,
+            size: 20,
+            color: dark ? AppColors.white : IconPalette.primary,
+          ),
+        ),
+      ),
+    );
+    // An icon alone tells a screen reader nothing, so [tooltip] doubles as the
+    // accessibility label. Without one there is no label to give: announce the
+    // button but say nothing false about it, rather than reading out an empty
+    // tooltip. Pass a tooltip to every one of these that does something.
+    final labelled = Semantics(
+      button: true,
+      label: tooltip,
+      child: tooltip == null ? btn : Tooltip(message: tooltip!, child: btn),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        labelled,
+        if (badge > 0)
+          Positioned(
+            top: -2,
+            right: -2,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              transitionBuilder: (child, anim) =>
+                  ScaleTransition(scale: anim, child: child),
+              child: Container(
+                key: ValueKey(badge),
+                constraints: const BoxConstraints(minWidth: 18),
+                height: 18,
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  color: IconPalette.primary,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$badge',
+                  style: const TextStyle(
+                    color: IconColors.lime,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (dot)
+          Positioned(
+            top: 10,
+            right: 11,
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: IconPalette.error,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.white, width: 2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Large page title with optional back button, subtitle/eyebrow and trailing actions.
+class PageHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final String? eyebrow;
+  final bool back;
+  final VoidCallback? onBack;
+  final List<Widget> actions;
+  final Widget? bottom;
+  const PageHeader(
+    this.title, {
+    super.key,
+    this.subtitle,
+    this.eyebrow,
+    this.back = false,
+    this.onBack,
+    this.actions = const [],
+    this.bottom,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final canPop = back || onBack != null;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, canPop ? 12 : 20, 20, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (canPop) ...[
+                  CircleIconButton(
+                    Icons.arrow_back,
+                    tooltip: 'Back',
+                    onTap: onBack ?? () => Navigator.maybePop(context),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (eyebrow != null)
+                        Text(
+                          eyebrow!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: IconColors.muted,
+                          ),
+                        ),
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: IconType.page.copyWith(
+                          fontSize: canPop ? 21 : 24,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            subtitle!,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: IconColors.muted,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                for (final a in actions) ...[const SizedBox(width: 8), a],
+              ],
+            ),
+            if (bottom != null) ...[const SizedBox(height: 14), bottom!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Segmented progress bar for multi-step flows (Brand → Model → Condition → Get paid).
+class StepProgress extends StatelessWidget {
+  final int step; // 1-based
+  final List<String>? labels;
+  final int total;
+  const StepProgress({
+    super.key,
+    required this.step,
+    this.labels,
+    this.total = 4,
+  });
+
+  static const sell = ['Brand', 'Model', 'Condition', 'Get paid'];
+
+  @override
+  Widget build(BuildContext context) {
+    final n = labels?.length ?? total;
+    return Row(
+      children: [
+        for (var i = 0; i < n; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i < step ? IconPalette.primary : IconColors.track,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                if (labels != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    labels![i],
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: i == step - 1
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: i == step - 1
+                          ? IconPalette.primary
+                          : IconColors.muted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Rounded pill used for filters (brand, series...). Dark when selected.
+class Pill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const Pill(
+    this.label, {
+    super.key,
+    this.selected = false,
+    required this.onTap,
+  });
+
+  /// The pill is painted 36 high because that is the design, but a 36px target
+  /// is below both platforms' minimum. The paint therefore sits centred inside
+  /// a [IconSize.minTap]-high tap area, so the chip looks the same and the
+  /// finger gets the 48dp Android asks for. Height is a floor, not a fixed
+  /// size: at a large text scale the label grows the pill rather than clipping.
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: AppColors.transparent,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () {
+          AppHaptics.tap();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: IconSize.minTap),
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minHeight: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              alignment: Alignment.center,
+              decoration: ShapeDecoration(
+                color: selected ? IconPalette.primary : AppColors.white,
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: selected ? IconPalette.primary : IconColors.border,
+                  ),
+                ),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: selected ? AppColors.white : IconColors.ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Search box styled like the design (white, 16px radius, hairline border).
+class SearchField extends StatelessWidget {
+  final TextEditingController? controller;
+  final String hint;
+  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onTap;
+  final bool readOnly;
+  final bool bordered;
+  const SearchField({
+    super.key,
+    this.controller,
+    required this.hint,
+    this.onSubmitted,
+    this.onChanged,
+    this.onTap,
+    this.readOnly = false,
+    this.bordered = true,
+  });
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    readOnly: readOnly,
+    onTap: onTap,
+    onSubmitted: onSubmitted,
+    onChanged: onChanged,
+    textInputAction: TextInputAction.search,
+    style: const TextStyle(fontSize: 15),
+    decoration: InputDecoration(
+      hintText: hint,
+      prefixIcon: const Icon(Icons.search, size: 20),
+      contentPadding: const EdgeInsets.symmetric(vertical: 15),
+      enabledBorder: bordered
+          ? null
+          : OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+    ),
+  );
+}
+
+/// FutureBuilder with loading / error+retry states.
+class AsyncView<T> extends StatefulWidget {
+  final Future<T> Function() load;
+  final Widget Function(
+    BuildContext context,
+    T data,
+    Future<void> Function() reload,
+  )
+  builder;
+  final Widget? loading;
+  const AsyncView({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.loading,
+  });
+
+  @override
+  State<AsyncView<T>> createState() => _AsyncViewState<T>();
+}
+
+class _AsyncViewState<T> extends State<AsyncView<T>> {
+  late Future<T> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = widget.load();
+  }
+
+  Future<void> _reload() async {
+    final f = widget.load();
+    setState(() {
+      _future = f;
+    });
+    try {
+      await f;
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<T>(
+      future: _future,
+      builder: (context, snap) {
+        final Widget child;
+        final String phase;
+        if (snap.connectionState != ConnectionState.done) {
+          phase = 'loading';
+          child = widget.loading ?? const ShimmerList();
+        } else if (snap.hasError) {
+          phase = 'error';
+          child = Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: IconColors.border),
+                    ),
+                    child: const Icon(
+                      Icons.cloud_off_outlined,
+                      color: IconColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    '${snap.error}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: IconColors.body),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: 160,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        AppHaptics.light();
+                        _reload();
+                      },
+                      child: const Text('Try again'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        } else {
+          phase = 'data';
+          child = widget.builder(context, snap.data as T, _reload);
+        }
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOutCubic,
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...previous, ?current],
+          ),
+          child: KeyedSubtree(key: ValueKey(phase), child: child),
+        );
+      },
+    );
+  }
+}
+
+class ErrorView extends StatelessWidget {
+  final Object error;
+  final VoidCallback onRetry;
+
+  const ErrorView(this.error, {super.key, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: IconColors.border),
+              ),
+              child: const Icon(
+                Icons.cloud_off_outlined,
+                color: IconColors.muted,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              '$error',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: IconColors.body),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: 160,
+              child: OutlinedButton(
+                onPressed: () {
+                  AppHaptics.light();
+                  onRetry();
+                },
+                child: const Text('Try again'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  final EdgeInsets padding;
+  const SectionTitle(
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+    this.padding = const EdgeInsets.fromLTRB(20, 28, 20, 14),
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: padding,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(child: Text(title, style: IconType.section)),
+        if (action != null)
+          GestureDetector(
+            onTap: onAction,
+            child: Text(
+              action!,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                decoration: TextDecoration.underline,
+                decorationColor: IconColors.ink,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Small grey label above a group ("Your activity", "Choose your brand").
+class GroupLabel extends StatelessWidget {
+  final String text;
+  const GroupLabel(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: IconColors.muted,
+      ),
+    ),
+  );
+}
+
+/// White rounded card holding [GroupTile] rows separated by hairlines.
+class GroupCard extends StatelessWidget {
+  final List<Widget> children;
+  const GroupCard({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: IconColors.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const Divider(indent: 16, endIndent: 16),
+          children[i],
+        ],
+      ],
+    ),
+  );
+}
+
+class GroupTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final Color? color;
+  final bool chevron;
+  const GroupTile(
+    this.icon,
+    this.title, {
+    super.key,
+    this.subtitle,
+    this.onTap,
+    this.color,
+    this.chevron = true,
+  });
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: IconColors.surface,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: color ?? IconPalette.primary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: IconColors.muted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (chevron)
+            const Icon(Icons.chevron_right, size: 20, color: IconColors.muted),
+        ],
+      ),
+    ),
+  );
+}
+
+class StatusChip extends StatelessWidget {
+  final String state;
+  final String? label;
+  const StatusChip(this.state, this.label, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (state) {
+      'paid' ||
+      'done' ||
+      'ready' ||
+      'sale' => (IconPalette.successSoft, IconColors.success),
+      'cancel' => (IconPalette.errorSoft, IconPalette.error),
+      'scheduled' ||
+      'inspected' ||
+      'in_progress' ||
+      'awaiting_payment' => (IconPalette.warningSoft, IconPalette.warning),
+      _ => (IconColors.ink, IconColors.lime),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label ?? state,
+        style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 12),
+      ),
+    );
+  }
+}
+
+class SelectTile extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+  const SelectTile({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      decoration: ShapeDecoration(
+        color: AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: selected ? IconPalette.primary : IconColors.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+      ),
+      child: Material(
+        color: AppColors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            AppHaptics.tap();
+            onTap();
+          },
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: selected ? 13 : 14,
+              vertical: selected ? 13 : 14,
+            ),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? IconPalette.primary
+                          : IconColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: selected ? IconColors.lime : IconPalette.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (subtitle != null && subtitle!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            subtitle!,
+                            style: const TextStyle(
+                              color: IconColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Square check box used in multi-select rows.
+class CheckBoxMark extends StatelessWidget {
+  final bool checked;
+  const CheckBoxMark(this.checked, {super.key});
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: checked ? 1.0 : 0.94,
+    duration: const Duration(milliseconds: 140),
+    curve: Curves.easeOutBack,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        color: checked ? IconPalette.primary : AppColors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: checked
+            ? null
+            : Border.all(color: IconPalette.border, width: 1.5),
+      ),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 140),
+        transitionBuilder: (child, anim) =>
+            ScaleTransition(scale: anim, child: child),
+        child: checked
+            ? const Icon(
+                Icons.check,
+                key: ValueKey(true),
+                size: 16,
+                color: IconColors.lime,
+              )
+            : const SizedBox.shrink(key: ValueKey(false)),
+      ),
+    ),
+  );
+}
+
+class PriceRow extends StatelessWidget {
+  final String label;
+  final num value;
+  final bool bold;
+  final Color? color;
+  const PriceRow(
+    this.label,
+    this.value, {
+    super.key,
+    this.bold = false,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+      fontSize: bold ? 17 : 14,
+      color: color ?? (bold ? IconColors.ink : IconColors.body),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(inr(value), style: style),
+        ],
+      ),
+    );
+  }
+}
+
+/// White bar pinned to the bottom with a hairline top border.
+class BottomAction extends StatelessWidget {
+  final Widget child;
+
+  /// Optional surface overrides, so a section can match its own chrome
+  /// (the store uses the cream/forest palette). Null keeps the default
+  /// white bar on the legacy hairline, as repair, sell and checkout use.
+  final Color? background;
+  final Color? borderColor;
+
+  const BottomAction({
+    super.key,
+    required this.child,
+    this.background,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      14,
+      20,
+      14 + MediaQuery.of(context).padding.bottom,
+    ),
+    decoration: BoxDecoration(
+      color: background ?? AppColors.white,
+      border: Border(top: BorderSide(color: borderColor ?? IconColors.border)),
+    ),
+    child: child,
+  );
+}
+
+/// Bottom bar with a label/amount on the left and a primary button on the right.
+class TotalBar extends StatelessWidget {
+  final String label;
+  final String amount;
+  final String action;
+  final VoidCallback? onPressed;
+
+  /// Optional palette overrides. Left null the bar stays as it always was:
+  /// white, legacy hairline, near-black button. The store passes its forest
+  /// green so the bar matches the header above it, without moving repair,
+  /// sell or checkout off black.
+  final Color? accent;
+  final Color? onAccent;
+  final Color? labelColor;
+  final Color? amountColor;
+  final Color? background;
+  final Color? borderColor;
+
+  const TotalBar({
+    super.key,
+    required this.label,
+    required this.amount,
+    required this.action,
+    this.onPressed,
+    this.accent,
+    this.onAccent,
+    this.labelColor,
+    this.amountColor,
+    this.background,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) => BottomAction(
+    background: background,
+    borderColor: borderColor,
+    child: Row(
+      children: [
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: labelColor ?? IconColors.muted,
+              ),
+            ),
+            Text(
+              amount,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.4,
+                color: amountColor,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: FilledButton(
+            onPressed: onPressed,
+            style: accent == null
+                ? null
+                : FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: onAccent ?? AppColors.white,
+                  ),
+            child: Text(action),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Segmented section switcher pill: Store | Marketplace | Repair.
+class SectionSwitcher extends StatelessWidget {
+  final int activeIndex;
+  final ValueChanged<int> onSelect;
+  const SectionSwitcher({
+    super.key,
+    required this.activeIndex,
+    required this.onSelect,
+  });
+
+  static const _tabs = [
+    (
+      label: 'Store',
+      icon: Icons.storefront_outlined,
+      activeIcon: Icons.storefront_rounded,
+      flex: 9,
+    ),
+    (
+      label: 'Marketplace',
+      icon: Icons.shopping_bag_outlined,
+      activeIcon: Icons.shopping_bag_rounded,
+      flex: 12,
+    ),
+    (
+      label: 'Repair',
+      icon: Icons.build_outlined,
+      activeIcon: Icons.build_rounded,
+      flex: 9,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: IconColors.headerTrack,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // The selection is one pill that slides between tabs rather than
+          // three pills fading in and out: the eye follows the movement and
+          // the switch reads as a single control.
+          final totalFlex = _tabs
+              .fold<int>(0, (sum, t) => sum + t.flex)
+              .toDouble();
+          final widths = [
+            for (final t in _tabs) box.maxWidth * t.flex / totalFlex,
+          ];
+          var left = 0.0;
+          for (var i = 0; i < activeIndex && i < widths.length; i++) {
+            left += widths[i];
+          }
+
+          return SizedBox(
+            height: 44,
+            child: Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: motionOf(
+                    context,
+                    const Duration(milliseconds: 260),
+                  ),
+                  curve: Motion.move,
+                  left: left,
+                  top: 0,
+                  bottom: 0,
+                  width: widths[activeIndex.clamp(0, widths.length - 1)],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: IconColors.headerGreen,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      Expanded(
+                        flex: _tabs[i].flex,
+                        child: _SectionSwitchTab(
+                          label: _tabs[i].label,
+                          icon: i == activeIndex
+                              ? _tabs[i].activeIcon
+                              : _tabs[i].icon,
+                          selected: i == activeIndex,
+                          onTap: () {
+                            if (i != activeIndex) AppHaptics.tap();
+                            onSelect(i);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionSwitchTab extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  const _SectionSwitchTab({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          // The pill behind the row paints the selection; this stays clear.
+          color: AppColors.transparent,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.08 : 1.0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  icon,
+                  size: 17,
+                  color: selected ? IconColors.lime : IconColors.headerGreen,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedDefaultTextStyle(
+                    duration: motionOf(context, Motion.micro),
+                    curve: Motion.enter,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      letterSpacing: -0.2,
+                      color: selected ? AppColors.white : IconColors.headerInk,
+                    ),
+                    child: Text(label, maxLines: 1),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Outlined white squircle icon button used in the top header bar.
+class HeaderIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final int badge;
+  final String? tooltip;
+  const HeaderIconButton(
+    this.icon, {
+    super.key,
+    this.onTap,
+    this.badge = 0,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: IconColors.headerBorder),
+    );
+    final button = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: AppColors.white,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: shape,
+            onTap: onTap == null
+                ? null
+                : () {
+                    AppHaptics.light();
+                    onTap!();
+                  },
+            child: SizedBox(
+              width: 42,
+              height: 42,
+              child: Icon(icon, size: 20, color: IconColors.headerGreen),
+            ),
+          ),
+        ),
+        if (badge > 0)
+          Positioned(
+            top: -4,
+            right: -4,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              transitionBuilder: (child, anim) =>
+                  ScaleTransition(scale: anim, child: child),
+              child: Container(
+                key: ValueKey(badge),
+                constraints: const BoxConstraints(minWidth: 17),
+                height: 17,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: IconColors.headerGreen,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  '$badge',
+                  style: const TextStyle(
+                    color: IconColors.lime,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+  }
+}

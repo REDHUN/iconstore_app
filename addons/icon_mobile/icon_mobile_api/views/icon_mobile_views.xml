@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_mobile_token_list" model="ir.ui.view">
+        <field name="name">icon.mobile.token.list</field>
+        <field name="model">icon.mobile.token</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="user_id"/>
+                <field name="app"/>
+                <field name="device_name"/>
+                <field name="platform"/>
+                <field name="last_used"/>
+                <field name="expires_at"/>
+                <field name="push_token" optional="hide"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_icon_mobile_token" model="ir.actions.act_window">
+        <field name="name">App Sessions</field>
+        <field name="res_model">icon.mobile.token</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p>Devices logged in to the iCON customer and staff apps. Archive a session to log that device out.</p></field>
+    </record>
+
+    <record id="view_icon_mobile_notification_list" model="ir.ui.view">
+        <field name="name">icon.mobile.notification.list</field>
+        <field name="model">icon.mobile.notification</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="create_date"/>
+                <field name="partner_id"/>
+                <field name="title"/>
+                <field name="body"/>
+                <field name="is_read"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_icon_mobile_notification_form" model="ir.ui.view">
+        <field name="name">icon.mobile.notification.form</field>
+        <field name="model">icon.mobile.notification</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="partner_id"/>
+                        <field name="title"/>
+                        <field name="body"/>
+                        <field name="is_read"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_icon_mobile_notification" model="ir.actions.act_window">
+        <field name="name">App Notifications</field>
+        <field name="res_model">icon.mobile.notification</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>Create a notification to send an announcement or offer to a customer's app.</p></field>
+    </record>
+
+    <menuitem id="menu_icon_mobile" name="Mobile App" parent="icon_base.menu_icon_config" sequence="60"/>
+    <menuitem id="menu_icon_mobile_token" action="action_icon_mobile_token" parent="menu_icon_mobile" sequence="10"/>
+    <menuitem id="menu_icon_mobile_notification" action="action_icon_mobile_notification" parent="menu_icon_mobile" sequence="20"/>
+</odoo>

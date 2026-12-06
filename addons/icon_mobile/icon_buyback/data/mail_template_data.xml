@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_buyback_confirmation" model="mail.template">
+        <field name="name">iCON: Sell request confirmation</field>
+        <field name="model_id" ref="model_icon_buyback_order"/>
+        <field name="subject">Your iCON sell request {{ object.name }} is confirmed</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="description">Sent to the customer after booking a pickup on the website</field>
+        <field name="body_html" type="html">
+<div style="margin:0; padding:0; font-size:14px;">
+    <p>Hello <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p>Thank you for choosing iCON. We have received your request to sell your
+        <strong t-out="object.variant_id.display_name or ''">device</strong>.</p>
+    <ul>
+        <li>Reference: <strong t-out="object.name or ''">SELL/0001</strong></li>
+        <li>Quoted price: <strong t-out="format_amount(object.quoted_price, object.currency_id) or ''">0</strong></li>
+        <li t-if="object.service_mode == 'pickup'">Pickup: <t t-out="object.pickup_date or ''"/>
+            (<t t-out="dict(object._fields['pickup_slot'].selection).get(object.pickup_slot) or ''"/>)</li>
+        <li t-else="">Drop-off store: <t t-out="object.store_id.name or ''"/></li>
+    </ul>
+    <p>The final price is confirmed after a quick check of the device. Please keep the phone,
+        your ID proof and the accessories ready, and remove your accounts (iCloud / Google) before the pickup.</p>
+    <p><a t-att-href="object.get_portal_url()" style="background:#111;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;">Track your request</a></p>
+    <p>Team iCON</p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

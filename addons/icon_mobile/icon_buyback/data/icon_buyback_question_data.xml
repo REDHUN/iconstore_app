@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="question_calls" model="icon.buyback.question">
+        <field name="name">Can you make and receive calls?</field>
+        <field name="help_text">Check the device with a SIM card.</field>
+        <field name="section">functional</field>
+        <field name="question_type">single</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="option_calls_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_calls"/>
+        <field name="name">Yes</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">0</field>
+    </record>
+    <record id="option_calls_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_calls"/>
+        <field name="name">No</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">30</field>
+    </record>
+    <record id="question_touch" model="icon.buyback.question">
+        <field name="name">Is the touch screen working properly?</field>
+        <field name="help_text">All areas of the screen respond to touch.</field>
+        <field name="section">functional</field>
+        <field name="question_type">single</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="option_touch_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_touch"/>
+        <field name="name">Yes</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">0</field>
+    </record>
+    <record id="option_touch_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_touch"/>
+        <field name="name">No</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">35</field>
+    </record>
+    <record id="question_original_screen" model="icon.buyback.question">
+        <field name="name">Is the display original?</field>
+        <field name="help_text">Never replaced, or replaced at an authorised service centre.</field>
+        <field name="section">functional</field>
+        <field name="question_type">single</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="option_original_screen_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_original_screen"/>
+        <field name="name">Yes</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">0</field>
+    </record>
+    <record id="option_original_screen_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_original_screen"/>
+        <field name="name">No</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">15</field>
+    </record>
+    <record id="question_warranty" model="icon.buyback.question">
+        <field name="name">Is the device under brand warranty?</field>
+        <field name="help_text">A valid bill is needed to claim warranty.</field>
+        <field name="section">functional</field>
+        <field name="question_type">single</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="option_warranty_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_warranty"/>
+        <field name="name">Yes, valid bill available</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">-5</field>
+    </record>
+    <record id="option_warranty_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_warranty"/>
+        <field name="name">No</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">0</field>
+    </record>
+    <record id="question_screen" model="icon.buyback.question">
+        <field name="name">What is the condition of the screen?</field>
+        <field name="help_text"></field>
+        <field name="section">screen</field>
+        <field name="question_type">single</field>
+        <field name="sequence">50</field>
+    </record>
+    <record id="option_screen_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_screen"/>
+        <field name="name">Flawless - no scratches</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">0</field>
+    </record>
+    <record id="option_screen_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_screen"/>
+        <field name="name">Minor scratches (1-2)</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">5</field>
+    </record>
+    <record id="option_screen_2" model="icon.buyback.option">
+        <field name="question_id" ref="question_screen"/>
+        <field name="name">Heavy scratches</field>
+        <field name="sequence">2</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">12</field>
+    </record>
+    <record id="option_screen_3" model="icon.buyback.option">
+        <field name="question_id" ref="question_screen"/>
+        <field name="name">Cracked or broken glass</field>
+        <field name="sequence">3</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">30</field>
+    </record>
+    <record id="option_screen_4" model="icon.buyback.option">
+        <field name="question_id" ref="question_screen"/>
+        <field name="name">Dead pixels / lines / spots</field>
+        <field name="sequence">4</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">25</field>
+    </record>
+    <record id="question_body" model="icon.buyback.question">
+        <field name="name">What is the condition of the body?</field>
+        <field name="help_text">Back panel and frame.</field>
+        <field name="section">body</field>
+        <field name="question_type">single</field>
+        <field name="sequence">60</field>
+    </record>
+    <record id="option_body_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_body"/>
+        <field name="name">Flawless</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">0</field>
+    </record>
+    <record id="option_body_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_body"/>
+        <field name="name">Minor scratches</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">3</field>
+    </record>
+    <record id="option_body_2" model="icon.buyback.option">
+        <field name="question_id" ref="question_body"/>
+        <field name="name">Visible dents</field>
+        <field name="sequence">2</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">10</field>
+    </record>
+    <record id="option_body_3" model="icon.buyback.option">
+        <field name="question_id" ref="question_body"/>
+        <field name="name">Cracked back panel or bent frame</field>
+        <field name="sequence">3</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">18</field>
+    </record>
+    <record id="question_defects" model="icon.buyback.question">
+        <field name="name">Select any problems with your device</field>
+        <field name="help_text">Leave empty if everything works.</field>
+        <field name="section">defects</field>
+        <field name="question_type">multi</field>
+        <field name="sequence">70</field>
+    </record>
+    <record id="option_defects_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Front camera not working</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">8</field>
+        <field name="icon">fa-camera</field>
+    </record>
+    <record id="option_defects_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Back camera not working</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">12</field>
+        <field name="icon">fa-camera-retro</field>
+    </record>
+    <record id="option_defects_2" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Wi-Fi / Bluetooth issue</field>
+        <field name="sequence">2</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">6</field>
+        <field name="icon">fa-wifi</field>
+    </record>
+    <record id="option_defects_3" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Speaker faulty</field>
+        <field name="sequence">3</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">6</field>
+        <field name="icon">fa-volume-up</field>
+    </record>
+    <record id="option_defects_4" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Microphone faulty</field>
+        <field name="sequence">4</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">6</field>
+        <field name="icon">fa-microphone</field>
+    </record>
+    <record id="option_defects_5" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Face ID / fingerprint not working</field>
+        <field name="sequence">5</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">8</field>
+        <field name="icon">fa-hand-pointer-o</field>
+    </record>
+    <record id="option_defects_6" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Charging port issue</field>
+        <field name="sequence">6</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">8</field>
+        <field name="icon">fa-plug</field>
+    </record>
+    <record id="option_defects_7" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Battery health below 80%</field>
+        <field name="sequence">7</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">10</field>
+        <field name="icon">fa-battery-quarter</field>
+    </record>
+    <record id="option_defects_8" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Buttons not working</field>
+        <field name="sequence">8</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">4</field>
+        <field name="icon">fa-dot-circle-o</field>
+    </record>
+    <record id="option_defects_9" model="icon.buyback.option">
+        <field name="question_id" ref="question_defects"/>
+        <field name="name">Vibration not working</field>
+        <field name="sequence">9</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">2</field>
+        <field name="icon">fa-bell-slash</field>
+    </record>
+    <record id="question_accessories" model="icon.buyback.question">
+        <field name="name">Which of these will you NOT hand over?</field>
+        <field name="help_text">Original accessories increase the value.</field>
+        <field name="section">accessories</field>
+        <field name="question_type">multi</field>
+        <field name="sequence">80</field>
+    </record>
+    <record id="option_accessories_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_accessories"/>
+        <field name="name">Original charger</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">3</field>
+        <field name="icon">fa-plug</field>
+    </record>
+    <record id="option_accessories_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_accessories"/>
+        <field name="name">Original box with same IMEI</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">2</field>
+        <field name="icon">fa-archive</field>
+    </record>
+    <record id="option_accessories_2" model="icon.buyback.option">
+        <field name="question_id" ref="question_accessories"/>
+        <field name="name">Valid bill / invoice</field>
+        <field name="sequence">2</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">3</field>
+        <field name="icon">fa-file-text-o</field>
+    </record>
+    <record id="question_age" model="icon.buyback.question">
+        <field name="name">How old is your device?</field>
+        <field name="help_text">Based on the purchase invoice date.</field>
+        <field name="section">age</field>
+        <field name="question_type">single</field>
+        <field name="sequence">90</field>
+    </record>
+    <record id="option_age_0" model="icon.buyback.option">
+        <field name="question_id" ref="question_age"/>
+        <field name="name">Less than 3 months</field>
+        <field name="sequence">0</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">0</field>
+    </record>
+    <record id="option_age_1" model="icon.buyback.option">
+        <field name="question_id" ref="question_age"/>
+        <field name="name">3 to 6 months</field>
+        <field name="sequence">1</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">3</field>
+    </record>
+    <record id="option_age_2" model="icon.buyback.option">
+        <field name="question_id" ref="question_age"/>
+        <field name="name">6 to 11 months</field>
+        <field name="sequence">2</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">6</field>
+    </record>
+    <record id="option_age_3" model="icon.buyback.option">
+        <field name="question_id" ref="question_age"/>
+        <field name="name">Above 11 months</field>
+        <field name="sequence">3</field>
+        <field name="deduction_type">percent</field>
+        <field name="deduction">10</field>
+    </record>
+</odoo>

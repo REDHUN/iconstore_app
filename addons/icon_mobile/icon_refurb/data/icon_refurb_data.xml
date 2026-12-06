@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="public_category_refurbished" model="product.public.category">
+        <field name="name">Refurbished Phones</field>
+        <field name="sequence">1</field>
+    </record>
+
+    <record id="product_attribute_condition" model="product.attribute">
+        <field name="name">Condition</field>
+        <field name="display_type">radio</field>
+        <field name="create_variant">always</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="attr_condition_fair" model="product.attribute.value">
+        <field name="name">Fair</field>
+        <field name="attribute_id" ref="product_attribute_condition"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="attr_condition_good" model="product.attribute.value">
+        <field name="name">Good</field>
+        <field name="attribute_id" ref="product_attribute_condition"/>
+        <field name="sequence">2</field>
+    </record>
+    <record id="attr_condition_excellent" model="product.attribute.value">
+        <field name="name">Excellent</field>
+        <field name="attribute_id" ref="product_attribute_condition"/>
+        <field name="sequence">3</field>
+    </record>
+
+    <record id="product_attribute_storage" model="product.attribute">
+        <field name="name">Storage</field>
+        <field name="display_type">pills</field>
+        <field name="create_variant">always</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="attr_storage_64gb" model="product.attribute.value">
+        <field name="name">64 GB</field>
+        <field name="attribute_id" ref="product_attribute_storage"/>
+        <field name="sequence">0</field>
+    </record>
+    <record id="attr_storage_128gb" model="product.attribute.value">
+        <field name="name">128 GB</field>
+        <field name="attribute_id" ref="product_attribute_storage"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="attr_storage_256gb" model="product.attribute.value">
+        <field name="name">256 GB</field>
+        <field name="attribute_id" ref="product_attribute_storage"/>
+        <field name="sequence">2</field>
+    </record>
+    <record id="attr_storage_512gb" model="product.attribute.value">
+        <field name="name">512 GB</field>
+        <field name="attribute_id" ref="product_attribute_storage"/>
+        <field name="sequence">3</field>
+    </record>
+    <record id="attr_storage_1tb" model="product.attribute.value">
+        <field name="name">1 TB</field>
+        <field name="attribute_id" ref="product_attribute_storage"/>
+        <field name="sequence">4</field>
+    </record>
+    <record id="product_attribute_color" model="product.attribute">
+        <field name="name">Colour</field>
+        <field name="display_type">color</field>
+        <field name="create_variant">always</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="attr_color_black" model="product.attribute.value">
+        <field name="name">Black</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#1f1f1f</field>
+        <field name="sequence">0</field>
+    </record>
+    <record id="attr_color_white" model="product.attribute.value">
+        <field name="name">White</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#f5f5f5</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="attr_color_blue" model="product.attribute.value">
+        <field name="name">Blue</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#3b6fb6</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="attr_color_green" model="product.attribute.value">
+        <field name="name">Green</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#5b7f63</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="attr_color_purple" model="product.attribute.value">
+        <field name="name">Purple</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#b9a7d6</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="attr_color_red" model="product.attribute.value">
+        <field name="name">Red</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#c0262d</field>
+        <field name="sequence">5</field>
+    </record>
+    <record id="attr_color_gold" model="product.attribute.value">
+        <field name="name">Gold</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#e6c78f</field>
+        <field name="sequence">6</field>
+    </record>
+    <record id="attr_color_silver" model="product.attribute.value">
+        <field name="name">Silver</field>
+        <field name="attribute_id" ref="product_attribute_color"/>
+        <field name="html_color">#d9d9d9</field>
+        <field name="sequence">7</field>
+    </record>
+    <record id="qc_check_1" model="icon.refurb.check">
+        <field name="name">Display &amp; touch</field>
+        <field name="category">hardware</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="qc_check_2" model="icon.refurb.check">
+        <field name="name">Battery health &amp; charging</field>
+        <field name="category">hardware</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="qc_check_3" model="icon.refurb.check">
+        <field name="name">Rear &amp; front cameras</field>
+        <field name="category">hardware</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="qc_check_4" model="icon.refurb.check">
+        <field name="name">Speakers &amp; earpiece</field>
+        <field name="category">hardware</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="qc_check_5" model="icon.refurb.check">
+        <field name="name">Microphones</field>
+        <field name="category">hardware</field>
+        <field name="sequence">50</field>
+    </record>
+    <record id="qc_check_6" model="icon.refurb.check">
+        <field name="name">Wi-Fi, Bluetooth &amp; GPS</field>
+        <field name="category">hardware</field>
+        <field name="sequence">60</field>
+    </record>
+    <record id="qc_check_7" model="icon.refurb.check">
+        <field name="name">SIM / network &amp; calling</field>
+        <field name="category">hardware</field>
+        <field name="sequence">70</field>
+    </record>
+    <record id="qc_check_8" model="icon.refurb.check">
+        <field name="name">Buttons &amp; vibration</field>
+        <field name="category">hardware</field>
+        <field name="sequence">80</field>
+    </record>
+    <record id="qc_check_9" model="icon.refurb.check">
+        <field name="name">Sensors (proximity, gyro, compass)</field>
+        <field name="category">hardware</field>
+        <field name="sequence">90</field>
+    </record>
+    <record id="qc_check_10" model="icon.refurb.check">
+        <field name="name">Face ID / fingerprint</field>
+        <field name="category">hardware</field>
+        <field name="sequence">100</field>
+    </record>
+    <record id="qc_check_11" model="icon.refurb.check">
+        <field name="name">Body &amp; screen cosmetic grading</field>
+        <field name="category">cosmetic</field>
+        <field name="sequence">110</field>
+    </record>
+    <record id="qc_check_12" model="icon.refurb.check">
+        <field name="name">Latest OS update installed</field>
+        <field name="category">software</field>
+        <field name="sequence">120</field>
+    </record>
+    <record id="qc_check_13" model="icon.refurb.check">
+        <field name="name">Previous accounts removed (iCloud / FRP)</field>
+        <field name="category">security</field>
+        <field name="sequence">130</field>
+    </record>
+    <record id="qc_check_14" model="icon.refurb.check">
+        <field name="name">Data wiped &amp; factory reset</field>
+        <field name="category">security</field>
+        <field name="sequence">140</field>
+    </record>
+    <record id="qc_check_15" model="icon.refurb.check">
+        <field name="name">IMEI verified (not blacklisted)</field>
+        <field name="category">security</field>
+        <field name="sequence">150</field>
+    </record>
+</odoo>

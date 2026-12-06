@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_breadcrumbs_repair" inherit_id="portal.portal_breadcrumbs" priority="41">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'repair_booking'" t-attf-class="breadcrumb-item #{'active' if not booking else ''}">
+                <a t-if="booking" href="/my/repairs">Repairs</a>
+                <t t-else="">Repairs</t>
+            </li>
+            <li t-if="page_name == 'repair_booking' and booking" class="breadcrumb-item active" t-out="booking.name"/>
+        </xpath>
+    </template>
+
+    <template id="portal_my_home_repair" inherit_id="portal.portal_my_home" priority="41">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_client_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/icon_base/static/description/icon.png'"/>
+                <t t-set="title">Repairs</t>
+                <t t-set="url" t-value="'/my/repairs'"/>
+                <t t-set="text">Track your phone repairs and warranty</t>
+                <t t-set="placeholder_count" t-value="'repair_booking_count'"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="portal_my_repairs" name="My Repairs">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar"><t t-set="title">Repairs</t></t>
+            <div t-if="not bookings" class="alert alert-info">
+                No repairs yet. <a href="/repair">Book a repair</a>.
+            </div>
+            <t t-if="bookings" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Device</th>
+                        <th class="d-none d-md-table-cell">Date</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="bookings" t-as="b">
+                        <td><a t-att-href="b.get_portal_url()" t-out="b.name"/></td>
+                        <td t-out="b.model_id.display_name"/>
+                        <td class="d-none d-md-table-cell"><span t-field="b.booking_date"/></td>
+                        <td class="text-end"><span t-field="b.amount_total"/></td>
+                        <td class="text-center"><span t-attf-class="icon-status #{b._get_status_class()}" t-field="b.state"/></td>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_repair" name="Repair Booking">
+        <t t-call="portal.portal_layout">
+            <t t-set="o_portal_fullwidth_alert" groups="icon_base.group_icon_user">
+                <t t-call="portal.portal_back_in_edit_mode">
+                    <t t-set="backend_url" t-value="'/odoo/action-icon_repair.action_icon_repair_booking/%s' % booking.id"/>
+                </t>
+            </t>
+            <div t-if="booked" class="alert alert-success d-flex align-items-center gap-2">
+                <i class="fa fa-check-circle fa-2x"/>
+                <div><strong>Repair booked!</strong> Your reference is <strong t-out="booking.name"/>. Our team will call you to confirm.</div>
+            </div>
+            <div class="row g-4 mt-1">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="text-muted small">Repair booking</div>
+                                    <h2 class="h4 fw-bold" t-out="booking.name"/>
+                                </div>
+                                <span t-attf-class="icon-status #{booking._get_status_class()}" t-field="booking.state"/>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-sm-6 mb-3">
+                                    <div class="text-muted small">Device</div>
+                                    <div class="fw-semibold" t-out="booking.model_id.display_name"/>
+                                </div>
+                                <div class="col-sm-6 mb-3">
+                                    <div class="text-muted small"><span t-field="booking.service_mode"/></div>
+                                    <div class="fw-semibold"><span t-field="booking.booking_date"/>, <span t-field="booking.booking_slot"/></div>
+                                    <div t-if="booking.service_mode == 'store'" class="small text-muted" t-out="booking.store_id.name"/>
+                                    <div t-else="" class="small text-muted"><t t-out="booking.street"/>, <t t-out="booking.city"/></div>
+                                </div>
+                                <div t-if="booking.technician_id" class="col-sm-6 mb-3">
+                                    <div class="text-muted small">Technician</div>
+                                    <div class="fw-semibold" t-out="booking.technician_id.name"/>
+                                </div>
+                                <div t-if="booking.warranty_end_date" class="col-sm-6 mb-3">
+                                    <div class="text-muted small">Warranty valid until</div>
+                                    <div class="fw-semibold"><span t-field="booking.warranty_end_date"/></div>
+                                </div>
+                            </div>
+                            <table class="table table-sm">
+                                <thead><tr><th>Repair</th><th>Warranty</th><th class="text-end">Price</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="booking.line_ids" t-as="line">
+                                        <td t-out="line.issue_id.name"/>
+                                        <td><t t-if="line.warranty_months"><t t-out="line.warranty_months"/> months</t></td>
+                                        <td class="text-end"><span t-field="line.price"/></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot><tr><th colspan="2">Total</th><th class="text-end"><span t-field="booking.amount_total"/></th></tr></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="h5">Messages</h3>
+                        <t t-call="portal.message_thread"><t t-set="object" t-value="booking"/></t>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-body small">
+                            <h4 class="h6 fw-bold">Before the repair</h4>
+                            <ul class="mb-0 ps-3">
+                                <li>Back up your data</li>
+                                <li>Keep your screen lock / passcode handy for testing</li>
+                                <li>Remove the SIM and memory card</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

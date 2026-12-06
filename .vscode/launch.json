@@ -1,0 +1,28 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "icon_customer",
+            "cwd": "mobile\\icon_app\\icon_app\\icon_customer",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "icon_customer (profile mode)",
+            "cwd": "mobile\\icon_app\\icon_app\\icon_customer",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "icon_customer (release mode)",
+            "cwd": "mobile\\icon_app\\icon_app\\icon_customer",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        }
+    ]
+}

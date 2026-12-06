@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_device_model_form_repair" model="ir.ui.view">
+        <field name="name">icon.device.model.form.repair</field>
+        <field name="model">icon.device.model</field>
+        <field name="inherit_id" ref="icon_base.view_icon_device_model_form"/>
+        <field name="arch" type="xml">
+            <page name="specs" position="before">
+                <page string="Repair Prices" name="repair_prices">
+                    <field name="repair_price_ids" context="{'default_model_id': id}">
+                        <list editable="bottom">
+                            <field name="issue_id"/>
+                            <field name="part_quality"/>
+                            <field name="price"/>
+                            <field name="compare_price"/>
+                            <field name="warranty_months"/>
+                            <field name="duration"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+</odoo>

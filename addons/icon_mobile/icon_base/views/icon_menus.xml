@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_icon_root" name="iCON Store" sequence="5"
+              web_icon="icon_base,static/description/icon.png"
+              groups="group_icon_user"/>
+
+    <!-- Placeholders other iCON modules hang their menus on -->
+    <menuitem id="menu_icon_operations" name="Operations" parent="menu_icon_root" sequence="10"/>
+    <menuitem id="menu_icon_catalog" name="Catalog" parent="menu_icon_root" sequence="50"/>
+    <menuitem id="menu_icon_config" name="Configuration" parent="menu_icon_root" sequence="90"
+              groups="group_icon_manager"/>
+
+    <menuitem id="menu_icon_device_model" action="action_icon_device_model" parent="menu_icon_catalog" sequence="10"/>
+    <menuitem id="menu_icon_device_variant" action="action_icon_device_variant" parent="menu_icon_catalog" sequence="20"/>
+    <menuitem id="menu_icon_device_brand" action="action_icon_device_brand" parent="menu_icon_catalog" sequence="30"/>
+    <menuitem id="menu_icon_store" action="action_icon_store" parent="menu_icon_config" sequence="10"/>
+</odoo>

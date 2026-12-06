@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_repair_confirmation" model="mail.template">
+        <field name="name">iCON: Repair booking confirmation</field>
+        <field name="model_id" ref="model_icon_repair_booking"/>
+        <field name="subject">Your iCON repair booking {{ object.name }}</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="description">Sent to the customer after booking a repair on the website</field>
+        <field name="body_html" type="html">
+<div style="margin:0; padding:0; font-size:14px;">
+    <p>Hello <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p>Your repair for <strong t-out="object.model_id.display_name or ''">device</strong> is booked.</p>
+    <ul>
+        <li>Reference: <strong t-out="object.name or ''">REP/0001</strong></li>
+        <li>Repairs: <t t-out="', '.join(object.line_ids.issue_id.mapped('name')) or ''"/></li>
+        <li>Estimated total: <strong t-out="format_amount(object.amount_total, object.currency_id) or ''">0</strong></li>
+        <li t-if="object.service_mode != 'store'">Date: <t t-out="object.booking_date or ''"/>
+            (<t t-out="dict(object._fields['booking_slot'].selection).get(object.booking_slot) or ''"/>)</li>
+        <li t-else="">Store: <t t-out="object.store_id.name or ''"/></li>
+    </ul>
+    <p><a t-att-href="object.get_portal_url()" style="background:#111;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;">Track your repair</a></p>
+    <p>Team iCON</p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

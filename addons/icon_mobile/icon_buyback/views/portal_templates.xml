@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_breadcrumbs_buyback" inherit_id="portal.portal_breadcrumbs" priority="40">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'sell_request'" t-attf-class="breadcrumb-item #{'active' if not order else ''}">
+                <a t-if="order" href="/my/sell-requests">Sell Requests</a>
+                <t t-else="">Sell Requests</t>
+            </li>
+            <li t-if="page_name == 'sell_request' and order" class="breadcrumb-item active" t-out="order.name"/>
+        </xpath>
+    </template>
+
+    <template id="portal_my_home_buyback" inherit_id="portal.portal_my_home" priority="40">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_client_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/icon_base/static/description/icon.png'"/>
+                <t t-set="title">Sell Requests</t>
+                <t t-set="url" t-value="'/my/sell-requests'"/>
+                <t t-set="text">Track the phones you sold to iCON</t>
+                <t t-set="placeholder_count" t-value="'buyback_count'"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="portal_my_sell_requests" name="My Sell Requests">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar"><t t-set="title">Sell Requests</t></t>
+            <div t-if="not orders" class="alert alert-info">
+                You have not sold any device yet. <a href="/sell-phone">Get an instant quote</a>.
+            </div>
+            <t t-if="orders" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Device</th>
+                        <th class="d-none d-md-table-cell">Pickup</th>
+                        <th class="text-end">Price</th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="orders" t-as="o">
+                        <td><a t-att-href="o.get_portal_url()" t-out="o.name"/></td>
+                        <td t-out="o.variant_id.display_name"/>
+                        <td class="d-none d-md-table-cell">
+                            <t t-if="o.service_mode == 'pickup'"><span t-field="o.pickup_date"/> <span t-field="o.pickup_slot"/></t>
+                            <t t-else="" t-out="o.store_id.name"/>
+                        </td>
+                        <td class="text-end">
+                            <span t-out="o.final_price or o.quoted_price" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                        </td>
+                        <td class="text-center"><span t-attf-class="icon-status #{o._get_status_class()}" t-field="o.state"/></td>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_sell_request" name="Sell Request">
+        <t t-call="portal.portal_layout">
+            <t t-set="o_portal_fullwidth_alert" groups="icon_base.group_icon_user">
+                <t t-call="portal.portal_back_in_edit_mode">
+                    <t t-set="backend_url" t-value="'/odoo/action-icon_buyback.action_icon_buyback_order/%s' % order.id"/>
+                </t>
+            </t>
+            <div t-if="booked" class="alert alert-success d-flex align-items-center gap-2">
+                <i class="fa fa-check-circle fa-2x"/>
+                <div>
+                    <strong>Booking confirmed!</strong> Your reference is <strong t-out="order.name"/>.
+                    <t t-if="order.service_mode == 'pickup'">Our agent will call you before the pickup.</t>
+                    <t t-else="">Please visit the store with your device and ID proof.</t>
+                </div>
+            </div>
+            <div class="row g-4 mt-1">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="text-muted small">Sell request</div>
+                                    <h2 class="h4 fw-bold" t-out="order.name"/>
+                                </div>
+                                <span t-attf-class="icon-status #{order._get_status_class()}" t-field="order.state"/>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-sm-6 mb-3">
+                                    <div class="text-muted small">Device</div>
+                                    <div class="fw-semibold" t-out="order.variant_id.display_name"/>
+                                    <div t-if="order.imei" class="small">IMEI: <t t-out="order.imei"/></div>
+                                </div>
+                                <div class="col-sm-6 mb-3">
+                                    <div class="text-muted small"><t t-if="order.service_mode == 'pickup'">Pickup</t><t t-else="">Drop-off store</t></div>
+                                    <t t-if="order.service_mode == 'pickup'">
+                                        <div class="fw-semibold"><span t-field="order.pickup_date"/>, <span t-field="order.pickup_slot"/></div>
+                                        <div class="small text-muted"><t t-out="order.street"/>, <t t-out="order.city"/> <t t-out="order.zip"/></div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="fw-semibold" t-out="order.store_id.name"/>
+                                        <div class="small text-muted" t-out="order.store_id._get_address_line()"/>
+                                    </t>
+                                </div>
+                                <div class="col-sm-6 mb-3">
+                                    <div class="text-muted small">Payout</div>
+                                    <div class="fw-semibold"><span t-field="order.payout_method"/> <t t-if="order.upi_id">(<t t-out="order.upi_id"/>)</t></div>
+                                </div>
+                            </div>
+                            <h3 class="h6 fw-bold mt-2">Declared condition</h3>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span t-foreach="order.option_ids" t-as="opt" class="badge text-bg-light border" t-out="opt.display_name"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="h5">Messages</h3>
+                        <t t-call="portal.message_thread">
+                            <t t-set="object" t-value="order"/>
+                        </t>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <div class="text-muted small">Quoted price</div>
+                            <div class="icon-price-big" t-out="order.quoted_price" t-options="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+                            <t t-if="order.final_price and order.state in ('inspected', 'purchased', 'paid')">
+                                <hr/>
+                                <div class="text-muted small">Final price after inspection</div>
+                                <div class="fs-3 fw-bold" t-out="order.final_price" t-options="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+                            </t>
+                            <div t-if="order.state == 'paid'" class="alert alert-success small mt-3 mb-0">
+                                Paid on <span t-field="order.paid_date" t-options="{'widget': 'date'}"/>
+                                <t t-if="order.payout_reference"> - Ref <t t-out="order.payout_reference"/></t>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card mt-3">
+                        <div class="card-body small">
+                            <h4 class="h6 fw-bold">Before the pickup</h4>
+                            <ul class="mb-0 ps-3">
+                                <li>Back up your data and sign out of iCloud / Google</li>
+                                <li>Remove your SIM and memory cards</li>
+                                <li>Keep a government ID proof ready</li>
+                                <li>Keep the charger, box and bill if available</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,57 @@
+# ---------------------------------------------------------------
+# iCON project .gitignore
+# Created by the pre-admin Phase 0 checkpoint.
+# Excludes runtime data, build caches and secrets. Never commit
+# the PostgreSQL cluster, the Odoo filestore or the db password.
+# ---------------------------------------------------------------
+
+# Local-native runtime (database cluster, filestore, sessions, logs, secrets)
+/.local-native/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Flutter / Dart build output and caches
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml.bak
+
+# Android / Gradle
+.gradle/
+local.properties
+*.jks
+*.keystore
+captures/
+
+# IDE
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/shelf/
+*.swp
+*.swo
+
+# OS noise
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Secrets / environment
+*.env
+.env.*
+!.env.example
+**/db-password
+**/*secret*
+**/*credentials*
+
+# Database dumps must never enter the repository
+*.dump
+*.sql.gz
+*.backup
+
+# Backup roots, if ever created inside the tree
+/iCON_Backups/

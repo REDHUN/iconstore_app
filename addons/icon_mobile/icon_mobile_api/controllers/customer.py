@@ -1,0 +1,567 @@
+"""Customer app endpoints."""
+from odoo import _, fields, http
+from odoo.fields import Domain
+from odoo.http import request
+
+from odoo.addons.icon_base.controllers.utils import PIN_RE, UPI_RE
+from .base import (ApiError, api_route, ids_list, money, ser_banner, ser_brand, ser_buyback, ser_issue, ser_model,
+                   ser_staff_user, ser_product_card, ser_question, ser_repair, ser_repair_price, ser_sale_order,
+                   ser_store, ser_store_category, to_int, image_url, selection_label)
+from ..models.icon_mobile_otp import normalize_phone
+from .market import ser_listing
+
+PAGE_SIZE = 20
+
+
+class IconMobileCustomerApi(http.Controller):
+
+    # ------------------------------------------------------------------
+    # helpers
+    # ------------------------------------------------------------------
+    def _partner(self, session):
+        return session.user_id.partner_id
+
+    def _sellable_models(self):
+        return Domain('is_published', '=', True) & Domain('variant_ids.buyback_base_price', '>', 0)
+
+    def _repairable_models(self):
+        return Domain('is_published', '=', True) & Domain('repair_price_ids', '!=', False)
+
+    def _refurb_domain(self):
+        website = request.env['website'].sudo().get_current_website()
+        return Domain([('is_refurbished', '=', True), ('sale_ok', '=', True), ('is_published', '=', True)]) \
+            & Domain(website.website_domain())
+
+    def _published_model(self, model_id):
+        model = request.env['icon.device.model'].sudo().browse(to_int(model_id)).exists()
+        if not model or not model.is_published:
+            raise ApiError(_('Device not found.'), 'not_found', 404)
+        return model
+
+    def _address_vals(self, payload, required=True):
+        vals = {k: (payload.get(k) or '').strip() or False for k in ('street', 'street2', 'city', 'zip')}
+        vals['state_id'] = to_int(payload.get('state_id')) or False
+        if required:
+            missing = [k for k in ('street', 'city', 'zip') if not vals[k]]
+            if missing:
+                raise ApiError(_('Please fill in your address (%s).', ', '.join(missing)), 'validation_error')
+        if vals['zip'] and not PIN_RE.match(vals['zip']):
+            raise ApiError(_('Enter a valid 6 digit PIN code.'), 'validation_error')
+        return vals
+
+    def _check_date(self, value):
+        try:
+            date = fields.Date.to_date(value)
+        except (TypeError, ValueError):
+            date = None
+        if not date or date < fields.Date.context_today(request.env.user):
+            raise ApiError(_('Choose a valid date from today onwards.'), 'validation_error')
+        return date
+
+    # ------------------------------------------------------------------
+    # auth & profile
+    # ------------------------------------------------------------------
+    @api_route('/auth/otp/request', methods=('POST',))
+    def otp_request(self, payload, session):
+        return request.env['icon.mobile.otp'].sudo().request_otp(payload.get('phone'))
+
+    @api_route('/auth/otp/verify', methods=('POST',))
+    def otp_verify(self, payload, session):
+        phone = request.env['icon.mobile.otp'].sudo().verify_otp(payload.get('phone'), payload.get('code'))
+        Token = request.env['icon.mobile.token'].sudo()
+        # One app for everyone: staff numbers get the staff role, everyone else the customer role.
+        staff = request.env['res.users']._icon_find_staff_by_phone(phone)
+        if staff:
+            token = Token.issue(staff, 'staff', payload.get('device_name'), payload.get('platform'))
+            return {'token': token, 'role': 'staff', 'user': ser_staff_user(staff), 'is_new': False}
+        user = self._get_or_create_customer(phone, (payload.get('name') or '').strip())
+        token = Token.issue(user, 'customer', payload.get('device_name'), payload.get('platform'))
+        return {'token': token, 'role': 'customer', 'user': self._profile(user.partner_id),
+                'is_new': not user.partner_id.email}
+
+    def _get_or_create_customer(self, phone, name):
+        Users = request.env['res.users'].sudo().with_context(active_test=False)
+        user = Users.search([('login', '=', phone)], limit=1)
+        if user:
+            if not user.active:
+                raise ApiError(_('This account is disabled. Please contact iCON.'), 'forbidden', 403)
+            if user.has_group('base.group_user'):
+                raise ApiError(_('This number belongs to an Odoo user without iCON app staff access. '
+                                 'Ask your manager to enable "iCON App Staff" on your user.'), 'forbidden', 403)
+            return user
+        Partner = request.env['res.partner'].sudo()
+        partner = Partner.search(['|', ('phone', '=', phone), ('phone', '=', f'+91{phone}')], limit=1)
+        if partner and partner.user_ids:
+            partner = Partner
+        if not partner:
+            partner = Partner.create({'name': name or f'Customer {phone[-4:]}', 'phone': phone,
+                                      'country_id': request.env.ref('base.in').id})
+        return Users.with_context(no_reset_password=True).create({
+            'name': partner.name, 'login': phone, 'partner_id': partner.id,
+            'group_ids': [(6, 0, [request.env.ref('base.group_portal').id])],
+        })
+
+    def _profile(self, partner):
+        return {'id': partner.id, 'name': partner.name, 'phone': partner.phone, 'email': partner.email,
+                'street': partner.street, 'street2': partner.street2, 'city': partner.city,
+                'zip': partner.zip, 'state_id': partner.state_id.id or None, 'state': partner.state_id.name or None}
+
+    @api_route('/session', login=True)
+    def session_info(self, payload, session):
+        """Which screens the app should show for the current token."""
+        user = session.user_id
+        if session.app == 'staff':
+            if not user.has_group('icon_base.group_icon_user'):
+                raise ApiError(_('Your staff access was removed. Please log in again.'), 'unauthorized', 401)
+            return {'role': 'staff', 'user': ser_staff_user(user)}
+        return {'role': 'customer', 'user': self._profile(user.partner_id)}
+
+    @api_route('/auth/logout', methods=('POST',), login=True)
+    def logout(self, payload, session):
+        session.sudo().active = False
+        return True
+
+    @api_route('/me', methods=('GET',), login=True, app='customer')
+    def me(self, payload, session):
+        return self._profile(self._partner(session))
+
+    @api_route('/me', methods=('PUT', 'POST'), login=True, app='customer')
+    def me_update(self, payload, session):
+        partner = self._partner(session).sudo()
+        vals = {}
+        if payload.get('name'):
+            vals['name'] = payload['name'].strip()
+        if 'email' in payload:
+            email = (payload.get('email') or '').strip()
+            if email and '@' not in email:
+                raise ApiError(_('Enter a valid email address.'), 'validation_error')
+            vals['email'] = email or False
+        if any(k in payload for k in ('street', 'city', 'zip')):
+            vals.update(self._address_vals(payload, required=False))
+        partner.write(vals)
+        if vals.get('name'):
+            session.user_id.sudo().name = vals['name']
+        return self._profile(partner)
+
+    @api_route('/devices', methods=('POST',), login=True)
+    def register_device(self, payload, session):
+        session.sudo().write({'push_token': payload.get('push_token') or False,
+                              'platform': payload.get('platform') if payload.get('platform') in ('android', 'ios', 'web') else session.platform})
+        return True
+
+    # ------------------------------------------------------------------
+    # catalog
+    # ------------------------------------------------------------------
+    @api_route('/config')
+    def config(self, payload, session):
+        order = request.env['icon.buyback.order']
+        return {
+            'currency': {'symbol': request.env.company.currency_id.symbol, 'name': request.env.company.currency_id.name},
+            'slots': [{'key': k, 'label': v} for k, v in order._fields['pickup_slot'].selection],
+            'states': [{'id': s.id, 'name': s.name} for s in
+                       request.env['res.country.state'].sudo().search([('country_id.code', '=', 'IN')])],
+            'payout_methods': [{'key': 'upi', 'label': 'UPI'}, {'key': 'bank', 'label': 'Bank Transfer'},
+                               {'key': 'cash', 'label': 'Cash'}],
+            'support_phone': request.env.company.phone, 'support_email': request.env.company.email,
+        }
+
+    @api_route('/home')
+    def home(self, payload, session):
+        env = request.env
+        Model = env['icon.device.model'].sudo()
+        products = env['product.template'].sudo().search(self._refurb_domain())
+        return {
+            'brands': [ser_brand(b) for b in env['icon.device.brand'].sudo().search(
+                [('is_published', '=', True), ('is_popular', '=', True)], limit=12)],
+            'sell_models': [ser_model(m) for m in Model.search(
+                self._sellable_models() & Domain('is_popular', '=', True), limit=10)],
+            'deals': [ser_product_card(p) for p in products.sorted(lambda p: (-p.refurb_saving_pct, p.id))[:10]],
+            'repair_issues': [ser_issue(i) for i in env['icon.repair.issue'].sudo().search([], limit=8)],
+            'stores': [ser_store(s) for s in env['icon.store'].sudo().search([('is_published', '=', True)], limit=5)],
+            'market_listings': [ser_listing(l, session.user_id.partner_id if session and session.app == 'customer' else None)
+                                for l in env['icon.marketplace.listing'].sudo().search([('state', '=', 'active')], limit=10)],
+            'store_categories': [ser_store_category(c, with_count=False) for c in self._store_categories()],
+        }
+
+    @api_route('/brands')
+    def brands(self, payload, session):
+        service = payload.get('service', 'sell')
+        domain = [('is_published', '=', True)]
+        if service == 'sell':
+            domain.append(('model_ids.variant_ids.buyback_base_price', '>', 0))
+        elif service == 'repair':
+            domain.append(('model_ids.is_published', '=', True))
+        return [ser_brand(b) for b in request.env['icon.device.brand'].sudo().search(domain)]
+
+    @api_route('/repair/series')
+    def repair_series(self, payload, session):
+        brand_id = to_int(payload.get('brand_id'))
+        domain = [('is_published', '=', True), ('series', '!=', False)]
+        if brand_id:
+            domain.append(('brand_id', '=', brand_id))
+        models_with_series = request.env['icon.device.model'].sudo().search(domain)
+        seen = []
+        seen_set = set()
+        for m in models_with_series:
+            s = (m.series or '').strip()
+            if s and s not in seen_set:
+                seen_set.add(s)
+                seen.append(s)
+        return seen
+
+    @api_route('/models')
+    def models(self, payload, session):
+        service = payload.get('service', 'sell')
+        if service in ('all', 'repair'):
+            domain = Domain('is_published', '=', True)
+        else:
+            domain = self._sellable_models()
+        if to_int(payload.get('brand_id')):
+            domain &= Domain('brand_id', '=', to_int(payload['brand_id']))
+        if payload.get('series'):
+            domain &= Domain('series', '=', payload['series'])
+        if payload.get('q'):
+            domain &= Domain('display_name', 'ilike', payload['q'])
+        limit = min(to_int(payload.get('limit')) or 100, 200)
+        offset = max(to_int(payload.get('offset')) or 0, 0)
+        return [ser_model(m) for m in request.env['icon.device.model'].sudo().search(domain, limit=limit, offset=offset)]
+
+    @api_route('/models/<int:model_id>')
+    def model_detail(self, payload, session, model_id):
+        return ser_model(self._published_model(model_id), full=True)
+
+    @api_route('/stores')
+    def stores(self, payload, session):
+        domain = [('is_published', '=', True)]
+        service = payload.get('service')
+        if service in ('sell', 'buy', 'repair'):
+            domain.append((f'offers_{service}', '=', True))
+        return [ser_store(s) for s in request.env['icon.store'].sudo().search(domain)]
+
+    # ------------------------------------------------------------------
+    # sell phone
+    # ------------------------------------------------------------------
+    @api_route('/sell/questions')
+    def sell_questions(self, payload, session):
+        model = self._published_model(payload.get('model_id')) if payload.get('model_id') else None
+        domain = [('device_type', 'in', (False, model.device_type))] if model else []
+        return [ser_question(q) for q in request.env['icon.buyback.question'].sudo().search(domain)]
+
+    def _quote(self, payload):
+        variant = request.env['icon.device.variant'].sudo().browse(to_int(payload.get('variant_id'))).exists()
+        if not variant or not variant.model_id.is_published or variant.buyback_base_price <= 0:
+            raise ApiError(_('Device variant not found.'), 'not_found', 404)
+        questions = request.env['icon.buyback.question'].sudo().search(
+            [('device_type', 'in', (False, variant.model_id.device_type))])
+        options = request.env['icon.buyback.option'].sudo().browse(ids_list(payload.get('option_ids'))).exists()
+        options = options.filtered(lambda o: o.question_id in questions)
+        missing = questions.filtered(lambda q: q.question_type == 'single' and q not in options.question_id)
+        if missing:
+            raise ApiError(_('Please answer: %s', missing[0].name), 'validation_error')
+        return variant, options, variant._icon_buyback_quote(options)
+
+    @api_route('/sell/quote', methods=('POST',))
+    def sell_quote(self, payload, session):
+        variant, options, quote = self._quote(payload)
+        return {
+            'variant': variant.display_name, 'max_price': money(quote['base']), 'price': money(quote['price']),
+            'deductions': [{'label': o.name, 'amount': money(a)} for o, a in quote['lines']],
+        }
+
+    @api_route('/sell/requests', methods=('POST',), login=True, app='customer')
+    def sell_create(self, payload, session):
+        variant, options, quote = self._quote(payload)
+        partner = self._partner(session)
+        mode = 'store' if payload.get('service_mode') == 'store' else 'pickup'
+        payout = payload.get('payout_method') if payload.get('payout_method') in ('upi', 'bank', 'cash') else 'upi'
+        upi = (payload.get('upi_id') or '').strip()
+        if upi and not UPI_RE.match(upi):
+            raise ApiError(_('Enter a valid UPI ID, e.g. name@okbank.'), 'validation_error')
+        vals = {
+            'partner_id': partner.id, 'variant_id': variant.id, 'option_ids': [(6, 0, options.ids)],
+            'source': 'app', 'service_mode': mode, 'phone': partner.phone, 'email': partner.email,
+            'payout_method': payout, 'upi_id': upi or False,
+            'customer_note': (payload.get('note') or '').strip() or False,
+        }
+        if mode == 'store':
+            store = request.env['icon.store'].sudo().browse(to_int(payload.get('store_id'))).exists()
+            if not store:
+                raise ApiError(_('Choose a store.'), 'validation_error')
+            vals['store_id'] = store.id
+        else:
+            vals.update(self._address_vals(payload))
+            vals['pickup_date'] = self._check_date(payload.get('pickup_date'))
+            slots = dict(request.env['icon.buyback.order']._fields['pickup_slot'].selection)
+            if payload.get('pickup_slot') not in slots:
+                raise ApiError(_('Choose a time slot.'), 'validation_error')
+            vals['pickup_slot'] = payload['pickup_slot']
+        order = request.env['icon.buyback.order'].sudo().create(vals)
+        order.message_subscribe(partner_ids=partner.ids)
+        template = request.env.ref('icon_buyback.mail_template_buyback_confirmation', raise_if_not_found=False)
+        if template and order.email:
+            template.sudo().send_mail(order.id)
+        return ser_buyback(order, full=True)
+
+    def _my_buyback(self, session, order_id):
+        order = request.env['icon.buyback.order'].sudo().browse(order_id).exists()
+        if not order or order.partner_id.commercial_partner_id != self._partner(session).commercial_partner_id:
+            raise ApiError(_('Not found.'), 'not_found', 404)
+        return order
+
+    @api_route('/sell/requests', login=True, app='customer')
+    def sell_list(self, payload, session):
+        orders = request.env['icon.buyback.order'].sudo().search(
+            [('partner_id', 'child_of', self._partner(session).commercial_partner_id.id)], limit=100)
+        return [ser_buyback(o) for o in orders]
+
+    @api_route('/sell/requests/<int:order_id>', login=True, app='customer')
+    def sell_detail(self, payload, session, order_id):
+        return ser_buyback(self._my_buyback(session, order_id), full=True)
+
+    @api_route('/sell/requests/<int:order_id>/cancel', methods=('POST',), login=True, app='customer')
+    def sell_cancel(self, payload, session, order_id):
+        order = self._my_buyback(session, order_id)
+        if order.state not in ('new', 'scheduled'):
+            raise ApiError(_('This request can no longer be cancelled. Please contact us.'), 'validation_error')
+        order.action_cancel()
+        order.message_post(body=_('Cancelled by the customer from the mobile app.'))
+        return ser_buyback(order, full=True)
+
+    # ------------------------------------------------------------------
+    # repair
+    # ------------------------------------------------------------------
+    @api_route('/repair/issues')
+    def repair_issues(self, payload, session):
+        return [ser_issue(i) for i in request.env['icon.repair.issue'].sudo().search([])]
+
+    @api_route('/repair/prices')
+    def repair_prices(self, payload, session):
+        model = self._published_model(payload.get('model_id'))
+        return [ser_repair_price(p) for p in model.repair_price_ids]
+
+    @api_route('/repair/bookings', methods=('POST',), login=True, app='customer')
+    def repair_create(self, payload, session):
+        model = self._published_model(payload.get('model_id'))
+        prices = request.env['icon.repair.price'].sudo().browse(ids_list(payload.get('price_ids'))).exists()
+        prices = prices.filtered(lambda p: p.model_id == model)
+        issues = request.env['icon.repair.issue'].sudo().browse(ids_list(payload.get('issue_ids'))).exists()
+        covered_issue_ids = set(prices.mapped('issue_id').ids)
+        extra_issues = issues.filtered(lambda i: i.id not in covered_issue_ids)
+        if not prices and not extra_issues:
+            raise ApiError(_('Select at least one repair.'), 'validation_error')
+        partner = self._partner(session)
+        mode = payload.get('service_mode') if payload.get('service_mode') in ('doorstep', 'pickup', 'store') else 'doorstep'
+        slots = dict(request.env['icon.repair.booking']._fields['booking_slot'].selection)
+        if payload.get('booking_slot') not in slots:
+            raise ApiError(_('Choose a time slot.'), 'validation_error')
+        line_vals = [(0, 0, {
+            'repair_price_id': p.id, 'issue_id': p.issue_id.id, 'price': p.price,
+            'warranty_months': p.warranty_months,
+        }) for p in prices]
+        line_vals.extend((0, 0, {
+            'issue_id': iss.id, 'price': 0.0,
+            'warranty_months': iss.default_warranty_months,
+        }) for iss in extra_issues)
+        vals = {
+            'partner_id': partner.id, 'model_id': model.id, 'source': 'app', 'service_mode': mode,
+            'phone': partner.phone, 'email': partner.email,
+            'booking_date': self._check_date(payload.get('booking_date')), 'booking_slot': payload['booking_slot'],
+            'customer_note': (payload.get('note') or '').strip() or False,
+            'line_ids': line_vals,
+        }
+        if mode == 'store':
+            store = request.env['icon.store'].sudo().browse(to_int(payload.get('store_id'))).exists()
+            if not store:
+                raise ApiError(_('Choose a store.'), 'validation_error')
+            vals['store_id'] = store.id
+        else:
+            vals.update(self._address_vals(payload))
+        booking = request.env['icon.repair.booking'].sudo().create(vals)
+        booking.message_subscribe(partner_ids=partner.ids)
+        template = request.env.ref('icon_repair.mail_template_repair_confirmation', raise_if_not_found=False)
+        if template and booking.email:
+            template.sudo().send_mail(booking.id)
+        return ser_repair(booking, full=True)
+
+    def _my_repair(self, session, booking_id):
+        booking = request.env['icon.repair.booking'].sudo().browse(booking_id).exists()
+        if not booking or booking.partner_id.commercial_partner_id != self._partner(session).commercial_partner_id:
+            raise ApiError(_('Not found.'), 'not_found', 404)
+        return booking
+
+    @api_route('/repair/bookings', login=True, app='customer')
+    def repair_list(self, payload, session):
+        bookings = request.env['icon.repair.booking'].sudo().search(
+            [('partner_id', 'child_of', self._partner(session).commercial_partner_id.id)], limit=100)
+        return [ser_repair(b) for b in bookings]
+
+    @api_route('/repair/bookings/<int:booking_id>', login=True, app='customer')
+    def repair_detail(self, payload, session, booking_id):
+        return ser_repair(self._my_repair(session, booking_id), full=True)
+
+    @api_route('/repair/bookings/<int:booking_id>/cancel', methods=('POST',), login=True, app='customer')
+    def repair_cancel(self, payload, session, booking_id):
+        booking = self._my_repair(session, booking_id)
+        if booking.state not in ('booked', 'confirmed'):
+            raise ApiError(_('This repair can no longer be cancelled. Please contact us.'), 'validation_error')
+        booking.action_cancel()
+        booking.message_post(body=_('Cancelled by the customer from the mobile app.'))
+        return ser_repair(booking, full=True)
+
+    # ------------------------------------------------------------------
+    # refurbished shop
+    # ------------------------------------------------------------------
+    def _store_categories(self):
+        return request.env['icon.store.category'].sudo().search([('is_published', '=', True)])
+
+    @api_route('/shop/home')
+    def shop_home(self, payload, session):
+        """Everything the store home screen shows: banners, categories, top deals, brands."""
+        env = request.env
+        Banner = env['icon.store.banner'].sudo()
+        Product = env['product.template'].sudo()
+        products = Product.search(self._refurb_domain())
+        deals = products.sorted(lambda p: (-p.refurb_saving_pct, p.id))[:to_int(payload.get('limit'), 6)]
+        brands = products.mapped('device_model_id.brand_id').sorted('sequence')
+        return {
+            'banners': [ser_banner(b) for b in Banner.search(Banner._live_domain())],
+            'categories': [ser_store_category(c) for c in self._store_categories()],
+            'deals': [ser_product_card(p) for p in deals],
+            'brands': [ser_brand(b) for b in brands],
+            'total': len(products),
+            'usps': [
+                {'icon': 'warranty', 'label': '12-month warranty'},
+                {'icon': 'replacement', 'label': '7-day replacement'},
+                {'icon': 'delivery', 'label': 'Free delivery'},
+            ],
+        }
+
+    @api_route('/shop/categories')
+    def shop_categories(self, payload, session):
+        return [ser_store_category(c) for c in self._store_categories()]
+
+    @api_route('/shop/banners')
+    def shop_banners(self, payload, session):
+        Banner = request.env['icon.store.banner'].sudo()
+        return [ser_banner(b) for b in Banner.search(Banner._live_domain())]
+
+    @api_route('/shop/products')
+    def shop_products(self, payload, session):
+        domain = self._refurb_domain()
+        if to_int(payload.get('category_id')):
+            category = request.env['icon.store.category'].sudo().browse(
+                to_int(payload['category_id'])).exists()
+            if not category:
+                raise ApiError(_('Category not found.'), 'not_found', 404)
+            domain &= Domain(category._product_domain())
+        if to_int(payload.get('brand_id')):
+            domain &= Domain('device_model_id.brand_id', '=', to_int(payload['brand_id']))
+        if payload.get('q'):
+            domain &= Domain('name', 'ilike', payload['q'])
+        if to_int(payload.get('min_price')):
+            domain &= Domain('list_price', '>=', to_int(payload['min_price']))
+        if to_int(payload.get('max_price')):
+            domain &= Domain('list_price', '<=', to_int(payload['max_price']))
+        order = {'price_asc': 'list_price asc', 'price_desc': 'list_price desc',
+                 'newest': 'create_date desc'}.get(payload.get('sort'), 'website_sequence asc, id desc')
+        page = max(to_int(payload.get('page'), 1), 1)
+        Product = request.env['product.template'].sudo()
+        total = Product.search_count(domain)
+        products = Product.search(domain, order=order, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
+        brands = Product.search(self._refurb_domain()).mapped('device_model_id.brand_id').sorted('sequence')
+        return {'items': [ser_product_card(p) for p in products], 'page': page, 'total': total,
+                'has_more': page * PAGE_SIZE < total, 'brands': [ser_brand(b) for b in brands]}
+
+    @api_route('/shop/products/<int:product_id>')
+    def shop_product(self, payload, session, product_id):
+        template = request.env['product.template'].sudo().search(
+            self._refurb_domain() & Domain('id', '=', product_id), limit=1)
+        if not template:
+            raise ApiError(_('Product not found.'), 'not_found', 404)
+        device = template.device_model_id
+        data = ser_product_card(template)
+        data.update({
+            'description': template.description_ecommerce or '',
+            'specs': {k: device[k] or None for k in
+                      ('os', 'processor', 'display', 'rear_camera', 'front_camera', 'battery', 'network')} if device else {},
+            'attributes': [{
+                'id': line.attribute_id.id, 'name': line.attribute_id.name,
+                'display_type': line.attribute_id.display_type,
+                'values': [{'id': v.id, 'name': v.name, 'color': v.html_color or None,
+                            'price_extra': money(v.price_extra)} for v in line.product_template_value_ids],
+            } for line in template.attribute_line_ids],
+            'variants': [{
+                'product_id': p.id, 'value_ids': p.product_template_attribute_value_ids.ids,
+                'price': money(p.lst_price), 'in_stock': p.qty_available > 0, 'qty_available': int(p.qty_available),
+            } for p in template.product_variant_ids],
+        })
+        return data
+
+    @api_route('/shop/orders', methods=('POST',), login=True, app='customer')
+    def shop_order(self, payload, session):
+        partner = self._partner(session)
+        lines = payload.get('lines') or []
+        Product = request.env['product.product'].sudo()
+        order_lines = []
+        for line in lines:
+            product = Product.browse(to_int(line.get('product_id'))).exists()
+            qty = max(to_int(line.get('qty'), 1), 1)
+            if not product or not product.product_tmpl_id.is_refurbished or not product.sale_ok \
+                    or not product.product_tmpl_id.is_published:
+                raise ApiError(_('A product in your cart is no longer available.'), 'validation_error')
+            if product.qty_available < qty:
+                raise ApiError(_('%s is out of stock.', product.display_name), 'out_of_stock')
+            order_lines.append((0, 0, {'product_id': product.id, 'product_uom_qty': qty}))
+        if not order_lines:
+            raise ApiError(_('Your cart is empty.'), 'validation_error')
+        address = self._address_vals(payload)
+        partner.sudo().write({k: v for k, v in address.items() if v})
+        payment = payload.get('payment_method') if payload.get('payment_method') in ('online', 'cod') else 'online'
+        website = request.env['website'].sudo().get_current_website()
+        order = request.env['sale.order'].sudo().create({
+            'partner_id': partner.id, 'website_id': website.id, 'order_line': order_lines,
+            'require_payment': payment == 'online', 'client_order_ref': 'iCON App',
+            'note': _('Cash on delivery') if payment == 'cod' else False,
+        })
+        if payment == 'cod':
+            order.action_confirm()
+        order.message_subscribe(partner_ids=partner.ids)
+        return ser_sale_order(order, full=True)
+
+    def _my_sale_order(self, session, order_id):
+        order = request.env['sale.order'].sudo().browse(order_id).exists()
+        if not order or order.partner_id.commercial_partner_id != self._partner(session).commercial_partner_id:
+            raise ApiError(_('Not found.'), 'not_found', 404)
+        return order
+
+    @api_route('/shop/orders', login=True, app='customer')
+    def shop_orders(self, payload, session):
+        orders = request.env['sale.order'].sudo().search(
+            [('partner_id', 'child_of', self._partner(session).commercial_partner_id.id),
+             ('state', '!=', 'cancel'), ('order_line', '!=', False)], limit=100)
+        return [ser_sale_order(o) for o in orders]
+
+    @api_route('/shop/orders/<int:order_id>', login=True, app='customer')
+    def shop_order_detail(self, payload, session, order_id):
+        return ser_sale_order(self._my_sale_order(session, order_id), full=True)
+
+    # ------------------------------------------------------------------
+    # notifications
+    # ------------------------------------------------------------------
+    @api_route('/notifications', login=True)
+    def notifications(self, payload, session):
+        notes = request.env['icon.mobile.notification'].sudo().search(
+            [('partner_id', '=', session.user_id.partner_id.id)], limit=50)
+        return {'unread': len(notes.filtered(lambda n: not n.is_read)), 'items': [{
+            'id': n.id, 'title': n.title, 'body': n.body, 'is_read': n.is_read,
+            'res_model': n.res_model or None, 'res_id': n.res_id or None,
+            'created_at': fields.Datetime.to_string(n.create_date),
+        } for n in notes]}
+
+    @api_route('/notifications/read', methods=('POST',), login=True)
+    def notifications_read(self, payload, session):
+        domain = [('partner_id', '=', session.user_id.partner_id.id), ('is_read', '=', False)]
+        if payload.get('ids'):
+            domain.append(('id', 'in', ids_list(payload['ids'])))
+        request.env['icon.mobile.notification'].sudo().search(domain).write({'is_read': True})
+        return True

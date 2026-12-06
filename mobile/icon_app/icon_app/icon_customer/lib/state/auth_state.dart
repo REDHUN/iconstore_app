@@ -1,0 +1,93 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/api.dart';
+import '../core/di/service_locator.dart';
+import '../repositories/auth_repository.dart';
+
+/// Login state for the single iCON app. [role] decides which screens are shown:
+/// 'customer' (default, also when logged out) or 'staff'.
+class AuthState extends ChangeNotifier {
+  final AuthRepository _repo;
+
+  AuthState([AuthRepository? repo]) : _repo = repo ?? resolve<AuthRepository>();
+
+  Map<String, dynamic>? user;
+  String role = 'customer';
+  bool ready = false;
+
+  bool get loggedIn => _repo.hasToken;
+  bool get isStaff => loggedIn && role == 'staff';
+
+  Future<void> init() async {
+    await _repo.initializeApi();
+    role = await _repo.storedRole();
+    _repo.setOnUnauthorized(() => _clear());
+    if (loggedIn) {
+      try {
+        final s = await _repo.fetchSession();
+        await _setSession(null, '${s['role'] ?? 'customer'}', s['user']);
+      } on ApiException catch (e) {
+        if (e.isUnauthorized) await _clear(notify: false);
+      } catch (_) {
+        // Offline: keep stored role; data screens show their own retry.
+      }
+    }
+    ready = true;
+    notifyListeners();
+  }
+
+  Future<void> _setSession(
+    String? token,
+    String newRole,
+    dynamic newUser,
+  ) async {
+    if (token != null) await _repo.saveToken(token);
+    role = newRole == 'staff' ? 'staff' : 'customer';
+    user = newUser == null ? null : Map<String, dynamic>.from(newUser as Map);
+    await _repo.saveRole(role);
+    notifyListeners();
+  }
+
+  Future<void> _clear({bool notify = true}) async {
+    await _repo.saveToken(null);
+    user = null;
+    role = 'customer';
+    await _repo.clearRole();
+    if (notify) notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> requestOtp(String phone) =>
+      _repo.requestOtp(phone);
+
+  /// Returns true for a new customer (no email yet).
+  Future<bool> verifyOtp(String phone, String code, {String? name}) async {
+    final data = await _repo.verifyOtp(phone: phone, code: code, name: name);
+    await _setSession(
+      data['token'] as String?,
+      '${data['role'] ?? 'customer'}',
+      data['user'],
+    );
+    return data['is_new'] == true;
+  }
+
+  /// Backup login for staff with their Odoo username and password.
+  Future<void> staffLogin(String login, String password) async {
+    final data = await _repo.staffLogin(
+      login: login.trim(),
+      password: password,
+    );
+    await _setSession(data['token'] as String?, 'staff', data['user']);
+  }
+
+  Future<void> updateProfile(Map<String, dynamic> values) async {
+    user = await _repo.updateProfile(values);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    await _repo.logout();
+    user = null;
+    role = 'customer';
+    notifyListeners();
+  }
+}

@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_device_brand_public,icon.device.brand public,model_icon_device_brand,base.group_public,1,0,0,0
+access_icon_device_brand_portal,icon.device.brand portal,model_icon_device_brand,base.group_portal,1,0,0,0
+access_icon_device_brand_employee,icon.device.brand employee,model_icon_device_brand,base.group_user,1,0,0,0
+access_icon_device_brand_manager,icon.device.brand manager,model_icon_device_brand,group_icon_manager,1,1,1,1
+access_icon_device_model_public,icon.device.model public,model_icon_device_model,base.group_public,1,0,0,0
+access_icon_device_model_portal,icon.device.model portal,model_icon_device_model,base.group_portal,1,0,0,0
+access_icon_device_model_employee,icon.device.model employee,model_icon_device_model,base.group_user,1,0,0,0
+access_icon_device_model_manager,icon.device.model manager,model_icon_device_model,group_icon_manager,1,1,1,1
+access_icon_device_variant_public,icon.device.variant public,model_icon_device_variant,base.group_public,1,0,0,0
+access_icon_device_variant_portal,icon.device.variant portal,model_icon_device_variant,base.group_portal,1,0,0,0
+access_icon_device_variant_employee,icon.device.variant employee,model_icon_device_variant,base.group_user,1,0,0,0
+access_icon_device_variant_manager,icon.device.variant manager,model_icon_device_variant,group_icon_manager,1,1,1,1
+access_icon_store_public,icon.store public,model_icon_store,base.group_public,1,0,0,0
+access_icon_store_portal,icon.store portal,model_icon_store,base.group_portal,1,0,0,0
+access_icon_store_employee,icon.store employee,model_icon_store,base.group_user,1,0,0,0
+access_icon_store_manager,icon.store manager,model_icon_store,group_icon_manager,1,1,1,1

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_view_refurb" model="ir.ui.view">
+        <field name="name">product.template.form.icon.refurb</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <div name="options" position="inside">
+                <span class="d-inline-flex">
+                    <field name="is_refurbished"/>
+                    <label for="is_refurbished"/>
+                </span>
+            </div>
+            <xpath expr="//notebook" position="inside">
+                <page string="Refurbished" name="icon_refurbished" invisible="not is_refurbished">
+                    <group>
+                        <group>
+                            <field name="device_model_id" options="{'no_create': True}"/>
+                            <field name="refurb_warranty_months"/>
+                        </group>
+                        <group>
+                            <field name="new_price"/>
+                            <field name="refurb_saving_pct"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        Specifications shown on the website come from the device model. Use the <b>Condition</b>,
+                        <b>Storage</b> and <b>Colour</b> attributes for variants, and track every unit by IMEI (serial number).
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_search_view_refurb" model="ir.ui.view">
+        <field name="name">product.template.search.icon.refurb</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='services']" position="before">
+                <filter name="refurbished" string="Refurbished" domain="[('is_refurbished', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_icon_refurb_products" model="ir.actions.act_window">
+        <field name="name">Refurbished Phones</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_refurbished', '=', True)]</field>
+        <field name="context">{'default_is_refurbished': True, 'default_type': 'consu', 'default_is_storable': True,
+                               'default_tracking': 'serial'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a refurbished phone listing</p>
+            <p>One product per model (e.g. "iPhone 13 (Refurbished)") with Condition / Storage / Colour variants.
+               Each physical unit is received with its IMEI as serial number.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,192 @@
+// iCON Store - shared frontend styles
+// Monochrome brand (black / white) with a single blue accent.
+:root {
+    --icon-ink: #111111;
+    --icon-accent: #2563eb;
+    --icon-accent-soft: #e8efff;
+    --icon-success: #16a34a;
+    --icon-surface: #f6f7f9;
+    --icon-border: #e5e7eb;
+    --icon-radius: 14px;
+}
+
+.icon-page-hero {
+    background: linear-gradient(180deg, var(--icon-surface) 0%, #fff 100%);
+    border-bottom: 1px solid var(--icon-border);
+}
+.icon-kicker {
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--icon-accent);
+    margin-bottom: .35rem;
+}
+.icon-page-title {
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--icon-ink);
+}
+.icon-section-title {
+    font-weight: 800;
+    letter-spacing: -.01em;
+    margin-bottom: 1.25rem;
+}
+
+// Cards & tiles
+.icon-card {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--icon-border);
+    border-radius: var(--icon-radius);
+    padding: 1rem;
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+    &:hover {
+        color: inherit;
+        border-color: var(--icon-accent);
+        box-shadow: 0 6px 22px rgba(17, 17, 17, .08);
+        transform: translateY(-2px);
+    }
+}
+.icon-brand-tile {
+    @extend .icon-card;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 84px;
+    img { max-height: 44px; max-width: 100%; object-fit: contain; }
+    .icon-brand-name { font-weight: 700; font-size: 1.05rem; }
+}
+.icon-model-tile {
+    text-align: center;
+    .icon-model-name { font-weight: 600; margin-top: .5rem; }
+}
+.icon-device-img {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    img { max-height: 100%; max-width: 100%; object-fit: contain; }
+    .fa { font-size: 64px; color: #c3c8d0; }
+}
+
+// Option chips (variants, questionnaire answers, repair issues)
+.icon-option {
+    position: relative;
+    display: block;
+    cursor: pointer;
+    margin: 0;
+    input { position: absolute; opacity: 0; pointer-events: none; }
+    .icon-option-body {
+        border: 1.5px solid var(--icon-border);
+        border-radius: 12px;
+        padding: .8rem 1rem;
+        background: #fff;
+        height: 100%;
+        transition: border-color .12s, background .12s;
+    }
+    input:checked + .icon-option-body {
+        border-color: var(--icon-accent);
+        background: var(--icon-accent-soft);
+        box-shadow: inset 0 0 0 1px var(--icon-accent);
+    }
+    input:focus-visible + .icon-option-body { outline: 2px solid var(--icon-accent); outline-offset: 2px; }
+}
+.icon-question {
+    background: #fff;
+    border: 1px solid var(--icon-border);
+    border-radius: var(--icon-radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    h5 { font-weight: 700; }
+}
+
+// Steps
+.icon-step {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .8rem .35rem .4rem;
+    border-radius: 999px;
+    background: var(--icon-surface);
+    color: #6b7280;
+    font-size: .88rem;
+    .icon-step-num {
+        width: 1.6rem; height: 1.6rem; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #fff; border: 1px solid var(--icon-border); font-weight: 700;
+    }
+    &.is-active { background: var(--icon-ink); color: #fff; .icon-step-num { color: var(--icon-ink); } }
+    &.is-done { color: var(--icon-success); .icon-step-num { border-color: var(--icon-success); } }
+}
+
+// Price & summary
+.icon-price-big {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--icon-success);
+    letter-spacing: -.02em;
+}
+.icon-summary {
+    position: sticky;
+    top: 90px;
+}
+.icon-badge-soft {
+    display: inline-block;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    background: var(--icon-accent-soft);
+    color: var(--icon-accent);
+    font-weight: 600;
+    font-size: .78rem;
+}
+.icon-trust-strip .fa {
+    font-size: 1.6rem;
+    color: var(--icon-accent);
+    margin-bottom: .35rem;
+}
+.icon-status {
+    display: inline-block;
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: .8rem;
+    background: var(--icon-surface);
+    &.is-success { background: #dcfce7; color: #166534; }
+    &.is-warning { background: #fef3c7; color: #92400e; }
+    &.is-danger { background: #fee2e2; color: #991b1b; }
+    &.is-info { background: var(--icon-accent-soft); color: var(--icon-accent); }
+}
+
+// Refurbished cards
+.icon-refurb-card { position: relative; }
+.icon-refurb-save {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    background: var(--icon-success);
+    color: #fff;
+    font-weight: 700;
+    font-size: .78rem;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+}
+.icon-refurb-info .table th { width: 40%; }
+
+// Brand buttons (replace the default theme colour on iCON pages and header)
+#wrapwrap .btn-primary, .btn-primary {
+    --bs-btn-bg: var(--icon-accent);
+    --bs-btn-border-color: var(--icon-accent);
+    --bs-btn-hover-bg: #1d4ed8;
+    --bs-btn-hover-border-color: #1d4ed8;
+    --bs-btn-active-bg: #1e40af;
+    --bs-btn-active-border-color: #1e40af;
+    --bs-btn-disabled-bg: var(--icon-accent);
+    --bs-btn-disabled-border-color: var(--icon-accent);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+}
+#wrapwrap header a:not(.btn):hover, .icon-home a.small, .icon-sell a.small, .icon-repair a.small { color: var(--icon-accent); }

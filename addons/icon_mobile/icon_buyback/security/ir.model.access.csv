@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_buyback_question_public,icon.buyback.question public,model_icon_buyback_question,base.group_public,1,0,0,0
+access_icon_buyback_question_portal,icon.buyback.question portal,model_icon_buyback_question,base.group_portal,1,0,0,0
+access_icon_buyback_question_user,icon.buyback.question user,model_icon_buyback_question,icon_base.group_icon_user,1,0,0,0
+access_icon_buyback_question_manager,icon.buyback.question manager,model_icon_buyback_question,icon_base.group_icon_manager,1,1,1,1
+access_icon_buyback_option_public,icon.buyback.option public,model_icon_buyback_option,base.group_public,1,0,0,0
+access_icon_buyback_option_portal,icon.buyback.option portal,model_icon_buyback_option,base.group_portal,1,0,0,0
+access_icon_buyback_option_user,icon.buyback.option user,model_icon_buyback_option,icon_base.group_icon_user,1,0,0,0
+access_icon_buyback_option_manager,icon.buyback.option manager,model_icon_buyback_option,icon_base.group_icon_manager,1,1,1,1
+access_icon_buyback_order_portal,icon.buyback.order portal,model_icon_buyback_order,base.group_portal,1,0,0,0
+access_icon_buyback_order_user,icon.buyback.order user,model_icon_buyback_order,icon_base.group_icon_user,1,1,1,0
+access_icon_buyback_order_manager,icon.buyback.order manager,model_icon_buyback_order,icon_base.group_icon_manager,1,1,1,1

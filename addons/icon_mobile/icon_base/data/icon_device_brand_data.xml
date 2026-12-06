@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="brand_apple" model="icon.device.brand">
+        <field name="name">Apple</field>
+        <field name="sequence">1</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_samsung" model="icon.device.brand">
+        <field name="name">Samsung</field>
+        <field name="sequence">2</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_oneplus" model="icon.device.brand">
+        <field name="name">OnePlus</field>
+        <field name="sequence">3</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_xiaomi" model="icon.device.brand">
+        <field name="name">Xiaomi</field>
+        <field name="sequence">4</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_google" model="icon.device.brand">
+        <field name="name">Google</field>
+        <field name="sequence">5</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_vivo" model="icon.device.brand">
+        <field name="name">Vivo</field>
+        <field name="sequence">6</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_oppo" model="icon.device.brand">
+        <field name="name">OPPO</field>
+        <field name="sequence">7</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_realme" model="icon.device.brand">
+        <field name="name">Realme</field>
+        <field name="sequence">8</field>
+        <field name="is_popular" eval="True"/>
+    </record>
+    <record id="brand_motorola" model="icon.device.brand">
+        <field name="name">Motorola</field>
+        <field name="sequence">9</field>
+        <field name="is_popular" eval="False"/>
+    </record>
+    <record id="brand_nothing" model="icon.device.brand">
+        <field name="name">Nothing</field>
+        <field name="sequence">10</field>
+        <field name="is_popular" eval="False"/>
+    </record>
+    <record id="brand_iqoo" model="icon.device.brand">
+        <field name="name">iQOO</field>
+        <field name="sequence">11</field>
+        <field name="is_popular" eval="False"/>
+    </record>
+    <record id="brand_poco" model="icon.device.brand">
+        <field name="name">POCO</field>
+        <field name="sequence">12</field>
+        <field name="is_popular" eval="False"/>
+    </record>
+</odoo>

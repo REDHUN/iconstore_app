@@ -1,0 +1,322 @@
+"""Shared plumbing for the iCON mobile REST API."""
+import functools
+import json
+import logging
+
+from werkzeug.exceptions import NotFound
+
+from odoo import fields, http
+from odoo.exceptions import AccessDenied, AccessError, MissingError, UserError, ValidationError
+from odoo.http import request
+
+_logger = logging.getLogger(__name__)
+API_PREFIX = '/api/v1'
+
+
+class ApiError(Exception):
+    def __init__(self, message, code='bad_request', status=400):
+        super().__init__(message)
+        self.message, self.code, self.status = message, code, status
+
+
+def json_response(payload, status=200):
+    return request.make_json_response(payload, status=status)
+
+
+def api_route(path, methods=('GET',), login=False, app=None):
+    """Declare an API endpoint.
+
+    :param login: a valid Bearer token is required
+    :param app: 'customer' or 'staff' - restrict the token type
+    The decorated method receives ``payload`` (parsed JSON body or query params) and the route kwargs,
+    and returns plain data; errors are converted to JSON and the transaction is rolled back.
+    """
+    def decorator(func):
+        @http.route(API_PREFIX + path, type='http', auth='public', methods=list(methods), csrf=False,
+                    cors='*', save_session=False, sitemap=False)
+        @functools.wraps(func)
+        def wrapper(self, **kwargs):
+            try:
+                session = authenticate(required=login, app=app)
+                payload = parse_payload(kwargs)
+                route_kwargs = {k: v for k, v in kwargs.items() if k in func.__code__.co_varnames}
+                data = func(self, payload=payload, session=session, **route_kwargs)
+                return json_response({'ok': True, 'data': data})
+            except ApiError as exc:
+                return error(exc.message, exc.code, exc.status)
+            except (UserError, ValidationError) as exc:
+                return error(str(exc.args[0] if exc.args else exc), 'validation_error', 400)
+            except AccessDenied:
+                return error('Invalid credentials.', 'access_denied', 401)
+            except AccessError:
+                return error('You do not have access to this resource.', 'forbidden', 403)
+            except (MissingError, NotFound):
+                return error('Not found.', 'not_found', 404)
+            except Exception:
+                _logger.exception('iCON API error on %s', path)
+                return error('Something went wrong. Please try again.', 'server_error', 500)
+        return wrapper
+    return decorator
+
+
+def error(message, code, status):
+    request.env.cr.rollback()
+    return json_response({'ok': False, 'error': {'code': code, 'message': message}}, status=status)
+
+
+def parse_payload(kwargs):
+    # Query string first (Odoo drops unknown kwargs based on the endpoint signature), then route kwargs.
+    payload = dict(request.httprequest.args.items())
+    payload.update(kwargs)
+    if request.httprequest.method in ('POST', 'PUT', 'PATCH'):
+        raw = request.httprequest.get_data(as_text=True)
+        if raw:
+            try:
+                body = json.loads(raw)
+            except ValueError:
+                raise ApiError('Invalid JSON body.')
+            if isinstance(body, dict):
+                payload.update(body)
+    return payload
+
+
+def authenticate(required=False, app=None):
+    header = request.httprequest.headers.get('Authorization', '')
+    token = header[7:].strip() if header.lower().startswith('bearer ') else None
+    session = request.env['icon.mobile.token'].sudo().find(token) if token else request.env['icon.mobile.token']
+    if session and app and session.app != app:
+        session = session.browse()
+    if not session:
+        if required:
+            raise ApiError('Please log in again.', 'unauthorized', 401)
+        return session
+    request.update_env(user=session.user_id.id)
+    return session
+
+
+# ----------------------------------------------------------------------
+# helpers
+# ----------------------------------------------------------------------
+def to_int(value, default=None):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def ids_list(value):
+    if isinstance(value, str):
+        value = value.split(',')
+    return [i for i in (to_int(v) for v in (value or [])) if i]
+
+
+def base_url():
+    return request.httprequest.host_url.rstrip('/')
+
+
+def image_url(record, field='image_512'):
+    if not record or not record[field.replace('512', '128') if '512' in field else field]:
+        return None
+    unique = fields.Datetime.to_string(record.write_date).replace(' ', '').replace(':', '').replace('-', '')
+    return f'{base_url()}/web/image/{record._name}/{record.id}/{field}?unique={unique}'
+
+
+def money(amount):
+    return round(amount or 0.0, 2)
+
+
+def date_str(value):
+    return fields.Date.to_string(value) if value else None
+
+
+def datetime_str(value):
+    return fields.Datetime.to_string(value) if value else None
+
+
+def selection_label(record, field):
+    value = record[field]
+    if not value:
+        return None
+    return dict(record._fields[field]._description_selection(record.env)).get(value, value)
+
+
+# ----------------------------------------------------------------------
+# serializers
+# ----------------------------------------------------------------------
+def ser_staff_user(user):
+    return {'id': user.id, 'name': user.name, 'login': user.login, 'phone': user.phone or None,
+            'is_manager': user.has_group('icon_base.group_icon_manager'),
+            'image': f'{base_url()}/web/image/res.users/{user.id}/avatar_128'}
+
+
+def ser_brand(brand):
+    return {'id': brand.id, 'name': brand.name, 'logo': image_url(brand, 'logo')}
+
+
+def ser_variant(variant):
+    return {'id': variant.id, 'name': variant.name, 'ram': variant.ram, 'storage': variant.storage,
+            'max_price': money(variant.buyback_base_price)}
+
+
+def ser_model(model, full=False):
+    data = {
+        'id': model.id, 'name': model.name, 'display_name': model.display_name,
+        'series': model.series or None,
+        'brand': ser_brand(model.brand_id), 'image': image_url(model), 'release_year': model.release_year,
+        'max_buyback_price': money(max(model.variant_ids.mapped('buyback_base_price') or [0])),
+    }
+    if full:
+        data.update({
+            'launch_price': money(model.launch_price),
+            'specs': {k: model[k] or None for k in
+                      ('os', 'processor', 'display', 'rear_camera', 'front_camera', 'battery', 'network')},
+            'variants': [ser_variant(v) for v in model.variant_ids if v.buyback_base_price > 0],
+            'repair_prices': [ser_repair_price(p) for p in model.repair_price_ids],
+        })
+    return data
+
+
+def ser_repair_price(price):
+    return {'id': price.id, 'issue': ser_issue(price.issue_id), 'price': money(price.price),
+            'compare_price': money(price.compare_price), 'warranty_months': price.warranty_months,
+            'duration': price.duration, 'part_quality': selection_label(price, 'part_quality')}
+
+
+def ser_issue(issue):
+    return {'id': issue.id, 'name': issue.name, 'icon': issue.icon, 'image': image_url(issue),
+            'description': issue.description, 'warranty_months': issue.default_warranty_months}
+
+
+def ser_store(store):
+    return {'id': store.id, 'name': store.name, 'address': store._get_address_line(), 'city': store.city,
+            'phone': store.phone, 'opening_hours': store.opening_hours, 'map_url': store.map_url,
+            'image': image_url(store), 'offers_sell': store.offers_sell, 'offers_buy': store.offers_buy,
+            'offers_repair': store.offers_repair}
+
+
+def ser_question(question):
+    return {'id': question.id, 'question': question.name, 'help': question.help_text,
+            'section': question.section, 'type': question.question_type,
+            'options': [{'id': o.id, 'name': o.name, 'icon': o.icon} for o in question.option_ids]}
+
+
+def ser_address(record):
+    return {k: record[k] or None for k in ('street', 'street2', 'city', 'zip')} | {
+        'state_id': record.state_id.id or None, 'state': record.state_id.name or None}
+
+
+def ser_buyback(order, full=False):
+    data = {
+        'id': order.id, 'name': order.name, 'state': order.state, 'state_label': selection_label(order, 'state'),
+        'device': order.variant_id.display_name, 'image': image_url(order.model_id),
+        'quoted_price': money(order.quoted_price), 'final_price': money(order.final_price),
+        'service_mode': order.service_mode, 'pickup_date': date_str(order.pickup_date),
+        'pickup_slot': order.pickup_slot, 'pickup_slot_label': selection_label(order, 'pickup_slot'),
+        'created_at': datetime_str(order.create_date),
+    }
+    if full:
+        data.update({
+            'imei': order.imei, 'store': ser_store(order.store_id) if order.store_id else None,
+            'address': ser_address(order), 'phone': order.phone, 'customer': order.partner_id.name,
+            'payout_method': order.payout_method, 'upi_id': order.upi_id,
+            'payout_reference': order.payout_reference, 'paid_date': datetime_str(order.paid_date),
+            'answers': [o.display_name for o in order.option_ids],
+            'inspection_findings': [o.display_name for o in order.inspection_option_ids],
+            'option_ids': order.option_ids.ids, 'inspection_option_ids': order.inspection_option_ids.ids,
+            'inspection_price': money(order.inspection_price), 'variant_id': order.variant_id.id,
+            'model_id': order.model_id.id, 'customer_note': order.customer_note,
+            'can_cancel': order.state in ('new', 'scheduled'),
+        })
+    return data
+
+
+def ser_repair(booking, full=False):
+    data = {
+        'id': booking.id, 'name': booking.name, 'state': booking.state,
+        'state_label': selection_label(booking, 'state'), 'device': booking.model_id.display_name,
+        'image': image_url(booking.model_id), 'amount_total': money(booking.amount_total),
+        'service_mode': booking.service_mode, 'service_mode_label': selection_label(booking, 'service_mode'),
+        'booking_date': date_str(booking.booking_date), 'booking_slot': booking.booking_slot,
+        'booking_slot_label': selection_label(booking, 'booking_slot'),
+        'created_at': datetime_str(booking.create_date),
+        'issues': booking.line_ids.issue_id.mapped('name'),
+    }
+    if full:
+        data.update({
+            'imei': booking.imei, 'store': ser_store(booking.store_id) if booking.store_id else None,
+            'address': ser_address(booking), 'phone': booking.phone, 'customer': booking.partner_id.name,
+            'technician': booking.technician_id.name or None,
+            'lines': [{'issue': l.issue_id.name, 'price': money(l.price), 'warranty_months': l.warranty_months}
+                      for l in booking.line_ids],
+            'warranty_end_date': date_str(booking.warranty_end_date), 'customer_note': booking.customer_note,
+            'can_cancel': booking.state in ('booked', 'confirmed'),
+        })
+    return data
+
+
+def ser_banner(banner):
+    # An image-only banner fills the card, so it needs more pixels than the
+    # cut-out that sits beside the text on a content banner.
+    image_only = banner.banner_type == 'image'
+    return {
+        'id': banner.id, 'type': banner.banner_type,
+        'badge': banner.badge or None, 'headline': banner.headline or None,
+        'subtitle': banner.subtitle or None, 'cta_label': banner.cta_label or None,
+        'image': image_url(banner, 'image_1024' if image_only else 'image_512'),
+        'bg_color': banner.bg_color or None, 'bg_color_end': banner.bg_color_end or None,
+        'text_color': banner.text_color or None,
+        'action': banner.action,
+        'category_id': banner.category_id.id or None,
+        'brand_id': banner.brand_id.id or None,
+        'product_id': banner.product_tmpl_id.id or None,
+        'url': banner.url or None,
+    }
+
+
+def ser_store_category(category, with_count=True):
+    return {
+        'id': category.id, 'name': category.name, 'subtitle': category.subtitle or None,
+        'image': image_url(category, 'image_512'), 'color': category.color or None,
+        'product_count': category.product_count if with_count else None,
+    }
+
+
+def ser_product_card(template):
+    return {
+        'id': template.id, 'name': template.name, 'image': image_url(template),
+        'price': money(template.list_price), 'new_price': money(template.new_price),
+        'saving_pct': template.refurb_saving_pct, 'warranty_months': template.refurb_warranty_months,
+        'brand': template.device_model_id.brand_id.name or None,
+    }
+
+
+def ser_sale_order(order, full=False):
+    paid = bool(order.amount_total) and order.amount_paid >= order.amount_total
+    # Online orders stay quotations until the payment provider confirms payment; then Odoo confirms them.
+    awaiting_payment = order.state in ('draft', 'sent') and not paid
+    if order.state == 'cancel':
+        state, label = 'cancel', 'Cancelled'
+    elif awaiting_payment:
+        state, label = 'awaiting_payment', 'Awaiting payment'
+    elif order.state == 'sale':
+        state, label = 'sale', 'Confirmed'
+    else:
+        state, label = order.state, selection_label(order, 'state')
+    data = {
+        'id': order.id, 'name': order.name, 'state': state, 'state_label': label,
+        'awaiting_payment': awaiting_payment,
+        'amount_total': money(order.amount_total), 'amount_tax': money(order.amount_tax),
+        'amount_untaxed': money(order.amount_untaxed), 'date': datetime_str(order.date_order),
+        'payment_status': 'paid' if paid else ('cod' if order.state == 'sale' else 'pending'),
+        'item_count': int(sum(order.order_line.filtered(lambda l: not l.display_type).mapped('product_uom_qty'))),
+        'image': image_url(order.order_line[:1].product_id.product_tmpl_id) if order.order_line else None,
+    }
+    if full:
+        data['lines'] = [{
+            'product_id': line.product_id.id, 'name': line.product_id.display_name, 'qty': line.product_uom_qty,
+            'price_unit': money(line.price_unit), 'subtotal': money(line.price_subtotal),
+            'image': image_url(line.product_id.product_tmpl_id),
+        } for line in order.order_line if not line.display_type]
+        data['delivery_address'] = ser_address(order.partner_shipping_id)
+        data['pay_url'] = (base_url() + order.get_portal_url()) if order.state in ('draft', 'sent') else None
+    return data

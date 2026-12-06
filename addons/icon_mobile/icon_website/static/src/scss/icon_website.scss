@@ -1,0 +1,39 @@
+// iCON homepage
+.icon-home-hero {
+    background: radial-gradient(1200px 500px at 85% -10%, rgba(37, 99, 235, .45), transparent 60%), #0e0e10;
+}
+.icon-service-card {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: var(--icon-radius);
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .12);
+    color: #fff;
+    text-decoration: none;
+    transition: background .15s, transform .15s;
+    .fa { font-size: 1.8rem; color: #8fb2ff; margin-bottom: .4rem; }
+    small { color: rgba(255, 255, 255, .6); }
+    &:hover { background: rgba(255, 255, 255, .12); color: #fff; transform: translateY(-2px); }
+}
+.icon-surface { background: var(--icon-surface); }
+.icon-step-circle {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: var(--icon-ink);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.3rem;
+}
+.icon-app-banner {
+    padding: 2rem;
+    border-radius: 20px;
+    background: linear-gradient(120deg, #111 0%, #1e3a8a 100%);
+}
