@@ -70,7 +70,7 @@ class RepairPriceTile extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: AppColors.textBody,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -193,7 +193,7 @@ class RepairPriceTile extends StatelessWidget {
                                   child: Icon(
                                     Icons.info_outline_rounded,
                                     size: 16,
-                                    color: AppColors.textMuted,
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -219,9 +219,9 @@ class RepairPriceTile extends StatelessWidget {
                                     inr(compare),
                                     style: const TextStyle(
                                       fontSize: 12.5,
-                                      color: AppColors.textMuted,
+                                      color: AppColors.textSecondary,
                                       decoration: TextDecoration.lineThrough,
-                                      decorationColor: AppColors.textMuted,
+                                      decorationColor: AppColors.textSecondary,
                                     ),
                                   ),
                                 if (discountPct > 0)

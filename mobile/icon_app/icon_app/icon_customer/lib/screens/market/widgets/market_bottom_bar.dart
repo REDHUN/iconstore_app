@@ -24,7 +24,7 @@ class MarketBottomBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.headerBorder)),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
       child: SizedBox(
@@ -41,7 +41,7 @@ class MarketBottomBar extends StatelessWidget {
                     color: AppColors.accent,
                     shape: const CircleBorder(),
                     elevation: 2,
-                    shadowColor: AppColors.headerGreen.withValues(alpha: 0.35),
+                    shadowColor: AppColors.primary.withValues(alpha: 0.35),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () {
@@ -54,7 +54,7 @@ class MarketBottomBar extends StatelessWidget {
                         child: Icon(
                           Icons.add_rounded,
                           size: 28,
-                          color: AppColors.headerGreen,
+                          color: AppColors.primary,
                         ),
                       ),
                     ),
@@ -72,7 +72,7 @@ class MarketBottomBar extends StatelessWidget {
 
   Widget _tab(int i, IconData icon, String label, {int badge = 0}) {
     final selected = index == i;
-    final color = selected ? AppColors.headerGreen : AppColors.headerMuted;
+    final color = selected ? AppColors.primary : AppColors.textSecondary;
     return Expanded(
       child: Material(
         color: AppColors.transparent,
@@ -95,7 +95,7 @@ class MarketBottomBar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.headerGreen,
+                          color: AppColors.primary,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(

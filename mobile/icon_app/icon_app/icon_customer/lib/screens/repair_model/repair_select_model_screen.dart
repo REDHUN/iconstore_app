@@ -343,7 +343,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                         '${_models.length} models',
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: AppColors.textMuted,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                   ],
@@ -383,7 +383,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                       children: [
                         const Text(
                           'No models found for this filter.',
-                          style: TextStyle(color: AppColors.textMuted),
+                          style: TextStyle(color: AppColors.textSecondary),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton(

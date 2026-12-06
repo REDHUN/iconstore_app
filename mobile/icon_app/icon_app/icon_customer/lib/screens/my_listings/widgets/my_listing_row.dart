@@ -16,7 +16,7 @@ class MyListingRow extends StatelessWidget {
     final state = '${listing['state']}';
     final (bg, fg) = switch (state) {
       'active' => (AppColors.successSoft, AppColors.success),
-      'sold' => (AppColors.ink, AppColors.accent),
+      'sold' => (AppColors.textPrimary, AppColors.accent),
       _ => (AppColors.errorSoft, AppColors.error),
     };
 
@@ -96,7 +96,7 @@ class MyListingRow extends StatelessWidget {
                             maxLines: 1,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: AppColors.textMuted,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ),
@@ -105,7 +105,7 @@ class MyListingRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textMuted),
+              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
             ],
           ),
         ),

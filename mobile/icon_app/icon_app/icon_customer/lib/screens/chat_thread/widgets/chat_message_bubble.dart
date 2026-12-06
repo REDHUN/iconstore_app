@@ -21,7 +21,7 @@ class ChatMessageBubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(13, 9, 13, 7),
         decoration: BoxDecoration(
-          color: mine ? AppColors.headerGreen : AppColors.white,
+          color: mine ? AppColors.primary : AppColors.white,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -38,7 +38,7 @@ class ChatMessageBubble extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14.5,
                 height: 1.4,
-                color: mine ? AppColors.white : AppColors.ink,
+                color: mine ? AppColors.white : AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
@@ -46,7 +46,7 @@ class ChatMessageBubble extends StatelessWidget {
               timeAgo(message['sent_at'] as String?),
               style: TextStyle(
                 fontSize: 10.5,
-                color: mine ? AppColors.textMutedOnDark : AppColors.textMuted,
+                color: mine ? AppColors.mutedOnDark : AppColors.textSecondary,
               ),
             ),
           ],

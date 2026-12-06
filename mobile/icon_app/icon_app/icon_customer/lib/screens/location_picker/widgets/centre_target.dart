@@ -61,8 +61,8 @@ class CentreTarget extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.headerGreen.withValues(alpha: 0.12),
-                    border: Border.all(color: AppColors.headerGreen, width: 2),
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                    border: Border.all(color: AppColors.primary, width: 2),
                   ),
                 ),
               ),
@@ -96,7 +96,7 @@ class CrosshairPin extends StatelessWidget {
           child: const Icon(
             Icons.place,
             size: 42,
-            color: AppColors.headerGreen,
+            color: AppColors.primary,
           ),
         ),
         AnimatedScale(

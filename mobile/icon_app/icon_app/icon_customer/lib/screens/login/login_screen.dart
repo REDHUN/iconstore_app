@@ -175,7 +175,7 @@ class _LoginView extends StatelessWidget {
                           ? 'Enter the 6-digit code we sent to +91 $phone.'
                           : 'Log in or create an account in seconds.',
                       style: const TextStyle(
-                        color: AppColors.textMutedOnDark,
+                        color: AppColors.mutedOnDark,
                         fontSize: 22,
                         fontWeight: FontWeight.w500,
                         letterSpacing: -0.4,
@@ -209,7 +209,7 @@ class _LoginView extends StatelessWidget {
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: AppColors.textBody,
+        color: AppColors.textSecondary,
       ),
     ),
     const SizedBox(height: 8),
@@ -259,7 +259,7 @@ class _LoginView extends StatelessWidget {
     const SizedBox(height: 8),
     const Text(
       'We’ll text you a 6-digit code. New here? We’ll ask your name next.',
-      style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
     ),
     const SizedBox(height: 20),
     FilledButton(
@@ -270,7 +270,7 @@ class _LoginView extends StatelessWidget {
     Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: AppColors.imageBackground,
         borderRadius: BorderRadius.circular(18),
       ),
       child: const Column(
@@ -294,7 +294,7 @@ class _LoginView extends StatelessWidget {
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: AppColors.textBody,
+        color: AppColors.textSecondary,
       ),
     ),
     const SizedBox(height: 8),
@@ -330,7 +330,7 @@ class _LoginView extends StatelessWidget {
         ),
         child: Text(
           'Test mode · your code is ${vm.devCode}',
-          style: const TextStyle(fontSize: 13, color: AppColors.textBody),
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
       ),
     const SizedBox(height: 16),
@@ -359,7 +359,7 @@ class _LoginView extends StatelessWidget {
     const Text(
       'By continuing you agree to the iCON Terms and Privacy policy.',
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.textMuted),
+      style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.textSecondary),
     ),
     const SizedBox(height: 12),
     const Divider(),
@@ -367,7 +367,7 @@ class _LoginView extends StatelessWidget {
       onPressed: vm.busy ? null : () => _staffPasswordLogin(context),
       icon: const Icon(Icons.lock_outline, size: 16),
       label: const Text('Staff login', style: TextStyle(fontSize: 13)),
-      style: TextButton.styleFrom(foregroundColor: AppColors.textBody),
+      style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
     ),
   ];
 }

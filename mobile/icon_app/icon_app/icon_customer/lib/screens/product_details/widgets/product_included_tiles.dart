@@ -16,12 +16,12 @@ class ProductIncludedTiles extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.headerBorder),
+          border: Border.all(color: AppColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 20, color: AppColors.headerGreen),
+            Icon(icon, size: 20, color: AppColors.primary),
             const SizedBox(height: 8),
             Text(
               text,
@@ -29,7 +29,7 @@ class ProductIncludedTiles extends StatelessWidget {
                 fontSize: 12,
                 height: 1.35,
                 fontWeight: FontWeight.w500,
-                color: AppColors.headerInk,
+                color: AppColors.textPrimary,
               ),
             ),
           ],

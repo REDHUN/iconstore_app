@@ -86,7 +86,7 @@ class PickupPriceCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 'Payout: ${order['payout_method'].toString().toUpperCase()} ${order['upi_id'] is String ? order['upi_id'] : ''}',
-                style: const TextStyle(color: AppColors.textMuted),
+                style: const TextStyle(color: AppColors.textSecondary),
               ),
             ),
         ],

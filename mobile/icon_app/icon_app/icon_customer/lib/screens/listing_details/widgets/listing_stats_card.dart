@@ -20,7 +20,7 @@ class ListingStatsCard extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
           ),
         ],
       ),

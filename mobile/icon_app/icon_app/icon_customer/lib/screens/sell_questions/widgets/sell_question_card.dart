@@ -47,7 +47,7 @@ class SellQuestionCard extends StatelessWidget {
                 child: Text(
                   '$help',
                   style: const TextStyle(
-                    color: AppColors.textMuted,
+                    color: AppColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),

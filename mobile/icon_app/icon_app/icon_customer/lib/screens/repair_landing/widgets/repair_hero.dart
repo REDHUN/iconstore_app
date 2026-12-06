@@ -83,7 +83,7 @@ class RepairHero extends StatelessWidget {
                   const Text(
                     'Most repairs are done in 40–60 minutes,\nright in front of you.',
                     style: TextStyle(
-                      color: AppColors.textMutedOnDark,
+                      color: AppColors.mutedOnDark,
                       fontSize: 13.5,
                       height: 1.4,
                     ),

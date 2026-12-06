@@ -71,7 +71,7 @@ class JobCard extends StatelessWidget {
                     Text(
                       '${job['customer'] ?? ''} · ${job['city'] is String ? job['city'] : ''}',
                       style: const TextStyle(
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                     ),

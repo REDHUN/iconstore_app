@@ -53,7 +53,7 @@ class ListingSpecsCard extends StatelessWidget {
                         rows[i].$1,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: AppColors.textMuted,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 16),

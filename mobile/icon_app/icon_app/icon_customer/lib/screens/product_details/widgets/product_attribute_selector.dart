@@ -49,7 +49,7 @@ class ProductAttributeSelector extends StatelessWidget {
                   text: ' · ${selected['name']}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w400,
-                    color: AppColors.headerMuted,
+                    color: AppColors.textSecondary,
                   ),
                 ),
             ],
@@ -57,7 +57,7 @@ class ProductAttributeSelector extends StatelessWidget {
           style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: AppColors.headerInk,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 10),

@@ -234,7 +234,7 @@ class _PostListingViewState extends State<_PostListingView> {
                       selected: vm.model != null,
                       trailing: const Icon(
                         Icons.chevron_right,
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                       ),
                       onTap: _pickModel,
                     ),
@@ -400,7 +400,7 @@ class _PostListingViewState extends State<_PostListingView> {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.45,
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -436,7 +436,7 @@ class _PostListingViewState extends State<_PostListingView> {
           const SizedBox(height: 2),
           Text(
             hint,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
           ),
         ],
       ],

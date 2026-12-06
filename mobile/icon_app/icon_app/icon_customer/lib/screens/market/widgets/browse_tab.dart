@@ -350,7 +350,7 @@ class BrowseTab extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: AppColors.textMutedOnDark,
+                              color: AppColors.mutedOnDark,
                               fontSize: 12,
                               height: 1.3,
                             ),

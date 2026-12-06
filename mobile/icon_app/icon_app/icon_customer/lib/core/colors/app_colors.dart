@@ -27,9 +27,6 @@ class AppColors {
   /// Quiet lime wash for soft accent surfaces on white.
   static const Color accentSoft = Color(0xFFF2FBD6);
 
-  /// Secondary soft brand fill alias.
-  static const Color secondary = accentSoft;
-
   // ── Backgrounds & Surfaces ─────────────────────────────────────────────────
   /// Pure white page ground in light mode.
   static const Color background = Color(0xFFFFFFFF);
@@ -43,26 +40,11 @@ class AppColors {
   /// Neutral light panel behind product photos.
   static const Color imageBackground = Color(0xFFF7F7F7);
 
-  /// Neutral muted surface alias for cards, fields, and wells.
-  static const Color surfaceMuted = imageBackground;
-
   /// Faintly tinted fill for unselected chips and inert tracks.
   static const Color fill = Color(0xFFF4F5F4);
 
-  /// Light fill alias for chip and icon wells.
-  static const Color surfaceFill = fill;
-
   /// Deep neutral surface for secondary wells.
   static const Color surfaceDeep = Color(0xFFF1F1F1);
-
-  /// Header bar ground surface.
-  static const Color headerSurface = background;
-
-  /// Header pill/badge track surface.
-  static const Color headerTrack = fill;
-
-  /// Header brand green accent.
-  static const Color headerGreen = primary;
 
   /// Pure white alias for content on dark surfaces.
   static const Color white = Color(0xFFFFFFFF);
@@ -83,26 +65,8 @@ class AppColors {
   /// Primary text, titles, prices.
   static const Color textPrimary = Color(0xFF111111);
 
-  /// Primary ink text alias.
-  static const Color ink = textPrimary;
-
-  /// Soft dark-green surface alias for avatars on dark cards.
-  static const Color inkSoft = primarySoftDark;
-
-  /// Header ink text alias.
-  static const Color headerInk = textPrimary;
-
-  /// Body copy text alias.
-  static const Color textBody = Color(0xFF6B7280);
-
   /// Captions, metadata, hints, inactive labels.
   static const Color textSecondary = Color(0xFF6B7280);
-
-  /// Muted text & metadata alias.
-  static const Color textMuted = textSecondary;
-
-  /// Muted header text alias.
-  static const Color headerMuted = textSecondary;
 
   /// Disabled text and placeholder glyphs.
   static const Color textDisabled = Color(0xFF9CA3AF);
@@ -116,15 +80,9 @@ class AppColors {
   /// Secondary text rendered on dark green brand surfaces.
   static const Color mutedOnDark = Color(0xFFA7BDB2);
 
-  /// Secondary text rendered on dark green brand surfaces alias.
-  static const Color textMutedOnDark = mutedOnDark;
-
   // ── Borders & Dividers ─────────────────────────────────────────────────────
   /// Card borders, input borders, nav bar top divider.
   static const Color border = Color(0xFFEAEAEA);
-
-  /// Header divider border alias.
-  static const Color headerBorder = border;
 
   /// Subtle outline around color swatches.
   static const Color swatchOutline = Color(0x26000000);

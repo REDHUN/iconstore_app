@@ -21,7 +21,7 @@ class LocationHint extends StatelessWidget {
         const Icon(
           Icons.info_outline_rounded,
           size: 16,
-          color: AppColors.textMuted,
+          color: AppColors.textSecondary,
         ),
         const SizedBox(width: 9),
         Expanded(
@@ -30,7 +30,7 @@ class LocationHint extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12.5,
               height: 1.4,
-              color: AppColors.textBody,
+              color: AppColors.textSecondary,
             ),
           ),
         ),

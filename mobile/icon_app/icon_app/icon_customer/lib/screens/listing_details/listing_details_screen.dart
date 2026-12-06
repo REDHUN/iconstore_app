@@ -158,7 +158,7 @@ class _ListingView extends StatelessWidget {
               const SizedBox(height: 4),
               const Text(
                 'iCON reviews every report.',
-                style: TextStyle(color: AppColors.textMuted),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 14),
               for (final r in reasons)
@@ -197,11 +197,11 @@ class _ListingView extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColors.textBody),
+        Icon(icon, size: 14, color: AppColors.textSecondary),
         const SizedBox(width: 5),
         Text(
           text,
-          style: const TextStyle(fontSize: 12.5, color: AppColors.textBody),
+          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
         ),
       ],
     ),
@@ -332,7 +332,7 @@ class _ListingView extends StatelessWidget {
                                 '${l['place_label']}',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textMuted,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -341,7 +341,7 @@ class _ListingView extends StatelessWidget {
                               'Posted ${timeAgo(l['published_at'] as String?).toLowerCase()}',
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textMuted,
+                                color: AppColors.textSecondary,
                               ),
                             ),
                             if (l['is_mine'] == true) ...[
@@ -365,7 +365,7 @@ class _ListingView extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 14,
                                   height: 1.5,
-                                  color: AppColors.textBody,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -387,7 +387,7 @@ class _ListingView extends StatelessWidget {
                                     style: TextStyle(fontSize: 13),
                                   ),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.textMuted,
+                                    foregroundColor: AppColors.textSecondary,
                                   ),
                                 ),
                               ),

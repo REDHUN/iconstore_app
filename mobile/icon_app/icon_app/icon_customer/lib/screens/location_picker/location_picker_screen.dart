@@ -181,7 +181,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
         hintText: 'Search for a city or area',
         prefixIcon: const Icon(Icons.search, size: 20),
         filled: true,
-        fillColor: AppColors.surfaceMuted,
+        fillColor: AppColors.imageBackground,
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(99),
@@ -189,7 +189,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(99),
-          borderSide: const BorderSide(color: AppColors.headerGreen),
+          borderSide: const BorderSide(color: AppColors.primary),
         ),
         suffixIcon: vm.searchController.text.isEmpty
             ? null
@@ -197,7 +197,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                 icon: const Icon(
                   Icons.cancel,
                   size: 18,
-                  color: AppColors.textMuted,
+                  color: AppColors.textSecondary,
                 ),
                 onPressed: vm.clearSearch,
               ),
@@ -254,14 +254,14 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
           if (vm.searching)
             const LinearProgressIndicator(
               minHeight: 2,
-              color: AppColors.headerGreen,
+              color: AppColors.primary,
             ),
           _currentLocationTile(vm),
           for (final s in vm.suggestions)
             ListTile(
               leading: const Icon(
                 Icons.place_outlined,
-                color: AppColors.headerInk,
+                color: AppColors.textPrimary,
               ),
               title: Text(
                 '${s['name']}',
@@ -275,7 +275,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12.5,
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                       ),
                     ),
               shape: const Border(bottom: BorderSide(color: AppColors.divider)),
@@ -289,7 +289,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
               child: Text(
                 'No places match that. Try a nearby town or district.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
               ),
             ),
         ],
@@ -304,16 +304,16 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.headerGreen,
+              color: AppColors.primary,
             ),
           )
-        : const Icon(Icons.my_location_rounded, color: AppColors.headerGreen),
+        : const Icon(Icons.my_location_rounded, color: AppColors.primary),
     title: const Text(
       'Use my current location',
       style: TextStyle(
         fontSize: 15.5,
         fontWeight: FontWeight.w600,
-        color: AppColors.headerGreen,
+        color: AppColors.primary,
       ),
     ),
     shape: const Border(bottom: BorderSide(color: AppColors.divider)),
@@ -367,7 +367,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
           child: FloatingActionButton.small(
             heroTag: 'picker-locate',
             backgroundColor: AppColors.white,
-            foregroundColor: AppColors.headerGreen,
+            foregroundColor: AppColors.primary,
             onPressed: vm.resolving ? null : () => vm.useCurrentLocation(),
             tooltip: 'Use my current location',
             child: const Icon(Icons.my_location_rounded, size: 18),
@@ -410,7 +410,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
           if (picked != null) ...[
             Row(
               children: [
-                const Icon(Icons.place, size: 17, color: AppColors.headerGreen),
+                const Icon(Icons.place, size: 17, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(
@@ -432,7 +432,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11.5,
-                            color: AppColors.textMuted,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                     ],
@@ -450,7 +450,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
+                    color: AppColors.textSecondary,
                   ),
                 ),
                 const Spacer(),
@@ -459,7 +459,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.headerGreen,
+                    color: AppColors.primary,
                   ),
                 ),
               ],
@@ -472,7 +472,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
               min: 0,
               max: (MarketState.radiusChoices.length - 1).toDouble(),
               divisions: MarketState.radiusChoices.length - 1,
-              activeColor: AppColors.headerGreen,
+              activeColor: AppColors.primary,
               onChanged: (v) =>
                   vm.setRadius(MarketState.radiusChoices[v.round()]),
             ),
@@ -497,7 +497,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(50),
-                    backgroundColor: AppColors.headerGreen,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.white,
                   ),
                   onPressed: picked == null

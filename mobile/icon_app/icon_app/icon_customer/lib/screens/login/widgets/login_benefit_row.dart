@@ -16,7 +16,7 @@ class LoginBenefitRow extends StatelessWidget {
       Expanded(
         child: Text(
           text,
-          style: const TextStyle(fontSize: 14, color: AppColors.textBody),
+          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
       ),
     ],

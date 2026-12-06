@@ -100,7 +100,7 @@ class _RepairIssuesView extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: AppColors.textMutedOnDark,
+                      color: AppColors.mutedOnDark,
                     ),
                   ),
                 ],
@@ -192,7 +192,7 @@ class _RepairIssuesView extends StatelessWidget {
                           child: Text(
                             'No repair services available yet.\nCall your nearest iCON store.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: AppColors.textMuted),
+                            style: TextStyle(color: AppColors.textSecondary),
                           ),
                         ),
                       for (final raw in prices)

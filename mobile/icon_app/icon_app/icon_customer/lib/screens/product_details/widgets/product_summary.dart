@@ -27,7 +27,7 @@ class ProductSummary extends StatelessWidget {
         Container(
           padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
           decoration: BoxDecoration(
-            color: AppColors.headerGreen,
+            color: AppColors.primary,
             borderRadius: BorderRadius.circular(999),
           ),
           child: const Row(
@@ -58,14 +58,14 @@ class ProductSummary extends StatelessWidget {
             fontWeight: FontWeight.w700,
             letterSpacing: -0.8,
             height: 1.15,
-            color: AppColors.headerInk,
+            color: AppColors.textPrimary,
           ),
         ),
         if (chosenNames.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
             chosenNames.join(' · '),
-            style: const TextStyle(fontSize: 13, color: AppColors.headerMuted),
+            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
           ),
         ],
         const SizedBox(height: 12),
@@ -80,7 +80,7 @@ class ProductSummary extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 letterSpacing: -1,
                 height: 1.1,
-                color: AppColors.headerInk,
+                color: AppColors.textPrimary,
               ),
             ),
             if (mrp > price)
@@ -90,9 +90,9 @@ class ProductSummary extends StatelessWidget {
                   inr(mrp),
                   style: const TextStyle(
                     fontSize: 15,
-                    color: AppColors.headerMuted,
+                    color: AppColors.textSecondary,
                     decoration: TextDecoration.lineThrough,
-                    decorationColor: AppColors.headerMuted,
+                    decorationColor: AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -105,7 +105,7 @@ class ProductSummary extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.headerTrack,
+                    color: AppColors.fill,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -113,7 +113,7 @@ class ProductSummary extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.headerGreen,
+                      color: AppColors.primary,
                     ),
                   ),
                 ),

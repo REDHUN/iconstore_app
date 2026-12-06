@@ -36,7 +36,7 @@ class RepairDeviceBanner extends StatelessWidget {
                 'Your device',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textMutedOnDark,
+                  color: AppColors.mutedOnDark,
                 ),
               ),
               const SizedBox(height: 2),
@@ -64,7 +64,7 @@ class RepairDeviceBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.ink,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -119,7 +119,7 @@ class UnpricedIssuesNotice extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12.5,
                       height: 1.35,
-                      color: AppColors.textBody,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -130,7 +130,7 @@ class UnpricedIssuesNotice extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.35,
-                    color: AppColors.textMuted,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),

@@ -238,7 +238,7 @@ class HowRepairWorksCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 12.5,
                         height: 1.35,
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -306,7 +306,7 @@ class RepairSummaryBar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: ready ? FontWeight.w400 : FontWeight.w600,
-                    color: ready ? AppColors.textMuted : AppColors.primary,
+                    color: ready ? AppColors.textSecondary : AppColors.primary,
                   ),
                 ),
               ],
@@ -316,7 +316,7 @@ class RepairSummaryBar extends StatelessWidget {
           FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: ready ? AppColors.primary : AppColors.secondary,
+              backgroundColor: ready ? AppColors.primary : AppColors.accentSoft,
               foregroundColor: ready ? AppColors.white : AppColors.primary,
               elevation: 0,
               minimumSize: const Size(0, 52),

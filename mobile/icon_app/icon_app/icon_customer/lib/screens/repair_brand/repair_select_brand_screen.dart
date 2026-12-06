@@ -308,7 +308,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
                     child: Center(
                       child: Text(
                         'No brands match "${_searchCtrl.text.trim()}".',
-                        style: const TextStyle(color: AppColors.textMuted),
+                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
                     ),
                   )

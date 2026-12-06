@@ -54,7 +54,7 @@ class ProductSpecsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.headerBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -64,7 +64,7 @@ class ProductSpecsCard extends StatelessWidget {
               decoration: BoxDecoration(
                 border: i < rows.length - 1
                     ? const Border(
-                        bottom: BorderSide(color: AppColors.headerBorder),
+                        bottom: BorderSide(color: AppColors.border),
                       )
                     : null,
               ),
@@ -75,7 +75,7 @@ class ProductSpecsCard extends StatelessWidget {
                     _label('${rows[i].key}'),
                     style: const TextStyle(
                       fontSize: 13,
-                      color: AppColors.headerMuted,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -86,7 +86,7 @@ class ProductSpecsCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.headerInk,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),

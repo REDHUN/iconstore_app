@@ -116,7 +116,7 @@ class _MyListingsView extends StatelessWidget {
               if (await openPostListing(context)) vm.load();
             },
             backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.headerGreen,
+            foregroundColor: AppColors.primary,
             elevation: 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),

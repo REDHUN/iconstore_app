@@ -41,7 +41,7 @@ class SellQuoteSummaryCard extends StatelessWidget {
               Text(
                 '${variant['name']}',
                 style: const TextStyle(
-                  color: AppColors.textMutedOnDark,
+                  color: AppColors.mutedOnDark,
                   fontSize: 13,
                 ),
               ),
@@ -73,7 +73,7 @@ class SellQuoteSummaryCard extends StatelessWidget {
           child: ImagePanel(
             image: model['image']?.toString(),
             height: 110,
-            color: AppColors.inkSoft,
+            color: AppColors.primarySoftDark,
           ),
         ),
       ],

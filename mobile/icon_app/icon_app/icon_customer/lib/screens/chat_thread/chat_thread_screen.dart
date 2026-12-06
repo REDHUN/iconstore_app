@@ -102,7 +102,7 @@ class _ChatThreadView extends StatelessWidget {
                               const Icon(
                                 Icons.chat_bubble_outline,
                                 size: 34,
-                                color: AppColors.textMuted,
+                                color: AppColors.textSecondary,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -111,7 +111,7 @@ class _ChatThreadView extends StatelessWidget {
                                     : 'Ask whether the phone is still available, or request more photos.',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  color: AppColors.textMuted,
+                                  color: AppColors.textSecondary,
                                   fontSize: 13.5,
                                   height: 1.5,
                                 ),
@@ -143,7 +143,7 @@ class _ChatThreadView extends StatelessWidget {
                           'iCON closed this chat.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textMuted,
+                            color: AppColors.textSecondary,
                             fontSize: 13,
                           ),
                         ),
