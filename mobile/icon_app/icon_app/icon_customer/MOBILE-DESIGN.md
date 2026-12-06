@@ -12,10 +12,11 @@ tell does not translate, it says so below.
 
 - **Mode:** preserve. The brand is good and the app is deployed; the job is to
   enforce the system that already exists, not to replace it.
-- **Audit artefact:** `design-baseline.json` (30 findings, impact-rated, with
+- **Audit artefact:** `design-baseline.json` (32 findings, impact-rated, with
   statuses and the ones explicitly dismissed).
-- **Last run:** 2026-12-06. Design Score **B**, AI Slop Score **A**
-  (from C+ / A−).
+- **Last run:** 2026-12-06, in two passes. Design Score **B**, AI Slop Score
+  **A** (from C+ / A−). The second pass was the navigation work, approved by
+  the user after the diff in `MOBILE-NAV-PROPOSAL.md`.
 
 ---
 
@@ -186,35 +187,81 @@ still match what they matched before.
   overflow is a broken screen. Logged as `FINDING-030`.
 - **`FINDING-027`, `FINDING-028`** "View More" → "View more"; five em-dashes in
   UI strings replaced. En-dashes in ranges ("6–12 months") are correct and stay.
+- **`FINDING-032`** The device-picker brand grid painted its first tile dark
+  and forced the logo white with a `srcIn` filter. The emphasis marked nothing
+  — the first brand is not selected or recommended — and `srcIn` flattens any
+  logo that is not a transparent glyph into a solid white rectangle, which is
+  what Apple's became. Every brand is drawn the same way now.
+
+### 3.8 One bottom bar (`FINDING-001`, `002`, `006`, `029`)
+
+The navigation pass, approved separately. See §4 for what changed and
+`MOBILE-NAV-PROPOSAL.md` for the diff that was approved.
 
 ---
 
 ## 4. The Nav Read (as built)
 
+One bottom bar, always present, never swapped.
+
 ```
 Launcher ─ splash ─ onboarding (first run) ─┬─ staff  → Jobs
                                             └─ customer → MainShell
 
-MainShell  bottom tabs: Home · Search · Profile
-  └ Home  ServiceBar: Store · Marketplace · Repair
-      ├ Store        bottom bar: Home/Search/Profile  (the shell's own)
-      ├ Marketplace  bottom bar: Browse · Chats · (+) · My ads · Saved  ← REPLACES it
-      └ Repair       bottom bar: none                                   ← REMOVES it
+MainShell  [ Store · Market · Repair · Sell · Account ]   ← one bar, always
 
-Pushed (no deep links, no named routes — imperative Navigator.push throughout):
-  product list · product details · cart · checkout · login
-  listing details · post listing · chat thread · location picker
-  orders · order detail · repairs · repair detail · notifications
-  stores · profile · my listings
-
-Built and UNREACHABLE (FINDING-029):
-  sell start → sell variant → sell questions → sell quote → sell booking
-  sell requests → sell request detail
+Store    → product list → product details → cart → checkout → (login gate)
+         → search (header) · notifications · cart
+Market   → listing details → chat thread
+         → chats (header) · post ad (header, or the banner above the fold)
+Repair   → brand → model → issues → booking → repair detail
+         → my repairs (header)
+Sell     → variant → questions → quote → booking
+Account  → Your activity: orders · ads · saved · sell requests · repairs
+         → More: notifications · find a store · server · log out
+         → profile (edit)
 ```
 
-**This is the app's weakest area and it is deliberately unchanged in this pass.**
-Navigation restructuring is approval-gated by the method, and the gate has not
-been passed. See `MOBILE-NAV-PROPOSAL.md` for the current-vs-proposed diff.
+Still imperative `Navigator.push` throughout: no named routes and no deep
+links (`FINDING-003`, section D of the proposal, deliberately deferred).
+
+### What changed, and why
+
+The bottom of the screen used to mean three different things: Store had the
+shell's three tabs, Marketplace replaced them with five of its own plus a lime
+(+), and Repair removed the bar altogether. Moving between services changed
+the navigation model under the user, and the Trunk Test failed on "where am I"
+and "how do I get to my account". The three services were never tabs of one
+thing and a mode of another. They are top-level destinations now.
+
+- **The segmented ServiceBar is gone.** Its three options are tabs 1–3.
+- **The market's five-tab bar is gone.** Chats and posting an ad are header
+  actions; my ads, saved and sell requests are per-user lists, so they sit
+  with the other per-user lists under Account.
+- **The Search tab is gone.** Every service already has its own search field,
+  and a global tab that only searched the Store was misleading.
+- **"Profile" now reads "Account"**, which is what the screen it opens is
+  called (`FINDING-002`).
+- **Sell has a front door** (`FINDING-029`). The whole branch — start,
+  variant, questions, quote, booking, plus the requests list and its detail —
+  was built, wired, backed by Odoo screens and advertised on the login screen,
+  and nothing anywhere in `lib/` constructed it.
+
+Nothing persisted changed: Store, Market and Repair keep service ids 0/1/2, so
+the launcher still reopens where the user left off, and saved ads, cart and
+auth live in `MarketState`, `CartState` and `AuthState`, untouched.
+
+### What the live pass caught and the suite did not (`FINDING-031`)
+
+Saved and Chats had been tabs inside `MarketScreen`'s `Scaffold` and had none
+of their own. Promoted to pushed routes, they drew with no `Material`
+ancestor: black, with Flutter's yellow debug underline on every line of text.
+A missing `Material` throws nothing, so `expect(takeException(), isNull)` was
+perfectly happy. Only looking at the screen found it.
+
+There is now a test asserting that every screen pushed as a route brings its
+own `Scaffold`. It caught the second instance immediately. **A screen that
+was a tab and becomes a route is the case to check by eye.**
 
 ---
 
@@ -222,13 +269,9 @@ been passed. See `MOBILE-NAV-PROPOSAL.md` for the current-vs-proposed diff.
 
 | Finding | Impact | Why it is still open |
 |---|---|---|
-| `001` three different bottom bars | high | Navigation — gated, see the proposal |
-| `029` sell flow unreachable | high | Navigation — gated, see the proposal |
-| `002` "Profile" tab opens "Account" | medium | Touches the tab bar; folded into the proposal |
-| `003` no named routes or deep links | medium | Architectural; belongs with the nav work |
+| `003` no named routes or deep links | medium | Section D of the nav proposal. The destinations only settled with this pass; a router is its own change |
 | `009` type scale is the minority | high | 257 ad-hoc `fontSize` + 208 ad-hoc `TextStyle` against 77 `IconType` uses. Mechanical but large; a run of its own |
 | `011` dark mode unreachable | high | `buildDarkTheme()` is complete; `themeMode` is pinned to light because screens name static light colours. §3.1 was the precondition; the migration to `IconDesign.of(context)` is the next run |
-| `006` Search tab ~75% empty | medium | Needs product input on what belongs there (recents? trending?) |
 | `007` single-result grids leave dead space | medium | Needs a layout decision, not a bug fix |
 | `015` icon-chip rows (tell 4) | medium | Account and Repair lead every row with a tinted square; the Repair tints are outside the palette. A recomposition, not a token change |
 | `016` three step-marker styles on Repair | polish | — |
@@ -251,24 +294,25 @@ been passed. See `MOBILE-NAV-PROPOSAL.md` for the current-vs-proposed diff.
 
 ### The delta, by category
 
-Rubric re-run against the shipped code. 14 of 30 findings closed.
+Rubric re-run against the shipped code. 20 of 32 findings closed.
 
 | Category | Before | After | What moved |
 |---|---|---|---|
-| navigation | D | D | Nothing — gated behind the proposal |
-| anatomy | C | B | Chips hug their labels; headings get their width |
+| navigation | D | A− | One bar everywhere; the sell flow reachable; the tab label matches its screen. `003` (routing) is all that is left |
+| anatomy | C | A− | Chips hug their labels; headings get their width; the empty Search tab is gone rather than filled |
 | typography | D | B | The scale is coherent; adoption (`009`) is the next run |
 | color | C | B | One name per colour; dark mode still unreachable (`011`) |
-| surfaces | A− | A− | Gallery scrim added; icon-chip rows (`015`) remain |
-| states | A− | A− | Retry meets the tap floor; two generations remain (`017`) |
+| surfaces | A− | A− | Gallery scrim; the arbitrary dark brand tile removed; icon-chip rows (`015`) remain |
+| states | A− | A− | Retry meets the tap floor; two screens given the Scaffold they were missing; two generations of state widgets remain (`017`) |
 | interaction | C | A | Tap targets, the search hint, haptics |
 | forms | C | A− | Autofill, keyboard types, the next/done chain |
 | performance | A | A | Unchanged |
 | copy | C+ | A− | Sentence case, em-dashes, "Nearby", error wording |
 
-**Design Score: B** (raw 3.2). It is *capped* at B, not earned at B — the
-method holds the score at B while any high finding is open, and four are
-(`001`, `009`, `011`, `029`). Two of those four are the gated navigation work.
+**Design Score: B** (raw 3.5, up from 3.2). Still *capped*, not earned: the
+method holds the score at B while any high finding is open, and two are —
+`009` (type-scale adoption) and `011` (dark mode). Both are mechanical runs
+of their own, and neither is a navigation problem any more.
 **AI Slop Score: A** — every tell-mapped finding is closed.
 
 ---

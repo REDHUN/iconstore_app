@@ -28,21 +28,21 @@
       "category": "navigation",
       "tell": "24,28",
       "summary": "Three different bottom navigations across the three services (Store 3 tabs, Marketplace 5 tabs+FAB replacing them, Repair none)",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FINDING-002",
       "impact": "medium",
       "category": "navigation",
       "summary": "Tab labelled 'Profile' opens a screen titled 'Account'",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FINDING-003",
       "impact": "medium",
       "category": "navigation",
       "summary": "No named routes or deep links; navigation is imperative Navigator.push throughout",
-      "status": "open"
+      "status": "open (section D of the nav proposal, deliberately deferred)"
     },
     {
       "id": "FINDING-004",
@@ -63,8 +63,8 @@
       "id": "FINDING-006",
       "impact": "medium",
       "category": "anatomy",
-      "summary": "Search tab root is ~75% empty below five chips",
-      "status": "open"
+      "summary": "Search tab root is ~75% empty below five chips Resolved by the navigation pass rather than by filling the screen: a global tab that searched only the Store was the actual problem, and a search screen opened by tapping a search field is expected to wait for a query.",
+      "status": "fixed (the tab is gone; search is now opened on intent from a service header)"
     },
     {
       "id": "FINDING-007",
@@ -230,7 +230,7 @@
       "category": "navigation",
       "tell": "proposed: THE ORPHANED FLOW",
       "summary": "The whole sell-to-iCON flow is unreachable. sell_start -> sell_variant -> sell_questions -> sell_quote -> sell_booking is internally wired, sell_requests and sell_request_detail exist, the repository has fetchSellRequests() and Odoo has the admin screens and reporting -- but nothing in the app constructs SellStartScreen or SellRequestsScreen. The login screen advertises it (\"Save quotes and come back to them\", \"Get paid to your saved UPI ID\").",
-      "status": "open (in the navigation proposal)"
+      "status": "fixed"
     },
     {
       "id": "FINDING-030",
@@ -239,6 +239,22 @@
       "tell": null,
       "summary": "On a 2-column marketplace grid card the meta line (place, distance, age) is one ellipsising row, so a long place name cuts the age: 'Thiruvananthapuram Corpor...'. Found while fixing FINDING-025: splitting the line into two Texts so the age always survived overflowed the row in narrow viewports, which ui_smoke_test caught. The real fix is in how much width the card gives that line -- a card layout change, not a string change -- so it is deferred rather than patched.",
       "status": "open"
+    },
+    {
+      "id": "FINDING-031",
+      "impact": "high",
+      "category": "states",
+      "tell": null,
+      "summary": "SavedListingsScreen and ChatListScreen had no Scaffold of their own -- they were tabs inside MarketScreen's. Promoted to pushed routes by the navigation change, they rendered with no Material ancestor: black background, yellow debug underline on every line of text. Found on the device, not by the suite: a missing Material throws nothing, so takeException stayed null. A test now asserts every screen pushed as a route brings its own Scaffold, and it caught the second instance immediately.",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-032",
+      "impact": "medium",
+      "category": "surfaces",
+      "tell": "4",
+      "summary": "The device-picker brand grid painted its first tile dark green and forced the logo white with ColorFilter.mode(white, srcIn). The emphasis marked nothing -- the first brand is not selected or recommended -- and srcIn flattened any logo that was not a transparent glyph into a solid white rectangle, which is what Apple's became. Visible once the sell flow became reachable. Every brand is drawn the same way now.",
+      "status": "fixed"
     }
   ],
   "dismissed": [
@@ -252,26 +268,25 @@
     "real-device scroll performance",
     "dark mode (unreachable by design)",
     "keyboard avoidance on a physical device",
-    "screen reader / TalkBack",
-    "the sell-to-iCON flow could not be driven live: it has no entry point to drive it from"
+    "screen reader / TalkBack"
   ],
-  "run": 2,
+  "run": 3,
   "mode": "preserve",
   "designScoreRaw": "B+ (3.2) capped at B while high findings are open",
   "previous": {
-    "designScore": "C+",
-    "slopScore": "A-",
+    "designScore": "B",
+    "slopScore": "A",
     "categories": {
       "navigation": "D",
-      "anatomy": "C",
-      "typography": "D",
-      "color": "C",
+      "anatomy": "B",
+      "typography": "B",
+      "color": "B",
       "surfaces": "A-",
       "states": "A-",
-      "interaction": "C",
-      "forms": "C",
+      "interaction": "A",
+      "forms": "A-",
       "performance": "A",
-      "copy": "C+"
+      "copy": "A-"
     }
   },
   "proposedTells": [
@@ -281,18 +296,24 @@
     }
   ],
   "verifiedOnDevice": [
+    "FINDING-001",
+    "FINDING-002",
     "FINDING-008",
     "FINDING-019",
-    "FINDING-020"
+    "FINDING-020",
+    "FINDING-025",
+    "FINDING-029",
+    "FINDING-031",
+    "FINDING-032"
   ],
   "scores": {
     "designScore": "B",
-    "designScoreRaw": 3.2,
+    "designScoreRaw": 3.5,
     "designScoreCapped": true,
     "slopScore": "A",
     "categories": {
-      "navigation": "D",
-      "anatomy": "B",
+      "navigation": "A-",
+      "anatomy": "A-",
       "typography": "B",
       "color": "B",
       "surfaces": "A-",

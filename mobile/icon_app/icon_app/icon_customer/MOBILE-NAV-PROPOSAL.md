@@ -1,13 +1,17 @@
 # Navigation proposal — iCON Customer
 
-**Status: proposed, not built.** Nothing in this document has shipped. The
-redesign method gates navigation restructuring behind explicit approval of a
-current-vs-proposed diff, and this is that diff. Approve, amend or reject it;
-the rest of the redesign has shipped independently of it.
+**Status: approved and shipped, except section D.** The user approved this
+diff on 2026-12-06; sections A, B and C are built and verified on an Android
+emulator. Section D (named routes and deep links) is **not** built -- this
+document orders it after C, and it remains open as `FINDING-003`.
 
-It addresses four open findings: `001` (three different bottom bars), `029`
-(the sell flow is unreachable), `002` ("Profile" opens "Account") and `003`
-(no named routes or deep links).
+This file is kept as the record of what was proposed and what was decided.
+What shipped is described in `MOBILE-DESIGN.md` §4.
+
+It addressed four findings: `001` (three different bottom bars) **fixed**,
+`029` (the sell flow is unreachable) **fixed**, `002` ("Profile" opens
+"Account") **fixed**, and `003` (no named routes or deep links) **still
+open**.
 
 ---
 
@@ -164,7 +168,7 @@ The proposal splits cleanly, in increasing order of blast radius:
 
 ---
 
-## 7. How it would be verified
+## 7. How it was verified
 
 - `flutter test` — 149 existing tests, including `ui_smoke_test.dart`'s
   "marketplace bar switches between browse, chats, my ads and saved", which
