@@ -336,7 +336,9 @@ class _LoginView extends StatelessWidget {
     const SizedBox(height: 16),
     TextField(
       controller: vm.nameController,
+      autofillHints: const [AutofillHints.name],
       textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.done,
       decoration: const InputDecoration(labelText: 'Your name (new customers)'),
     ),
     const SizedBox(height: 20),

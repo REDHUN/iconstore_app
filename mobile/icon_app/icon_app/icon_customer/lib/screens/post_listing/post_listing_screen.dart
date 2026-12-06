@@ -372,6 +372,9 @@ class _PostListingViewState extends State<_PostListingView> {
                     TextFormField(
                       controller: vm.phoneController,
                       keyboardType: TextInputType.phone,
+                      autofillHints: const [
+                        AutofillHints.telephoneNumberNational,
+                      ],
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(10),

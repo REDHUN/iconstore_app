@@ -56,34 +56,41 @@ class _ProfileViewState extends State<_ProfileView> {
           Expanded(
             child: Form(
               key: _form,
-              child: ListView(
-                padding: IconSpace.listPad,
-                children: [
-                  const GroupLabel('Your details'),
-                  TextFormField(
-                    controller: vm.nameController,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: 'Name *'),
-                    validator: (v) =>
-                        (v ?? '').trim().isEmpty ? 'Required' : null,
-                  ),
-                  const SizedBox(height: IconSpace.md),
-                  TextFormField(
-                    controller: vm.emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                  ),
-                  const SizedBox(height: IconSpace.xxl),
-                  const GroupLabel('Delivery address'),
-                  AddressFields(
-                    street: vm.streetController,
-                    street2: vm.street2Controller,
-                    city: vm.cityController,
-                    zip: vm.zipController,
-                  ),
-                ],
+              // So the name and email participate in autofill alongside the
+              // address block, which carries its own group.
+              child: AutofillGroup(
+                child: ListView(
+                  padding: IconSpace.listPad,
+                  children: [
+                    const GroupLabel('Your details'),
+                    TextFormField(
+                      controller: vm.nameController,
+                      autofillHints: const [AutofillHints.name],
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Name *'),
+                      validator: (v) =>
+                          (v ?? '').trim().isEmpty ? 'Required' : null,
+                    ),
+                    const SizedBox(height: IconSpace.md),
+                    TextFormField(
+                      controller: vm.emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Email'),
+                    ),
+                    const SizedBox(height: IconSpace.xxl),
+                    const GroupLabel('Delivery address'),
+                    AddressFields(
+                      street: vm.streetController,
+                      street2: vm.street2Controller,
+                      city: vm.cityController,
+                      zip: vm.zipController,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

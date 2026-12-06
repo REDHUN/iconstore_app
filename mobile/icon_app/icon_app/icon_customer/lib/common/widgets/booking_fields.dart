@@ -127,43 +127,61 @@ class AddressFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        TextFormField(
-          controller: street,
-          decoration: const InputDecoration(
-            labelText: 'House no., street, area *',
+    // Wrapped in an AutofillGroup so Android treats the four inputs as one
+    // address and can fill them together; the hints below are what it
+    // matches on. Without this a customer booking a doorstep repair types
+    // their whole address by hand every time.
+    return AutofillGroup(
+      child: Column(
+        children: [
+          TextFormField(
+            controller: street,
+            autofillHints: const [AutofillHints.streetAddressLine1],
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'House no., street, area *',
+            ),
+            validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
           ),
-          validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
-        ),
-        const SizedBox(height: 10),
-        TextFormField(
-          controller: street2,
-          decoration: const InputDecoration(labelText: 'Landmark (optional)'),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: city,
-                decoration: const InputDecoration(labelText: 'City *'),
-                validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: street2,
+            autofillHints: const [AutofillHints.streetAddressLine2],
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'Landmark (optional)'),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: city,
+                  autofillHints: const [AutofillHints.addressCity],
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'City *'),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFormField(
-                controller: zip,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'PIN code *'),
-                validator: (v) =>
-                    (v ?? '').trim().length < 5 ? 'Valid PIN' : null,
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextFormField(
+                  controller: zip,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.postalCode],
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(labelText: 'PIN code *'),
+                  validator: (v) =>
+                      (v ?? '').trim().length < 5 ? 'Valid PIN' : null,
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

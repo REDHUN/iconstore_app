@@ -38,6 +38,11 @@ class _AccountView extends StatelessWidget {
         title: const Text('Server address'),
         content: TextField(
           controller: ctrl,
+          // A URL on a prose keyboard with autocorrect on is miserable to
+          // type and silently capitalises the scheme.
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.none,
           decoration: const InputDecoration(
             hintText: 'http://192.168.1.10:8099',
           ),
