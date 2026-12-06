@@ -33,7 +33,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$BackupDirectory,
-    [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$ProjectRoot = '',
     [string]$PgBin = 'C:\Program Files\PostgreSQL\18\bin',
     [string]$TargetDatabase = '',
     [switch]$OverwriteLiveDatabase,
@@ -42,6 +42,17 @@ param(
     [switch]$RestoreConfiguration,
     [switch]$SkipDatabase
 )
+
+# $PSScriptRoot is not populated in a param block default on every host (it is
+# empty when the script is launched with `powershell -File` from some wrappers),
+# which used to make this script die before it did anything. Work the project
+# root out here instead, where both sources are available.
+if (-not $ProjectRoot) {
+    $scriptDir = $PSScriptRoot
+    if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
+    if (-not $scriptDir) { $scriptDir = (Get-Location).Path }
+    $ProjectRoot = Split-Path -Parent $scriptDir
+}
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest

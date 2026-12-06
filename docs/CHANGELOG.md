@@ -88,10 +88,22 @@ and the Flutter customer and staff apps were not changed.
   the rights they had.
 * **Odoo core.** No core file was modified, and there is no DOM manipulation.
 
-### Not done
+### Deployed
 
-* `icon_admin` has **not** been installed on the live database. The verified
-  pre-install backup, the procedure and the verification steps are ready; the
-  install itself is waiting for explicit approval.
+* `icon_admin` was installed on the live database `icon_native_dev` on
+  2026-12-06, after a fresh backup that verified 18/18. Business data counts are
+  identical before and after, the system administrator kept every right, and a
+  full customer login over the mobile API works end to end. `docs/TEST_REPORT.md`
+  section 7 has the evidence.
+* Relabelled the customer-history count fields to clear four duplicate-label
+  warnings the install surfaced. No user-visible change: the form buttons set
+  their own labels.
+
+### Still open
+
+* The live database has no dedicated Business Administrator **user** yet. The
+  role exists and the only account holding it is the system administrator, which
+  holds it by implication. Creating the shop's administrator account — with a
+  password only they know — is the remaining step.
 * See `docs/KNOWN_ISSUES.md` for the features the current data model cannot
   support, which were documented rather than faked.

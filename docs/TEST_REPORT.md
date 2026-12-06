@@ -230,11 +230,65 @@ Asset bundles are a regenerable cache; Odoo rebuilds them on demand. No business
 data was read into, written to, or removed from the live database. The pre-install
 backup predates this and verified cleanly afterwards.
 
-## 7. Not tested
+## 7. Live deployment — performed and verified
 
-* **Installation on the live database.** Not performed. It is a change to a
-  production environment and is waiting for explicit approval; the procedure and
-  the verification steps are in `docs/DATABASE_MIGRATION.md`.
+`icon_admin` was installed on `icon_native_dev` on 2026-12-06 after explicit
+approval, following `docs/DATABASE_MIGRATION.md`.
+
+| Step | Result |
+| --- | --- |
+| Fresh backup `pre_live_admin_install_20261206_165318` | taken, 162.3 MB |
+| Backup verified | **18/18 checks passed**, counts matching live |
+| Live Odoo stopped before the install | yes |
+| `-i icon_admin` | 106 modules loaded, **0 errors** |
+| `-u icon_admin` (label fix) | 106 modules loaded, **0 errors** |
+| Business data counts, before vs after | **identical** |
+| `icon_admin` module row | `state = installed`, `demo = false`, 175 XML IDs |
+
+Business data counts, unchanged across the install:
+
+```
+res_users=12 res_partner=18 buyback=8 repair=5 listings=19
+threads=2 messages=5 sale_order=3 stock_lot=126 device_model=2484
+```
+
+Verified on the live database afterwards:
+
+* The Business Administrator group exists; `base.group_system` implies it, and
+  it does **not** imply `base.group_system` — the escalation direction is right.
+* The system administrator still has read and write on `ir.module.module`,
+  `ir.model.access`, `ir.rule`, `res.groups`, `ir.config_parameter` and
+  `ir.cron`, and its home action was not changed.
+* All 60 iCON Store menu items resolve, and the dashboard action exists.
+* All 8 record rules are present.
+* The dashboard returns real figures from live data, and the "needs attention"
+  list names 8 genuine outstanding items.
+* Public API: 14 endpoints return `200` with `ok: true`; `/me`,
+  `/sell/requests` and `/staff/jobs` correctly return `401` without a token.
+* **A full customer login on live**: OTP request → verify → `/me`, `/session`,
+  `/sell/requests`, `/repair/bookings`, `/shop/orders`, `/market/my-listings`,
+  `/market/threads` all `200` → logout → `401`. No SMS was sent
+  (`sms_provider = test`), and the session row the check created was removed by
+  the logout: zero rows and zero unused OTPs remain.
+* The staff auth path rejects a wrong password with `401` and an empty body with
+  `400`.
+* `/web/login` returns `200` and `/odoo` redirects as normal.
+
+The live Odoo server was restarted with the project's usual command line and is
+serving.
+
+### A warning the install surfaced, and fixed
+
+The first install logged four `Two fields ... have the same label` warnings: the
+customer-history one2many fields and their count fields shared labels on
+`res.partner`. Harmless at runtime, but it warns on every registry load and
+makes an export column chooser ambiguous. The count fields were relabelled
+("Sell Request Count" and so on; the form buttons still read "Sell Requests"
+because the view sets its own label), the suite was re-run — 48 tests, 0 failed,
+0 warnings — and live was upgraded.
+
+## 8. Not tested
+
 * **Visual review on physical tablet hardware.** The tablet layout is exercised
   at the CSS breakpoint by the stylesheet and the overlay markup, but no run on a
   real device was done. The browser tours run at the headless window size only.

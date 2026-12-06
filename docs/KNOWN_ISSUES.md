@@ -111,6 +111,17 @@ Always pass `--db-filter="^<test database>$"` when running browser tests. A
 separate `odoo.test.conf` with no `dbfilter` and a different `http_port` would
 remove the trap altogether.
 
+### 12. The live database has no Business Administrator user yet
+
+The role is installed, but the only account holding it is the system
+administrator, by implication. Until the shop's own administrator account exists,
+nobody is actually using the restricted role, so none of its boundaries are being
+exercised in practice.
+
+Create it in **Settings → Users** as the system administrator: a new user with
+the *Business Administrator* role under the iCON privilege and no Settings
+access. The new account's first login opens the dashboard automatically.
+
 ## Not a defect, but worth knowing
 
 ### 10. Two people can see different dashboard totals

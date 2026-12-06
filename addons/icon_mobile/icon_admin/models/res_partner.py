@@ -21,12 +21,16 @@ class ResPartner(models.Model):
     icon_marketplace_listing_ids = fields.One2many(
         'icon.marketplace.listing', 'partner_id', string='Marketplace Ads')
 
+    # The labels differ from the one2many labels above on purpose. Two fields of
+    # the same model sharing a label makes Odoo warn on every registry load, and
+    # it makes an export list ambiguous: picking "Sell Requests" out of a column
+    # chooser would be a guess between the records and their number.
     icon_buyback_order_count = fields.Integer(
-        string='Sell Requests', compute='_compute_icon_counts')
+        string='Sell Request Count', compute='_compute_icon_counts')
     icon_repair_booking_count = fields.Integer(
-        string='Repairs', compute='_compute_icon_counts')
+        string='Repair Count', compute='_compute_icon_counts')
     icon_marketplace_listing_count = fields.Integer(
-        string='Marketplace Ads', compute='_compute_icon_counts')
+        string='Marketplace Ad Count', compute='_compute_icon_counts')
 
     @api.depends('icon_buyback_order_ids', 'icon_repair_booking_ids', 'icon_marketplace_listing_ids')
     def _compute_icon_counts(self):
