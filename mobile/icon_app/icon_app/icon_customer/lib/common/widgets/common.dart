@@ -557,26 +557,37 @@ class Pill extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: IconSize.minTap),
           child: Center(
             widthFactor: 1,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutCubic,
-              constraints: const BoxConstraints(minHeight: 36),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              alignment: Alignment.center,
-              decoration: ShapeDecoration(
-                color: selected ? IconPalette.primary : AppColors.white,
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: selected ? IconPalette.primary : IconColors.border,
+            // `alignment` makes a Container fill the width it is offered, and
+            // [Wrap] offers its children the whole line — so without
+            // [IntrinsicWidth] every chip grew to the full row and the Wrap
+            // stacked them one per line. IntrinsicWidth pins the paint to the
+            // label's own width; the alignment then only centres vertically
+            // inside the 36dp minimum.
+            child: IntrinsicWidth(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
+                constraints: const BoxConstraints(minHeight: 36),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: selected ? IconPalette.primary : AppColors.white,
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: selected ? IconPalette.primary : IconColors.border,
+                    ),
                   ),
                 ),
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: selected ? AppColors.white : IconColors.ink,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: selected ? AppColors.white : IconColors.ink,
+                  ),
                 ),
               ),
             ),
