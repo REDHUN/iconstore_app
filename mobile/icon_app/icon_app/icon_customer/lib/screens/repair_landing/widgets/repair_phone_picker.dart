@@ -135,7 +135,7 @@ class RepairTopBrandsGrid extends StatelessWidget {
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.chevron_right_rounded, size: 18),
             label: const Text(
-              'View More',
+              'View more',
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
             style: TextButton.styleFrom(

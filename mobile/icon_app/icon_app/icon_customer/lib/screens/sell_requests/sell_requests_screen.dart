@@ -49,7 +49,7 @@ class _SellRequestsView extends StatelessWidget {
                 emptyKind: EmptyStateKind.listings,
                 emptyTitle: 'No sell requests yet',
                 emptyMessage:
-                    'Get a price for the phone you are not using — the quote '
+                    'Get a price for the phone you are not using. The quote '
                     'and its pickup show up here.',
                 emptyActionLabel: 'Sell a phone',
                 onEmptyAction: () => Navigator.maybePop(context),

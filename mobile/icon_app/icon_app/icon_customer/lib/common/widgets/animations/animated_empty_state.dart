@@ -81,7 +81,7 @@ const _specs = <EmptyStateKind, _StateSpec>{
   EmptyStateKind.noInternet: _StateSpec(
     '$_error/no_internet.svg',
     'You are offline',
-    'Check your connection and try again — nothing was lost.',
+    'Check your connection and try again. Nothing was lost.',
     'Retry',
   ),
   EmptyStateKind.serverError: _StateSpec(

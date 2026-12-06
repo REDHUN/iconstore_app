@@ -41,7 +41,7 @@ IllustrationLayer _layer(
 final onboardingScenes = <OnboardingScene>[
   OnboardingScene(
     heading: 'Your mobile world,\nsimplified.',
-    body: 'Buy, sell and repair smartphones — all in one place.',
+    body: 'Buy, sell and repair smartphones, all in one place.',
     layers: [
       _layer(
         'scene1_base',

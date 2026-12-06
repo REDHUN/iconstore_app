@@ -20,6 +20,10 @@ const kMarketplaceConditions = {
 /// Formatted distance string for a marketplace card, or null if not centred.
 String? marketplaceDistanceText(Object? km) {
   if (km is! num) return null;
+  // A seller in your own town came out as "0 m", which reads as a broken
+  // field rather than as "very close". Under 100m the number is noise and
+  // the geocoding is not that precise anyway, so say the useful thing.
+  if (km < 0.1) return ' · Nearby';
   return km < 1
       ? ' · ${(km * 1000).round()} m'
       : ' · ${km.toStringAsFixed(km < 10 ? 1 : 0)} km';
