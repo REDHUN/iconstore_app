@@ -14,10 +14,15 @@ import '../market/market_view_model.dart';
 
 /// The shortlist of ads the user tapped the heart on.
 ///
-/// This was a tab of the Market bar. It is a per-user list, so it sits with
-/// the other per-user lists under Account.
+/// Reached from Account in the one-bar layout, and as a tab of the market's
+/// own bar in the classic one. [embedded] is the difference: embedded it is a
+/// tab body inside another Scaffold and needs no chrome of its own; pushed it
+/// is a route and must bring both a Scaffold and a back button.
 class SavedListingsScreen extends StatelessWidget {
-  const SavedListingsScreen({super.key});
+  final bool embedded;
+  final VoidCallback? onBrowse;
+
+  const SavedListingsScreen({super.key, this.embedded = false, this.onBrowse});
 
   @override
   Widget build(BuildContext context) {
@@ -26,29 +31,28 @@ class SavedListingsScreen extends StatelessWidget {
         authState: c.read<AuthState>(),
         marketState: c.read<MarketState>(),
       )..load(),
-      child: const _SavedListingsView(),
+      child: _SavedListingsView(embedded: embedded, onBrowse: onBrowse),
     );
   }
 }
 
 class _SavedListingsView extends StatelessWidget {
-  const _SavedListingsView();
+  final bool embedded;
+  final VoidCallback? onBrowse;
+
+  const _SavedListingsView({required this.embedded, required this.onBrowse});
 
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
     return Consumer<SavedListingsViewModel>(
-      // Its own Scaffold: this was a tab inside [MarketScreen]'s and had none
-      // of its own, so as a pushed route it drew with no Material ancestor --
-      // black, with the debug underline on every line of text.
-      builder: (context, vm, _) => Scaffold(
-        backgroundColor: d.background,
-        body: Column(
+      builder: (context, vm, _) {
+        final body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeader(
+            PageHeader(
               'Saved',
-              back: true,
+              back: !embedded,
               subtitle: 'Phones you tapped the heart on',
             ),
             Expanded(
@@ -111,8 +115,14 @@ class _SavedListingsView extends StatelessWidget {
                     ),
             ),
           ],
-        ),
-      ),
+        );
+        // Embedded it sits inside the market Scaffold. Pushed it is a route,
+        // and without a Scaffold of its own it would draw with no Material
+        // ancestor -- black, with the debug underline on every line.
+        return embedded
+            ? body
+            : Scaffold(backgroundColor: d.background, body: body);
+      },
     );
   }
 }

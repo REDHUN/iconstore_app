@@ -16,6 +16,7 @@ import 'package:icon_customer/screens/chat_thread/chat_thread_screen.dart';
 import 'package:icon_customer/screens/listing_details/listing_details_screen.dart';
 import 'package:icon_customer/common/widgets/design/icon_navigation.dart';
 import 'package:icon_customer/screens/account/account_screen.dart';
+import 'package:icon_customer/screens/shell/main_shell_view_model.dart';
 import 'package:icon_customer/screens/market/market_screen.dart';
 import 'package:icon_customer/screens/saved_listings/saved_listings_screen.dart';
 import 'package:icon_customer/screens/sell_requests/sell_requests_screen.dart';
@@ -547,6 +548,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('one bar keeps the service switcher on the three services', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await _show(tester, const MainShell());
+      final bar = find.byType(IconBottomNavigation);
+      final switcher = find.byType(IconServiceSwitcher);
+
+      Future<void> open(String label) async {
+        await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      // Both ways of switching service are available at the same time, and
+      // exactly one switcher is on screen - never two, never none.
+      for (final service in ['Store', 'Market', 'Repair']) {
+        await open(service);
+        expect(
+          switcher,
+          findsOneWidget,
+          reason: '$service should offer the service switcher',
+        );
+        expect(bar, findsOneWidget, reason: '$service must keep the shell bar');
+      }
+
+      // Sell and Account are not services, so a switcher there would have
+      // nothing selected.
+      for (final other in ['Sell', 'Account']) {
+        await open(other);
+        expect(
+          switcher,
+          findsNothing,
+          reason: '$other is not a service and should have no switcher',
+        );
+      }
+
+      // The two controls share one piece of state: switching with the top
+      // control moves the screen, and the bottom bar agrees about where we are.
+      await open('Store');
+      await tester.tap(
+        find.descendant(of: switcher, matching: find.text('Repair')),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('What needs fixing?'), findsAtLeastNWidgets(1));
+      expect(switcher, findsOneWidget);
+      expect(bar, findsOneWidget);
+    }, () => client);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'repair: tapping an issue navigates to Select Brand then Select Model',
     (tester) async {
@@ -634,6 +689,67 @@ void main() {
       expect(find.byTooltip('Call the seller'), findsOneWidget);
       expect(find.byTooltip('WhatsApp'), findsOneWidget);
       expect(find.text('iCON inspected'), findsWidgets);
+    }, () => client);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the classic layout still has all three of its bars', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await _show(tester, const MainShell(style: NavStyle.classic));
+
+      // Layer one: Home / Search / Profile.
+      final bar = find.byType(IconBottomNavigation);
+      expect(bar, findsOneWidget);
+      for (final label in ['Home', 'Search', 'Profile']) {
+        expect(find.descendant(of: bar, matching: find.text(label)), findsOne);
+      }
+      // Layer two: the segmented service switcher.
+      expect(find.byType(IconServiceSwitcher), findsOneWidget);
+
+      // Layer three: Marketplace swaps in a bar of its own.
+      await tester.tap(find.text('Marketplace').last);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      for (final label in ['Browse', 'Chats', 'My ads', 'Saved']) {
+        expect(find.text(label), findsAtLeastNWidgets(1), reason: label);
+      }
+      expect(find.byTooltip('Post an ad'), findsOneWidget);
+      // ...and the shell's own bar is gone while it is open.
+      expect(
+        find.descendant(of: bar, matching: find.text('Home')),
+        findsNothing,
+      );
+    }, () => client);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the classic market bar switches between its four tabs', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await _show(tester, const MarketScreen(classicBar: true));
+      expect(find.text('Fresh listings'), findsOneWidget);
+      for (final (tab, heading) in [
+        ('Chats', 'Your conversations about phones'),
+        ('Saved', 'Phones you tapped the heart on'),
+        ('My ads', 'The phones you are selling'),
+      ]) {
+        await tester.tap(find.text(tab));
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(
+          find.text(heading),
+          findsOneWidget,
+          reason: 'tapping $tab should show its tab',
+        );
+      }
+      // Embedded, these tabs must NOT draw a back button -- there is nothing
+      // to go back to, and they are not routes here.
+      expect(find.byTooltip('Back'), findsNothing);
     }, () => client);
     expect(tester.takeException(), isNull);
   });

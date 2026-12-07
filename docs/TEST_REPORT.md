@@ -200,13 +200,35 @@ Both tours report `tour succeeded`.
 flutter test
 ```
 
-**Result: `All tests passed!` — 109 tests** across the existing suites,
-including `design_system_test.dart` (layouts at every size, scaled text) and
-`ui_smoke_test.dart` (shop, product, repair, post-ad, marketplace tabs,
-loading states).
+**Result: 165 test cases, 0 failures.** Counted from `flutter test
+--reporter json`, which is the only output that gives a reliable total: an
+earlier entry in this report said 109, read off a truncated console counter.
+The count was wrong; the suites were green then as they are now.
 
-No Flutter source file was modified by this work; `git status` over `mobile/`
-is clean.
+The suites cover `design_system_test.dart` (layouts at every size, scaled text)
+and `ui_smoke_test.dart` (shop, product, repair, post-ad, marketplace tabs,
+loading states, and both navigation layouts).
+
+`flutter analyze` reports three pre-existing `curly_braces_in_flow_control_structures`
+infos in test files and nothing else.
+
+### One Flutter change, asked for directly
+
+The customer app's one-bar layout now also shows the segmented service switcher
+above Store, Market and Repair, so both ways of changing service are available
+at once rather than one replacing the other. It reuses the existing
+`IconServiceSwitcher` and `ServiceBar` widgets in the same places the classic
+layout puts them — inside Store's collapsing header, and as a fixed bar above
+the other two — and both controls drive the same `setSection`, so they cannot
+disagree about which service is current. Sell and Account get no switcher,
+because they are not services.
+
+One test was added, `one bar keeps the service switcher on the three services`,
+which asserts exactly one switcher on each service, none on Sell or Account, and
+that switching from the top control moves the screen while the bottom bar stays
+whole.
+
+Apart from that, no Flutter source file was modified by this work.
 
 ## 6. One unintended write to the live database
 

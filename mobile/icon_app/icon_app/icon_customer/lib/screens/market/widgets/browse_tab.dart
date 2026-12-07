@@ -10,6 +10,7 @@ import '../../../common/widgets/shimmer.dart';
 import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/market_state.dart';
+import '../../account/account_screen.dart';
 import '../../listing_details/listing_details_screen.dart';
 import '../../location_picker/location_picker_screen.dart';
 import '../../post_listing/post_listing_screen.dart';
@@ -21,10 +22,16 @@ class BrowseTab extends StatelessWidget {
   final VoidCallback onOpenChats;
   final VoidCallback onPostAd;
 
+  /// Classic navigation only: Account is not a destination there, and the
+  /// lime (+) in the market's own bar already carries posting an ad, so the
+  /// second header slot goes back to Account.
+  final bool showAccountAction;
+
   const BrowseTab({
     super.key,
     required this.onOpenChats,
     required this.onPostAd,
+    this.showAccountAction = false,
   });
 
   Future<void> _pickArea(BuildContext context) async {
@@ -171,13 +178,23 @@ class BrowseTab extends StatelessWidget {
                 badge: market.unread,
                 onTap: onOpenChats,
               ),
-              // Account is a bottom-bar destination now, so this slot goes
-              // to the action the removed centre (+) used to carry.
-              IconActionButton(
-                Icons.add_circle_outline_rounded,
-                tooltip: 'Post an ad',
-                onTap: onPostAd,
-              ),
+              if (showAccountAction)
+                IconActionButton(
+                  Icons.person_outline_rounded,
+                  tooltip: 'Account',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AccountScreen()),
+                  ),
+                )
+              else
+                // Account is a bottom-bar destination in the one-bar layout,
+                // so this slot takes the action the centre (+) used to carry.
+                IconActionButton(
+                  Icons.add_circle_outline_rounded,
+                  tooltip: 'Post an ad',
+                  onTap: onPostAd,
+                ),
             ],
           ),
           InkWell(

@@ -348,9 +348,21 @@ void main() {
       );
       double yOf(String text) => tester.getTopLeft(find.text(text).first).dy;
       // Merchandising first, then the ways to narrow down, then the products.
-      expect(yOf('12-month warranty'), lessThan(yOf('Shop by category')));
       expect(yOf('Shop by category'), lessThan(yOf('Shop by brand')));
       expect(yOf('Shop by brand'), lessThan(yOf('Best deals today')));
+
+      // Reassurance closes the page. The trust strip is below even the
+      // 'View all phones' button, so it has to be scrolled to: the sections
+      // are slivers and nothing under the fold is built until it is reached.
+      await tester.scrollUntilVisible(
+        find.text('12-month warranty'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(yOf('12-month warranty'), greaterThan(yOf('View all phones')));
     });
 
     testWidgets('the search bar stays pinned as the header collapses', (
@@ -377,8 +389,10 @@ void main() {
         tester.getSize(find.byType(IconSearchBar)).height,
         IconSearchBar.height,
       );
-      // The segmented service switcher that used to collapse out of this
-      // header is gone -- the services are bottom-bar destinations now.
+      // The segmented service switcher rides in the header, so scrolling
+      // collapses it away while the search bar stays. It is present before
+      // the scroll; 'one bar keeps the service switcher on the three
+      // services' in ui_smoke_test.dart covers that half.
       expect(find.byType(IconServiceSwitcher), findsNothing);
       expect(tester.takeException(), isNull);
     });

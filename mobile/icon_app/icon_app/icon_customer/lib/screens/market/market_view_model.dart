@@ -5,19 +5,33 @@ import '../../repositories/market_repository.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
 
-/// Warms the shared [MarketState] when Market opens.
-///
-/// This used to own the market's own five-tab bar as well; that bar is gone,
-/// and the unread count it showed is read straight from [MarketState] by the
-/// header's chats action.
+/// Warms the shared [MarketState] when Market opens, and -- in the classic
+/// navigation layout only -- owns which of the marketplace's own five tabs is
+/// showing. The one-bar layout has no such tabs and leaves [tab] at 0.
 class MarketTabViewModel extends ChangeNotifier {
   final MarketState _market;
+  int _tab = 0;
 
   MarketTabViewModel(this._market);
+
+  int get tab => _tab;
 
   void init() {
     _market.init();
     _market.refreshUnread();
+  }
+
+  bool selectTab(int index) {
+    if (index == _tab) return false;
+    _tab = index;
+    notifyListeners();
+    return true;
+  }
+
+  void forceTab(int index) {
+    if (_tab == index) return;
+    _tab = index;
+    notifyListeners();
   }
 }
 

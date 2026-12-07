@@ -17,6 +17,9 @@ class PreferencesService {
   Future<int> activeService() => AppPrefs.activeService();
   Future<void> setActiveService(int index) => AppPrefs.setActiveService(index);
 
+  Future<int> navStyle() => AppPrefs.navStyle();
+  Future<void> setNavStyle(int style) => AppPrefs.setNavStyle(style);
+
   Future<List<Map<String, dynamic>>> recentProducts() =>
       AppPrefs.recentProducts();
   Future<void> addRecentProduct(Map<String, dynamic> card) =>

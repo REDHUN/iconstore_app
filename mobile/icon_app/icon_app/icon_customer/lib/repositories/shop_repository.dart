@@ -15,6 +15,9 @@ class ShopRepository {
   Future<int> getActiveService() => _prefs.activeService();
   Future<void> setActiveService(int index) => _prefs.setActiveService(index);
 
+  Future<int> getNavStyle() => _prefs.navStyle();
+  Future<void> setNavStyle(int style) => _prefs.setNavStyle(style);
+
   Future<Map<String, dynamic>> fetchHome() => _service.fetchHome();
 
   Future<

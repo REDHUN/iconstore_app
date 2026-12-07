@@ -104,7 +104,17 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
     super.dispose();
   }
 
-  void _moveCamera() {
+  /// Fit the camera so the radius ring fills its share of the viewport.
+  ///
+  /// The ring is drawn in pixels from the camera's zoom, so a camera that has
+  /// not been fitted makes it the wrong size rather than absent. Opening on the
+  /// whole-country fallback at zoom 4.2 put a 25 km ring at about six pixels
+  /// across, hidden behind the pin — which read as the radius not showing at
+  /// all. Fitting on open is what keeps the ring and the map agreeing.
+  ///
+  /// [animate] is false for the first fit: there is nothing on screen yet worth
+  /// flying away from, and animating across the country on open is just a wait.
+  void _moveCamera({bool animate = true}) {
     if (!mounted) return;
     final vm = context.read<LocationPickerViewModel>();
     final zoom = mapFitZoom(
@@ -113,8 +123,13 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
       viewportShortSide:
           _mapBox?.shortestSide ?? MediaQuery.sizeOf(context).shortestSide,
     );
+    final update = CameraUpdate.newLatLngZoom(vm.centre, zoom);
     _selfMove = true;
-    _map?.animateCamera(CameraUpdate.newLatLngZoom(vm.centre, zoom));
+    if (animate) {
+      _map?.animateCamera(update);
+    } else {
+      _map?.moveCamera(update);
+    }
   }
 
   @override
@@ -334,7 +349,11 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                 initialCameraPosition: vm.startPosition,
                 onMapCreated: (c) {
                   _map = c;
-                  if (vm.picked != null) _moveCamera();
+                  // Always, not just when a place is already picked: with
+                  // nothing picked the camera sits on the country-wide
+                  // fallback, which is exactly the case where the ring came
+                  // out too small to see.
+                  _moveCamera(animate: false);
                 },
                 onTap: (t) => _map?.animateCamera(CameraUpdate.newLatLng(t)),
                 onCameraMoveStarted: () => vm.moving.value = true,

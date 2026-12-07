@@ -32,44 +32,70 @@ const _kSearchHints = [
 
 enum _ShopSection {
   banners,
-  trust,
   categories,
   brands,
   deals,
   newArrivals,
   recentlyViewed,
   viewAll,
+  trust,
 }
 
+/// The order the home page renders in.
+///
+/// The trust strip closes the page rather than opening it: warranty,
+/// replacement and delivery answer a question somebody asks once they have
+/// found a phone they like, so they are worth more as reassurance at the end
+/// than as a band between the banners and the first thing to shop.
 const _kHomeLayout = [
   _ShopSection.banners,
-  _ShopSection.trust,
   _ShopSection.categories,
   _ShopSection.brands,
   _ShopSection.deals,
   _ShopSection.newArrivals,
   _ShopSection.recentlyViewed,
   _ShopSection.viewAll,
+  _ShopSection.trust,
 ];
 
 class ShopScreen extends StatelessWidget {
+  /// Classic navigation only: the segmented Store/Marketplace/Repair control
+  /// that sits above the header there. Leave [onSelectSection] null in the
+  /// one-bar layout, where the services are bottom-bar destinations.
+  final int activeSection;
+  final ValueChanged<int>? onSelectSection;
   final bool showProfileAction;
 
-  const ShopScreen({super.key, this.showProfileAction = true});
+  const ShopScreen({
+    super.key,
+    this.activeSection = 0,
+    this.onSelectSection,
+    this.showProfileAction = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => ShopViewModel()..load(),
-      child: _ShopView(showProfileAction: showProfileAction),
+      child: _ShopView(
+        activeSection: activeSection,
+        onSelectSection: onSelectSection,
+        showProfileAction: showProfileAction,
+      ),
     );
   }
 }
 
 class _ShopView extends StatelessWidget {
+  final int activeSection;
+  final ValueChanged<int>? onSelectSection;
   final bool showProfileAction;
 
-  const _ShopView({required this.showProfileAction});
+  const _ShopView({
+    required this.activeSection,
+    required this.onSelectSection,
+    required this.showProfileAction,
+  });
 
   void _openList(
     BuildContext context, {
@@ -204,9 +230,12 @@ class _ShopView extends StatelessWidget {
         topInset: MediaQuery.of(context).padding.top,
         background: d.background,
         borderColor: d.border,
-        // The segmented service switcher that used to sit here is gone:
-        // Store, Market and Repair are bottom-bar destinations now.
-        switcher: null,
+        switcher: onSelectSection == null
+            ? null
+            : IconServiceSwitcher(
+                activeIndex: activeSection,
+                onSelect: onSelectSection!,
+              ),
         header: IconAppHeader(
           title: 'iCON Store',
           cartCount: cartCount,

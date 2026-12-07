@@ -6,6 +6,7 @@ import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
 import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
+import '../account/account_screen.dart';
 import '../login/login_screen.dart';
 import '../repair_brand/repair_select_brand_screen.dart';
 import '../repair_model/repair_select_model_screen.dart';
@@ -17,19 +18,25 @@ import 'widgets/repair_place_selector.dart';
 import 'widgets/repair_step_header.dart';
 
 class RepairStartScreen extends StatelessWidget {
-  const RepairStartScreen({super.key});
+  /// Classic navigation only: Account is a bottom-bar destination in the
+  /// one-bar layout, so the header icon would be a second route to it.
+  final bool showAccountAction;
+
+  const RepairStartScreen({super.key, this.showAccountAction = false});
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => RepairLandingViewModel()..init(),
-      child: const _RepairLandingView(),
+      child: _RepairLandingView(showAccountAction: showAccountAction),
     );
   }
 }
 
 class _RepairLandingView extends StatefulWidget {
-  const _RepairLandingView();
+  final bool showAccountAction;
+
+  const _RepairLandingView({required this.showAccountAction});
 
   @override
   State<_RepairLandingView> createState() => _RepairLandingViewState();
@@ -134,6 +141,17 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
             tooltip: 'My repairs',
             onTap: () => _openMyRepairs(context),
           ),
+          // Classic navigation only: Account is a bottom-bar destination in
+          // the one-bar layout, so the icon would be a second route to it.
+          if (widget.showAccountAction)
+            IconActionButton(
+              Icons.person_outline_rounded,
+              tooltip: 'Account',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AccountScreen()),
+              ),
+            ),
         ],
       ),
     );

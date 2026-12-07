@@ -157,6 +157,37 @@ void main() {
       expect(diameter, lessThan(390), reason: 'must not touch the edges');
     });
 
+    test('the country-wide opening view cannot show a ring on its own', () {
+      // With nothing picked yet the picker starts on the centre of India at
+      // zoom 4.2. At that zoom the default ring is a handful of pixels across
+      // and sits behind the 42 px pin, so it reads as no radius at all.
+      const indiaLat = 20.5937;
+      final unfitted =
+          2 *
+          MarketState.defaultRadiusKm *
+          1000 /
+          mapMetresPerPixel(indiaLat, 4.2);
+      expect(
+        unfitted,
+        lessThan(10),
+        reason: 'the opening zoom alone leaves the ring invisible',
+      );
+
+      // Which is why the picker fits the camera as soon as the map exists,
+      // rather than only once a place has been picked.
+      final zoom = mapFitZoom(
+        radiusKm: MarketState.defaultRadiusKm,
+        lat: indiaLat,
+        viewportShortSide: 390,
+      );
+      final fitted =
+          2 *
+          MarketState.defaultRadiusKm *
+          1000 /
+          mapMetresPerPixel(indiaLat, zoom);
+      expect(fitted, closeTo(390 * mapRingFraction, 1));
+    });
+
     test('a bigger radius means a wider view, never a bigger ring', () {
       double zoom(double km) =>
           mapFitZoom(radiusKm: km, lat: 9.5, viewportShortSide: 390);

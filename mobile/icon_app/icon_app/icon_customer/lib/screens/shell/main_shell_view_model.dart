@@ -6,11 +6,27 @@ import '../../core/di/service_locator.dart';
 import '../../repositories/shop_repository.dart';
 import '../../state/market_state.dart';
 
-/// Top-level bottom bar destinations of [MainShell].
+/// Which navigation layout the shell draws. The user picks this in Account;
+/// it is stored by [ShopRepository] and survives a restart.
+enum NavStyle {
+  /// One bottom bar, always present: Store, Market, Repair, Sell, Account.
+  oneBar,
+
+  /// The original: a Home/Search/Profile bar, a segmented service switcher
+  /// above Store, Marketplace and Repair, and a five-slot bar of the
+  /// marketplace's own that replaces the shell's while Market is open.
+  classic,
+}
+
+/// Destinations of the one-bar layout.
 ///
 /// The first three keep the service ids 0/1/2 that [ShopRepository] persists,
-/// so the launcher still reopens on the service the user left.
+/// so the launcher still reopens on the service the user left, and so the
+/// two layouts agree about which service is current.
 enum ShellTab { store, market, repair, sell, account }
+
+/// Destinations of the classic layout's own bar.
+enum ClassicTab { browse, search, profile }
 
 /// Coordinates startup loading flags and splash completion handoff for the app launcher.
 class LauncherViewModel extends ChangeNotifier {
@@ -19,6 +35,7 @@ class LauncherViewModel extends ChangeNotifier {
 
   bool? _onboarded;
   int _initialService = 0;
+  NavStyle _navStyle = NavStyle.oneBar;
   bool _splashPlayed = false;
   bool _disposed = false;
 
@@ -27,16 +44,19 @@ class LauncherViewModel extends ChangeNotifier {
 
   bool? get onboarded => _onboarded;
   int get initialService => _initialService;
+  NavStyle get navStyle => _navStyle;
   bool get splashPlayed => _splashPlayed;
 
   Future<void> init() async {
     final results = await Future.wait([
       _shopRepository.isOnboardingComplete(),
       _shopRepository.getActiveService(),
+      _shopRepository.getNavStyle(),
     ]);
     if (_disposed) return;
     _onboarded = results[0] as bool;
     _initialService = results[1] as int;
+    _navStyle = (results[2] as int) == 1 ? NavStyle.classic : NavStyle.oneBar;
     notifyListeners();
     unawaited(_locateOnce());
   }
@@ -65,18 +85,50 @@ class LauncherViewModel extends ChangeNotifier {
   }
 }
 
-/// Manages the active destination of [MainShell]'s single bottom bar.
+/// Manages the active destination of [MainShell], in either layout.
 class MainShellViewModel extends ChangeNotifier {
   final ShopRepository _shopRepository;
 
+  NavStyle _style;
   ShellTab _tab;
+  ClassicTab _classicTab = ClassicTab.browse;
 
-  MainShellViewModel({int initialService = 0, ShopRepository? shopRepository})
-    : _tab = ShellTab.values[initialService.clamp(0, 2)],
-      _shopRepository = shopRepository ?? resolve<ShopRepository>();
+  MainShellViewModel({
+    int initialService = 0,
+    NavStyle initialStyle = NavStyle.oneBar,
+    ShopRepository? shopRepository,
+  }) : _tab = ShellTab.values[initialService.clamp(0, 2)],
+       _style = initialStyle,
+       _shopRepository = shopRepository ?? resolve<ShopRepository>();
 
+  NavStyle get style => _style;
   ShellTab get tab => _tab;
   int get tabIndex => _tab.index;
+
+  // ── Classic layout ────────────────────────────────────────────────────────
+
+  ClassicTab get classicTab => _classicTab;
+  int get classicTabIndex => _classicTab.index;
+
+  /// Which of the three services is current. Shared with [tab] so that
+  /// switching layout keeps the user where they were.
+  int get section => _tab.index <= 2 ? _tab.index : 0;
+
+  /// Store embeds its own switcher; the other two services get one above them.
+  bool get storeMode => section == 0;
+
+  /// Repair hides the classic bar, and Marketplace brings its own.
+  bool get showClassicNav => _classicTab != ClassicTab.browse || section == 0;
+
+  void setClassicTab(int index) {
+    final next =
+        ClassicTab.values[index.clamp(0, ClassicTab.values.length - 1)];
+    if (next == _classicTab) return;
+    _classicTab = next;
+    notifyListeners();
+  }
+
+  // ── Shared ────────────────────────────────────────────────────────────────
 
   void setTab(int index) {
     final next = ShellTab.values[index.clamp(0, ShellTab.values.length - 1)];
@@ -90,5 +142,22 @@ class MainShellViewModel extends ChangeNotifier {
   }
 
   /// Open one of the three services: 0 = Store, 1 = Market, 2 = Repair.
-  void setSection(int index) => setTab(index.clamp(0, 2));
+  void setSection(int index) {
+    final clamped = index.clamp(0, 2);
+    if (_style == NavStyle.classic) _classicTab = ClassicTab.browse;
+    setTab(clamped);
+  }
+
+  Future<void> setStyle(NavStyle style) async {
+    if (style == _style) return;
+    _style = style;
+    // Sell and Account have no home in the classic layout, so fall back to
+    // the service the user was last on rather than stranding them.
+    if (style == NavStyle.classic) {
+      _classicTab = ClassicTab.browse;
+      if (_tab.index > 2) _tab = ShellTab.values[section];
+    }
+    notifyListeners();
+    await _shopRepository.setNavStyle(style == NavStyle.classic ? 1 : 0);
+  }
 }

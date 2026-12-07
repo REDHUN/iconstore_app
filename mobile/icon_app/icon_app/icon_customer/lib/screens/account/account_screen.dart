@@ -11,6 +11,8 @@ import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
 import '../repairs/repairs_screen.dart';
 import '../saved_listings/saved_listings_screen.dart';
+import '../shell/main_shell_screen.dart';
+import '../shell/main_shell_view_model.dart';
 import '../sell_requests/sell_requests_screen.dart';
 import '../stores/stores_screen.dart';
 import 'account_view_model.dart';
@@ -22,7 +24,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => AccountViewModel(),
+      create: (_) => AccountViewModel()..loadNavStyle(),
       child: const _AccountView(),
     );
   }
@@ -30,6 +32,65 @@ class AccountScreen extends StatelessWidget {
 
 class _AccountView extends StatelessWidget {
   const _AccountView();
+
+  Future<void> _pickNavStyle(BuildContext context) async {
+    final vm = context.read<AccountViewModel>();
+    final chosen = await showModalBottomSheet<NavStyle>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IconSpace.screen,
+                0,
+                IconSpace.screen,
+                IconSpace.sm,
+              ),
+              child: Text('Navigation', style: IconType.section),
+            ),
+            for (final (style, title, subtitle) in const [
+              (
+                NavStyle.oneBar,
+                'One bar',
+                'Store, Market, Repair, Sell and Account on one bar that is '
+                    'always there.',
+              ),
+              (
+                NavStyle.classic,
+                'Classic',
+                'Home, Search and Profile, with a Store/Marketplace/Repair '
+                    'switcher and the marketplace bar.',
+              ),
+            ])
+              ListTile(
+                onTap: () => Navigator.pop(c, style),
+                leading: Icon(
+                  style == vm.navStyle
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: style == vm.navStyle
+                      ? IconPalette.primary
+                      : IconPalette.textSecondary,
+                ),
+                title: Text(title, style: IconType.body),
+                subtitle: Text(subtitle, style: IconType.caption),
+              ),
+            const SizedBox(height: IconSpace.sm),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !context.mounted) return;
+    await vm.setNavStyle(chosen);
+    if (!context.mounted) return;
+    // Flip the shell live when there is one above us. Account is also a
+    // pushed route, and there the choice simply applies on the next launch.
+    MainShell.setStyle(context, chosen);
+  }
 
   Future<void> _editServer(BuildContext context) async {
     final vm = context.read<AccountViewModel>();
@@ -81,6 +142,9 @@ class _AccountView extends StatelessWidget {
     );
     final serverBaseUrl = context.select<AccountViewModel, String>(
       (m) => m.serverBaseUrl,
+    );
+    final navStyle = context.select<AccountViewModel, NavStyle>(
+      (m) => m.navStyle,
     );
 
     VoidCallback open(Widget Function() page, {bool needsLogin = true}) =>
@@ -158,6 +222,14 @@ class _AccountView extends StatelessWidget {
                         () => const StoresScreen(),
                         needsLogin: false,
                       ),
+                    ),
+                    GroupTile(
+                      Icons.dashboard_customize_outlined,
+                      'Navigation',
+                      subtitle: navStyle == NavStyle.classic
+                          ? 'Classic'
+                          : 'One bar',
+                      onTap: () => _pickNavStyle(context),
                     ),
                     GroupTile(
                       Icons.dns_outlined,

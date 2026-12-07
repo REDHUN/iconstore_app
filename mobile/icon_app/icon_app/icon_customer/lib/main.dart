@@ -77,7 +77,7 @@ class _LauncherView extends StatelessWidget {
     } else {
       screen = auth.isStaff
           ? const JobsScreen()
-          : MainShell(initialService: vm.initialService);
+          : MainShell(initialService: vm.initialService, style: vm.navStyle);
     }
 
     return AnimatedSwitcher(

@@ -60,6 +60,14 @@ and the Flutter customer and staff apps were not changed.
   `"false"`.** OWL renders a boolean `t-att-` value as an HTML boolean
   attribute, which assistive technology does not announce as a state. Found by a
   browser test.
+* **The customer app shows both ways of switching service at once.** Asked for
+  directly. The one-bar layout now also carries the segmented service switcher
+  above Store, Market and Repair — inside Store's collapsing header and as a
+  fixed bar above the other two, exactly where the classic layout puts it.
+  Both controls drive the same state, so they cannot disagree; Sell and Account
+  get no switcher because they are not services. The classic layout and the
+  Account setting that chooses between layouts are untouched. 165 Flutter tests
+  pass, including a new one pinning this behaviour.
 * **The customer history counts no longer use `sudo()`.** They are computed with
   the caller's own rights, so the figure agrees with what the button beside it
   opens, and a user who cannot read the model sees zero rather than a count they
@@ -82,8 +90,9 @@ and the Flutter customer and staff apps were not changed.
   with `icon_admin` installed and the same data without it: identical status
   codes, identical response structures, zero differences. Customer OTP login and
   staff password login both still work.
-* **The Flutter applications.** No source file was modified; the existing suite
-  of 109 tests passes.
+* **The Flutter staff app and every customer feature.** No screen, API call or
+  workflow changed. The one Flutter edit is the navigation change listed under
+  *Changed* below; nothing else in `mobile/` was touched.
 * **Existing staff security.** Staff / Technician and Store Manager keep exactly
   the rights they had.
 * **Odoo core.** No core file was modified, and there is no DOM manipulation.
