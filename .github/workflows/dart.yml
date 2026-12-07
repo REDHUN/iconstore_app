@@ -36,7 +36,6 @@ jobs:
       - name: Install CocoaPods dependencies
         run: pod install --repo-update
         working-directory: mobile/icon_app/icon_app/icon_customer/ios
-
       - name: Build iOS application
         run: flutter build ios --release --no-codesign
 
