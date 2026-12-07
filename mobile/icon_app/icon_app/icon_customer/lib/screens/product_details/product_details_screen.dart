@@ -112,13 +112,9 @@ class _ProductView extends StatelessWidget {
                           savingPct: vm.savingPct,
                           chosenNames: vm.chosenNames,
                         ),
-                        const SizedBox(height: IconSpace.xl),
-                        ProductIncludedTiles(
-                          warrantyMonths: (p['warranty_months'] ?? 0) as int,
-                        ),
                         for (final a
                             in (p['attributes'] as List?) ?? const []) ...[
-                          const SizedBox(height: IconSpace.xl),
+                          const SizedBox(height: IconSpace.md),
                           ProductAttributeSelector(
                             attribute: Map<String, dynamic>.from(a as Map),
                             chosenValueId: vm.chosen[a['id']],
@@ -145,6 +141,10 @@ class _ProductView extends StatelessWidget {
                           const SizedBox(height: IconSpace.md),
                           ProductSpecsCard(specs: specs),
                         ],
+                        const SizedBox(height: IconSpace.xl),
+                        ProductIncludedTiles(
+                          warrantyMonths: (p['warranty_months'] ?? 0) as int,
+                        ),
                       ],
                     ),
                   );

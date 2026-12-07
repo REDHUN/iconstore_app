@@ -20,6 +20,7 @@ class AppPrefs {
   static const _recentViewsKey = 'recent_products_v1';
   static const _navStyleKey = 'nav_style_v1';
   static const _recentSearchesKey = 'recent_searches_v1';
+  static const _homeCacheKey = 'home_layout_cache_v1';
 
   /// How much history is worth keeping. Past this the rail is longer than
   /// anyone scrolls and the stored blob stops being small.
@@ -175,6 +176,33 @@ class AppPrefs {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_recentSearchesKey);
+    } catch (_) {}
+  }
+
+  // ── Cached server-driven home layout ───────────────────────────────────────
+
+  static Future<String?> homeLayoutCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_homeCacheKey);
+      return (raw == null || raw.isEmpty) ? null : raw;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> saveHomeLayoutCache(String jsonStr) async {
+    if (jsonStr.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_homeCacheKey, jsonStr);
+    } catch (_) {}
+  }
+
+  static Future<void> clearHomeLayoutCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_homeCacheKey);
     } catch (_) {}
   }
 }

@@ -173,11 +173,19 @@ class NetImage extends StatelessWidget {
           );
 
     if (url == null || url!.isEmpty) return fallback;
+    final int? decodedHeight = height.isFinite && height > 0
+        ? (height * MediaQuery.devicePixelRatioOf(context)).round().clamp(
+            32,
+            1600,
+          )
+        : null;
     return SizedBox(
       height: height,
       child: Image.network(
         url!,
         fit: fit,
+        cacheHeight: decodedHeight,
+        filterQuality: FilterQuality.medium,
         errorBuilder: (_, _, _) => fallback,
         loadingBuilder: (c, child, p) => p == null ? child : skeleton,
         // Decoding can finish a frame or two after the bytes arrive; fading

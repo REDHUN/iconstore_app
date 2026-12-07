@@ -30,6 +30,11 @@ class PreferencesService {
   Future<void> addRecentSearch(String query) => AppPrefs.addRecentSearch(query);
   Future<void> clearRecentSearches() => AppPrefs.clearRecentSearches();
 
+  Future<String?> homeLayoutCache() => AppPrefs.homeLayoutCache();
+  Future<void> saveHomeLayoutCache(String jsonStr) =>
+      AppPrefs.saveHomeLayoutCache(jsonStr);
+  Future<void> clearHomeLayoutCache() => AppPrefs.clearHomeLayoutCache();
+
   Future<String> authRole() async {
     try {
       final prefs = await SharedPreferences.getInstance();

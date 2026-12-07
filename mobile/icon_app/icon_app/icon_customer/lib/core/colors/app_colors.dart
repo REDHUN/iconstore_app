@@ -43,6 +43,14 @@ class AppColors {
   /// Faintly tinted fill for unselected chips and inert tracks.
   static const Color fill = Color(0xFFF4F5F4);
 
+  // ── Merchandising Pastels (Categories & Budget Tiles) ──────────────────────
+  static const Color pastelLilac = Color(0xFFE9E4F7);
+  static const Color pastelBlue = Color(0xFFDDE8FA);
+  static const Color pastelMint = Color(0xFFE2F3EC);
+  static const Color pastelPeach = Color(0xFFFFEEDF);
+  static const Color pastelRose = Color(0xFFFDE6E6);
+  static const Color pastelSlate = Color(0xFFEFEFEA);
+
   /// Deep neutral surface for secondary wells.
   static const Color surfaceDeep = Color(0xFFF1F1F1);
 

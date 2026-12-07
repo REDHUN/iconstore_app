@@ -96,6 +96,8 @@ class OrderDetailCard extends StatelessWidget {
           Divider(height: 1, color: d.divider),
           const SizedBox(height: IconSpace.sm),
           PriceRow('Subtotal', (order['amount_untaxed'] as num?) ?? 0),
+          if (((order['delivery_fee'] as num?) ?? 0) > 0)
+            PriceRow('Delivery', order['delivery_fee'] as num),
           PriceRow('Taxes', (order['amount_tax'] as num?) ?? 0),
           PriceRow('Total', (order['amount_total'] as num?) ?? 0, bold: true),
           const SizedBox(height: IconSpace.sm),

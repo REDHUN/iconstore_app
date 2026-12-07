@@ -1,0 +1,149 @@
+.o_icon_home_preview_wrap {
+    background: #f6f7f6;
+    min-height: 100%;
+    overflow-y: auto;
+}
+
+.o_icon_phone_frame {
+    width: 390px;
+    max-width: 100%;
+    background: #ffffff;
+    border-radius: 32px;
+    border: 8px solid #16211c;
+    box-shadow: 0 18px 48px rgba(13, 50, 37, 0.14);
+    overflow: hidden;
+}
+
+.o_icon_phone_header {
+    padding: 14px 16px 10px;
+    background: #ffffff;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.o_icon_phone_search {
+    background: #ffffff;
+    border: 1px solid #eaeaea;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+.o_icon_phone_body {
+    padding: 12px 14px 24px;
+    max-height: 680px;
+    overflow-y: auto;
+}
+
+.o_icon_sec_block {
+    margin-bottom: 16px;
+}
+
+.o_icon_sec_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #111111;
+}
+
+.o_icon_announcement {
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.o_icon_banner_row {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+}
+
+.o_icon_banner_card {
+    min-width: 280px;
+    height: 135px;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.o_icon_cat_grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.o_icon_cat_tile {
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    border: 1px solid #eaeaea;
+}
+
+.o_icon_cat_img {
+    height: 44px;
+    width: 44px;
+    object-fit: contain;
+}
+
+.o_icon_budget_grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.o_icon_budget_tile {
+    border-radius: 12px;
+    padding: 10px 8px;
+    border: 1px solid #eaeaea;
+}
+
+.o_icon_brand_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.o_icon_brand_tile {
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    border: 1px solid #eaeaea;
+}
+
+.o_icon_large_promo {
+    border-radius: 16px;
+    padding: 14px;
+}
+
+.o_icon_prod_grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.o_icon_prod_card {
+    border: 1px solid #eaeaea;
+    border-radius: 12px;
+    padding: 8px;
+    background: #ffffff;
+}
+
+.o_icon_prod_img {
+    width: 100%;
+    height: 82px;
+    object-fit: contain;
+    background: #f7f7f7;
+    border-radius: 8px;
+}
+
+.o_icon_trust_strip {
+    display: flex;
+    border: 1px solid #eaeaea;
+    border-radius: 12px;
+    padding: 10px 6px;
+    background: #ffffff;
+}

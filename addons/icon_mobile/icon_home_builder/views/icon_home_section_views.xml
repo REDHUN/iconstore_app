@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_home_section_list" model="ir.ui.view">
+        <field name="name">icon.home.section.list</field>
+        <field name="model">icon.home.section</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active">
+                <field name="sequence" widget="handle"/>
+                <field name="layout_id" optional="show"/>
+                <field name="name"/>
+                <field name="section_type"/>
+                <field name="title"/>
+                <field name="collection_id" optional="show"/>
+                <field name="card_style" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+                <button name="action_duplicate_section" type="object" string="Duplicate" icon="fa-copy" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_home_section_form" model="ir.ui.view">
+        <field name="name">icon.home.section.form</field>
+        <field name="model">icon.home.section</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_duplicate_section" type="object" string="Duplicate Section" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Deals of the Day"/></h1>
+                    </div>
+                    <group>
+                        <group string="Section Type &amp; Placement">
+                            <field name="layout_id"/>
+                            <field name="section_type"/>
+                            <field name="sequence"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Header &amp; Visibility" invisible="section_type == 'spacer_divider'">
+                            <field name="show_header"/>
+                            <field name="title" invisible="not show_header and section_type not in ('announcement_strip', 'large_promo_banner')" placeholder="Deals of the Day"/>
+                            <field name="subtitle" invisible="not show_header and section_type not in ('announcement_strip', 'large_promo_banner')"/>
+                            <field name="show_view_all" invisible="section_type not in ('product_carousel', 'product_grid', 'mixed_category_grid', 'brand_grid', 'countdown_sale', 'recommended_products')"/>
+                            <field name="view_all_label" invisible="not show_view_all or section_type not in ('product_carousel', 'product_grid', 'mixed_category_grid', 'brand_grid', 'countdown_sale', 'recommended_products')"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                        </group>
+                    </group>
+
+                    <group string="Content Source" invisible="section_type in ('spacer_divider', 'search_bar', 'recently_viewed')">
+                        <group>
+                            <field name="collection_id"
+                                   invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale')"/>
+                            <field name="campaign_id"
+                                   invisible="section_type not in ('countdown_sale', 'banner_carousel', 'promotional_strip', 'large_promo_banner', 'product_carousel')"/>
+                            <field name="banner_ids" widget="many2many_tags"
+                                   invisible="section_type not in ('banner_carousel', 'promotional_strip', 'large_promo_banner')"/>
+                            <field name="category_ids" widget="many2many_tags"
+                                   invisible="section_type != 'mixed_category_grid'"/>
+                            <field name="brand_ids" widget="many2many_tags"
+                                   invisible="section_type != 'brand_grid'"/>
+                            <field name="product_tmpl_ids" widget="many2many_tags"
+                                   invisible="section_type not in ('product_carousel', 'product_grid', 'featured_product')"/>
+                        </group>
+                        <group invisible="section_type not in ('promotional_strip', 'large_promo_banner')">
+                            <field name="media_id"/>
+                            <field name="image_1920" widget="image" options="{'preview_image': 'image_1920'}"/>
+                        </group>
+                    </group>
+
+                    <group string="Layout &amp; Appearance">
+                        <group>
+                            <field name="card_style"
+                                   invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale', 'recommended_products', 'recently_viewed', 'featured_product', 'video_carousel')"/>
+                            <field name="column_count"
+                                   invisible="section_type not in ('product_grid', 'mixed_category_grid', 'budget_grid', 'brand_grid')"/>
+                            <field name="product_limit"
+                                   invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale', 'recommended_products', 'recently_viewed', 'brand_grid', 'video_carousel')"/>
+                            <field name="card_width"
+                                   invisible="section_type not in ('product_carousel', 'countdown_sale', 'recommended_products', 'recently_viewed', 'video_carousel')"/>
+                            <field name="aspect_ratio"
+                                   invisible="section_type not in ('banner_carousel', 'promotional_strip', 'large_promo_banner', 'mixed_category_grid', 'budget_grid', 'brand_grid')"/>
+                            <field name="auto_scroll"
+                                   invisible="section_type not in ('banner_carousel', 'product_carousel')"/>
+                            <field name="scroll_interval"
+                                   invisible="not auto_scroll or section_type not in ('banner_carousel', 'product_carousel')"/>
+                            <field name="divider_height" invisible="section_type != 'spacer_divider'"/>
+                            <field name="show_divider_line" invisible="section_type != 'spacer_divider'"/>
+                        </group>
+                        <group>
+                            <field name="bg_color" widget="color"/>
+                            <field name="bg_color_end" widget="color"
+                                   invisible="section_type not in ('large_promo_banner', 'announcement_strip', 'countdown_sale')"/>
+                            <field name="text_color" widget="color"/>
+                            <field name="border_radius"/>
+                            <field name="padding_top"/>
+                            <field name="padding_bottom"/>
+                            <field name="padding_horizontal"/>
+                        </group>
+                    </group>
+
+                    <group string="Navigation Action" invisible="section_type in ('spacer_divider', 'trust_benefits')">
+                        <group>
+                            <field name="action_type"/>
+                            <field name="action_collection_id" invisible="action_type != 'collection'" required="action_type == 'collection'"/>
+                            <field name="action_category_id" invisible="action_type != 'category'" required="action_type == 'category'"/>
+                            <field name="action_brand_id" invisible="action_type != 'brand'" required="action_type == 'brand'"/>
+                            <field name="action_product_id" invisible="action_type != 'product'" required="action_type == 'product'"/>
+                        </group>
+                        <group>
+                            <field name="action_min_price" invisible="action_type != 'price_range'"/>
+                            <field name="action_max_price" invisible="action_type != 'price_range'"/>
+                            <field name="action_phone_type" invisible="action_type != 'condition'" required="action_type == 'condition'"/>
+                            <field name="action_query" invisible="action_type != 'search'" required="action_type == 'search'"/>
+                            <field name="action_screen" invisible="action_type != 'screen'" required="action_type == 'screen'"/>
+                            <field name="action_url" invisible="action_type != 'url'" required="action_type == 'url'"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Section Items"
+                              invisible="section_type not in ('announcement_strip', 'banner_carousel', 'mixed_category_grid', 'promotional_strip', 'large_promo_banner', 'budget_grid', 'featured_product', 'brand_grid', 'video_carousel', 'trust_benefits')">
+                            <field name="item_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="title"/>
+                                    <field name="subtitle" optional="show"/>
+                                    <field name="badge_text" optional="show"/>
+                                    <field name="row_group" optional="show"/>
+                                    <field name="tile_size" optional="show"/>
+                                    <field name="bg_color" widget="color" optional="show"/>
+                                    <field name="action_type"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                                <form>
+                                    <sheet>
+                                        <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_256'}"/>
+                                        <group>
+                                            <group string="Content">
+                                                <field name="title"/>
+                                                <field name="subtitle"/>
+                                                <field name="badge_text"/>
+                                                <field name="price_text"/>
+                                                <field name="cta_label"/>
+                                                <field name="icon_name"/>
+                                                <field name="media_id"/>
+                                                <field name="sequence"/>
+                                                <field name="active" widget="boolean_toggle"/>
+                                            </group>
+                                            <group string="Look &amp; Grid">
+                                                <field name="bg_color" widget="color"/>
+                                                <field name="bg_color_end" widget="color"/>
+                                                <field name="text_color" widget="color"/>
+                                                <field name="row_group"/>
+                                                <field name="col_span"/>
+                                                <field name="tile_size"/>
+                                                <field name="aspect_ratio"/>
+                                            </group>
+                                            <group string="Linked Entity / Video">
+                                                <field name="category_id"/>
+                                                <field name="brand_id"/>
+                                                <field name="product_tmpl_id"/>
+                                                <field name="collection_id"/>
+                                                <field name="banner_id"/>
+                                                <field name="video_url"/>
+                                                <field name="video_duration"/>
+                                            </group>
+                                            <group string="Navigation Action">
+                                                <field name="action_type"/>
+                                                <field name="action_collection_id" invisible="action_type != 'collection'"/>
+                                                <field name="action_category_id" invisible="action_type != 'category'"/>
+                                                <field name="action_brand_id" invisible="action_type != 'brand'"/>
+                                                <field name="action_product_id" invisible="action_type != 'product'"/>
+                                                <field name="action_min_price" invisible="action_type != 'price_range'"/>
+                                                <field name="action_max_price" invisible="action_type != 'price_range'"/>
+                                                <field name="action_phone_type" invisible="action_type != 'condition'"/>
+                                                <field name="action_query" invisible="action_type != 'search'"/>
+                                                <field name="action_screen" invisible="action_type != 'screen'"/>
+                                                <field name="action_url" invisible="action_type != 'url'"/>
+                                            </group>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Advanced Config (JSON)">
+                            <field name="config_json" widget="ace" options="{'mode': 'json'}" placeholder='{"row_pattern": [2, 3]}'/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_home_section" model="ir.actions.act_window">
+        <field name="name">Home Page Sections</field>
+        <field name="res_model">icon.home.section</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

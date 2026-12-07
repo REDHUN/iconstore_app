@@ -20,6 +20,10 @@ class ProductListScreen extends StatelessWidget {
   final String? categoryPhoneType;
   final String? phoneType;
   final int? brandId;
+  final int? collectionId;
+  final double? minPrice;
+  final double? maxPrice;
+  final String? initialSort;
   final String? title;
   final String? query;
 
@@ -29,6 +33,10 @@ class ProductListScreen extends StatelessWidget {
     this.categoryPhoneType,
     this.phoneType,
     this.brandId,
+    this.collectionId,
+    this.minPrice,
+    this.maxPrice,
+    this.initialSort,
     this.title,
     this.query,
   });
@@ -39,8 +47,12 @@ class ProductListScreen extends StatelessWidget {
       create: (_) => ProductListViewModel(
         categoryId: categoryId,
         categoryPhoneType: categoryPhoneType,
+        collectionId: collectionId,
         initialPhoneType: phoneType,
         initialBrandId: brandId,
+        initialMinPrice: minPrice,
+        initialMaxPrice: maxPrice,
+        initialSort: initialSort,
         initialQuery: query,
       )..load(reset: true),
       child: _ProductListView(title: title),

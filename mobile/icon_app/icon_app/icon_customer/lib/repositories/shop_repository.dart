@@ -1,8 +1,9 @@
+import '../screens/shop/models/home_layout_model.dart';
 import '../services/preferences_service.dart';
 import '../services/shop_service.dart';
 
-/// Repository for the iCON Store: home sections, catalogue search/filtering,
-/// product detail, local search/view history and order checkout.
+/// Repository for the iCON Store: server-driven home layouts, caching,
+/// collections, catalogue search/filtering, product detail, local history and checkout.
 class ShopRepository {
   final ShopService _service;
   final PreferencesService _prefs;
@@ -19,6 +20,48 @@ class ShopRepository {
   Future<void> setNavStyle(int style) => _prefs.setNavStyle(style);
 
   Future<Map<String, dynamic>> fetchHome() => _service.fetchHome();
+
+  Future<HomeLayoutResponse?> getCachedDynamicHome() async {
+    final raw = await _prefs.homeLayoutCache();
+    return HomeLayoutResponse.tryDecode(raw);
+  }
+
+  Future<void> saveCachedDynamicHome(HomeLayoutResponse layout) async {
+    if (layout.sections.isEmpty) return;
+    await _prefs.saveHomeLayoutCache(layout.encode());
+  }
+
+  Future<HomeLayoutResponse> fetchDynamicHome({
+    String? platform,
+    String? appVersion,
+    String layoutKey = 'store_home',
+  }) async {
+    final data = await _service.fetchDynamicHome(
+      platform: platform,
+      appVersion: appVersion,
+      layoutKey: layoutKey,
+    );
+    final parsed = HomeLayoutResponse.fromJson(
+      data,
+      fetchedAtUtc: DateTime.now().toUtc(),
+    );
+    if (parsed.sections.isEmpty) {
+      throw StateError('Empty dynamic home layout response');
+    }
+    await saveCachedDynamicHome(parsed);
+    return parsed;
+  }
+
+  Future<Map<String, dynamic>> fetchHomeVersion({
+    String? platform,
+    String layoutKey = 'store_home',
+  }) => _service.fetchHomeVersion(platform: platform, layoutKey: layoutKey);
+
+  Future<Map<String, dynamic>> fetchSectionProducts(
+    int sectionId, {
+    int page = 1,
+    int limit = 20,
+  }) => _service.fetchSectionProducts(sectionId, page: page, limit: limit);
 
   Future<
     ({
@@ -63,6 +106,9 @@ class ShopRepository {
     String? phoneType,
     int? brandId,
     int? categoryId,
+    int? collectionId,
+    double? minPrice,
+    double? maxPrice,
     String sort = 'featured',
   }) => _service.fetchProducts(
     page: page,
@@ -70,6 +116,9 @@ class ShopRepository {
     phoneType: phoneType,
     brandId: brandId,
     categoryId: categoryId,
+    collectionId: collectionId,
+    minPrice: minPrice,
+    maxPrice: maxPrice,
     sort: sort,
   );
 

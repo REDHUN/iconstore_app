@@ -67,20 +67,26 @@ class StoreCartAction extends StatelessWidget {
 /// Store product card delegating rendering to [IconProductCard] and actions via callbacks.
 class StoreProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
+  final IconProductCardStyle style;
   final bool showCartAction;
   final String? heroScope;
   final bool wishlisted;
   final ValueChanged<bool>? onWishlist;
   final VoidCallback onTap;
+  final String? videoDuration;
+  final VoidCallback? onPlayVideo;
 
   const StoreProductCard({
     super.key,
     required this.product,
     required this.onTap,
+    this.style = IconProductCardStyle.standard,
     this.showCartAction = true,
     this.heroScope,
     this.wishlisted = false,
     this.onWishlist,
+    this.videoDuration,
+    this.onPlayVideo,
   });
 
   @override
@@ -90,11 +96,14 @@ class StoreProductCard extends StatelessWidget {
         : 'product-image-$heroScope-${product['id']}';
     return IconProductCard(
       product: product,
+      style: style,
       wishlisted: wishlisted,
       onWishlist: onWishlist,
       action: showCartAction ? StoreCartAction(product: product) : null,
       heroTag: heroTag,
       onTap: onTap,
+      videoDuration: videoDuration,
+      onPlayVideo: onPlayVideo,
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/widgets/animations/animated_entrance.dart';
 import '../../common/widgets/design/icon_collapsing_header.dart';
@@ -20,7 +19,10 @@ import '../notifications/notifications_screen.dart';
 import '../product_details/product_details_screen.dart';
 import '../product_list/product_list_screen.dart';
 import '../search/search_screen.dart';
+import 'models/home_layout_model.dart';
 import 'shop_view_model.dart';
+import 'widgets/home_navigation.dart';
+import 'widgets/home_section_renderer.dart';
 import 'widgets/no_deals_banner.dart';
 
 const _kSearchHints = [
@@ -30,7 +32,7 @@ const _kSearchHints = [
   'Search under ₹15,000',
 ];
 
-enum _ShopSection {
+enum _LegacyShopSection {
   banners,
   categories,
   newPhones,
@@ -44,30 +46,21 @@ enum _ShopSection {
   trust,
 }
 
-/// The order the home page renders in.
-///
-/// The trust strip closes the page rather than opening it: warranty,
-/// replacement and delivery answer a question somebody asks once they have
-/// found a phone they like, so they are worth more as reassurance at the end
-/// than as a band between the banners and the first thing to shop.
-const _kHomeLayout = [
-  _ShopSection.banners,
-  _ShopSection.categories,
-  _ShopSection.newPhones,
-  _ShopSection.usedPhones,
-  _ShopSection.refurbishedPhones,
-  _ShopSection.brands,
-  _ShopSection.deals,
-  _ShopSection.newArrivals,
-  _ShopSection.recentlyViewed,
-  _ShopSection.viewAll,
-  _ShopSection.trust,
+const _kLegacyHomeLayout = [
+  _LegacyShopSection.banners,
+  _LegacyShopSection.categories,
+  _LegacyShopSection.newPhones,
+  _LegacyShopSection.usedPhones,
+  _LegacyShopSection.refurbishedPhones,
+  _LegacyShopSection.brands,
+  _LegacyShopSection.deals,
+  _LegacyShopSection.newArrivals,
+  _LegacyShopSection.recentlyViewed,
+  _LegacyShopSection.viewAll,
+  _LegacyShopSection.trust,
 ];
 
 class ShopScreen extends StatelessWidget {
-  /// Classic navigation only: the segmented Store/Marketplace/Repair control
-  /// that sits above the header there. Leave [onSelectSection] null in the
-  /// one-bar layout, where the services are bottom-bar destinations.
   final int activeSection;
   final ValueChanged<int>? onSelectSection;
   final bool showProfileAction;
@@ -92,7 +85,7 @@ class ShopScreen extends StatelessWidget {
   }
 }
 
-class _ShopView extends StatelessWidget {
+class _ShopView extends StatefulWidget {
   final int activeSection;
   final ValueChanged<int>? onSelectSection;
   final bool showProfileAction;
@@ -102,6 +95,30 @@ class _ShopView extends StatelessWidget {
     required this.onSelectSection,
     required this.showProfileAction,
   });
+
+  @override
+  State<_ShopView> createState() => _ShopViewState();
+}
+
+class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<ShopViewModel>().refreshIfNeeded();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   void _openList(
     BuildContext context, {
@@ -145,41 +162,38 @@ class _ShopView extends StatelessWidget {
     if (id == null) return;
     final vm = context.read<ShopViewModel>();
     if (product != null) vm.recordProductVisit(product);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ProductScreen(
-          productId: id as int,
-          heroTag: heroScope == null ? null : 'product-image-$heroScope-$id',
-        ),
+    final route = MaterialPageRoute<void>(
+      builder: (_) => ProductScreen(
+        productId: id as int,
+        heroTag: heroScope == null ? null : 'product-image-$heroScope-$id',
       ),
-    ).then((_) => vm.refreshRecentlyViewed());
+    );
+    Navigator.push(context, route);
+    route.completed.then((_) {
+      if (context.mounted) vm.refreshRecentlyViewed();
+    });
   }
 
-  void _openBanner(BuildContext context, Map<String, dynamic> b) {
-    switch ('${b['action']}') {
-      case 'category':
-        _openList(
-          context,
-          categoryId: b['category_id'] as int?,
-          title: '${b['headline']}',
-        );
-      case 'brand':
-        _openList(
-          context,
-          brandId: b['brand_id'] as int?,
-          title: '${b['headline']}',
-        );
-      case 'product':
-        _openProduct(context, b['product_id']);
-      case 'url':
-        final url = Uri.tryParse('${b['url']}');
-        if (url != null) launchUrl(url, mode: LaunchMode.externalApplication);
-      case 'none':
-        break;
-      default:
-        _openList(context, title: 'All phones');
-    }
+  void _handleNavAction(BuildContext context, NavActionModel action) {
+    final vm = context.read<ShopViewModel>();
+    HomeNavigator.handleAction(
+      context,
+      action,
+      onReturn: () => vm.refreshRecentlyViewed(),
+    );
+  }
+
+  void _openLegacyBanner(BuildContext context, Map<String, dynamic> b) {
+    final action = b['action'] is Map
+        ? NavActionModel.fromJson(b['action'])
+        : NavActionModel(
+            type: '${b['action'] ?? 'products'}',
+            targetId:
+                (b['category_id'] ?? b['brand_id'] ?? b['product_id']) as int?,
+            title: b['headline']?.toString(),
+            url: b['url']?.toString(),
+          );
+    _handleNavAction(context, action);
   }
 
   @override
@@ -192,28 +206,30 @@ class _ShopView extends StatelessWidget {
       child: Scaffold(
         backgroundColor: d.background,
         body: RefreshIndicator(
-          onRefresh: vm.load,
+          onRefresh: () => vm.load(forceRefresh: true),
           color: d.primary,
           backgroundColor: d.card,
           child: Consumer<ShopViewModel>(
             builder: (context, state, _) => CustomScrollView(
               slivers: [
                 _header(context),
-                if (state.error != null && state.home == null)
+                if (state.error != null && !state.hasContent)
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: IconErrorState(
                       error: state.error,
-                      onRetry: state.load,
+                      onRetry: () => state.load(forceRefresh: true),
                     ),
                   )
-                else if (state.home == null)
+                else if (!state.hasContent)
                   const SliverFillRemaining(
                     hasScrollBody: true,
                     child: IconSkeletonLoader(IconSkeleton.storeHome),
                   )
+                else if (state.hasDynamicLayout)
+                  ..._dynamicSections(context, state)
                 else
-                  ..._sections(context, state),
+                  ..._legacySections(context, state),
                 SliverToBoxAdapter(
                   child: SizedBox(
                     height:
@@ -240,11 +256,11 @@ class _ShopView extends StatelessWidget {
         topInset: MediaQuery.of(context).padding.top,
         background: d.background,
         borderColor: d.border,
-        switcher: onSelectSection == null
+        switcher: widget.onSelectSection == null
             ? null
             : IconServiceSwitcher(
-                activeIndex: activeSection,
-                onSelect: onSelectSection!,
+                activeIndex: widget.activeSection,
+                onSelect: widget.onSelectSection!,
               ),
         header: IconAppHeader(
           title: 'iCON Store',
@@ -257,7 +273,7 @@ class _ShopView extends StatelessWidget {
             context,
             MaterialPageRoute(builder: (_) => const CartScreen()),
           ),
-          onProfile: showProfileAction
+          onProfile: widget.showProfileAction
               ? () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const AccountScreen()),
@@ -274,7 +290,47 @@ class _ShopView extends StatelessWidget {
     );
   }
 
-  List<Widget> _sections(BuildContext context, ShopViewModel state) {
+  List<Widget> _dynamicSections(BuildContext context, ShopViewModel state) {
+    final sections = state.layout!.sections;
+    return [
+      if (state.fromCache && state.loading)
+        const SliverToBoxAdapter(
+          child: LinearProgressIndicator(
+            minHeight: 2,
+            color: AppColors.primary,
+            backgroundColor: AppColors.primarySoft,
+          ),
+        ),
+      SliverList(
+        delegate: SliverChildBuilderDelegate((context, index) {
+          final sec = sections[index];
+          return RepaintBoundary(
+            child: _SafeSectionBoundary(
+              section: sec,
+              child: HomeSectionRenderer(
+                section: sec,
+                serverClockOffset: state.serverClockOffset,
+                recentlyViewed: state.recentlyViewed,
+                isWishlisted: state.isWishlisted,
+                onWishlist: state.toggleWishlist,
+                onProductTap: (p, scope) => _openProduct(
+                  context,
+                  p['id'],
+                  heroScope: scope,
+                  product: p,
+                ),
+                onAction: (action) => _handleNavAction(context, action),
+                onOpenSearch: () => _openSearch(context),
+                onOpenFilter: () => _openList(context, title: 'All phones'),
+              ),
+            ),
+          );
+        }, childCount: sections.length),
+      ),
+    ];
+  }
+
+  List<Widget> _legacySections(BuildContext context, ShopViewModel state) {
     final out = <Widget>[];
     var entrance = 0;
 
@@ -291,13 +347,18 @@ class _ShopView extends StatelessWidget {
       );
     }
 
-    void addPhoneTypeSection(String title, String phoneType, List<dynamic> items) {
+    void addPhoneTypeSection(
+      String title,
+      String phoneType,
+      List<dynamic> items,
+    ) {
       if (items.isEmpty) return;
       add(
         IconSectionHeader(
           title,
           actionLabel: 'View all',
-          onAction: () => _openList(context, phoneType: phoneType, title: title),
+          onAction: () =>
+              _openList(context, phoneType: phoneType, title: title),
         ),
       );
       add(
@@ -328,23 +389,23 @@ class _ShopView extends StatelessWidget {
     final deals = state.filteredDeals;
     final dealCount = state.dealCount;
 
-    for (final section in _kHomeLayout) {
+    for (final section in _kLegacyHomeLayout) {
       switch (section) {
-        case _ShopSection.banners:
+        case _LegacyShopSection.banners:
           if (banners.isEmpty) break;
           add(
             IconBannerCarousel(
               banners: banners,
-              onTap: (b) => _openBanner(context, b),
+              onTap: (b) => _openLegacyBanner(context, b),
             ),
             gap: IconSpace.lg,
           );
 
-        case _ShopSection.trust:
+        case _LegacyShopSection.trust:
           if (usps.isEmpty) break;
           add(IconTrustIndicator(items: usps));
 
-        case _ShopSection.categories:
+        case _LegacyShopSection.categories:
           if (categories.isEmpty) break;
           add(
             IconSectionHeader(
@@ -380,20 +441,20 @@ class _ShopView extends StatelessWidget {
             gap: IconSpace.heading,
           );
 
-        case _ShopSection.newPhones:
+        case _LegacyShopSection.newPhones:
           addPhoneTypeSection('New phones', 'new', state.newPhones);
 
-        case _ShopSection.usedPhones:
+        case _LegacyShopSection.usedPhones:
           addPhoneTypeSection('Second-hand phones', 'used', state.usedPhones);
 
-        case _ShopSection.refurbishedPhones:
+        case _LegacyShopSection.refurbishedPhones:
           addPhoneTypeSection(
             'Refurbished phones',
             'refurbished',
             state.refurbishedPhones,
           );
 
-        case _ShopSection.brands:
+        case _LegacyShopSection.brands:
           if (brands.isEmpty) break;
           add(const IconSectionHeader('Shop by brand'));
           add(
@@ -416,7 +477,7 @@ class _ShopView extends StatelessWidget {
             gap: IconSpace.heading,
           );
 
-        case _ShopSection.deals:
+        case _LegacyShopSection.deals:
           add(
             IconSectionHeader(
               'Best deals today',
@@ -475,7 +536,7 @@ class _ShopView extends StatelessWidget {
             ),
           );
 
-        case _ShopSection.newArrivals:
+        case _LegacyShopSection.newArrivals:
           if (state.newArrivals.isEmpty) break;
           add(
             IconSectionHeader(
@@ -505,7 +566,7 @@ class _ShopView extends StatelessWidget {
             gap: IconSpace.heading,
           );
 
-        case _ShopSection.recentlyViewed:
+        case _LegacyShopSection.recentlyViewed:
           if (state.recentlyViewed.isEmpty) break;
           add(
             IconSectionHeader(
@@ -538,7 +599,7 @@ class _ShopView extends StatelessWidget {
             gap: IconSpace.heading,
           );
 
-        case _ShopSection.viewAll:
+        case _LegacyShopSection.viewAll:
           add(
             Padding(
               padding: IconSpace.screenH,
@@ -551,5 +612,18 @@ class _ShopView extends StatelessWidget {
       }
     }
     return out;
+  }
+}
+
+/// Keeps a malformed section from taking down the rest of the home page.
+class _SafeSectionBoundary extends StatelessWidget {
+  final HomeSectionModel section;
+  final Widget child;
+
+  const _SafeSectionBoundary({required this.section, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return child;
   }
 }

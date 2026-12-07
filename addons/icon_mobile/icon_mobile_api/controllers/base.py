@@ -294,32 +294,63 @@ def ser_product_card(template):
 
 
 def ser_sale_order(order, full=False):
-    paid = bool(order.amount_total) and order.amount_paid >= order.amount_total
+    posted_invoices = order.invoice_ids.filtered(
+        lambda m: m.state == 'posted' and m.move_type == 'out_invoice'
+    )
+    invoiced_paid = (
+        bool(posted_invoices)
+        and all(inv.payment_state in ('paid', 'in_payment') for inv in posted_invoices)
+        and sum(posted_invoices.mapped('amount_total')) >= order.amount_total - 0.01
+    )
+    paid = bool(order.amount_total) and (
+        order.amount_paid >= order.amount_total or invoiced_paid
+    )
+    outgoing = order.picking_ids.filtered(
+        lambda p: p.picking_type_code == 'outgoing' and p.state != 'cancel'
+    )
+    delivered = order.state in ('sale', 'done') and bool(outgoing) and all(
+        p.state == 'done' for p in outgoing
+    )
     # Online orders stay quotations until the payment provider confirms payment; then Odoo confirms them.
     awaiting_payment = order.state in ('draft', 'sent') and not paid
     if order.state == 'cancel':
         state, label = 'cancel', 'Cancelled'
     elif awaiting_payment:
         state, label = 'awaiting_payment', 'Awaiting payment'
-    elif order.state == 'sale':
+    elif delivered:
+        state, label = 'done', 'Delivered'
+    elif order.state in ('sale', 'done'):
         state, label = 'sale', 'Confirmed'
     else:
         state, label = order.state, selection_label(order, 'state')
+    product_lines = order.order_line.filtered(
+        lambda l: not l.display_type and not getattr(l, 'is_delivery', False)
+    )
+    delivery_lines = order.order_line.filtered(
+        lambda l: not l.display_type and getattr(l, 'is_delivery', False)
+    )
+    delivery_fee = money(sum(delivery_lines.mapped('price_subtotal')))
+    subtotal = (
+        money(sum(product_lines.mapped('price_subtotal')))
+        if delivery_lines
+        else money(order.amount_untaxed)
+    )
     data = {
         'id': order.id, 'name': order.name, 'state': state, 'state_label': label,
         'awaiting_payment': awaiting_payment,
         'amount_total': money(order.amount_total), 'amount_tax': money(order.amount_tax),
-        'amount_untaxed': money(order.amount_untaxed), 'date': datetime_str(order.date_order),
-        'payment_status': 'paid' if paid else ('cod' if order.state == 'sale' else 'pending'),
-        'item_count': int(sum(order.order_line.filtered(lambda l: not l.display_type).mapped('product_uom_qty'))),
-        'image': image_url(order.order_line[:1].product_id.product_tmpl_id) if order.order_line else None,
+        'amount_untaxed': subtotal, 'delivery_fee': delivery_fee,
+        'date': datetime_str(order.date_order),
+        'payment_status': 'paid' if paid else ('cod' if order.state in ('sale', 'done') else 'pending'),
+        'item_count': int(sum(product_lines.mapped('product_uom_qty'))),
+        'image': image_url(product_lines[:1].product_id.product_tmpl_id) if product_lines else None,
     }
     if full:
         data['lines'] = [{
             'product_id': line.product_id.id, 'name': line.product_id.display_name, 'qty': line.product_uom_qty,
             'price_unit': money(line.price_unit), 'subtotal': money(line.price_subtotal),
             'image': image_url(line.product_id.product_tmpl_id),
-        } for line in order.order_line if not line.display_type]
+        } for line in product_lines]
         data['delivery_address'] = ser_address(order.partner_shipping_id)
         data['pay_url'] = (base_url() + order.get_portal_url()) if order.state in ('draft', 'sent') else None
     return data

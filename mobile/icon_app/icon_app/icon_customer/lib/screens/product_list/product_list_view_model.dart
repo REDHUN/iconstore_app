@@ -9,12 +9,14 @@ class ProductListViewModel extends ChangeNotifier {
     'featured': 'Featured',
     'price_asc': 'Price: low to high',
     'price_desc': 'Price: high to low',
+    'discount': 'Biggest savings',
     'newest': 'Newest',
   };
 
   final ShopRepository _repository;
   final int? categoryId;
   final String? categoryPhoneType;
+  final int? collectionId;
   bool _categoryCleared = false;
 
   final TextEditingController searchController = TextEditingController();
@@ -25,7 +27,11 @@ class ProductListViewModel extends ChangeNotifier {
   List<dynamic> _brands = const [];
   int? _brandId;
   String? _phoneType;
+  double? _minPrice;
+  double? _maxPrice;
   String? get phoneType => _phoneType;
+  double? get minPrice => _minPrice;
+  double? get maxPrice => _maxPrice;
 
   void selectPhoneType(String? value) {
     if (_phoneType == value) return;
@@ -47,12 +53,19 @@ class ProductListViewModel extends ChangeNotifier {
   ProductListViewModel({
     this.categoryId,
     this.categoryPhoneType,
+    this.collectionId,
     String? initialPhoneType,
     int? initialBrandId,
+    double? initialMinPrice,
+    double? initialMaxPrice,
+    String? initialSort,
     String? initialQuery,
     ShopRepository? repository,
   }) : _phoneType = initialPhoneType,
        _brandId = initialBrandId,
+       _minPrice = initialMinPrice,
+       _maxPrice = initialMaxPrice,
+       _sort = sortOptions.containsKey(initialSort) ? initialSort! : 'featured',
        _repository = repository ?? resolve<ShopRepository>() {
     searchController.text = initialQuery ?? '';
     scrollController.addListener(_onScroll);
@@ -108,6 +121,9 @@ class ProductListViewModel extends ChangeNotifier {
         query: searchController.text.trim(),
         brandId: _brandId,
         categoryId: _categoryCleared ? null : categoryId,
+        collectionId: collectionId,
+        minPrice: _minPrice,
+        maxPrice: _maxPrice,
         sort: _sort,
         phoneType: _phoneType,
       );
@@ -143,6 +159,8 @@ class ProductListViewModel extends ChangeNotifier {
     searchController.clear();
     _brandId = null;
     _phoneType = null;
+    _minPrice = null;
+    _maxPrice = null;
     load(reset: true);
   }
 

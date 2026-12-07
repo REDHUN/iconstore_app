@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- App Management menus integrated into existing icon_admin.menu_icon_admin_app -->
+    <menuitem id="menu_icon_home_builder"
+              name="Home Page Builder"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_builder"
+              sequence="1"
+              groups="icon_base.group_icon_manager"/>
+
+    <menuitem id="menu_icon_home_layouts"
+              name="Home Page Layouts"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_layout"
+              sequence="2"
+              groups="icon_base.group_icon_manager"/>
+
+    <menuitem id="menu_icon_home_sections"
+              name="Home Page Sections"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_section"
+              sequence="3"
+              groups="icon_base.group_icon_manager"/>
+
+    <menuitem id="menu_icon_home_banners"
+              name="Banners"
+              parent="icon_admin.menu_icon_admin_app"
+              action="icon_admin.action_icon_admin_store_banner"
+              sequence="4"
+              groups="icon_base.group_icon_manager"/>
+
+    <menuitem id="menu_icon_home_collections"
+              name="Product Collections"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_product_collection"
+              sequence="5"
+              groups="icon_base.group_icon_manager"/>
+
+    <menuitem id="menu_icon_home_campaigns"
+              name="Promotional Campaigns"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_campaign"
+              sequence="6"
+              groups="icon_base.group_icon_manager"/>
+
+    <menuitem id="menu_icon_home_media"
+              name="Media Library"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_media"
+              sequence="7"
+              groups="icon_base.group_icon_manager"/>
+
+    <menuitem id="menu_icon_home_layout_history"
+              name="Layout History"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_layout_version"
+              sequence="8"
+              groups="icon_base.group_icon_manager"/>
+</odoo>

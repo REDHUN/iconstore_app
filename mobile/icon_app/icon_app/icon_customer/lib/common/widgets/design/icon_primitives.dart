@@ -361,28 +361,19 @@ class IconSectionHeader extends StatelessWidget {
           ),
       child: Row(
         children: [
-          // The title, the count and the gap before the action used to be
-          // three flex-1 children of one Row, so the title was capped at a
-          // third of the width however short the count was: "Best deals
-          // today" rendered as "Best deals t..." on an ordinary phone, and
-          // "Shop by category" lost its last word at a 1.3x text scale.
-          //
-          // One tight Expanded now owns the whole left side. Inside it the
-          // count takes its intrinsic width and the title takes everything
-          // that is left, so the title only ellipsises under real pressure.
           Expanded(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IconType.section,
-                  ),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: IconType.section,
                 ),
                 if (trailing != null) ...[
-                  const SizedBox(width: IconSpace.sm),
+                  const SizedBox(height: 2),
                   Text(
                     trailing!,
                     maxLines: 1,

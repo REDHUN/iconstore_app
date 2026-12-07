@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_home_media_kanban" model="ir.ui.view">
+        <field name="name">icon.home.media.kanban</field>
+        <field name="model">icon.home.media</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex flex-column gap-2">
+                            <field name="image_256" widget="image" class="w-100 rounded" style="max-height:130px;object-fit:contain;"/>
+                            <div>
+                                <strong><field name="name"/></strong>
+                                <div class="text-muted small">
+                                    <field name="category"/> &#8226;
+                                    <field name="width"/>&#215;<field name="height"/> px
+                                </div>
+                                <div class="text-muted small">
+                                    Refs: <field name="usage_count"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_icon_home_media_list" model="ir.ui.view">
+        <field name="name">icon.home.media.list</field>
+        <field name="model">icon.home.media</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="media_uid"/>
+                <field name="width"/>
+                <field name="height"/>
+                <field name="mime_type"/>
+                <field name="file_size"/>
+                <field name="usage_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_home_media_form" model="ir.ui.view">
+        <field name="name">icon.home.media.form</field>
+        <field name="model">icon.home.media</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_512'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="iPhone 15 Diwali Banner"/></h1>
+                    </div>
+                    <group>
+                        <group string="Classification">
+                            <field name="category"/>
+                            <field name="recommended_size"/>
+                            <field name="alt_text"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Asset Metadata">
+                            <field name="media_uid"/>
+                            <field name="mime_type"/>
+                            <field name="width"/>
+                            <field name="height"/>
+                            <field name="file_size"/>
+                            <field name="usage_count"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_home_media" model="ir.actions.act_window">
+        <field name="name">Media Library</field>
+        <field name="res_model">icon.home.media</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Upload your first promotional asset</p>
+            <p>Supports PNG, JPEG and WebP up to 5 MB. Images referenced by published layouts or banners are protected from accidental deletion.</p>
+        </field>
+    </record>
+</odoo>
