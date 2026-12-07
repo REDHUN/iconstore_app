@@ -1,45 +1,64 @@
+
 name: iOS-ipa-build
-defaults:
-      run:
-        working-directory: mobile/icon_app/icon_app/icon_customer
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: mobile/icon_app/icon_app/icon_customer
 
 jobs:
   build-ios:
     name: 🎉 iOS Build
     runs-on: macos-latest
+    timeout-minutes: 60
+
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
-          architecture: x64
-      - run: flutter pub get
-      
+          channel: stable
+          cache: true
 
-      - run: pod repo update
-        working-directory: ios
+      - name: Flutter doctor
+        run: flutter doctor -v
 
-      - run: flutter build ios --release --no-codesign
+      - name: Install Flutter dependencies
+        run: flutter pub get
 
-      - run: mkdir Payload
-        working-directory: build/ios/iphoneos
+      - name: Install CocoaPods dependencies
+        run: pod install --repo-update
+        working-directory: mobile/icon_app/icon_app/icon_customer/ios
 
-      - run: mv Runner.app/ Payload
-        working-directory: build/ios/iphoneos
+      - name: Build iOS application
+        run: flutter build ios --release --no-codesign
 
-      - name: Zip output
-        run: zip -qq -r -9 FlutterIpaExport.ipa Payload
-        working-directory: build/ios/iphoneos
+      - name: Create IPA
+        working-directory: mobile/icon_app/icon_app/icon_customer/build/ios/iphoneos
+        run: |
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qq -r FlutterIpaExport.ipa Payload
 
-      - name: Upload binaries to release
+      - name: Upload IPA as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iCON-iOS-IPA
+          path: mobile/icon_app/icon_app/icon_customer/build/ios/iphoneos/FlutterIpaExport.ipa
+          retention-days: 7
+
+      - name: Upload IPA to GitHub Release
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: build/ios/iphoneos/FlutterIpaExport.ipa
+          file: mobile/icon_app/icon_app/icon_customer/build/ios/iphoneos/FlutterIpaExport.ipa
           tag: v1.0
           overwrite: true
-          body: "This is first release"
+          body: "iCON Store iOS Build"
