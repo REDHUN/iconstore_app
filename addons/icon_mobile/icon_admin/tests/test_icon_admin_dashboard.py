@@ -103,6 +103,32 @@ class TestIconAdminDashboard(TransactionCase):
         after = self._card(self.dashboard.get_dashboard_data(), 'marketplace', 'ads_reported')['value']
         self.assertEqual(after, before + 1)
 
+    def test_store_and_inventory_include_all_phone_types_and_skip_new_qc(self):
+        """New, second-hand and refurbished phones all count in Store & Inventory,
+        while QC pending only counts second-hand and refurbished units."""
+        before = self.dashboard.get_dashboard_data()
+        products_before = self._card(before, 'store', 'refurb_products')['value']
+        units_before = self._card(before, 'inventory', 'units_total')['value']
+        qc_before = self._card(before, 'inventory', 'qc_pending')['value']
+
+        Product = self.env['product.template']
+        Lot = self.env['stock.lot']
+        for idx, kind in enumerate(('new', 'used', 'refurbished'), start=1):
+            tmpl = Product.create({
+                'name': f'Dash phone {kind} (test)',
+                'phone_type': kind,
+                'list_price': 15000,
+            })
+            Lot.create({
+                'name': f'35000000000010{idx}',
+                'product_id': tmpl.product_variant_id.id,
+            })
+
+        after = self.dashboard.get_dashboard_data()
+        self.assertEqual(self._card(after, 'store', 'refurb_products')['value'], products_before + 3)
+        self.assertEqual(self._card(after, 'inventory', 'units_total')['value'], units_before + 3)
+        self.assertEqual(self._card(after, 'inventory', 'qc_pending')['value'], qc_before + 2)
+
     # ------------------------------------------------------------------
     # money: the definitions
     # ------------------------------------------------------------------

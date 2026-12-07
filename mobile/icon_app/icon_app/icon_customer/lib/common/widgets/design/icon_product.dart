@@ -76,6 +76,8 @@ class IconProductCard extends StatelessWidget {
     // The meta line carries only what is not already in the name: repeating
     // the brand or the model there is what made the old cards feel noisy.
     final meta = <String>[
+      if ('${p['phone_type_label'] ?? ''}'.isNotEmpty)
+        '${p['phone_type_label']}',
       if ('${p['storage'] ?? ''}'.isNotEmpty) '${p['storage']}',
       if ('${p['condition_label'] ?? p['grade'] ?? ''}'.isNotEmpty)
         '${p['condition_label'] ?? p['grade']}',

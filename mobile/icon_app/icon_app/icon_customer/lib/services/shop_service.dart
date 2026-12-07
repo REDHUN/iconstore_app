@@ -11,6 +11,7 @@ class ShopService {
   Future<Map<String, dynamic>> fetchProducts({
     int page = 1,
     String? query,
+    String? phoneType,
     int? brandId,
     int? categoryId,
     String sort = 'featured',
@@ -18,6 +19,7 @@ class ShopService {
     await _api.get('/shop/products', {
           'page': page,
           'q': query,
+          'phone_type': phoneType,
           'brand_id': brandId,
           'category_id': categoryId,
           'sort': sort,

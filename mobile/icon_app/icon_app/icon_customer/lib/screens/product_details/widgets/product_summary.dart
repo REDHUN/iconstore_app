@@ -30,18 +30,18 @@ class ProductSummary extends StatelessWidget {
             color: AppColors.primary,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              const Icon(
                 Icons.verified_user_outlined,
                 size: 14,
                 color: AppColors.accent,
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(
-                'iCON Certified',
-                style: TextStyle(
+                '${product['phone_type_label'] ?? 'Refurbished'}',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.white,

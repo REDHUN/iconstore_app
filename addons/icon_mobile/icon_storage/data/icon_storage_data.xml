@@ -34,19 +34,24 @@
     </record>
 
     <!--
-        Migration worker. Inactive until a job is started, and switched off again when
-        the job finishes: one batch per minute, each in its own transaction, so a
-        migration of a large filestore never holds a long transaction and resumes
-        exactly where it stopped.
+        Migration worker. Each batch is its own transaction, so a migration of a large
+        filestore never holds a long transaction and resumes exactly where it stopped.
+
+        It stays enabled: with no job running its body is a single indexed query. It
+        must not switch itself off, because Odoo locks a cron row while it executes and
+        refuses the write, which would roll back the batch that tried it. Instead a
+        job asks for its next turn with a trigger, so batches run back to back while
+        work remains, and the five-minute tick is only a safety net that picks up a job
+        left running by a restart.
     -->
     <record id="cron_storage_migrate" model="ir.cron">
         <field name="name">iCON: migrate attachment storage (batch)</field>
         <field name="model_id" ref="model_icon_storage_migration"/>
         <field name="state">code</field>
         <field name="code">model._cron_run()</field>
-        <field name="interval_number">1</field>
+        <field name="interval_number">5</field>
         <field name="interval_type">minutes</field>
-        <field name="active" eval="False"/>
+        <field name="active" eval="True"/>
     </record>
 
     <!--

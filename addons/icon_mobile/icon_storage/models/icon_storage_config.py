@@ -38,7 +38,9 @@ class IconStorageConfig(models.TransientModel):
     r2_account_id = fields.Char('Account ID')
     r2_bucket = fields.Char('Bucket')
     r2_access_key_id = fields.Char('Access key ID')
-    r2_secret_access_key = fields.Char('Secret access key', password=True)
+    # Masking belongs to the view in Odoo 19; ``password=True`` on the field only
+    # earns a warning at every registry load.
+    r2_secret_access_key = fields.Char('Secret access key')
     r2_endpoint = fields.Char('S3 endpoint', help='Leave empty to derive it from the account id.')
     r2_region = fields.Char('Region', default='auto')
     r2_prefix = fields.Char('Key prefix', help='For example "prod/". Keeps environments apart in one bucket.')

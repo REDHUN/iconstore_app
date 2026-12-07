@@ -32,6 +32,10 @@ class ShopViewModel extends ChangeNotifier {
 
   List<dynamic> get banners => (_home?['banners'] ?? const []) as List;
   List<dynamic> get brands => (_home?['brands'] ?? const []) as List;
+  List<dynamic> get newPhones => (_home?['new_phones'] ?? const []) as List;
+  List<dynamic> get usedPhones => (_home?['used_phones'] ?? const []) as List;
+  List<dynamic> get refurbishedPhones =>
+      (_home?['refurbished_phones'] ?? const []) as List;
   List<dynamic> get usps => (_home?['usps'] ?? const []) as List;
 
   /// Categories not colliding with brand chip names.

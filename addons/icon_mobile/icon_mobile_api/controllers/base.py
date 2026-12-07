@@ -276,6 +276,7 @@ def ser_banner(banner):
 def ser_store_category(category, with_count=True):
     return {
         'id': category.id, 'name': category.name, 'subtitle': category.subtitle or None,
+        'phone_type': category.phone_type or None,
         'image': image_url(category, 'image_512'), 'color': category.color or None,
         'product_count': category.product_count if with_count else None,
     }
@@ -285,6 +286,8 @@ def ser_product_card(template):
     return {
         'id': template.id, 'name': template.name, 'image': image_url(template),
         'price': money(template.list_price), 'new_price': money(template.new_price),
+        'phone_type': template.phone_type,
+        'phone_type_label': selection_label(template, 'phone_type'),
         'saving_pct': template.refurb_saving_pct, 'warranty_months': template.refurb_warranty_months,
         'brand': template.device_model_id.brand_id.name or None,
     }

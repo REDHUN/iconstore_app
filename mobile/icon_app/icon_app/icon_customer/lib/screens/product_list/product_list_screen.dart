@@ -17,6 +17,8 @@ import 'widgets/sort_bottom_sheet.dart';
 
 class ProductListScreen extends StatelessWidget {
   final int? categoryId;
+  final String? categoryPhoneType;
+  final String? phoneType;
   final int? brandId;
   final String? title;
   final String? query;
@@ -24,6 +26,8 @@ class ProductListScreen extends StatelessWidget {
   const ProductListScreen({
     super.key,
     this.categoryId,
+    this.categoryPhoneType,
+    this.phoneType,
     this.brandId,
     this.title,
     this.query,
@@ -34,6 +38,8 @@ class ProductListScreen extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => ProductListViewModel(
         categoryId: categoryId,
+        categoryPhoneType: categoryPhoneType,
+        initialPhoneType: phoneType,
         initialBrandId: brandId,
         initialQuery: query,
       )..load(reset: true),
@@ -127,11 +133,20 @@ class _ProductListView extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.only(top: IconSpace.lg),
                           child: IconSectionHeader(
-                            title ?? 'Refurbished phones',
+                            title ?? 'Store phones',
                             trailing: state.countText.isEmpty
                                 ? null
                                 : state.countText,
                           ),
+                        ),
+                      ),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: IconSpace.md),
+                      ),
+                      SliverToBoxAdapter(
+                        child: IconPhoneTypeChipRow(
+                          selectedType: state.phoneType,
+                          onSelected: state.selectPhoneType,
                         ),
                       ),
                       if (state.brands.isNotEmpty) ...[

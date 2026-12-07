@@ -14,6 +14,8 @@ class ProductListViewModel extends ChangeNotifier {
 
   final ShopRepository _repository;
   final int? categoryId;
+  final String? categoryPhoneType;
+  bool _categoryCleared = false;
 
   final TextEditingController searchController = TextEditingController();
   final ScrollController scrollController = ScrollController();
@@ -22,6 +24,18 @@ class ProductListViewModel extends ChangeNotifier {
   final Set<int> _wishlistedIds = {};
   List<dynamic> _brands = const [];
   int? _brandId;
+  String? _phoneType;
+  String? get phoneType => _phoneType;
+
+  void selectPhoneType(String? value) {
+    if (_phoneType == value) return;
+    _phoneType = value;
+    if (categoryPhoneType != null && value != categoryPhoneType) {
+      _categoryCleared = true;
+    }
+    load(reset: true);
+  }
+
   String _sort = 'featured';
   int _page = 1;
   bool _hasMore = true;
@@ -32,10 +46,13 @@ class ProductListViewModel extends ChangeNotifier {
 
   ProductListViewModel({
     this.categoryId,
+    this.categoryPhoneType,
+    String? initialPhoneType,
     int? initialBrandId,
     String? initialQuery,
     ShopRepository? repository,
-  }) : _brandId = initialBrandId,
+  }) : _phoneType = initialPhoneType,
+       _brandId = initialBrandId,
        _repository = repository ?? resolve<ShopRepository>() {
     searchController.text = initialQuery ?? '';
     scrollController.addListener(_onScroll);
@@ -90,8 +107,9 @@ class ProductListViewModel extends ChangeNotifier {
         page: _page,
         query: searchController.text.trim(),
         brandId: _brandId,
-        categoryId: categoryId,
+        categoryId: _categoryCleared ? null : categoryId,
         sort: _sort,
+        phoneType: _phoneType,
       );
       if (_disposed || req != _requestId) return;
       _items.addAll((data['items'] as List?) ?? const []);
@@ -124,6 +142,7 @@ class ProductListViewModel extends ChangeNotifier {
   void clearFilters() {
     searchController.clear();
     _brandId = null;
+    _phoneType = null;
     load(reset: true);
   }
 

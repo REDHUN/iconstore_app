@@ -28,6 +28,8 @@ from odoo.exceptions import AccessError
 # Collected" in icon.buyback.order; the labels below follow the model, not the
 # raw keys.
 BUYBACK_OPEN_STATES = ('new', 'scheduled', 'inspected', 'purchased')
+STORE_PHONE_TYPES = ('new', 'used', 'refurbished')
+QC_PHONE_TYPES = ('used', 'refurbished')
 REPAIR_OPEN_STATES = ('booked', 'confirmed', 'in_progress', 'ready')
 
 
@@ -223,16 +225,16 @@ class IconAdminDashboard(models.AbstractModel):
         """
         Product = self.env['product.template']
         Order = self.env['sale.order']
-        refurb_domain = [('is_refurbished', '=', True)]
+        store_domain = [('phone_type', 'in', list(STORE_PHONE_TYPES))]
         order_domain = [('website_id', '!=', False)] + self._period_domain('sale.order', 'create_date', date_from, date_to)
         _sums, counts = self._sums_by_state(Order, order_domain, 'amount_untaxed')
 
-        total_products = Product.search_count(refurb_domain)
-        published = Product.search_count(refurb_domain + [('is_published', '=', True)])
+        total_products = Product.search_count(store_domain)
+        published = Product.search_count(store_domain + [('is_published', '=', True)])
         return {
             'label': 'Online store',
             'cards': [
-                {'key': 'refurb_products', 'label': 'Refurbished phones', 'value': total_products,
+                {'key': 'refurb_products', 'label': 'Store phones', 'value': total_products,
                  'icon': 'fa-shopping-bag', 'action': 'icon_admin.action_icon_admin_refurb_product', 'domain': []},
                 {'key': 'refurb_published', 'label': 'Published in the app', 'value': published,
                  'icon': 'fa-globe', 'action': 'icon_admin.action_icon_admin_refurb_product',
@@ -296,36 +298,37 @@ class IconAdminDashboard(models.AbstractModel):
         Product = self.env['product.template']
 
         on_hand_groups = Quant._read_group(
-            [('product_id.product_tmpl_id.is_refurbished', '=', True),
+            [('product_id.product_tmpl_id.phone_type', 'in', list(STORE_PHONE_TYPES)),
              ('location_id.usage', '=', 'internal')],
             aggregates=['quantity:sum'],
         )
         on_hand = int(on_hand_groups[0][0] or 0) if on_hand_groups else 0
 
         qc_groups = Lot._read_group(
-            [('is_refurbished', '=', True)], groupby=['qc_state'], aggregates=['__count'])
+            [('phone_type', 'in', list(QC_PHONE_TYPES))], groupby=['qc_state'], aggregates=['__count'])
         qc = {state: count for state, count in qc_groups}
 
         # A published phone with nothing on the shelf: the app shows it and the
         # customer cannot buy it.
         out_of_stock = Product.search_count([
-            ('is_refurbished', '=', True), ('is_published', '=', True), ('qty_available', '<=', 0)])
+            ('phone_type', 'in', list(STORE_PHONE_TYPES)), ('is_published', '=', True), ('qty_available', '<=', 0)])
 
         return {
             'label': 'Inventory',
             'cards': [
                 {'key': 'units_on_hand', 'label': 'Device units on hand', 'value': on_hand,
                  'icon': 'fa-cubes', 'action': 'icon_admin.action_icon_admin_available_stock', 'domain': []},
-                {'key': 'units_total', 'label': 'Tracked units (IMEI)', 'value': Lot.search_count([('is_refurbished', '=', True)]),
+                {'key': 'units_total', 'label': 'Tracked units (IMEI)',
+                 'value': Lot.search_count([('phone_type', 'in', list(STORE_PHONE_TYPES))]),
                  'icon': 'fa-barcode', 'action': 'icon_admin.action_icon_admin_device_unit', 'domain': []},
                 {'key': 'qc_pending', 'label': 'Quality check pending', 'value': qc.get('pending', 0),
                  'icon': 'fa-clipboard', 'action': 'icon_admin.action_icon_admin_device_unit',
                  'date_field': False,
-                 'domain': [('qc_state', '=', 'pending')]},
+                 'domain': [('phone_type', 'in', list(QC_PHONE_TYPES)), ('qc_state', '=', 'pending')]},
                 {'key': 'qc_failed', 'label': 'Quality check failed', 'value': qc.get('failed', 0),
                  'icon': 'fa-times-circle', 'action': 'icon_admin.action_icon_admin_device_unit',
                  'date_field': False,
-                 'domain': [('qc_state', '=', 'failed')]},
+                 'domain': [('phone_type', 'in', list(QC_PHONE_TYPES)), ('qc_state', '=', 'failed')]},
                 {'key': 'out_of_stock', 'label': 'Published but out of stock', 'value': out_of_stock,
                  'icon': 'fa-exclamation-triangle', 'action': 'icon_admin.action_icon_admin_refurb_product',
                  'date_field': False,
@@ -618,11 +621,11 @@ class IconAdminDashboard(models.AbstractModel):
             {
                 'key': 'qc_pending',
                 'label': 'Device units awaiting quality check',
-                'hint': 'Refurbished units that cannot be sold until they pass',
+                'hint': 'Second-hand and refurbished units that cannot be sold until they pass',
                 'icon': 'fa-clipboard',
                 'action': 'icon_admin.action_icon_admin_device_unit',
                 'date_field': False,
-                'domain': [('is_refurbished', '=', True), ('qc_state', '=', 'pending')],
+                'domain': [('phone_type', 'in', list(QC_PHONE_TYPES)), ('qc_state', '=', 'pending')],
                 'model': 'stock.lot',
             },
             {
@@ -632,7 +635,7 @@ class IconAdminDashboard(models.AbstractModel):
                 'icon': 'fa-exclamation-triangle',
                 'action': 'icon_admin.action_icon_admin_refurb_product',
                 'date_field': False,
-                'domain': [('is_refurbished', '=', True), ('is_published', '=', True),
+                'domain': [('phone_type', 'in', list(STORE_PHONE_TYPES)), ('is_published', '=', True),
                            ('qty_available', '<=', 0)],
                 'model': 'product.template',
             },

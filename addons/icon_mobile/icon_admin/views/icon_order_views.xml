@@ -53,7 +53,7 @@
         <field name="search_view_id" ref="view_icon_admin_customer_order_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No customer orders yet</p>
-            <p>Orders customers place in the app or the webshop for refurbished phones. A cash-on-delivery
+            <p>Orders customers place in the app or the webshop for store phones. A cash-on-delivery
                order arrives confirmed; an online order is confirmed once it is paid.</p>
         </field>
     </record>
@@ -72,7 +72,7 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No returns</p>
             <p>A return is created from the delivery it reverses: open the delivery and use
-               <b>Return</b>. Returns of refurbished phones bring the device back with its IMEI,
+               <b>Return</b>. Returns of store phones bring the device back with its IMEI,
                so it can be re-checked and sold again.</p>
         </field>
     </record>

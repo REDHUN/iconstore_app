@@ -5,6 +5,64 @@ class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
     is_refurbished = fields.Boolean('Refurbished Device', index=True)
+    phone_type = fields.Selection([
+        ('new', 'New'),
+        ('used', 'Second-hand'),
+        ('refurbished', 'Refurbished'),
+    ], string='Phone Type', compute='_compute_phone_type', store=True,
+        readonly=False, index=True,
+        help='Select a type to include this product in the iCON phone store.')
+
+    @api.depends('is_refurbished')
+    def _compute_phone_type(self):
+        # Populate existing refurbished products when the module is upgraded.
+        for product in self:
+            product.phone_type = ('refurbished' if product.is_refurbished else
+                                  product.phone_type if product.phone_type in ('new', 'used') else False)
+
+    @api.model
+    def _phone_type_values(self, values):
+        values = dict(values)
+        if 'phone_type' in values:
+            values['is_refurbished'] = values['phone_type'] == 'refurbished'
+        elif 'is_refurbished' in values:
+            values['phone_type'] = 'refurbished' if values['is_refurbished'] else False
+        if values.get('phone_type'):
+            values.update(type='consu', is_storable=True, tracking='serial')
+        return values
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super().create([self._phone_type_values(vals) for vals in vals_list])
+
+    def write(self, vals):
+        return super().write(self._phone_type_values(vals))
+
+    def _default_phone_name(self, phone_type):
+        if not self.device_model_id:
+            return ''
+        label = dict(self._fields['phone_type'].selection).get(phone_type)
+        return self.device_model_id.display_name + (f" ({label})" if label else '')
+
+    @api.onchange('phone_type')
+    def _onchange_phone_type(self):
+        self.is_refurbished = self.phone_type == 'refurbished'
+        if self.phone_type:
+            self.type = 'consu'
+            self.is_storable = True
+            self.tracking = 'serial'
+        category = self.env.ref('icon_refurb.public_category_refurbished', raise_if_not_found=False)
+        if category:
+            if self.phone_type == 'refurbished':
+                self.public_categ_ids |= category
+            else:
+                self.public_categ_ids -= category
+        if self.device_model_id:
+            auto_names = {self._default_phone_name(False)} | {
+                self._default_phone_name(key) for key, _label in self._fields['phone_type'].selection
+            }
+            if not self.name or self.name in auto_names:
+                self.name = self._default_phone_name(self.phone_type)
     device_model_id = fields.Many2one('icon.device.model', string='Device Model', index=True)
     refurb_warranty_months = fields.Integer('Warranty (months)', default=6)
     new_price = fields.Monetary(
@@ -37,7 +95,7 @@ class ProductTemplate(models.Model):
     @api.onchange('device_model_id')
     def _onchange_device_model_id(self):
         if self.device_model_id and not self.name:
-            self.name = f"{self.device_model_id.display_name} (Refurbished)"
+            self.name = self._default_phone_name(self.phone_type)
 
     @api.model
     def _icon_demo_apply_price_extras(self, template_ids):

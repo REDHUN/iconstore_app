@@ -33,6 +33,9 @@ const _kSearchHints = [
 enum _ShopSection {
   banners,
   categories,
+  newPhones,
+  usedPhones,
+  refurbishedPhones,
   brands,
   deals,
   newArrivals,
@@ -50,6 +53,9 @@ enum _ShopSection {
 const _kHomeLayout = [
   _ShopSection.banners,
   _ShopSection.categories,
+  _ShopSection.newPhones,
+  _ShopSection.usedPhones,
+  _ShopSection.refurbishedPhones,
   _ShopSection.brands,
   _ShopSection.deals,
   _ShopSection.newArrivals,
@@ -100,6 +106,8 @@ class _ShopView extends StatelessWidget {
   void _openList(
     BuildContext context, {
     int? categoryId,
+    String? categoryPhoneType,
+    String? phoneType,
     int? brandId,
     String? title,
     String? query,
@@ -110,6 +118,8 @@ class _ShopView extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => ProductListScreen(
           categoryId: categoryId,
+          categoryPhoneType: categoryPhoneType,
+          phoneType: phoneType,
           brandId: brandId,
           title: title,
           query: query,
@@ -281,6 +291,36 @@ class _ShopView extends StatelessWidget {
       );
     }
 
+    void addPhoneTypeSection(String title, String phoneType, List<dynamic> items) {
+      if (items.isEmpty) return;
+      add(
+        IconSectionHeader(
+          title,
+          actionLabel: 'View all',
+          onAction: () => _openList(context, phoneType: phoneType, title: title),
+        ),
+      );
+      add(
+        IconProductRail(
+          itemCount: items.length,
+          itemBuilder: (_, i) {
+            final p = Map<String, dynamic>.from(items[i] as Map);
+            final pid = p['id'] as int;
+            final scope = 'section-$phoneType';
+            return StoreProductCard(
+              product: p,
+              heroScope: scope,
+              wishlisted: state.isWishlisted(pid),
+              onWishlist: (v) => state.toggleWishlist(pid, v),
+              onTap: () =>
+                  _openProduct(context, pid, heroScope: scope, product: p),
+            );
+          },
+        ),
+        gap: IconSpace.heading,
+      );
+    }
+
     final banners = state.banners;
     final usps = state.usps;
     final categories = state.categories;
@@ -324,15 +364,33 @@ class _ShopView extends StatelessWidget {
                   tileColor: c['color'] == null
                       ? null
                       : iconHexColor(c['color'], AppColors.imageBackground),
-                  onTap: () => _openList(
-                    context,
-                    categoryId: c['id'] as int?,
-                    title: '${c['name']}',
-                  ),
+                  onTap: () {
+                    final catType = c['phone_type'] as String?;
+                    _openList(
+                      context,
+                      categoryId: c['id'] as int?,
+                      categoryPhoneType: catType,
+                      phoneType: catType,
+                      title: '${c['name']}',
+                    );
+                  },
                 );
               },
             ),
             gap: IconSpace.heading,
+          );
+
+        case _ShopSection.newPhones:
+          addPhoneTypeSection('New phones', 'new', state.newPhones);
+
+        case _ShopSection.usedPhones:
+          addPhoneTypeSection('Second-hand phones', 'used', state.usedPhones);
+
+        case _ShopSection.refurbishedPhones:
+          addPhoneTypeSection(
+            'Refurbished phones',
+            'refurbished',
+            state.refurbishedPhones,
           );
 
         case _ShopSection.brands:

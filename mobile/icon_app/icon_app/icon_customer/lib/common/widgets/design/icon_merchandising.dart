@@ -589,3 +589,38 @@ class IconBrandChipRow extends StatelessWidget {
     );
   }
 }
+
+/// Horizontal filter chips for store phone types (`All phones`, `New`,
+/// `Second-hand`, `Refurbished`).
+class IconPhoneTypeChipRow extends StatelessWidget {
+  static const types = <MapEntry<String?, String>>[
+    MapEntry(null, 'All phones'),
+    MapEntry('new', 'New'),
+    MapEntry('used', 'Second-hand'),
+    MapEntry('refurbished', 'Refurbished'),
+  ];
+
+  final String? selectedType;
+  final ValueChanged<String?> onSelected;
+
+  const IconPhoneTypeChipRow({
+    super.key,
+    required this.selectedType,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IconBrandChipRow(
+      itemCount: types.length,
+      itemBuilder: (_, i) {
+        final entry = types[i];
+        return IconBrandChip(
+          label: entry.value,
+          selected: selectedType == entry.key,
+          onTap: () => onSelected(entry.key),
+        );
+      },
+    );
+  }
+}

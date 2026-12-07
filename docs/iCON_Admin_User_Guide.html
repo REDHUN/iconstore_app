@@ -1,0 +1,240 @@
+﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>iCON Admin Operations User Guide</title><style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #edf0ee; color: #202621; font: 10.5pt/1.4 Arial, sans-serif; }
+  .page { width: 210mm; min-height: 297mm; margin: 24px auto; padding: 15mm 18mm; background: white; position: relative; }
+  .brand { font-size: 12pt; font-weight: bold; letter-spacing: 1px; margin-bottom: 6mm; color: #000; }
+  h1 { font-size: 26pt; line-height: 1.12; margin: 0 0 5mm; color: #000; }
+  h2 { font-size: 20pt; line-height: 1.2; margin: 0 0 5mm; color: #000; }
+  h3 { font-size: 13pt; margin: 5mm 0 2mm; color: #000; }
+  p { margin: 0 0 3mm; }
+  .meta { color: #58615b; font-size: 10pt; margin-bottom: 7mm; }
+  .intro { font-size: 12pt; }
+  ol, ul { margin: 2mm 0 4mm; padding-left: 6mm; }
+  li { padding-left: 1mm; margin-bottom: 1.8mm; }
+  table { width: 100%; border-collapse: collapse; margin: 4mm 0 5mm; font-size: 10pt; }
+  th, td { border: 1px solid #d9d9d9; padding: 2.5mm; text-align: left; vertical-align: middle; }
+  th { background: #e5ece8; color: #000; }
+  td:first-child { width: 29%; font-weight: bold; }
+  a { color: #174d39; text-decoration: none; }
+  footer { margin-top: 6mm; font-size: 9pt; color: #68716b; display: flex; justify-content: space-between; }
+  .print { position: fixed; z-index: 2; right: 20px; top: 20px; border: 0; border-radius: 5px; padding: 12px 18px; background: #174d39; color: white; cursor: pointer; }
+  @page { size: A4; margin: 0; }
+  @media print { body { background: white; } .page { margin: 0; min-height: 0; height: 297mm; break-after: page; } .page:last-of-type { break-after: auto; } .print { display: none; } a { color: inherit; } }
+  @media screen and (max-width: 850px) { .page { width: auto; min-height: 0; margin: 12px; padding: 24px; } .print { position: static; display: block; margin: 16px auto; } }
+</style></head><body><button class="print" onclick="window.print()">Print or save as PDF</button><main><section class="page" id="start">
+<div class="brand">iCON</div>
+<h1>Admin Operations<br>User Guide</h1>
+<p class="meta">Client edition &middot; 7 December 2026</p>
+<p class="intro">Use the iCON Odoo admin panel to maintain the phone catalog, manage stock and customer orders, process repairs and buybacks, and moderate the Marketplace. This guide is for store managers and authorised operational staff.</p>
+<p>Open the admin URL supplied by your implementation team and sign in with your own Odoo account. Select <strong>iCON Store</strong> from the app menu. Available menus depend on your access rights and installed modules.</p>
+<h3>Access and staff accounts</h3>
+<p>An administrator with user-management access can open the user record in <strong>Settings</strong> and assign the appropriate iCON Store role. <strong>Staff / Technician</strong> supports operational work; <strong>Store Manager</strong> also manages catalog and configuration. Sales, Purchase, Inventory and accounting access may need to be assigned separately.</p>
+<p>For staff mobile access, open the internal user's <strong>iCON App</strong> tab, enable <strong>iCON App Staff</strong>, and enter <strong>Mobile Number (app login)</strong>. Signing in to the app with this number opens staff screens. Confirm the staff role and assigned work before handing over the account.</p>
+<h3>Where to find each task</h3>
+<table><thead><tr><th>Task</th><th>Menu within iCON Store</th><th>Page</th></tr></thead><tbody>
+<tr><td>Devices and prices</td><td>Catalog; Configuration &rarr; Condition Questions / Repair Issues</td><td><a href="#catalog">2</a></td></tr>
+<tr><td>Products and units</td><td>Operations &rarr; Store Phones / Device Units (IMEI)</td><td><a href="#stock">3</a></td></tr>
+<tr><td>Repair jobs</td><td>Operations &rarr; Repair Bookings</td><td><a href="#repairs">4</a></td></tr>
+<tr><td>Buyback requests</td><td>Operations &rarr; Sell Requests</td><td><a href="#buyback">5</a></td></tr>
+<tr><td>Marketplace</td><td>Operations &rarr; Marketplace Ads / Marketplace Chats</td><td><a href="#market">6</a></td></tr>
+<tr><td>App home and stores</td><td>Configuration &rarr; Store Home / Stores</td><td><a href="#content">7</a></td></tr>
+<tr><td>Sessions and notices</td><td>Configuration &rarr; Mobile App</td><td><a href="#daily">8</a></td></tr>
+</tbody></table>
+<p>Customer store orders are standard Odoo sales records. Use the <strong>Sales</strong> app to review quotations and orders, and the related delivery and invoice records to complete fulfilment.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>1 of 8</span></footer>
+</section>
+<section class="page" id="catalog">
+<div class="brand">iCON / ADMIN GUIDE</div><h2>Maintain the catalog and prices</h2>
+<p>Create the shared device information first. Store products, buyback variants and repair prices use this catalog but have separate pricing records.</p>
+<h3>Add a brand and device model</h3>
+<ol>
+<li>Open <strong>Catalog</strong> and create the brand if it does not already exist.</li>
+<li>Open <strong>Catalog &rarr; Device Models</strong> and choose <strong>New</strong>. Enter the brand, model name, device type, release year and launch price. Upload a clear model image.</li>
+<li>Complete <strong>Specifications</strong>, including the processor, display, cameras and battery. Add a useful description.</li>
+<li>In <strong>Variants</strong>, add the supported RAM and storage combinations and their buyback prices. Save the model.</li>
+<li>Enable the publication field when the model is ready for customers. Use the popular flag for models you want highlighted where supported.</li>
+</ol>
+<h3>Set buyback prices and condition rules</h3>
+<p>Open <strong>Catalog &rarr; Variants &amp; Buyback Prices</strong> to update each variant's <strong>Max Buyback Price</strong>. This is the starting offer for purchasing a customer's device; the refurbished retail selling price is maintained on the product.</p>
+<p>Open <strong>Configuration &rarr; Condition Questions</strong>. Create or edit the question, section, question type, device type and answer options. For each option, set its deduction type and amount. A negative deduction gives a bonus. Save and check a sample quote before using changed rules with customers.</p>
+<p>The quote calculation applies percentage and fixed deductions to the maximum price. Total percentage deductions are capped at 90%, and the offer is rounded down to the nearest INR 10.</p>
+<h3>Set repair services and model prices</h3>
+<ol>
+<li>Open <strong>Configuration &rarr; Repair Issues</strong>. Create or edit the issue name, description and image. Check the linked service product, default warranty and duration.</li>
+<li>Open <strong>Catalog &rarr; Repair Price List</strong>. Add a line for the device model, issue and part quality.</li>
+<li>Enter the price, warranty months and expected duration. Set a comparison price only when it accurately represents the offer.</li>
+<li>Save, then check the corresponding device and service in the customer app.</li>
+</ol>
+<p><strong>Before publishing:</strong> Verify the image, device variant, currency, selling or buyback price, and warranty details. Updating a catalog price does not mean every existing customer record has been updated; review open requests individually.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>2 of 8</span></footer>
+</section>
+<section class="page" id="stock">
+<div class="brand">iCON / ADMIN GUIDE</div><h2>Manage phone stock and orders</h2>
+<h3>Create a store phone product</h3>
+<ol>
+<li>Open <strong>Operations &rarr; Store Phones</strong> and choose <strong>New</strong>. Enter the product name, selling price and product images.</li>
+<li>Select <strong>Phone Type</strong>: <strong>New</strong>, <strong>Second-hand</strong> or <strong>Refurbished</strong>. In <strong>Phone Details</strong>, link the device model and enter the warranty and comparison price.</li>
+<li>Configure the <strong>Condition</strong>, <strong>Storage</strong> and <strong>Colour</strong> attributes and review the price of each variant.</li>
+<li>Use stock tracking by unique serial number. Receive each physical unit through Inventory with its IMEI as the serial number.</li>
+<li>Check that the product is available for sale and published when ready. Confirm actual on-hand stock for the correct variant.</li>
+</ol>
+<h3>Record quality checks for used and refurbished units</h3>
+<ol>
+<li>Open <strong>Operations &rarr; Device Units (IMEI)</strong> and select the unit. Check its product and 15-digit phone IMEI; enter IMEI 2 where applicable.</li>
+<li>Set the grade to <strong>Fair</strong>, <strong>Good</strong> or <strong>Excellent</strong>, and record battery health.</li>
+<li>Complete the physical checks and tick the passed items. Add findings in the QC notes.</li>
+<li>Select <strong>QC Passed</strong> only after every configured check is complete and the grade is set. Use <strong>QC Failed</strong> when a unit fails.</li>
+</ol>
+<p>Managers maintain the checklist under <strong>Configuration &rarr; Quality Check Points</strong>. The <strong>Tick all</strong> action selects all checks; it does not perform an inspection. Keep failed units out of saleable stock using your inventory process.</p>
+<h3>Process a customer store order</h3>
+<ol>
+<li>In <strong>Sales</strong>, search quotations and orders by customer or order reference. Mobile orders carry the customer reference <strong>iCON App</strong>.</li>
+<li>Review the ordered variants, quantities, delivery address, totals and payment status. Online orders are initially created as quotations requiring payment; cash-on-delivery orders are confirmed automatically and carry a cash-on-delivery note.</li>
+<li>For online orders, verify the payment transaction before fulfilment. For cash on delivery, follow your collection process.</li>
+<li>Open the related delivery, allocate the correct IMEI units and validate it when the goods are actually dispatched or handed over. Complete invoicing and payment recording through your configured Odoo workflow.</li>
+</ol>
+<p>Creating a product or an IMEI record does not by itself receive stock. A quality-check status also does not replace receipt, delivery or payment processing.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>3 of 8</span></footer>
+</section>
+<section class="page" id="repairs">
+<div class="brand">iCON / ADMIN GUIDE</div><h2>Process repair bookings</h2>
+<p>Open <strong>Operations &rarr; Repair Bookings</strong>. Use <strong>Open</strong>, <strong>Today</strong> or <strong>My Jobs</strong> to find work. The calendar view helps review appointments by technician.</p>
+<h3>Review and confirm the request</h3>
+<ol>
+<li>Open the booking and check the customer, mobile number, device model and problem description. Record the IMEI when the device is available.</li>
+<li>Check the service mode, store or address, booking date and slot. Assign the technician before confirming so the confirmation can create their activity.</li>
+<li>In <strong>Repairs</strong>, review each issue, part quality, price and warranty. At least one repair line is required to confirm. For issues awaiting inspection, agree the scope and price with the customer and update the lines.</li>
+<li>Save and click <strong>Confirm</strong>. Click <strong>Start Repair</strong> when work begins.</li>
+</ol>
+<h3>Create the related documents</h3>
+<p><strong>Create Quotation</strong> creates a sales quotation using the booking's repair lines. Open it with the <strong>Quotation</strong> button and complete the sales, invoice and payment process as appropriate. If repair scope or prices change later, review both the booking and quotation.</p>
+<p><strong>Create Repair Order</strong> creates a standard Odoo repair record for spare-part handling. Open it with the <strong>Repair Order</strong> button and manage the parts and work there. Creating this record also moves a booked or confirmed booking to <strong>Repairing</strong>.</p>
+<h3>Complete the job</h3>
+<ol>
+<li>Record the work completed and test the device. Add relevant internal notes.</li>
+<li>Click <strong>Mark Ready</strong> when the phone is ready to return.</li>
+<li>Complete the agreed collection or delivery and payment process, then click <strong>Deliver</strong>.</li>
+<li>Review the completion date and warranty end date shown on the delivered booking.</li>
+</ol>
+<table><thead><tr><th>Current stage</th><th>Next action</th></tr></thead><tbody>
+<tr><td>Booked</td><td>Review details and Confirm</td></tr>
+<tr><td>Confirmed</td><td>Start Repair</td></tr>
+<tr><td>Repairing</td><td>Finish checks and Mark Ready</td></tr>
+<tr><td>Ready</td><td>Return the device and Deliver</td></tr>
+</tbody></table>
+<p>Use <strong>Cancel</strong> for an eligible booking and <strong>Reset to Booked</strong> to reopen a cancelled one. Delivered repairs cannot be cancelled through this action. Booking cancellation changes the booking status; review any linked quotation, repair order, stock movements and payments separately.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>4 of 8</span></footer>
+</section>
+<section class="page" id="buyback">
+<div class="brand">iCON / ADMIN GUIDE</div><h2>Process sell requests and payouts</h2>
+<p>Use <strong>Operations &rarr; Sell Requests</strong> for devices iCON buys from customers. These requests are separate from customer-to-customer Marketplace ads. Availability of the customer buyback journey depends on the enabled website or app entry point.</p>
+<h3>Schedule collection</h3>
+<ol>
+<li>Open a request using <strong>Open</strong>, <strong>Pickups Today</strong> or <strong>My Pickups</strong>. Check the customer, device variant, quoted price and declared condition.</li>
+<li>Check the pickup or store-drop details. Set the collection date and slot for pickup, select the store for a store visit, and assign an agent.</li>
+<li>Save and click <strong>Schedule Pickup</strong>. A pickup date is required for pickup-mode requests.</li>
+</ol>
+<h3>Inspect the device and agree the price</h3>
+<ol>
+<li>Enter the device's 15-digit IMEI.</li>
+<li>Use <strong>Copy Answers to Inspection</strong> as a starting point. Under <strong>Condition</strong>, update <strong>Found at inspection</strong> to match the actual phone.</li>
+<li>Review the inspection price and click <strong>Confirm Inspection</strong>. This sets the final price from the inspection calculation.</li>
+<li>Review the resulting final price and agree any difference with the customer before proceeding. Record relevant findings in <strong>Notes</strong>.</li>
+</ol>
+<h3>Buy the device and record payment</h3>
+<ol>
+<li>Click <strong>Buy Device</strong> and confirm. This creates and confirms a purchase order at the final price and moves the request to <strong>Device Collected</strong>. The final price must be positive.</li>
+<li>Open <strong>Purchase</strong> to review the related order and receipt. The IMEI is prefilled on the receipt; verify and complete receipt validation through Inventory.</li>
+<li>In <strong>Payout</strong>, check the UPI, bank or cash method and recipient details. Make the payment through your approved payment process.</li>
+<li>Enter the payout reference. UPI and bank payouts require a transaction reference. Click <strong>Mark as Paid</strong> after payment is completed.</li>
+</ol>
+<p><strong>Mark as Paid</strong> records the paid status and date. It does not initiate a bank or UPI transfer or replace accounting reconciliation. Use the <strong>To Pay</strong> filter to review collected devices awaiting recorded payout.</p>
+<h3>Cancellations and reopening</h3>
+<p><strong>Cancel</strong> also attempts to cancel the linked purchase order. Paid requests cannot be cancelled through this action. <strong>Reset to Requested</strong> reopens a cancelled request and clears its purchase link; review the previous purchase and stock history before buying again.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>5 of 8</span></footer>
+</section>
+<section class="page" id="market">
+<div class="brand">iCON / ADMIN GUIDE</div><h2>Moderate Marketplace ads and chats</h2>
+<p>Customers create ads in the app. The admin listing screens are for reviewing and moderating those ads; their forms do not provide a new-ad creation action.</p>
+<h3>Review reported and hidden ads</h3>
+<ol>
+<li>Open <strong>Operations &rarr; Marketplace Ads</strong>. The default <strong>Active</strong> filter shows active ads. Remove it when reviewing other states.</li>
+<li>Apply <strong>Reported</strong>, <strong>Hidden</strong> or <strong>Missing a location</strong> as needed. Search by title, customer, city or brand.</li>
+<li>Open an ad and inspect the photos, description, condition, price, seller contact details and location. Review the report count and available activity information.</li>
+<li>If the ad should be removed from customer browsing, click <strong>Hide ad</strong> and confirm.</li>
+<li>After resolving the issue, use <strong>Make active again</strong> only if the phone is still available and the ad is appropriate to publish.</li>
+</ol>
+<p>Check the hidden queue regularly as well as reported active ads. An ad that is sold, removed or hidden will not appear in the default active list.</p>
+<h3>Apply an inspection badge</h3>
+<ol>
+<li>Arrange a physical inspection by an iCON staff member.</li>
+<li>After the phone has been checked, open the ad and select <strong>Mark iCON inspected</strong>.</li>
+<li>Review the inspection date and inspector, and add a useful inspection note describing the findings.</li>
+<li>Use <strong>Remove inspected badge</strong> if the badge is no longer appropriate.</li>
+</ol>
+<p>The badge communicates that iCON staff have seen the phone. It should be based on the inspection, rather than the seller's description alone.</p>
+<h3>Review a conversation when handling a complaint</h3>
+<ol>
+<li>Open <strong>Operations &rarr; Marketplace Chats</strong>. Search by ad, buyer or seller.</li>
+<li>Open the conversation and review the dated messages. Message content is read-only in this view.</li>
+<li>A Store Manager can enable the closed flag when a conversation is being misused. Staff can read chats but need manager access to change them.</li>
+<li>Use <strong>Closed by iCON</strong> to review closed conversations. Remove the default <strong>Open</strong> filter if necessary.</li>
+</ol>
+<p>Use internal notes on the relevant ad for the moderation decision. The message list is a review tool, not an admin reply composer.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>6 of 8</span></footer>
+</section>
+<section class="page" id="content">
+<div class="brand">iCON / ADMIN GUIDE</div><h2>Manage the app home and store locations</h2>
+<h3>Create or update a home banner</h3>
+<ol>
+<li>Open <strong>Configuration &rarr; Store Home &rarr; Store Banners</strong> and choose <strong>New</strong>, or open an existing banner.</li>
+<li>Enter an internal name and choose the banner type. A content banner uses the headline, badge, subtitle and button label. An image banner uses the artwork as the complete banner.</li>
+<li>Upload the image. For content banners, transparent PNG artwork works well. For full-image banners, use roughly a 7:3 ratio, about 1200 &times; 510 pixels, and include the customer-facing text in the artwork.</li>
+<li>Set the tap action and its target, such as the selected category, brand, product or URL. Check that the target is available.</li>
+<li>Set publication, start and end dates where needed, and sequence. Save and check the <strong>Is Live</strong> indicator.</li>
+<li>Refresh the customer app and verify the banner text, image crop and tap action.</li>
+</ol>
+<p>A published banner may still be outside its scheduled dates. Check its active status and date range if it does not appear.</p>
+<h3>Maintain store categories</h3>
+<ol>
+<li>Open <strong>Configuration &rarr; Store Home &rarr; Store Categories</strong>.</li>
+<li>Create or edit the category name, image, subtitle, colour and display sequence.</li>
+<li>Set the phone type, brand, tag or price filters. Leaving every filter empty selects the whole phone catalog.</li>
+<li>Use the <strong>Phones</strong> button to review the matching products. Check that any price shown in the subtitle is still accurate.</li>
+<li>Enable publication, save and verify the category in the app.</li>
+</ol>
+<h3>Maintain store locations and services</h3>
+<ol>
+<li>Open <strong>Configuration &rarr; Stores</strong> and create or select a store.</li>
+<li>Enter the store name, address, city, PIN code, state and country. Add the map URL, phone, email and opening hours.</li>
+<li>Set the services offered: selling a phone to iCON, buying a phone, and repair. Enable only the services this location provides.</li>
+<li>Upload the store image, enable publication and save. Check the store locator and the relevant booking store picker.</li>
+</ol>
+<p>After changing hours, services, promotional dates or prices, review the customer-facing result. Saving a record and making it visible to customers can involve separate publication settings.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>7 of 8</span></footer>
+</section>
+<section class="page" id="daily">
+<div class="brand">iCON / ADMIN GUIDE</div><h2>Daily administration and troubleshooting</h2>
+<h3>App notifications and sessions</h3>
+<p>Open <strong>Configuration &rarr; Mobile App &rarr; App Notifications</strong>. Create a record, choose the correct customer, enter the title and body, and save. This creates an in-app notification. Manual creation does not itself guarantee a push alert on the customer's phone.</p>
+<p>Under <strong>App Sessions</strong>, identify the user and device, then check last use and expiry. Deactivate or archive the relevant session to revoke that device's access. The user will need to authenticate again for protected app actions.</p>
+<h3>Daily operating checklist</h3>
+<ul>
+<li>Review new store orders, pending online payments and deliveries awaiting action.</li>
+<li>Check today's repair bookings and pickups; assign technicians and agents.</li>
+<li>Review repairs marked Ready and buyback requests in To Pay.</li>
+<li>Check failed or pending QC units before allocating stock to orders.</li>
+<li>Review reported ads, hidden ads and complaints needing chat review.</li>
+<li>Check live banners, price claims and store availability after changes.</li>
+</ul>
+<h3>A record or menu is missing</h3>
+<p>Clear default search filters first. Sell Requests and Repair Bookings open with <strong>Open</strong>; Marketplace Ads opens with <strong>Active</strong>; Marketplace Chats opens with <strong>Open</strong>. If the menu is absent, ask the system administrator to check the user's role, installed module and access to the related Odoo app.</p>
+<h3>A phone or service is missing from the app</h3>
+<p>For store products, check the phone type, sale availability, publication and the selected variant's on-hand stock. For repair services, check the device model, issue and model-specific price entry. For stores, check publication and the relevant offered service. Refresh the app after saving.</p>
+<h3>An operation is blocked</h3>
+<p>Read the validation message before retrying. Inspection needs an IMEI; buying a device needs an inspected request and a positive final price; UPI and bank payouts need a transaction reference; repair confirmation needs a repair line; QC Passed needs every check and a grade.</p>
+<h3>A payment or related document looks incorrect</h3>
+<p>Open the linked purchase, quotation, delivery, repair or payment record and compare references and amounts. A booking status or payout marker alone is not proof of money movement. Escalate unmatched transactions to the accounts team before recording a second payment.</p>
+<p>For technical support, provide the record reference, action attempted and exact error message. Payment-provider credentials, messaging configuration, server settings and media-storage changes should be handled by the implementation team.</p>
+<footer><span>iCON Admin Operations User Guide</span><span>8 of 8</span></footer>
+</section></main></body></html>

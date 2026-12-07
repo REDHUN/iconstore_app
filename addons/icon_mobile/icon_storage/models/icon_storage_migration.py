@@ -8,17 +8,22 @@ How it stays safe:
 * **Distinct names, not attachments.** Many attachments share one sha1; the job walks
   ``DISTINCT store_fname`` in name order, so nothing is copied twice and the cursor is
   just the last name handled -- pause, restart or crash and it resumes exactly there.
-* **One batch per cron run, one transaction each.** No long transaction, no worker
-  timeout, and a failure costs one batch.
+* **One batch per cron run, one transaction each, under a clock.** A batch stops at
+  whatever key it has reached when its time budget runs out, then commits and queues
+  the next one. Odoo reloads the whole server when a cron thread overruns
+  ``limit_time_real_cron``, which would roll the batch back and leave the cursor where
+  it was, so no count-only batch size is safe across connections.
 * **Self-verifying.** The name is the sha1 of the content, so re-hashing what was read
   proves the bytes are the right ones; after writing, a HEAD confirms the size.
 * **Nothing is overwritten and nothing is deleted.** The source copy stays. Reclaiming
   the local disk is a separate, explicit action.
 """
 import logging
+import time
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import config
 
 from .r2_client import R2Error
 
@@ -26,6 +31,16 @@ _logger = logging.getLogger(__name__)
 
 BATCH_DEFAULT = 200  # one commit, and one visible progress update, per batch
 LOG_LIMIT = 20_000
+
+# A batch must end well inside the cron worker's wall-clock limit. Odoo does not
+# merely abandon a cron thread that overruns ``limit_time_real_cron``: it reloads the
+# whole server, so the batch's transaction is rolled back and the next run starts from
+# the same cursor -- a migration that restarts the server every two minutes and never
+# records a single object. A count alone cannot prevent that, because the cost of a key
+# is a round trip to R2 and no batch size is safe on every connection. So the batch also
+# carries a clock, and stops at whatever key it has reached.
+TIME_BUDGET_FLOOR = 20
+TIME_BUDGET_CEILING = 120
 
 
 class IconStorageMigration(models.Model):
@@ -114,14 +129,13 @@ class IconStorageMigration(models.Model):
             })
         self.write({'state': 'running', 'date_done': False})
         self._append_log(_('Started (%s).', dict(self._fields['direction'].selection)[self.direction]))
-        self._cron_toggle(True)
+        self._trigger_next_batch()
         return True
 
     def action_pause(self):
         self.ensure_one()
         self.state = 'paused'
         self._append_log(_('Paused by %s.', self.env.user.display_name))
-        self._cron_toggle(False)
         return True
 
     def action_run_batch(self):
@@ -148,7 +162,7 @@ class IconStorageMigration(models.Model):
         })
         failures.unlink()
         self._append_log(_('Retrying from %s.', first))
-        self._cron_toggle(True)
+        self._trigger_next_batch()
         return True
 
     def action_reclaim_local(self):
@@ -176,21 +190,26 @@ class IconStorageMigration(models.Model):
         self._append_log(_('Storage backend switched to %s.', target))
         return True
 
-    def _cron_toggle(self, active):
-        cron = self.env.ref('icon_storage.cron_storage_migrate', raise_if_not_found=False)
-        if cron and cron.sudo().active != active:
-            cron.sudo().active = active
-
     # ------------------------------------------------------------------
     # the work
     # ------------------------------------------------------------------
     @api.model
     def _cron_run(self):
-        job = self.search([('state', '=', 'running')], order='id', limit=1)
-        if not job:
-            self._cron_toggle(False)
-            return 0
-        return job._process_batch()
+        """Give the worker's turn to the first running job that still has work.
+
+        Taking only the lowest id would let a job that is finished -- but still marked
+        running, because somebody restarted it past its own cursor -- consume every
+        tick forever while a later job never starts at all. A job with nothing left
+        finishes here and the turn passes on.
+        """
+        deadline = time.monotonic() + self._time_budget()
+        for job in self.search([('state', '=', 'running')], order='id'):
+            moved = job._process_batch(deadline=deadline)
+            if moved:
+                return moved
+            if time.monotonic() >= deadline:
+                break
+        return 0
 
     def _count_keys(self):
         self.env.cr.execute(
@@ -212,21 +231,44 @@ class IconStorageMigration(models.Model):
         """A cursor value that puts ``key`` next in line."""
         return key[:-1] if key else ''
 
-    def _process_batch(self):
+    @api.model
+    def _time_budget(self):
+        """How long one batch may run: half of the cron worker's limit.
+
+        Half, not nearly all of it, because the budget is only checked between keys --
+        the last key still has to finish, and a single slow round trip must not be what
+        pushes the run over the edge.
+        """
+        limit = config['limit_time_real_cron'] or config['limit_time_real'] or 0
+        if limit <= 0:  # no limit configured: the clock is not what bounds the batch
+            return TIME_BUDGET_CEILING
+        return max(TIME_BUDGET_FLOOR, min(TIME_BUDGET_CEILING, int(limit / 2)))
+
+    def _process_batch(self, deadline=None):
         self.ensure_one()
         keys = self._next_keys()
         if not keys:
             self._finish()
             return 0
         counters = {'done': 0, 'skipped': 0, 'failed': 0, 'bytes': 0}
-        for key in keys:
+        if deadline is None:
+            deadline = time.monotonic() + self._time_budget()
+        reached = None
+        for index, key in enumerate(keys):
             try:
                 self._move_key(key, counters)
             except Exception as error:  # one bad object must not stop the job
                 _logger.exception('Storage migration failed on %s', key)
                 self._fail(key, str(error) or error.__class__.__name__, counters)
+            reached = key
+            if time.monotonic() >= deadline and index + 1 < len(keys):
+                _logger.info(
+                    'Storage migration %s: batch stopped at %s after its time budget '
+                    '(%s of %s keys); committing and queueing the next batch.',
+                    self.id, key, index + 1, len(keys))
+                break
         self.write({
-            'cursor_key': keys[-1],
+            'cursor_key': reached,
             'done_keys': self.done_keys + counters['done'],
             'skipped_keys': self.skipped_keys + counters['skipped'],
             'failed_keys': self.failed_keys + counters['failed'],
@@ -237,11 +279,20 @@ class IconStorageMigration(models.Model):
             # minute tick. Each batch is still its own transaction, so progress stays
             # visible and resumable; this only removes the waiting between them.
             self._trigger_next_batch()
-        return len(keys)
+        return counters['done'] + counters['skipped'] + counters['failed']
 
     def _trigger_next_batch(self):
+        """Ask the worker to run again at once.
+
+        A trigger is a new row, not a change to the cron. That distinction is the
+        whole point: Odoo locks a cron row while it executes, so writing ``active``
+        from inside its own run is refused -- and the refusal takes the batch's
+        transaction down with it. The worker therefore stays enabled permanently (its
+        body costs one indexed query when nothing is running) and jobs only ever ask
+        for an extra turn.
+        """
         cron = self.env.ref('icon_storage.cron_storage_migrate', raise_if_not_found=False)
-        if cron and cron.sudo().active:
+        if cron:
             cron.sudo()._trigger()
 
     def _move_key(self, key, counters):
@@ -257,12 +308,34 @@ class IconStorageMigration(models.Model):
                 counters['skipped'] += 1
                 return True
             if r2.has_object(key, use_cache=False):
+                # Already there -- but "there" is only proof the name exists. A job
+                # that was interrupted mid-upload, or an abandoned batch whose PUTs
+                # were never rolled back because HTTP is not transactional, can leave
+                # an object of the wrong length behind. The local bytes are in hand,
+                # so checking costs nothing and turns a skip into a verification.
+                if self.verify:
+                    remote = r2.client().head_object(r2.object_key(key))
+                    if remote['size'] is not None and remote['size'] != len(data):
+                        _logger.warning(
+                            'Storage migration %s: %s is %s bytes in R2 but %s locally, '
+                            're-uploading.', self.id, key, remote['size'], len(data))
+                        r2.write_object(key, data)
+                        counters['done'] += 1
+                        counters['bytes'] += len(data)
+                        return True
                 counters['skipped'] += 1
                 return True
             r2.write_object(key, data)
             if self.verify:
                 head = r2.client().head_object(r2.object_key(key))
-                if head['size'] != len(data):
+                if head['size'] is None:
+                    # R2 declined to say, so size proves nothing either way. The upload
+                    # itself succeeded and the name is the sha1 of the content, so the
+                    # object is still self-identifying; a missing header is not a reason
+                    # to call a stored object a failure.
+                    _logger.info('Storage migration %s: R2 reported no size for %s; '
+                                 'accepting the upload on its own result.', self.id, key)
+                elif head['size'] != len(data):
                     return self._fail(key, _('uploaded %(got)s of %(want)s bytes',
                                              got=head['size'], want=len(data)), counters)
         else:
@@ -304,7 +377,6 @@ class IconStorageMigration(models.Model):
                 'Nothing was moved: every object was already in the target of this '
                 'direction. If you meant to fill the other backend, start a new job '
                 'with the opposite direction.'))
-        self._cron_toggle(False)
 
     def _append_log(self, message):
         stamp = fields.Datetime.now().strftime('%Y-%m-%d %H:%M:%S')

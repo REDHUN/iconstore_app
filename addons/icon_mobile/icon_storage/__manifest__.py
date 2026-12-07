@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Attachment Storage',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Choose where attachments live: local filestore or Cloudflare R2, with a resumable migration between them',
     'description': """
 Attachment storage for the iCON Store

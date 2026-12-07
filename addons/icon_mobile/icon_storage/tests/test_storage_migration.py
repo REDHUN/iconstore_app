@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
+from odoo.tools import config
 
 from .common import R2BackendCase
 
@@ -89,6 +90,41 @@ class TestStorageMigration(TransactionCase, R2BackendCase):
         self.assertGreaterEqual(rerun.skipped_keys, len(self.keys))
         self.assertEqual(rerun.done_keys, 0)
 
+    def test_a_truncated_object_already_in_r2_is_re_uploaded_not_skipped(self):
+        """An interrupted upload, or a batch abandoned after its PUTs went out,
+        can leave an object of the wrong length behind. Its name exists, so
+        'already there' would skip it forever and the attachment would be broken."""
+        job = self._job()
+        job.action_start()
+        key = sorted(self.keys)[0]
+        r2 = self.env['icon.storage.r2']
+        self.fake.objects[r2.object_key(key)] = b'tr'  # a short, wrong copy
+        self._run_to_completion(job)
+        self.assertEqual(job.state, 'done')
+        self.assertEqual(self.fake.objects[r2.object_key(key)],
+                         self.env['ir.attachment']._file_read_local(key),
+                         'the short copy must have been replaced')
+        self.assertGreaterEqual(job.done_keys, 1)
+
+    def test_an_upload_r2_declines_to_size_is_not_a_failure(self):
+        """A missing Content-Length proves nothing about the object; calling it a
+        failure turned correctly stored files into red lines on the job."""
+        job = self._job()
+        job.action_start()
+        real_head = type(self.fake).head_object
+
+        def silent_head(_self, key):
+            head = dict(real_head(_self, key))
+            head['size'] = None  # as a compressed reply from Cloudflare arrives
+            return head
+
+        with patch.object(type(self.fake), 'head_object', silent_head):
+            self._run_to_completion(job)
+        self.assertEqual(job.state, 'done')
+        self.assertEqual(job.failed_keys, 0, 'an unknown size must not fail the key')
+        for key in self.keys:
+            self.assertIn(self.env['icon.storage.r2'].object_key(key), self.fake.objects)
+
     def test_batching_is_resumable_from_the_cursor(self):
         job = self._job(batch_size=2)
         job.action_start()
@@ -103,15 +139,54 @@ class TestStorageMigration(TransactionCase, R2BackendCase):
         job.action_run_batch()
         self.assertGreater(job.cursor_key, first_cursor, 'the cursor moves forward only')
 
-    def test_running_to_the_end_finishes_the_job_and_stops_its_cron(self):
+    def test_running_to_the_end_finishes_the_job(self):
         job = self._job()
         job.action_start()
-        cron = self.env.ref('icon_storage.cron_storage_migrate')
-        self.assertTrue(cron.active, 'starting a job must switch the worker on')
         self._run_to_completion(job)
         self.assertEqual(job.state, 'done')
-        self.assertFalse(cron.active, 'a finished job must not leave a cron running')
         self.assertTrue(job.date_done)
+
+    def test_the_worker_is_always_enabled_and_no_job_ever_writes_to_it(self):
+        """Odoo locks a cron row while it executes, so a cron that switches itself
+        off raises and rolls back the batch that tried it. The worker is therefore
+        permanently enabled and jobs only ever queue a trigger."""
+        cron = self.env.ref('icon_storage.cron_storage_migrate')
+        self.assertTrue(cron.active, 'the worker must ship enabled')
+        job = self._job()
+        job.action_start()
+        self._run_to_completion(job)
+        self.assertEqual(job.state, 'done')
+        self.assertTrue(cron.active, 'finishing a job must not write to the cron')
+
+    def test_a_job_can_finish_inside_its_own_cron_run(self):
+        """The real failure the user hit: the last batch ran as the cron, and
+        finishing threw, so the job stayed 'running' forever."""
+        Migration = self.env['icon.storage.migration']
+        job = self._job(batch_size=10000)
+        job.action_start()
+        for _tick in range(10):
+            Migration._cron_run()
+            if job.state != 'running':
+                break
+        self.assertIn(job.state, ('done', 'failed'),
+                      'the job must be able to finish while running as the cron')
+        self.assertIn('Finished', job.log)
+
+    def test_a_stale_running_job_does_not_starve_a_later_one(self):
+        """A job restarted past its own cursor stays 'running' with nothing to do.
+        Taking only the lowest id would let it eat every tick forever."""
+        Migration = self.env['icon.storage.migration']
+        stale = self._job()
+        stale.action_start()
+        self._run_to_completion(stale)
+        stale.state = 'running'          # as a restart past the cursor leaves it
+        fresh = self._job()
+        fresh.action_start()
+        self.assertGreater(Migration._cron_run(), 0,
+                           'the turn must pass on to the job that has work')
+        self.assertEqual(stale.state, 'done', 'the stale job must finish, not linger')
+        self.assertTrue(fresh.done_keys or fresh.skipped_keys,
+                        'the later job must have been given its turn')
 
     def test_dry_run_writes_nothing(self):
         job = self._job(dry_run=True)
@@ -285,6 +360,38 @@ class TestStorageMigration(TransactionCase, R2BackendCase):
         self.assertTrue(back.skipped_keys)
         self.assertIn('Nothing was moved', back.log)
         self.assertIn('opposite direction', back.log)
+
+    def test_a_batch_stops_at_its_time_budget_and_commits_what_it_moved(self):
+        """The bug this guards against is not a slow migration, it is a broken one:
+        Odoo reloads the whole server when a cron thread overruns
+        ``limit_time_real_cron``, so a batch that runs long is rolled back and the
+        cursor never moves -- the migration restarts the server forever at 0%."""
+        job = self._job(batch_size=500)
+        job.action_start()
+        # A budget of zero expires after the first key, whatever the batch size says.
+        with patch.object(type(job), '_time_budget', lambda _self: 0):
+            moved = job._process_batch()
+        self.assertEqual(moved, 1, 'the batch must stop at the first key')
+        self.assertTrue(job.cursor_key, 'and commit the cursor it actually reached')
+        self.assertEqual(job.state, 'running', 'with the rest still to do')
+
+        # ...and the next batches carry on from there, to the same end result.
+        self._run_to_completion(job, limit=20)
+        self.assertEqual(job.state, 'done')
+        for key in self.keys:
+            self.assertIn(key, self.fake.objects, 'every object still arrives')
+
+    def test_the_time_budget_stays_inside_the_cron_workers_limit(self):
+        Migration = self.env['icon.storage.migration']
+        with patch.dict(config.options, {'limit_time_real_cron': 120}):
+            self.assertLessEqual(Migration._time_budget(), 60)
+        with patch.dict(config.options, {'limit_time_real_cron': 10}):
+            self.assertLessEqual(Migration._time_budget(), 20,
+                                 'a tiny limit must not produce a long batch')
+        with patch.dict(config.options, {'limit_time_real_cron': 0,
+                                         'limit_time_real': 0}):
+            self.assertGreater(Migration._time_budget(), 0,
+                               'with no limit configured the batch still ends')
 
     def test_a_batch_queues_the_next_one_immediately(self):
         """Waiting a minute between batches would make a large filestore take hours,

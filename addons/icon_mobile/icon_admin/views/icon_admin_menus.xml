@@ -89,6 +89,21 @@
         <field name="parent_id" ref="menu_icon_admin_store"/>
         <field name="sequence">10</field>
     </record>
+    <menuitem id="menu_icon_admin_new_phone"
+              name="New Phones"
+              parent="menu_icon_admin_store"
+              action="action_icon_admin_new_phone"
+              sequence="12"/>
+    <menuitem id="menu_icon_admin_used_phone"
+              name="Second-hand Phones"
+              parent="menu_icon_admin_store"
+              action="action_icon_admin_used_phone"
+              sequence="14"/>
+    <menuitem id="menu_icon_admin_refurbished_phone"
+              name="Refurbished Phones"
+              parent="menu_icon_admin_store"
+              action="action_icon_admin_refurbished_phone"
+              sequence="16"/>
     <menuitem id="menu_icon_admin_customer_order"
               name="Customer Orders"
               parent="menu_icon_admin_store"

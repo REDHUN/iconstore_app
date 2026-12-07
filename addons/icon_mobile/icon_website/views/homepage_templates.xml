@@ -101,6 +101,38 @@
                     </div>
                 </section>
 
+                <!-- NEW PHONES -->
+                <section class="py-5" t-if="icon.get('new_products')">
+                    <div class="container">
+                        <div class="d-flex justify-content-between align-items-end mb-3">
+                            <h2 class="icon-section-title mb-0">New phones</h2>
+                            <a t-att-href="'/shop/category/%s' % slug(icon['new_category']) if icon.get('new_category') else '/shop'"
+                               class="small fw-semibold">View all <i class="fa fa-angle-right"/></a>
+                        </div>
+                        <div class="row g-3">
+                            <div t-foreach="icon['new_products']" t-as="product" class="col-6 col-md-4 col-lg-3">
+                                <t t-call="icon_refurb.refurb_card"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECOND-HAND PHONES -->
+                <section class="py-5 icon-surface" t-if="icon.get('used_products')">
+                    <div class="container">
+                        <div class="d-flex justify-content-between align-items-end mb-3">
+                            <h2 class="icon-section-title mb-0">Second-hand phones</h2>
+                            <a t-att-href="'/shop/category/%s' % slug(icon['used_category']) if icon.get('used_category') else '/shop'"
+                               class="small fw-semibold">View all <i class="fa fa-angle-right"/></a>
+                        </div>
+                        <div class="row g-3">
+                            <div t-foreach="icon['used_products']" t-as="product" class="col-6 col-md-4 col-lg-3">
+                                <t t-call="icon_refurb.refurb_card"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- REPAIR -->
                 <section class="py-5">
                     <div class="container">

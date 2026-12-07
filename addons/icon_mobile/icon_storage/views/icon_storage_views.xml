@@ -49,7 +49,7 @@
                                     <field name="r2_bucket"/>
                                     <field name="r2_access_key_id"/>
                                     <field name="r2_secret_access_key"
-                                           placeholder="Leave as is to keep the stored key"/>
+                                           placeholder="Leave as is to keep the stored key" password="True"/>
                                     <field name="r2_prefix" placeholder="prod/"/>
                                 </group>
                                 <group string="Delivery">

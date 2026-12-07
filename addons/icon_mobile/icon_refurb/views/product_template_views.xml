@@ -7,12 +7,13 @@
         <field name="arch" type="xml">
             <div name="options" position="inside">
                 <span class="d-inline-flex">
-                    <field name="is_refurbished"/>
-                    <label for="is_refurbished"/>
+                    <field name="is_refurbished" invisible="1"/>
+                    <label for="phone_type"/>
+                    <field name="phone_type"/>
                 </span>
             </div>
             <xpath expr="//notebook" position="inside">
-                <page string="Refurbished" name="icon_refurbished" invisible="not is_refurbished">
+                <page string="Phone Details" name="icon_refurbished" invisible="not phone_type">
                     <group>
                         <group>
                             <field name="device_model_id" options="{'no_create': True}"/>
@@ -39,19 +40,21 @@
         <field name="arch" type="xml">
             <xpath expr="//filter[@name='services']" position="before">
                 <filter name="refurbished" string="Refurbished" domain="[('is_refurbished', '=', True)]"/>
+                <filter name="new_phones" string="New" domain="[('phone_type', '=', 'new')]"/>
+                <filter name="used_phones" string="Second-hand" domain="[('phone_type', '=', 'used')]"/>
             </xpath>
         </field>
     </record>
 
     <record id="action_icon_refurb_products" model="ir.actions.act_window">
-        <field name="name">Refurbished Phones</field>
+        <field name="name">Store Phones</field>
         <field name="res_model">product.template</field>
         <field name="view_mode">kanban,list,form</field>
-        <field name="domain">[('is_refurbished', '=', True)]</field>
-        <field name="context">{'default_is_refurbished': True, 'default_type': 'consu', 'default_is_storable': True,
+        <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="context">{'default_phone_type': 'refurbished', 'default_type': 'consu', 'default_is_storable': True,
                                'default_tracking': 'serial'}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Create a refurbished phone listing</p>
+            <p class="o_view_nocontent_smiling_face">Create a new, second-hand or refurbished phone listing</p>
             <p>One product per model (e.g. "iPhone 13 (Refurbished)") with Condition / Storage / Colour variants.
                Each physical unit is received with its IMEI as serial number.</p>
         </field>

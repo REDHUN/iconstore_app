@@ -119,6 +119,30 @@ class TestR2Transport(BaseCase):
             StubResponse(headers={'Content-Length': '42', 'ETag': '"abc"'}))
         self.assertEqual(client.head_object('ab/abcdef')['size'], 42)
 
+    def test_head_asks_for_an_untransformed_response(self):
+        """Cloudflare gzips a compressible HEAD reply if we let it, and a compressed
+        reply has no Content-Length for the stored object. Asking for identity is what
+        makes the size answer mean anything."""
+        client, session = self._client(
+            StubResponse(headers={'Content-Length': '42', 'ETag': '"abc"'}))
+        client.head_object('ab/abcdef')
+        sent = {name.lower(): value for name, value in session.calls[0]['headers'].items()}
+        self.assertEqual(sent.get('accept-encoding'), 'identity')
+
+    def test_a_compressed_head_reply_reports_an_unknown_size_not_zero(self):
+        """The real failure this guards: R2 answered a verified upload with a weak
+        etag and no Content-Length, and reading that as 0 made a perfectly stored
+        316-byte object fail with "uploaded 0 of 316 bytes"."""
+        client, _session = self._client(StubResponse(headers={
+            'ETag': 'W/"549cc26c5bdb5562fc102288486cc051"',
+            'Content-Encoding': 'gzip',
+            'Content-Type': 'application/xml',
+        }))
+        head = client.head_object('ab/abcdef')
+        self.assertIsNone(head['size'], 'no size is not a size of zero')
+        self.assertEqual(head['etag'], '549cc26c5bdb5562fc102288486cc051',
+                         "a transformation's weak etag must be unwrapped")
+
     def test_a_missing_object_is_not_found_rather_than_an_error(self):
         client, _session = self._client(StubResponse(status_code=404))
         with self.assertRaises(R2Error) as caught:

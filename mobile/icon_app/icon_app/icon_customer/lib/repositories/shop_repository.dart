@@ -60,12 +60,14 @@ class ShopRepository {
   Future<Map<String, dynamic>> fetchProducts({
     int page = 1,
     String? query,
+    String? phoneType,
     int? brandId,
     int? categoryId,
     String sort = 'featured',
   }) => _service.fetchProducts(
     page: page,
     query: query,
+    phoneType: phoneType,
     brandId: brandId,
     categoryId: categoryId,
     sort: sort,

@@ -11,17 +11,17 @@
         not modified and its own screens are unchanged for everyone else.
     -->
 
-    <!-- What can be sold right now: quants of refurbished phones in internal locations. -->
+    <!-- What can be sold right now: quants of store phones in internal locations. -->
     <record id="action_icon_admin_available_stock" model="ir.actions.act_window">
         <field name="name">Available Stock</field>
         <field name="res_model">stock.quant</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('product_id.product_tmpl_id.is_refurbished', '=', True),
+        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished']),
                               ('location_id.usage', '=', 'internal')]</field>
         <field name="context">{'search_default_internal_loc': 1, 'inventory_mode': False}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Nothing on the shelf yet</p>
-            <p>Refurbished phones in your own locations, by product, lot and location. Stock
+            <p>Store phones (new, second-hand and refurbished) in your own locations, by product, lot and location. Stock
                appears here when a receipt is validated.</p>
         </field>
     </record>
@@ -31,11 +31,11 @@
         <field name="name">Stock Movements</field>
         <field name="res_model">stock.move.line</field>
         <field name="view_mode">list,pivot</field>
-        <field name="domain">[('product_id.product_tmpl_id.is_refurbished', '=', True)]</field>
+        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
         <field name="context">{'search_default_done': 1, 'create': False}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No movements yet</p>
-            <p>Every movement of a refurbished device, with its serial number: in from a buyback
+            <p>Every movement of a store phone, with its serial number: in from a buyback
                or a supplier, out to a customer.</p>
         </field>
     </record>

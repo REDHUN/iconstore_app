@@ -115,7 +115,10 @@ class IconStoreCategory(models.Model):
     color = fields.Char('Tile colour', default='#F4F4F2',
                         help='Hex colour behind the category image in the app.')
 
-    # What the category selects from the refurbished catalog
+    phone_type = fields.Selection([('new', 'New'), ('used', 'Second-hand'),
+                                   ('refurbished', 'Refurbished')], string='Phone Type')
+
+    # What the category selects from the phone catalog
     brand_ids = fields.Many2many('icon.device.brand', string='Brands')
     tag_ids = fields.Many2many('product.tag', string='Product tags')
     min_price = fields.Float('Price from')
@@ -128,6 +131,8 @@ class IconStoreCategory(models.Model):
         """Domain leaves (on product.template) selecting the phones in this category."""
         self.ensure_one()
         domain = []
+        if self.phone_type:
+            domain.append(('phone_type', '=', self.phone_type))
         if self.brand_ids:
             domain.append(('device_model_id.brand_id', 'in', self.brand_ids.ids))
         if self.tag_ids:
@@ -140,7 +145,7 @@ class IconStoreCategory(models.Model):
 
     def _compute_product_count(self):
         Product = self.env['product.template'].sudo()
-        base = [('is_refurbished', '=', True), ('sale_ok', '=', True), ('is_published', '=', True)]
+        base = [('phone_type', 'in', ['new', 'used', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]
         for category in self:
             category.product_count = Product.search_count(base + category._product_domain())
 
@@ -157,5 +162,5 @@ class IconStoreCategory(models.Model):
             'name': self.name,
             'res_model': 'product.template',
             'view_mode': 'kanban,list,form',
-            'domain': [('is_refurbished', '=', True)] + self._product_domain(),
+            'domain': [('phone_type', 'in', ['new', 'used', 'refurbished'])] + self._product_domain(),
         }

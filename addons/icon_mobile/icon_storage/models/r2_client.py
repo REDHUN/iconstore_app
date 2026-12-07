@@ -262,11 +262,28 @@ class R2Client:
         return response.content[:size] if size else response.content
 
     def head_object(self, key):
-        """``{'size': int, 'etag': str}``, or raises ``R2Error('not_found')``."""
-        response = self._request('HEAD', key)
+        """``{'size': int|None, 'etag': str}``, or raises ``R2Error('not_found')``.
+
+        ``accept-encoding: identity`` is not politeness, it is what makes the answer
+        usable. ``requests`` asks for gzip by default; Cloudflare then compresses the
+        response for a compressible content type, and a compressed response carries no
+        ``Content-Length`` for the stored object and only a *weak* ETag (``W/"..."``),
+        because both now describe a transformation of the object rather than the object.
+        Reading that reply as ``size: 0`` makes a correctly stored file look empty --
+        which is exactly how a verified migration reports "uploaded 0 of 316 bytes"
+        about an object it has stored perfectly.
+
+        ``size`` is ``None``, never ``0``, when the header is missing: no size and a
+        size of zero are different answers, and only one of them is a reason to worry.
+        """
+        response = self._request('HEAD', key, headers={'accept-encoding': 'identity'})
+        length = response.headers.get('Content-Length')
+        etag = (response.headers.get('ETag') or '').strip()
+        if etag.startswith('W/'):  # a transformation's etag is not the object's
+            etag = etag[2:]
         return {
-            'size': int(response.headers.get('Content-Length') or 0),
-            'etag': (response.headers.get('ETag') or '').strip('"'),
+            'size': int(length) if length is not None else None,
+            'etag': etag.strip('"'),
             'mimetype': response.headers.get('Content-Type') or '',
         }
 

@@ -40,7 +40,7 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create the first category</p>
             <p>Categories are the "Shop by category" strip in the app. Each one selects
-               refurbished phones by brand, tag or price, and the <b>Phones</b> column shows how
+               store phones by type, brand, tag or price, and the <b>Phones</b> column shows how
                many it currently matches.</p>
         </field>
     </record>

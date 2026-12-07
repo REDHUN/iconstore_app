@@ -187,12 +187,12 @@
         <field name="res_model">sale.order.line</field>
         <field name="view_mode">pivot,graph,list</field>
         <field name="domain">[('order_id.website_id', '!=', False),
-                              ('product_id.product_tmpl_id.is_refurbished', '=', True)]</field>
+                              ('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
         <field name="search_view_id" ref="view_icon_admin_sales_search"/>
         <field name="context">{'search_default_icon_confirmed': 1, 'search_default_icon_group_product': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No sales to report on</p>
-            <p>Refurbished phones sold through the app and the webshop, excluding tax.
+            <p>Store phones sold through the app and the webshop, excluding tax.
                <b>Confirmed Orders Only</b> is applied by default: a quotation is not revenue.</p>
         </field>
     </record>
@@ -232,11 +232,11 @@
         <field name="name">Inventory Report</field>
         <field name="res_model">stock.quant</field>
         <field name="view_mode">pivot,list</field>
-        <field name="domain">[('product_id.product_tmpl_id.is_refurbished', '=', True),
+        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished']),
                               ('location_id.usage', '=', 'internal')]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Nothing in stock to report on</p>
-            <p>Refurbished phones on hand, by product and location.</p>
+            <p>Store phones on hand, by product and location.</p>
         </field>
     </record>
     <record id="action_icon_admin_report_inventory_pivot" model="ir.actions.act_window.view">
