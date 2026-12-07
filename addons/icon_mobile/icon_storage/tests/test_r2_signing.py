@@ -97,3 +97,64 @@ class TestR2Signing(BaseCase):
         return R2Client(
             bucket='icon-test', access_key='AKIAEXAMPLE', secret_key=secret,
             endpoint='https://acc.r2.cloudflarestorage.com')
+
+
+class FakeResponse:
+    def __init__(self, text, status_code=403):
+        self.text = text
+        self.status_code = status_code
+        self.headers = {}
+
+
+def error_body(string_to_sign):
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?><Error>'
+        '<Code>SignatureDoesNotMatch</Code>'
+        '<Message>The request signature we calculated does not match the signature '
+        'you provided.</Message>'
+        '<StringToSign>%s</StringToSign></Error>' % string_to_sign
+    )
+
+
+class TestR2AuthDiagnosis(BaseCase):
+    """A 403 has two possible causes and they need opposite answers, so the client
+    separates them by comparing what R2 says it signed with what we signed."""
+
+    STS = ('AWS4-HMAC-SHA256\n20261207T012623Z\n20261207/auto/s3/aws4_request\n'
+           '7d1a42ff4c4511ce0b0520a3b7ba6a1178397686844e59389051f1c11ee78726')
+
+    def test_a_matching_string_to_sign_means_the_secret_is_wrong(self):
+        message = R2Client._explain_auth(FakeResponse(error_body(self.STS)), self.STS)
+        self.assertIn('secret access key is wrong', message)
+        self.assertIn('shown once', message)
+
+    def test_whitespace_differences_do_not_change_the_verdict(self):
+        """R2 returns the string with its newlines; the comparison is on the parts."""
+        message = R2Client._explain_auth(
+            FakeResponse(error_body(self.STS.replace('\n', ' '))), self.STS)
+        self.assertIn('secret access key is wrong', message)
+
+    def test_a_different_string_to_sign_blames_the_request_not_the_key(self):
+        theirs = self.STS.replace('7d1a42ff', '0000beef')
+        message = R2Client._explain_auth(FakeResponse(error_body(theirs)), self.STS)
+        self.assertIn('different string', message)
+        self.assertNotIn('secret access key is wrong', message)
+        self.assertIn('0000beef', message)
+        self.assertIn('7d1a42ff', message)
+
+    def test_other_403s_still_report_what_r2_said(self):
+        body = ('<?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code>'
+                '<Message>No permission on this bucket</Message></Error>')
+        message = R2Client._explain_auth(FakeResponse(body), self.STS)
+        self.assertIn('AccessDenied', message)
+        self.assertIn('No permission on this bucket', message)
+
+    def test_credentials_are_stripped_of_pasted_whitespace(self):
+        client = R2Client(bucket=' icon-test\n', access_key=' AKIAEXAMPLE ',
+                          secret_key='secret\r\n',
+                          endpoint=' https://acc.r2.cloudflarestorage.com/ ')
+        self.assertEqual(client.bucket, 'icon-test')
+        self.assertEqual(client.access_key, 'AKIAEXAMPLE')
+        self.assertEqual(client.secret_key, 'secret')
+        self.assertEqual(client.endpoint, 'https://acc.r2.cloudflarestorage.com')
+        self.assertEqual(client.host, 'acc.r2.cloudflarestorage.com')

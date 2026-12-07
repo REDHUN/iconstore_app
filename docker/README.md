@@ -11,7 +11,7 @@
 ## 2. Option A — Fresh Database
 ```powershell
 docker compose build
-docker compose run --rm odoo -d icon_native_dev -i icon_store,icon_mobile_api --without-demo=all --stop-after-init
+docker compose run --rm odoo -d icon_native_dev -i icon_store,icon_mobile_api,icon_storage --without-demo=all --stop-after-init
 docker compose up -d
 ```
 Verify:
@@ -26,6 +26,11 @@ cmd /c "docker compose exec -T odoo odoo shell -c /etc/odoo/odoo.conf -d icon_na
 
 ## 3. Option B — Migrate Local `.local-native` Data to This or Another Computer
 PostgreSQL dumps **do not** include Odoo binary images; those live in `.local-native/odoo-data/filestore/icon_native_dev/`. Both must be transferred to the target machine.
+
+> **Or put the images in Cloudflare R2 instead.** With `STORAGE_BACKEND=r2` both
+> machines read the same bucket, and only the database dump has to move — the
+> `filestore.tar.gz` steps below become unnecessary. See
+> `docs/STORAGE_BACKENDS.md`.
 
 ### Step 1: On the source PC (export DB + filestore archive)
 ```powershell
@@ -67,3 +72,14 @@ All three endpoints must return `HTTP/1.1 200 OK` with `Content-Type: image/...`
 - Android emulator on the same host uses `http://10.0.2.2:8099` (`kDefaultApiUrl`).
 - Connecting to Docker on **another computer** on the LAN: set `http://<TARGET-PC-LAN-IP>:8099` in the app (`Account > Server` or login screen), or build with `--dart-define=API_URL=http://<TARGET-PC-LAN-IP>:8099`.
 - Ensure Windows Firewall / host firewall on the target computer allows inbound TCP port `8099`.
+
+## 5. Attachment Storage (local disk or Cloudflare R2)
+Images are stored on the `icon_odoo_data` volume by default. To keep them in Cloudflare R2
+instead, set `STORAGE_BACKEND=r2` and the `R2_*` values in `.env` (see `.env.example`), or
+configure it at **Settings > Attachment Storage** with no restart. The bucket setup, the
+delivery trade-offs, and the cutover and rollback runbooks are in `docs/STORAGE_BACKENDS.md`.
+
+Verify before migrating anything:
+```powershell
+# Settings > Attachment Storage > Storage settings > "Test connection"
+```

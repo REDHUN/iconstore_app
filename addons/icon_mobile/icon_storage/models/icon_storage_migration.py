@@ -24,7 +24,7 @@ from .r2_client import R2Error
 
 _logger = logging.getLogger(__name__)
 
-BATCH_DEFAULT = 200
+BATCH_DEFAULT = 200  # one commit, and one visible progress update, per batch
 LOG_LIMIT = 20_000
 
 
@@ -38,7 +38,8 @@ class IconStorageMigration(models.Model):
         [('to_r2', 'Local filestore → Cloudflare R2'),
          ('to_filestore', 'Cloudflare R2 → local filestore')],
         required=True, default='to_r2',
-        help='Readonly once the job has started: the cursor belongs to one direction.')
+        help='Local filestore to Cloudflare R2 fills the bucket -- the usual direction, '
+             'whichever backend is currently selected. The reverse is the rollback.')
     state = fields.Selection(
         [('draft', 'Draft'), ('running', 'Running'), ('paused', 'Paused'),
          ('done', 'Done'), ('failed', 'Finished with errors')],
@@ -59,6 +60,7 @@ class IconStorageMigration(models.Model):
     failed_keys = fields.Integer(readonly=True)
     total_bytes = fields.Float(readonly=True, aggregator='sum')
     progress = fields.Float(compute='_compute_progress', string='Progress (%)')
+    plan_hint = fields.Char(compute='_compute_plan_hint', string='This job will')
     line_ids = fields.One2many('icon.storage.migration.line', 'migration_id', readonly=True)
     log = fields.Text(readonly=True)
     date_start = fields.Datetime(readonly=True)
@@ -67,6 +69,27 @@ class IconStorageMigration(models.Model):
     @api.model
     def _default_name(self):
         return _('Storage migration %s', fields.Datetime.now().strftime('%Y-%m-%d %H:%M'))
+
+    @api.depends('direction')
+    def _compute_plan_hint(self):
+        """Spell out the direction against what is actually where.
+
+        A job pointed the wrong way does no harm and reports every object as "already
+        there", which is easy to read as "nothing happened". Saying it up front is
+        cheaper than explaining it afterwards.
+        """
+        objects = self._count_keys()
+        for job in self:
+            if job.direction == 'to_r2':
+                job.plan_hint = _(
+                    'Copy %(count)s object(s) from the local filestore into the bucket. '
+                    'Local copies are kept.', count=objects)
+            else:
+                job.plan_hint = _(
+                    'Download objects from the bucket that are missing locally. '
+                    'All %(count)s known object(s) are already on local disk, so this '
+                    'will most likely move nothing -- it is the rollback direction.',
+                    count=objects)
 
     @api.depends('total_keys', 'done_keys', 'skipped_keys', 'failed_keys')
     def _compute_progress(self):
@@ -209,7 +232,17 @@ class IconStorageMigration(models.Model):
             'failed_keys': self.failed_keys + counters['failed'],
             'total_bytes': self.total_bytes + counters['bytes'],
         })
+        if self.state == 'running':
+            # Chain straight into the next batch instead of idling until the next
+            # minute tick. Each batch is still its own transaction, so progress stays
+            # visible and resumable; this only removes the waiting between them.
+            self._trigger_next_batch()
         return len(keys)
+
+    def _trigger_next_batch(self):
+        cron = self.env.ref('icon_storage.cron_storage_migrate', raise_if_not_found=False)
+        if cron and cron.sudo().active:
+            cron.sudo()._trigger()
 
     def _move_key(self, key, counters):
         Attachment = self.env['ir.attachment'].sudo()
@@ -266,6 +299,11 @@ class IconStorageMigration(models.Model):
             'Finished: %(done)s moved, %(skipped)s already there, %(failed)s failed, %(mb)s MB.',
             done=self.done_keys, skipped=self.skipped_keys, failed=self.failed_keys,
             mb=round(self.total_bytes / 1048576.0, 1)))
+        if not self.done_keys and not self.failed_keys and self.skipped_keys:
+            self._append_log(_(
+                'Nothing was moved: every object was already in the target of this '
+                'direction. If you meant to fill the other backend, start a new job '
+                'with the opposite direction.'))
         self._cron_toggle(False)
 
     def _append_log(self, message):

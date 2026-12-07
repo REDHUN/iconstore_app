@@ -25,6 +25,7 @@ from .r2_client import R2Client, R2Error
 _logger = logging.getLogger(__name__)
 
 STORAGE_PARAM = 'ir_attachment.location'
+BACKEND_ENV = 'STORAGE_BACKEND'
 BACKEND_R2 = 'r2'
 BACKEND_FILE = 'file'
 
@@ -113,7 +114,21 @@ class IconStorageR2(models.AbstractModel):
             and bool(self.endpoint_url())
 
     @api.model
+    def backend_source(self):
+        """``'env'``, ``'conf'`` or ``'db'``: who decides which backend is in force."""
+        if (os.environ.get(BACKEND_ENV) or '').strip() in (BACKEND_FILE, BACKEND_R2):
+            return 'env'
+        if (config.get(BACKEND_ENV.lower()) or '').strip() in (BACKEND_FILE, BACKEND_R2):
+            return 'conf'
+        return 'db'
+
+    @api.model
     def backend(self):
+        """The selected backend. ``STORAGE_BACKEND`` wins, so a container can come up on
+        R2 without anyone opening the settings page."""
+        fixed = (os.environ.get(BACKEND_ENV) or config.get(BACKEND_ENV.lower()) or '').strip()
+        if fixed in (BACKEND_FILE, BACKEND_R2):
+            return fixed
         return self.env['ir.config_parameter'].sudo().get_param(STORAGE_PARAM, BACKEND_FILE)
 
     @api.model

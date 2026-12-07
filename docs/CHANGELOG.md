@@ -1,5 +1,56 @@
 # Changelog
 
+## 2026-12-07 — Selectable attachment storage, with Cloudflare R2
+
+One new addon, `addons/icon_mobile/icon_storage`. Installing it changes nothing
+by itself: attachments keep going to the local filestore until an administrator
+selects otherwise. No Flutter code was changed, and no application or API URL
+changed.
+
+### Added
+
+* **`icon_storage` addon** (`19.0.1.0.0`). Adds Cloudflare R2 as a second,
+  selectable backend for `ir.attachment`, through Odoo's own
+  `ir_attachment.location` parameter. Four models: the settings page
+  (`TransientModel`), the migration job and its failure lines, and the garbage
+  collection queue.
+* **Backend selector** in *Settings → Attachment Storage*, system administrator
+  only, with a **Test connection** button that uploads, downloads and deletes a
+  real probe object. Takes effect immediately, no restart.
+* **Credentials from the environment, odoo.conf or the database**, in that order
+  of precedence. `STORAGE_BACKEND` and `R2_*` are wired through
+  `docker-compose.yml` and documented in `.env.example`, so a container comes up
+  on R2 without anyone opening a page. A value fixed by the environment is shown
+  read-only on the settings page rather than silently ignored.
+* **Three delivery modes.** `signed` (default): Odoo answers a 302 to a
+  presigned URL, the bucket stays private and access control keeps working.
+  `public`: a permanent redirect through a custom domain. `proxy`: Odoo streams
+  the bytes. Redirects use Odoo's own `Stream(type='url')`, which is why no app
+  or API URL had to change. Only images are redirected by default; asset
+  bundles, PDFs and downloads keep their exact headers.
+* **Resumable migration** in either direction: one batch per cron run, each in
+  its own transaction, a cursor over distinct object names, self-verifying (the
+  object name is the sha1 of its content), with per-object failure records,
+  retry, and a dry run. It never deletes the source copy. CLI equivalent:
+  `addons/icon_mobile/tools/run_storage_migrate.py`.
+* **Garbage collection** for bucket objects no attachment references any more,
+  with the 24-hour grace period and shared-content check of Odoo's own filestore
+  collector.
+* **`docs/STORAGE_BACKENDS.md`** — bucket setup, delivery trade-offs, the
+  cutover and rollback runbooks, reclaiming local disk, and troubleshooting.
+
+### Changed
+
+* `ir.attachment`: the `r2` branch of `_file_write`, `_file_read`, `_file_delete`
+  and `_get_storage_domain`, plus `_to_http_stream` (core builds a local-path
+  stream whenever `store_fname` is set, which is wrong for a remote backend).
+* An attachment's `store_fname` keeps its content-addressed `<ab>/<sha1>` shape
+  in both backends, so selecting one is a parameter change and never a data
+  rewrite, and reads fall through to the other backend — which is what makes the
+  selector non-destructive in either direction, even mid-migration.
+* An upload that cannot reach R2 falls back to the local filestore and logs an
+  error, rather than losing bytes a user submitted.
+
 ## 2026-12-06 — iCON Store administration panel
 
 Odoo becomes a dedicated iCON Store business management workspace. One new

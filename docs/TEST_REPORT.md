@@ -3,7 +3,7 @@
 Audience: whoever signs off on this change.
 
 Everything below was executed. Where something was not run, it is listed in
-section 7 as untested rather than described as passing.
+section 9 as untested rather than described as passing.
 
 Environment: Odoo 19.0 Community (19.0.20261203), PostgreSQL 18.4 on port 55440,
 Windows 11, Flutter on the repository's existing toolchain.
@@ -309,7 +309,49 @@ makes an export column chooser ambiguous. The count fields were relabelled
 because the view sets its own label), the suite was re-run — 48 tests, 0 failed,
 0 warnings — and live was upgraded.
 
-## 8. Not tested
+## 8. Attachment storage (`icon_storage`)
+
+Run on **2026-12-07** against `icon_storage_test`, a database created from
+scratch for the purpose on the project PostgreSQL cluster (port 55440) with a
+scratch `data_dir`. The live database `icon_native_dev` was not touched, and
+neither was the live filestore.
+
+```
+odoo-bin -c <scratch>/odoo-test.conf -d icon_storage_test -i icon_storage     --without-demo=all --test-enable --test-tags /icon_storage --stop-after-init
+```
+
+**Result: 82 tests, 0 failed, 0 errors**, exit code 0. Re-run after the first
+contact with real Cloudflare R2 (see below).
+
+| Area | Tests | What is asserted |
+| --- | --- | --- |
+| SigV4 signing | 13 | The canonical request matches AWS's documented `get-vanilla` example byte for byte, and the derived signature matches its published value. Header folding and sorting, query encoding, path-style object URIs with encoded segments, presigned URL parameters, and that an unconfigured client is refused at construction. |
+| Request transport | 13 | A signed PUT goes to the right URL with the right body hash and an `Authorization` header of the right shape; **every header that is signed is actually sent**; a bodyless request signs the empty-payload hash; a listing signs and sends its query and parses the result; 404 means not-found rather than failure; deleting something already gone is success; a signature rejection is diagnosed; 5xx and connection failures are retried, 4xx is not. |
+| Writes | 4 | The object lands in the bucket under the attachment's own `store_fname`; the key prefix never enters `store_fname`; identical content is uploaded once; an upload that cannot reach R2 falls back to local disk instead of losing the bytes. |
+| Reads | 4 | Bytes come back from the bucket; fall-through to local disk after switching to R2; fall-through to the bucket after rolling back to local; the opt-in local read cache. |
+| Delivery (unit) | 6 | The signed redirect carries a non-zero size (a zero would make `ir.binary` substitute the placeholder image and hide every image); a redirect is cached for less than its signature's lifetime and never as a 301; the public mode points at the custom domain; non-images stream instead of redirecting; proxy mode streams the bytes; an object missing from the bucket is never redirected to. |
+| Deletion and cleanup | 4 | Deleting queues the key instead of removing the object; the 24-hour grace period is respected; an unreferenced object is removed; an object a second attachment shares is kept, and that attachment still reads. |
+| Delivery (real HTTP) | 4 | Through Odoo's own `/web/image/<id>` route, the one the Flutter apps call: proxy delivery returns 200 and the exact bytes with nothing on local disk; public and signed delivery each return **302** (not 301) with the expected `Location` and a `Cache-Control` max-age; and an image still on local disk is served from there after the backend is switched to R2. |
+| Settings | 5 | R2 cannot be selected before it is configured; saving without retyping the secret does not blank it; environment values win over the database; `STORAGE_BACKEND` fixes the backend and the page refuses to fight it; an unknown value in it is ignored. |
+| Migration | 18 | Every object is uploaded once; distinct names are walked so shared content is copied once; a second run uploads nothing; batching respects its size and the cursor only moves forward; finishing switches the cron off; a dry run writes nothing; corrupted bytes, a missing local file and a short upload are each refused and recorded per object; one bad object does not stop the batch; failures can be retried; the reverse direction restores the filestore; tampered bytes never reach the filestore; the backend switch is refused while failures remain and allowed when none do; reclaiming disk is never done automatically; progress is reported. |
+
+Three problems were found and fixed during this run. All three were in the test
+setup, not in the addon:
+
+* Assertions that assumed the database held only the test's own attachments. A
+  real database holds its own (asset bundles, for one), so every count is now
+  scoped to the test's own object names.
+* Tests sharing identical bytes. The filestore is a real directory and does not
+  roll back with the transaction, so identical content meant one test saw
+  another's file on disk. Payloads are now per-test, and the HTTP tests, which
+  deliberately share one image, clear any leftover copy first.
+* The `HttpCase` requests were answered by **a different Odoo**. Port 8069 was
+  already held by the `odoo-server-19.0` Windows service, so `url_open` reached
+  that server, which does not have the test database, and every request came
+  back 404. The test configuration now binds `http_port = 8169`. Worth knowing
+  before running any `HttpCase` on this machine.
+
+## 9. Not tested
 
 * **Visual review on physical tablet hardware.** The tablet layout is exercised
   at the CSS breakpoint by the stylesheet and the overlay markup, but no run on a
@@ -321,3 +363,16 @@ because the view sets its own label), the suite was re-run — 48 tests, 0 faile
   called.
 * **Screen-reader behaviour.** ARIA roles, labels and states are asserted in the
   DOM; no run with an actual screen reader was done.
+* **Cloudflare R2 itself.** No R2 account or credentials existed when
+  `icon_storage` was written, so every storage test runs against a bucket that
+  lives in a Python dictionary. The signing is verified against AWS's published
+  test vector, but the real HTTP conversation with Cloudflare — the signature as
+  R2 validates it, presigned URL acceptance, a custom domain, CORS — is unproven.
+  The **Test connection** button exists for exactly this and round-trips a real
+  object; press it before starting a migration. See
+  `docs/STORAGE_BACKENDS.md` section 11.
+* **A migration at production filestore scale.** The job is exercised over five
+  objects per test, not over a full filestore, so batch sizing and total
+  duration on real data are unmeasured. Nothing about it is size-dependent by
+  design (one batch per transaction, a resumable cursor), but that is an argument,
+  not a measurement.

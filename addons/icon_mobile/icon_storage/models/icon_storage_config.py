@@ -67,6 +67,7 @@ class IconStorageConfig(models.TransientModel):
              'at the cost of the disk space you moved to R2 to save.')
     r2_timeout = fields.Integer('Timeout (s)', default=20)
 
+    backend_locked = fields.Boolean(readonly=True)
     env_locked = fields.Char(readonly=True, string='Fixed by the environment')
     is_configured = fields.Boolean(readonly=True)
     attachment_count = fields.Integer(readonly=True, string='Attachments')
@@ -100,6 +101,10 @@ class IconStorageConfig(models.TransientModel):
         locked = [SETTINGS[name][1] for name in SETTINGS if r2.setting_source(name) != 'db']
         values['env_locked'] = ', '.join(sorted(locked)) or _('none')
         values['is_configured'] = r2.is_configured()
+        values['backend_locked'] = r2.backend_source() != 'db'
+        if values['backend_locked']:
+            locked.append('STORAGE_BACKEND')
+            values['env_locked'] = ', '.join(sorted(locked))
         values.update(self._status_values())
         return values
 
@@ -132,12 +137,12 @@ class IconStorageConfig(models.TransientModel):
         secret = self.r2_secret_access_key
         if not secret or secret == SECRET_PLACEHOLDER:
             secret = self.env['icon.storage.r2'].setting('secret_access_key')
-        endpoint = (self.r2_endpoint or '').rstrip('/')
+        endpoint = (self.r2_endpoint or '').strip().rstrip('/')
         if not endpoint and self.r2_account_id:
-            endpoint = 'https://%s.r2.cloudflarestorage.com' % self.r2_account_id
+            endpoint = 'https://%s.r2.cloudflarestorage.com' % self.r2_account_id.strip()
         return R2Client(
-            bucket=self.r2_bucket, access_key=self.r2_access_key_id, secret_key=secret,
-            endpoint=endpoint, region=self.r2_region or 'auto',
+            bucket=self.r2_bucket or '', access_key=self.r2_access_key_id or '',
+            secret_key=secret or '', endpoint=endpoint, region=self.r2_region or 'auto',
             timeout=max(5, self.r2_timeout or 20))
 
     def action_test_connection(self):
@@ -185,7 +190,8 @@ class IconStorageConfig(models.TransientModel):
         if self.backend == 'r2' and not r2.is_configured():
             raise UserError(_('Cloudflare R2 cannot be selected yet: the bucket, keys or '
                               'account id are missing. Test the connection first.'))
-        params.set_param(STORAGE_PARAM, self.backend)
+        if r2.backend_source() == 'db':
+            params.set_param(STORAGE_PARAM, self.backend)
         r2.forget_client()
         _logger.info('Attachment storage set to %s by %s', self.backend, self.env.user.login)
         return {
@@ -206,7 +212,9 @@ class IconStorageConfig(models.TransientModel):
         }
 
     def action_new_migration(self):
-        """Pre-fill a job that fills whichever backend is not selected."""
+        """Open a new job. The direction defaults to filling R2, which is what
+        "migrate" means on every run except a deliberate rollback -- including, and
+        especially, right after selecting R2 as the backend."""
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
@@ -214,7 +222,7 @@ class IconStorageConfig(models.TransientModel):
             'res_model': 'icon.storage.migration',
             'view_mode': 'form',
             'target': 'current',
-            'context': {'default_direction': 'to_r2' if self.backend == 'file' else 'to_filestore'},
+            'context': {'default_direction': 'to_r2'},
         }
 
     def _notify(self, ok, message):

@@ -161,3 +161,48 @@ overwrite anything silently.
 * It does not duplicate records: every menu item is reparented, not recreated.
 * It does not require a destructive or irreversible migration step, and so
   nothing here needs the approval that one would.
+
+## 5. Installing `icon_storage` (2026-12-07)
+
+A second, separate addon, and a second additive migration. It can be installed
+independently of `icon_admin`.
+
+### Tables
+
+**Four are created, none are altered or dropped:**
+
+| Table | Holds |
+| --- | --- |
+| `icon_storage_migration` | one row per migration job |
+| `icon_storage_migration_line` | one row per failed object, so failures can be retried |
+| `icon_storage_gc_entry` | bucket keys queued for cleanup |
+| `icon_storage_config` | the settings page, a `TransientModel`; rows are vacuumed by Odoo |
+
+`ir_attachment` gains **no column**. The `r2` branch is behaviour on the existing
+model, not schema.
+
+### Rows
+
+New rows, as with any install: the module record, four model records, access
+rules, four menu items, four views and three actions, two `ir.cron` records (the
+migration worker, created **inactive**; the daily cleanup, active), and five
+`ir.config_parameter` rows — including `ir_attachment.location = file`, which is
+Odoo's own default and therefore not a change in behaviour.
+
+### Existing data
+
+**No attachment row is read or written by the install.** `store_fname` values are
+not touched then, nor by a migration afterwards: the object name is the same in
+both backends by design.
+
+### Reversibility
+
+Uninstalling drops the four tables and puts `ir_attachment.location` back to
+`file` automatically. The one thing uninstalling cannot repair: an object whose
+bytes exist only in the bucket becomes unreadable, because the code that can
+fetch it is gone. **Run a "Cloudflare R2 → local filestore" migration before
+uninstalling.** `docs/STORAGE_BACKENDS.md` section 9.
+
+Selecting a backend is itself reversible at any time, including halfway through a
+migration, because reads fall through to the other backend. That is a property of
+the design, and it is covered by tests (`docs/TEST_REPORT.md` section 8).

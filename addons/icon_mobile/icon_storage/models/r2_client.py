@@ -100,11 +100,14 @@ class R2Client:
         ) if not value]
         if missing:
             raise R2Error('config', 'Cloudflare R2 is not configured: missing %s.' % ', '.join(missing))
-        self.bucket = bucket
-        self.access_key = access_key
-        self.secret_key = secret_key
-        self.endpoint = endpoint.rstrip('/')
-        self.region = region or 'auto'
+        # Credentials arrive by copy-paste. A trailing newline or a stray space is
+        # invisible in the form and produces SignatureDoesNotMatch, which reads as a
+        # wrong key, so strip them here rather than let anybody hunt for it.
+        self.bucket = bucket.strip()
+        self.access_key = access_key.strip()
+        self.secret_key = secret_key.strip()
+        self.endpoint = endpoint.strip().rstrip('/')
+        self.region = (region or 'auto').strip()
         self.timeout = timeout
         self.host = urlsplit(self.endpoint).netloc
         self.session = session or requests.Session()
@@ -128,12 +131,13 @@ class R2Client:
         creq, signed_headers, cquery = canonical_request(
             method, self._uri(key), query, signed, payload_hash)
         scope = f'{datestamp}/{self.region}/{SERVICE}/aws4_request'
-        sig = signature(self.secret_key, datestamp, self.region, string_to_sign(amz_date, scope, creq))
+        sts = string_to_sign(amz_date, scope, creq)
+        sig = signature(self.secret_key, datestamp, self.region, sts)
         signed['Authorization'] = (
             f'{ALGORITHM} Credential={self.access_key}/{scope}, '
             f'SignedHeaders={signed_headers}, Signature={sig}'
         )
-        return signed, cquery
+        return signed, cquery, sts
 
     def presign_get(self, key, expires=3600, response_headers=None, now=None):
         """A URL that serves ``key`` for ``expires`` seconds without credentials."""
@@ -172,7 +176,7 @@ class R2Client:
         raise last
 
     def _request_once(self, method, key, data, query, headers, payload_hash):
-        signed, cquery = self._authorized_headers(method, key, query, headers, payload_hash)
+        signed, cquery, sts = self._authorized_headers(method, key, query, headers, payload_hash)
         url = self.endpoint + self._uri(key) + (('?' + cquery) if cquery else '')
         try:
             response = self.session.request(
@@ -181,7 +185,7 @@ class R2Client:
             raise R2Error('network', str(error) or error.__class__.__name__)
         status = response.status_code
         if status in (401, 403):
-            raise R2Error('auth', self._explain(response, 'R2 refused the credentials'), status)
+            raise R2Error('auth', self._explain_auth(response, sts), status)
         if status == 404:
             raise R2Error('not_found', 'No such object: %s' % key, status)
         if status >= 500:
@@ -189,6 +193,47 @@ class R2Client:
         if status >= 400:
             raise R2Error('request', self._explain(response, 'R2 rejected the request'), status)
         return response
+
+    @classmethod
+    def _explain_auth(cls, response, our_sts):
+        """Say *why* a 403 happened, which the raw error cannot.
+
+        On ``SignatureDoesNotMatch`` the service echoes the string it signed. That
+        string ends in the hash of the canonical request, so comparing it with ours
+        separates the only two possible causes: if the strings match, the request was
+        built identically on both sides and only the secret can differ; if they do not,
+        the request was canonicalised differently and the secret is irrelevant.
+        """
+        body = response.text or ''
+        if 'SignatureDoesNotMatch' not in body:
+            return cls._explain(response, 'R2 refused the credentials')
+        their_sts = cls._element_text(body, 'StringToSign')
+        if not their_sts:
+            return cls._explain(response, 'R2 refused the credentials')
+        if their_sts.split() == (our_sts or '').split():
+            return (
+                'The secret access key is wrong. Everything else about the request is '
+                'correct: R2 rebuilt exactly the same string to sign from it, and only '
+                'the key used to sign that string differs. Copy the Secret Access Key '
+                'from the R2 API token screen again -- it is shown once, it is not the '
+                '"Token value", and it is not the Access Key ID. If you no longer have '
+                'it, create a new R2 API token with Object Read & Write.'
+            )
+        return (
+            'The request was signed with a different string than R2 expected, so this '
+            'is not about the key, and re-pasting it will not help.'
+            '\nR2 signed:   %s'
+            '\nWe signed:   %s'
+            % (' | '.join(their_sts.split('\n')),
+               ' | '.join((our_sts or '').split('\n')))
+        )
+
+    @staticmethod
+    def _element_text(body, tag):
+        try:
+            return (ElementTree.fromstring(body).findtext(tag) or '').strip()
+        except ElementTree.ParseError:
+            return ''
 
     @staticmethod
     def _explain(response, fallback):

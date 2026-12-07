@@ -27,8 +27,14 @@
                         </div>
                     </div>
                     <group>
-                        <field name="backend" widget="radio"/>
+                        <field name="backend" widget="radio" readonly="backend_locked"/>
                         <field name="is_configured" invisible="1"/>
+                        <field name="backend_locked" invisible="1"/>
+                        <div class="alert alert-secondary" role="alert" invisible="not backend_locked">
+                            STORAGE_BACKEND is set in the environment, so it decides the backend
+                            and this choice is read-only. Change it where it is set (.env or
+                            odoo.conf) and restart.
+                        </div>
                         <div class="alert alert-warning" role="alert"
                              invisible="backend != 'r2' or is_configured">
                             Cloudflare R2 is not configured yet. Fill in the bucket and keys
@@ -159,6 +165,7 @@
                     <group>
                         <group string="What to move">
                             <field name="direction" readonly="state != 'draft'"/>
+                            <field name="plan_hint"/>
                             <field name="batch_size"/>
                             <field name="verify"/>
                             <field name="dry_run" readonly="state != 'draft'"/>
