@@ -1,7 +1,7 @@
 name: iOS-ipa-build
 defaults:
       run:
-        working-directory: mobile/icon_app/icon_app
+        working-directory: mobile/icon_app/icon_app/icon_customer
 
 on:
   workflow_dispatch:
