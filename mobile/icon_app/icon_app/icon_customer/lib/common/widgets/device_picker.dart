@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/di/service_locator.dart';
@@ -293,7 +294,7 @@ class _BrandTile extends StatelessWidget {
                     horizontal: 18,
                     vertical: 16,
                   ),
-                  child: Image.network(logo),
+                  child: Image(image: CachedNetworkImageProvider(logo)),
                 )
               : Text(
                   '${brand['name']}',

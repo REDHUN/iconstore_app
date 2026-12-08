@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/preferences_service.dart';
+import '../services/push_notification_service.dart';
 
 /// Repository coordinating authentication state persistence, session validation,
 /// OTP/staff sign-in and profile updates.
@@ -10,8 +11,9 @@ class AuthRepository {
   final AuthService _auth;
   final ApiService _api;
   final PreferencesService _prefs;
+  final PushNotificationService? _push;
 
-  AuthRepository(this._auth, this._api, this._prefs);
+  AuthRepository(this._auth, this._api, this._prefs, [this._push]);
 
   bool get hasToken => _api.hasToken;
   String get baseUrl => _api.baseUrl;
@@ -47,7 +49,10 @@ class AuthRepository {
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> values) =>
       _auth.updateProfile(values);
 
+  Future<void> syncPushToken() => _push?.syncToken() ?? Future.value();
+
   Future<void> logout() async {
+    await _push?.clearToken();
     try {
       await _auth.logout();
     } catch (_) {}

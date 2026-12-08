@@ -4,6 +4,8 @@ access_icon_mobile_notification_manager,icon.mobile.notification manager,model_i
 access_icon_mobile_otp_system,icon.mobile.otp system,model_icon_mobile_otp,base.group_system,1,0,0,1
 access_icon_marketplace_listing_user,icon.marketplace.listing user,model_icon_marketplace_listing,icon_base.group_icon_user,1,1,0,0
 access_icon_marketplace_listing_manager,icon.marketplace.listing manager,model_icon_marketplace_listing,icon_base.group_icon_manager,1,1,1,1
+access_icon_marketplace_listing_event_user,icon.marketplace.listing.event user,model_icon_marketplace_listing_event,icon_base.group_icon_user,1,0,0,0
+access_icon_marketplace_listing_event_manager,icon.marketplace.listing.event manager,model_icon_marketplace_listing_event,icon_base.group_icon_manager,1,1,1,1
 access_icon_marketplace_image_user,icon.marketplace.image user,model_icon_marketplace_image,icon_base.group_icon_user,1,0,0,0
 access_icon_marketplace_image_manager,icon.marketplace.image manager,model_icon_marketplace_image,icon_base.group_icon_manager,1,1,1,1
 access_icon_geo_cache_manager,icon.geo.cache manager,model_icon_geo_cache,icon_base.group_icon_manager,1,1,1,1

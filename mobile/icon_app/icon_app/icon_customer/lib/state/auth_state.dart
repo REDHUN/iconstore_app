@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/api.dart';
@@ -45,6 +47,9 @@ class AuthState extends ChangeNotifier {
     role = newRole == 'staff' ? 'staff' : 'customer';
     user = newUser == null ? null : Map<String, dynamic>.from(newUser as Map);
     await _repo.saveRole(role);
+    if (_repo.hasToken) {
+      unawaited(_repo.syncPushToken());
+    }
     notifyListeners();
   }
 

@@ -34,8 +34,9 @@ class AppPrefs {
   /// onboarding once more rather than skipping it for a first-time user.
   static Future<bool> onboardingComplete() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(_onboardingKey) ?? false;
+      // final prefs = await SharedPreferences.getInstance();
+      // return prefs.getBool(_onboardingKey) ?? false;
+      return false;
     } catch (_) {
       return false;
     }

@@ -1,0 +1,126 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+
+import 'api_service.dart';
+import 'auth_service.dart';
+
+/// Top-level handler required by `firebase_messaging` for background/terminated
+/// messages.
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp();
+    }
+  } catch (e) {
+    debugPrint('FCM background init skipped: $e');
+  }
+}
+
+/// Manages Firebase Cloud Messaging initialization, permission requests,
+/// device token registration with Odoo (`POST /api/v1/devices`), and message
+/// streams for foreground display and tap navigation.
+class PushNotificationService {
+  final AuthService _auth;
+  final ApiService _api;
+
+  PushNotificationService(this._auth, this._api);
+
+  bool _initialized = false;
+  String? _lastSyncedToken;
+  RemoteMessage? _pendingInitialMessage;
+
+  final StreamController<RemoteMessage> _foregroundController =
+      StreamController<RemoteMessage>.broadcast();
+  final StreamController<RemoteMessage> _tapController =
+      StreamController<RemoteMessage>.broadcast();
+
+  Stream<RemoteMessage> get onForegroundMessage => _foregroundController.stream;
+  Stream<RemoteMessage> get onNotificationTap => _tapController.stream;
+
+  /// Returns and clears any notification that launched the app from a
+  /// terminated state.
+  RemoteMessage? consumeInitialMessage() {
+    final msg = _pendingInitialMessage;
+    _pendingInitialMessage = null;
+    return msg;
+  }
+
+  String get _platformName {
+    if (kIsWeb) return 'web';
+    return defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+  }
+
+  /// Initializes Firebase and subscribes to FCM token and message streams.
+  ///
+  /// Safe to call even when `google-services.json` / `GoogleService-Info.plist`
+  /// is not configured yet: initialization errors are caught and logged so the
+  /// rest of the app continues to work using in-app notifications.
+  Future<void> initialize() async {
+    if (_initialized) return;
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp();
+      }
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission();
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      // ignore: deprecated_member_use
+      messaging.onTokenRefresh.listen((newToken) {
+        _lastSyncedToken = null;
+        syncToken(overrideToken: newToken);
+      });
+
+      FirebaseMessaging.onMessage.listen(_foregroundController.add);
+      FirebaseMessaging.onMessageOpenedApp.listen(_tapController.add);
+
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) {
+        _pendingInitialMessage = initialMessage;
+      }
+
+      _initialized = true;
+    } catch (e) {
+      debugPrint('PushNotificationService init skipped: $e');
+    }
+  }
+
+  /// Registers the current device's FCM token with Odoo when authenticated.
+  Future<void> syncToken({String? overrideToken}) async {
+    if (!_initialized || !_api.hasToken) return;
+    try {
+      // ignore: deprecated_member_use
+      final token = overrideToken ?? await FirebaseMessaging.instance.getToken();
+      if (token == null || token.isEmpty || token == _lastSyncedToken) return;
+      await _auth.registerDevice(pushToken: token, platform: _platformName);
+      _lastSyncedToken = token;
+    } catch (e) {
+      debugPrint('FCM token sync failed: $e');
+    }
+  }
+
+  /// Clears the push token on the active Odoo session before logout.
+  Future<void> clearToken() async {
+    if (!_api.hasToken || _lastSyncedToken == null) {
+      _lastSyncedToken = null;
+      return;
+    }
+    try {
+      await _auth.registerDevice(pushToken: null, platform: _platformName);
+    } catch (e) {
+      debugPrint('FCM token clear failed: $e');
+    } finally {
+      _lastSyncedToken = null;
+    }
+  }
+}

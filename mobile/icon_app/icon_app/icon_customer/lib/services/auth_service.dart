@@ -45,5 +45,15 @@ class AuthService {
     Map<String, dynamic> values,
   ) async => Map<String, dynamic>.from(await _api.put('/me', values) as Map);
 
+  Future<void> registerDevice({
+    String? pushToken,
+    required String platform,
+  }) async {
+    await _api.post('/devices', {
+      'push_token': pushToken,
+      'platform': platform,
+    });
+  }
+
   Future<void> logout() => _api.post('/auth/logout');
 }

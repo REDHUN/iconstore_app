@@ -15,6 +15,7 @@ import '../../services/catalog_service.dart';
 import '../../services/device_location_service.dart';
 import '../../services/market_service.dart';
 import '../../services/preferences_service.dart';
+import '../../services/push_notification_service.dart';
 import '../../services/repair_service.dart';
 import '../../services/sell_service.dart';
 import '../../services/shop_service.dart';
@@ -42,6 +43,9 @@ void setupDependencies() {
 
   // ── Domain Services ────────────────────────────────────────────────────────
   sl.registerLazySingleton<AuthService>(() => AuthService(sl<ApiService>()));
+  sl.registerLazySingleton<PushNotificationService>(
+    () => PushNotificationService(sl<AuthService>(), sl<ApiService>()),
+  );
   sl.registerLazySingleton<AccountService>(
     () => AccountService(sl<ApiService>()),
   );
@@ -64,6 +68,7 @@ void setupDependencies() {
       sl<AuthService>(),
       sl<ApiService>(),
       sl<PreferencesService>(),
+      sl<PushNotificationService>(),
     ),
   );
   sl.registerLazySingleton<AccountRepository>(

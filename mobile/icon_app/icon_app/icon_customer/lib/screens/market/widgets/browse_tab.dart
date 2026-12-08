@@ -47,16 +47,28 @@ class BrowseTab extends StatelessWidget {
     final selection = await showMarketFiltersSheet(
       context,
       initialSort: vm.sort,
+      initialBrandId: vm.brandId,
       initialCondition: vm.condition,
+      initialStorage: vm.storage,
       initialInspectedOnly: vm.inspectedOnly,
+      initialHasBill: vm.hasBill,
+      initialHasBox: vm.hasBox,
+      initialMinPrice: vm.minPrice,
       initialMaxPrice: vm.maxPrice,
+      brands: vm.brands,
+      hasLocation: market.hasPlace,
       scopeLabel: market.scopeLabel,
     );
     if (selection == null || !context.mounted) return;
     vm.applyFilterSheet(
       sort: selection.sort,
+      brandId: selection.brandId,
       condition: selection.condition,
+      storage: selection.storage,
       inspectedOnly: selection.inspectedOnly,
+      hasBill: selection.hasBill,
+      hasBox: selection.hasBox,
+      minPrice: selection.minPrice,
       maxPrice: selection.maxPrice,
     );
   }
@@ -283,6 +295,16 @@ class BrowseTab extends StatelessWidget {
         label: 'iCON inspected',
         selected: state.inspectedOnly,
         onTap: state.toggleInspected,
+      ),
+      IconBrandChip(
+        label: 'With bill',
+        selected: state.hasBill,
+        onTap: state.toggleHasBill,
+      ),
+      IconBrandChip(
+        label: 'With box',
+        selected: state.hasBox,
+        onTap: state.toggleHasBox,
       ),
     ];
 

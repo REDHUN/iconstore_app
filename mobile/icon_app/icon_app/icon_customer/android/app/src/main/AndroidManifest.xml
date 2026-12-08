@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Used to centre the marketplace on the buyer. Coarse is enough for a city-level
          feed, so fine location is requested too but the app works without it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>

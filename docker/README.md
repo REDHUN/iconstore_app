@@ -132,3 +132,27 @@ docker compose up -d --force-recreate odoo
 
 `docker compose restart odoo` restarts the existing container. It does not load a
 new image or changed environment values.
+
+
+
+
+Scenario A: Only Python logic or API changes
+If your addons are bind-mounted:
+docker compose restart odoo
+
+
+Scenario B: Model, XML, security or field changes
+docker compose stop odoo
+docker compose run --rm odoo -d icon_native_dev -u icon_storage --stop-after-init --no-http
+docker compose up -d odoo
+
+
+Scenario C: Multiple modules modified
+Specify all modified modules, separated by commas.
+docker compose stop odoo
+docker compose run --rm odoo -d icon_native_dev -u icon_storage,icon_base --stop-after-init --no-http
+docker compose up -d odoo
+
+
+Scenario D: Docker image or dependency changes
+docker compose up -d --build odoo

@@ -12,6 +12,7 @@ class MyListingsViewModel extends ChangeNotifier {
   bool _loading = true;
   Object? _error;
   List<dynamic> _items = const [];
+  Map<String, dynamic>? _summary;
   bool _disposed = false;
 
   MyListingsViewModel({
@@ -26,6 +27,7 @@ class MyListingsViewModel extends ChangeNotifier {
   bool get loading => _loading;
   Object? get error => _error;
   List<dynamic> get items => _items;
+  Map<String, dynamic>? get summary => _summary;
 
   void _onAuthChanged() {
     if (_disposed) return;
@@ -38,6 +40,7 @@ class MyListingsViewModel extends ChangeNotifier {
       _loading = false;
       _error = null;
       _items = const [];
+      _summary = null;
       notifyListeners();
       return;
     }
@@ -45,9 +48,14 @@ class MyListingsViewModel extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final result = await _repository.fetchMyListings();
+      final results = await Future.wait([
+        _repository.fetchMyListings(),
+        _repository.fetchProfileSummary().catchError((_) => <String, dynamic>{}),
+      ]);
       if (_disposed) return;
-      _items = result;
+      _items = results[0] as List<dynamic>;
+      final summaryMap = results[1] as Map<String, dynamic>;
+      _summary = summaryMap.isEmpty ? null : summaryMap;
     } catch (e) {
       if (_disposed) return;
       _error = e;

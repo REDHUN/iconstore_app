@@ -22,6 +22,11 @@ class Website(models.Model):
         PublicCategory = self.env['product.public.category'].sudo()
         new_category = PublicCategory.search([('name', 'ilike', 'New')], limit=1)
         used_category = PublicCategory.search([('name', 'ilike', 'Second')], limit=1)
+        market_listings = []
+        if 'icon.marketplace.listing' in self.env:
+            market_listings = self.env['icon.marketplace.listing'].sudo().search(
+                [('state', '=', 'active')], order='published_at desc, id desc', limit=8
+            )
         return {
             'brands': Brand.search([('is_published', '=', True), ('is_popular', '=', True)], limit=12),
             'sell_models': Model.search([('is_published', '=', True), ('is_popular', '=', True),
@@ -29,6 +34,7 @@ class Website(models.Model):
             'products': products,
             'new_products': new_products,
             'used_products': used_products,
+            'market_listings': market_listings,
             'refurb_category': category.sudo() if category else False,
             'new_category': new_category,
             'used_category': used_category,

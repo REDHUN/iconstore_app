@@ -1,18 +1,29 @@
-// iCON website look - purple / magenta re-commerce style.
-// Only styling: page content, images and templates are unchanged.
-// Font: Montserrat (loaded through the website's font setting).
+// iCON website premium design system — Emerald & Lime editorial re-commerce aesthetic.
 
 :root {
-    --icon-ink: #232323;
-    --icon-accent: #5019a0;          // deep purple: links, outlines
-    --icon-accent-soft: #f1ecf9;     // lavender: search, selected options
-    --icon-magenta: #c82d8c;
-    --icon-gradient: linear-gradient(45deg, #c82d8c, #7f19a0);
-    --icon-band: linear-gradient(120deg, #4a0f9e 0%, #6a11b0 55%, #9a1a8f 100%);
-    --icon-surface: #f6f6f6;
-    --icon-border: #e2e2e2;
-    --icon-radius: 10px;
-    --icon-footer: #121212;
+    --icon-ink: #111111;
+    --icon-muted: #6b7280;
+    --icon-accent: #0d3225;          // AppColors.primary
+    --icon-accent-deep: #082018;     // AppColors.primaryDeep
+    --icon-accent-mid: #2e6b52;      // AppColors.midGreen
+    --icon-accent-soft: #edf3f0;     // AppColors.primarySoft
+    --icon-lime: #c8f531;            // AppColors.accent
+    --icon-lime-soft: #f2fbd6;       // AppColors.accentSoft
+    --icon-gradient: linear-gradient(135deg, #0d3225 0%, #1b4135 100%);
+    --icon-band: linear-gradient(135deg, #082018 0%, #0d3225 58%, #1b4135 100%);
+    --icon-surface: #f7f7f7;         // AppColors.imageBackground
+    --icon-fill: #f4f5f4;            // AppColors.fill
+    --icon-border: #eaeaea;          // AppColors.border
+    --icon-radius: 16px;
+    --icon-footer: #082018;          // AppColors.primaryDeep
+
+    // Override Bootstrap / Odoo default purple-teal tokens globally
+    --bs-primary: #0d3225;
+    --bs-primary-rgb: 13, 50, 37;
+    --bs-link-color: #0d3225;
+    --bs-link-color-rgb: 13, 50, 37;
+    --bs-link-hover-color: #2e6b52;
+    --bs-link-hover-color-rgb: 46, 107, 82;
 }
 
 // ---------------------------------------------------------------- base
@@ -21,168 +32,283 @@ body,
 .form-control,
 h1, h2, h3, h4, h5, h6,
 .navbar {
-    font-family: 'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
-body { color: var(--icon-ink); }
-a { color: var(--icon-accent); }
-a:hover { color: var(--icon-magenta); }
+
+body {
+    color: var(--icon-ink);
+    background: #fff;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: var(--icon-accent);
+    transition: color .18s ease;
+}
+a:hover {
+    color: var(--icon-accent-mid);
+}
 
 .icon-section-title {
-    text-transform: uppercase;
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: .01em;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -.025em;
     color: var(--icon-ink);
 }
-.icon-kicker { color: var(--icon-magenta); }
+.icon-kicker {
+    color: var(--icon-accent);
+}
 
-// Buttons: pills, gradient for the main action
-.btn { border-radius: 999px; font-weight: 600; }
+// Buttons: refined pills with crisp elevation
+.btn {
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
 .btn-primary,
 .btn-primary:focus {
     background: var(--icon-gradient);
     border: 0;
     color: #fff;
-    box-shadow: none;
+    box-shadow: 0 6px 18px rgba(13, 50, 37, .20);
 }
 .btn-primary:hover,
 .btn-primary:active {
-    background: linear-gradient(45deg, #b0247a, #6c1489);
+    background: linear-gradient(135deg, #144835 0%, #1d6249 100%);
     color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px rgba(13, 50, 37, .26);
 }
-.btn-dark { background: var(--icon-ink); border-color: var(--icon-ink); }
+
+.btn-dark {
+    background: var(--icon-ink);
+    border-color: var(--icon-ink);
+    &:hover {
+        background: var(--icon-accent);
+        border-color: var(--icon-accent);
+        transform: translateY(-1px);
+    }
+}
+
 .btn-outline-primary {
     border-color: var(--icon-accent);
     color: var(--icon-accent);
-    &:hover { background: var(--icon-accent); border-color: var(--icon-accent); color: #fff; }
+    &:hover {
+        background: var(--icon-accent);
+        border-color: var(--icon-accent);
+        color: #fff;
+    }
 }
 
-// "View all" / "All brands" links next to section titles: outlined pills
+// "View all" / "All brands" links next to section titles
 .icon-home .d-flex > a.small.fw-semibold {
-    border: 1px solid var(--icon-accent);
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    border: 1px solid var(--icon-border);
     border-radius: 999px;
-    padding: .2rem .75rem;
+    padding: .4rem .95rem;
     background: #fff;
-    color: var(--icon-accent);
-    font-weight: 500 !important;
+    color: var(--icon-ink);
+    font-weight: 600 !important;
     text-decoration: none;
-    &:hover { background: var(--icon-accent); color: #fff; }
+    box-shadow: 0 2px 8px rgba(13, 50, 37, .04);
+    transition: all .2s ease;
+
+    &:hover {
+        background: var(--icon-accent);
+        border-color: var(--icon-accent);
+        color: #fff;
+        transform: translateY(-1px);
+    }
 }
 
 // ---------------------------------------------------------------- header / footer
 header#top {
-    .navbar { background: #fff; border-bottom: 1px solid var(--icon-border); }
-    .nav-link { color: var(--icon-ink); font-weight: 500; }
+    .navbar {
+        background: rgba(255, 255, 255, .90) !important;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--icon-border);
+    }
+    .nav-link {
+        color: var(--icon-ink);
+        font-weight: 600;
+        font-size: .94rem;
+        padding: .5rem .85rem;
+        border-radius: 999px;
+        transition: background .18s ease, color .18s ease;
+    }
     .nav-link:hover,
-    .nav-link.active { color: var(--icon-accent); }
+    .nav-link.active {
+        color: var(--icon-accent);
+        background: var(--icon-accent-soft);
+    }
 }
+
 footer#bottom,
 #footer {
     background: var(--icon-footer) !important;
-    color: #d6d6d6 !important;
-    h1, h2, h3, h4, h5, h6 { color: #fff; }
-    a { color: #d6d6d6; }
-    a:hover { color: #fff; }
-}
-.o_footer_copyright {
-    background: #0a0a0a !important;
-    color: #9a9a9a !important;
-    a { color: #bdbdbd; }
+    color: #cbd5d0 !important;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    h1, h2, h3, h4, h5, h6 { color: #fff; font-weight: 700; }
+    a { color: #cbd5d0; }
+    a:hover { color: var(--icon-lime); }
 }
 
-// ---------------------------------------------------------------- hero
-.icon-home-hero {
-    background: radial-gradient(900px 420px at 88% 0%, rgba(200, 45, 140, .55), transparent 60%), var(--icon-band);
-    .icon-kicker { color: #f6c5e6 !important; }
-    .input-group {
-        background: var(--icon-accent-soft);
-        border-radius: 12px;
-        padding: .3rem;
-        .form-control {
-            background: transparent;
-            border-radius: 10px !important;
-            box-shadow: none;
-        }
-        .btn { border-radius: 10px !important; }
-    }
-}
-.icon-service-card {
-    border-radius: var(--icon-radius);
-    background: rgba(255, 255, 255, .1);
-    border: 1px solid rgba(255, 255, 255, .22);
-    .fa { color: #fff; }
-    &:hover { background: rgba(255, 255, 255, .2); }
+.o_footer_copyright {
+    background: #060f0b !important;
+    color: #8b9992 !important;
+    a { color: #b5c4bd; }
 }
 
 // ---------------------------------------------------------------- trust strip
 .icon-home section:has(> .container > .icon-trust-strip) {
     background: var(--icon-surface);
-    border-bottom: 0 !important;
+    border-bottom: 1px solid var(--icon-border) !important;
 }
 .icon-trust-strip {
-    .fa { color: var(--icon-ink); font-size: 1.5rem; margin-bottom: .3rem; }
-    .fw-semibold { font-weight: 600; }
+    .fa {
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: var(--icon-accent-soft);
+        color: var(--icon-accent);
+        font-size: 1.2rem;
+        margin-bottom: .5rem;
+    }
+    .fw-semibold {
+        font-weight: 700;
+        color: var(--icon-ink);
+    }
 }
 
 // ---------------------------------------------------------------- cards & images
 .icon-card {
+    display: block;
+    padding: 1.2rem;
+    background: #fff;
     border: 1px solid var(--icon-border);
     border-radius: var(--icon-radius);
-    box-shadow: none;
+    box-shadow: 0 2px 10px rgba(13, 50, 37, .03);
+    text-decoration: none;
+    color: var(--icon-ink);
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1),
+                box-shadow .24s cubic-bezier(.22, 1, .36, 1),
+                border-color .24s ease;
+
+    &:hover {
+        border-color: rgba(13, 50, 37, .28);
+        box-shadow: 0 16px 36px rgba(13, 50, 37, .09);
+        transform: translateY(-4px);
+        color: var(--icon-ink);
+    }
+}
+
+.icon-brand-tile {
+    background: #fff;
+    border: 1px solid var(--icon-border);
+    border-radius: 14px;
+    padding: 1rem .75rem;
+    transition: all .22s ease;
+
     &:hover {
         border-color: var(--icon-accent);
-        box-shadow: 0 4px 16px rgba(80, 25, 160, .10);
-        transform: translateY(-2px);
+        box-shadow: 0 10px 26px rgba(13, 50, 37, .08);
+        transform: translateY(-3px);
     }
 }
-// Brand and model tiles: product photo on a light grey tile, name below
-.icon-brand-tile { background: var(--icon-surface); border-color: transparent; border-radius: 6px; }
-.icon-model-tile {
-    background: var(--icon-surface);
-    border-color: transparent;
-    border-radius: 6px;
-    .icon-model-name { font-weight: 600; }
-    .text-success { color: var(--icon-accent) !important; }
-}
-.icon-device-img img { object-fit: contain; }
 
-// Refurbished cards: white card, photo centred, gradient badges
+.icon-model-tile {
+    background: #fff;
+    border: 1px solid var(--icon-border);
+    border-radius: 16px;
+    padding: 1rem;
+    .icon-model-name {
+        font-weight: 700;
+        font-size: .92rem;
+        margin-top: .5rem;
+    }
+    .text-success {
+        color: var(--icon-accent) !important;
+        font-size: 1rem;
+    }
+}
+
+.icon-device-img img {
+    object-fit: contain;
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+}
+.icon-card:hover .icon-device-img img,
+.icon-brand-tile:hover img {
+    transform: scale(1.04);
+}
+
+// Refurbished cards: crisp white card, centered photo, emerald/lime badges
 .icon-refurb-card {
     background: #fff;
-    padding: 1rem;
-    .icon-device-img { padding: .5rem 0; }
+    border-radius: 18px;
+    padding: 1.1rem;
+    border: 1px solid var(--icon-border);
+    box-shadow: 0 4px 16px rgba(13, 50, 37, .05);
+
+    .icon-device-img {
+        padding: .65rem 0;
+        background: var(--icon-surface);
+        border-radius: 12px;
+        margin-bottom: .75rem;
+    }
+
     .icon-refurb-save {
         position: absolute;
-        top: 0;
-        left: 0;
+        top: .5rem;
+        left: .5rem;
         z-index: 1;
-        background: var(--icon-gradient);
-        color: #fff;
-        font-weight: 700;
-        font-size: .8rem;
-        padding: .2rem .4rem;
-        border-radius: 5px;
+        background: var(--icon-lime);
+        color: var(--icon-accent);
+        font-weight: 800;
+        font-size: .75rem;
+        padding: .25rem .55rem;
+        border-radius: 999px;
+        letter-spacing: -.01em;
     }
+
     .mt-auto .fw-bold {
         display: inline-block;
-        background: var(--icon-gradient);
+        background: var(--icon-accent);
         color: #fff;
         font-size: .95rem !important;
-        padding: 0 .4rem;
-        border-radius: 3px;
+        padding: .2rem .6rem;
+        border-radius: 8px;
     }
 }
 
-// Refurbished deals: full-width purple band with white cards
+// Refurbished deals: full-width dark emerald band with floating white cards
 .icon-home section.icon-surface:has(.icon-refurb-card) {
     background: var(--icon-band);
     .icon-section-title { color: #fff; }
-    .d-flex > a.small.fw-semibold { border-color: #fff; }
+    .d-flex > a.small.fw-semibold {
+        background: rgba(255, 255, 255, .12);
+        border-color: rgba(255, 255, 255, .28);
+        color: #fff;
+        &:hover {
+            background: var(--icon-lime);
+            border-color: var(--icon-lime);
+            color: var(--icon-accent);
+        }
+    }
 }
 
-// ---------------------------------------------------------------- steps / banners
-.icon-step-circle { background: var(--icon-gradient); }
-.icon-app-banner { background: var(--icon-band); border-radius: 16px; }
+// Mobile app Shop-by-Budget merchandising pastels
+.icon-pastel-mint { background: #e2f3ec !important; border-color: transparent !important; }
+.icon-pastel-blue { background: #dde8fa !important; border-color: transparent !important; }
+.icon-pastel-lilac { background: #e9e4f7 !important; border-color: transparent !important; }
+.icon-pastel-peach { background: #ffeedf !important; border-color: transparent !important; }
 
 // Option chips and steps used on sell / repair pages
 .icon-option input:checked + .icon-option-body {
@@ -196,20 +322,38 @@ footer#bottom,
     border: 1px solid var(--icon-border) !important;
     border-radius: var(--icon-radius) !important;
     overflow: hidden;
-    box-shadow: none !important;
-    &:hover { border-color: var(--icon-accent) !important; }
-    .oe_product_image img { object-fit: contain; }
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(13, 50, 37, .03) !important;
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+
+    &:hover {
+        border-color: rgba(13, 50, 37, .28) !important;
+        box-shadow: 0 14px 30px rgba(13, 50, 37, .08) !important;
+        transform: translateY(-3px);
+    }
+
+    .oe_product_image img {
+        object-fit: contain;
+    }
+
     .o_wsale_product_information .product_price .oe_price {
-        background: var(--icon-gradient);
+        background: var(--icon-accent);
         color: #fff;
-        padding: 0 .35rem;
-        border-radius: 3px;
+        padding: .15rem .5rem;
+        border-radius: 6px;
         font-weight: 700;
     }
 }
+
 .o_wsale_products_searchbar_form .input-group,
 form.o_searchbar_form .input-group {
-    background: var(--icon-accent-soft);
-    border-radius: 12px;
-    .form-control { background: transparent; border: 0; }
+    background: var(--icon-surface);
+    border: 1px solid var(--icon-border);
+    border-radius: 14px;
+    padding: .2rem .35rem;
+    .form-control {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
 }

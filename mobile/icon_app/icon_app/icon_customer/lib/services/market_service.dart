@@ -20,6 +20,11 @@ class MarketService {
   Future<List<dynamic>> fetchMyListings() async =>
       (await _api.get('/market/my-listings') as List).toList();
 
+  Future<Map<String, dynamic>> fetchProfileSummary() async =>
+      Map<String, dynamic>.from(
+        await _api.get('/market/profile-summary') as Map,
+      );
+
   Future<Map<String, dynamic>> fetchListingDetail(int listingId) async =>
       Map<String, dynamic>.from(
         await _api.get('/market/listings/$listingId') as Map,

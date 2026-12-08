@@ -18,16 +18,22 @@
         <field name="parent_id" ref="website.main_menu"/>
         <field name="sequence">12</field>
     </record>
+    <record id="menu_marketplace" model="website.menu">
+        <field name="name">Marketplace</field>
+        <field name="url">/marketplace</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">13</field>
+    </record>
     <record id="menu_repair" model="website.menu">
         <field name="name">Repair</field>
         <field name="url">/repair</field>
         <field name="parent_id" ref="website.main_menu"/>
-        <field name="sequence">13</field>
+        <field name="sequence">14</field>
     </record>
     <record id="menu_stores" model="website.menu">
         <field name="name">Stores</field>
         <field name="url">/stores</field>
         <field name="parent_id" ref="website.main_menu"/>
-        <field name="sequence">14</field>
+        <field name="sequence">15</field>
     </record>
 </odoo>

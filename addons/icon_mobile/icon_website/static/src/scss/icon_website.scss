@@ -1,39 +1,131 @@
-// iCON homepage
+// iCON homepage layout & hero components
 .icon-home-hero {
-    background: radial-gradient(1200px 500px at 85% -10%, rgba(37, 99, 235, .45), transparent 60%), #0e0e10;
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(820px 420px at 88% -8%, rgba(200, 245, 49, .18), transparent 62%),
+        radial-gradient(640px 360px at 12% 105%, rgba(46, 107, 82, .45), transparent 60%),
+        linear-gradient(145deg, #082018 0%, #0d3225 58%, #1b4135 100%);
+
+    .icon-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .35rem .85rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .09);
+        border: 1px solid rgba(255, 255, 255, .14);
+        color: #c8f531 !important;
+        font-size: .78rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        margin-bottom: 1rem;
+    }
+
+    h1.display-5 {
+        letter-spacing: -.03em;
+        line-height: 1.08;
+    }
+
+    .input-group {
+        background: rgba(255, 255, 255, .97);
+        border-radius: 16px;
+        padding: .38rem;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, .28);
+        border: 1px solid rgba(255, 255, 255, .4);
+
+        .form-control {
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+            font-size: 1rem;
+            padding-left: 1rem;
+            color: var(--icon-ink);
+
+            &::placeholder {
+                color: #6b7280;
+            }
+        }
+
+        .btn {
+            border-radius: 12px !important;
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
 }
+
 .icon-service-card {
     display: flex;
     flex-direction: column;
-    gap: .25rem;
+    gap: .35rem;
     height: 100%;
-    padding: 1.25rem;
-    border-radius: var(--icon-radius);
-    background: rgba(255, 255, 255, .06);
-    border: 1px solid rgba(255, 255, 255, .12);
+    padding: 1.35rem 1.25rem;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .07);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, .15);
     color: #fff;
     text-decoration: none;
-    transition: background .15s, transform .15s;
-    .fa { font-size: 1.8rem; color: #8fb2ff; margin-bottom: .4rem; }
-    small { color: rgba(255, 255, 255, .6); }
-    &:hover { background: rgba(255, 255, 255, .12); color: #fff; transform: translateY(-2px); }
+    transition: background .22s cubic-bezier(.22, 1, .36, 1),
+                transform .22s cubic-bezier(.22, 1, .36, 1),
+                border-color .22s ease,
+                box-shadow .22s ease;
+
+    .fa {
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: rgba(184, 234, 69, .15);
+        color: var(--icon-lime);
+        font-size: 1.25rem;
+        margin-bottom: .5rem;
+    }
+
+    small {
+        color: rgba(255, 255, 255, .7);
+        line-height: 1.35;
+    }
+
+    &:hover {
+        background: rgba(255, 255, 255, .14);
+        border-color: rgba(184, 234, 69, .55);
+        color: #fff;
+        transform: translateY(-4px);
+        box-shadow: 0 16px 32px rgba(0, 0, 0, .24);
+    }
 }
-.icon-surface { background: var(--icon-surface); }
+
+.icon-surface {
+    background: var(--icon-surface);
+}
+
 .icon-step-circle {
     width: 56px;
     height: 56px;
     margin: 0 auto;
     border-radius: 50%;
-    background: var(--icon-ink);
+    background: var(--icon-gradient);
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
-    font-size: 1.3rem;
+    font-size: 1.25rem;
+    box-shadow: 0 10px 24px rgba(13, 50, 37, .18), 0 0 0 6px rgba(184, 234, 69, .22);
 }
+
 .icon-app-banner {
-    padding: 2rem;
-    border-radius: 20px;
-    background: linear-gradient(120deg, #111 0%, #1e3a8a 100%);
+    padding: 2.5rem;
+    border-radius: 24px;
+    background:
+        radial-gradient(500px 240px at 92% 10%, rgba(200, 245, 49, .22), transparent 65%),
+        linear-gradient(135deg, #082018 0%, #0d3225 60%, #1b4135 100%);
+    box-shadow: 0 20px 44px rgba(13, 50, 37, .18);
+    border: 1px solid rgba(255, 255, 255, .08);
 }

@@ -6,6 +6,8 @@ iCON only hosts the listing. Ads go live immediately; staff can hide an ad from 
 import logging
 import math
 
+from psycopg2 import IntegrityError
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -200,6 +202,50 @@ class IconMarketplaceListing(models.Model):
             ('partner_id', 'child_of', partner.commercial_partner_id.id),
         ])
         return set(saved.listing_id.ids)
+
+    def record_unique_event(self, partner, event_type):
+        """Increment view_count or contact_count at most once per commercial partner."""
+        self.ensure_one()
+        if not partner:
+            return False
+        commercial = partner.commercial_partner_id
+        if commercial == self.partner_id.commercial_partner_id:
+            return False
+        Event = self.env['icon.marketplace.listing.event'].sudo()
+        if Event.search_count([
+            ('listing_id', '=', self.id),
+            ('partner_id', '=', commercial.id),
+            ('event_type', '=', event_type),
+        ]):
+            return False
+        try:
+            with self.env.cr.savepoint():
+                Event.create({
+                    'listing_id': self.id,
+                    'partner_id': commercial.id,
+                    'event_type': event_type,
+                })
+        except IntegrityError:
+            return False
+        if event_type == 'view':
+            self.sudo().view_count += 1
+        elif event_type == 'contact':
+            self.sudo().contact_count += 1
+        return True
+
+
+class IconMarketplaceListingEvent(models.Model):
+    _name = 'icon.marketplace.listing.event'
+    _description = 'Marketplace Listing Unique View/Contact Event'
+
+    listing_id = fields.Many2one('icon.marketplace.listing', required=True, ondelete='cascade', index=True)
+    partner_id = fields.Many2one('res.partner', required=True, ondelete='cascade', index=True)
+    event_type = fields.Selection([('view', 'View'), ('contact', 'Contact')], required=True)
+
+    _listing_partner_event_uniq = models.Constraint(
+        'UNIQUE(listing_id, partner_id, event_type)',
+        'This event is already recorded for this user.',
+    )
 
 
 class IconMarketplaceImage(models.Model):

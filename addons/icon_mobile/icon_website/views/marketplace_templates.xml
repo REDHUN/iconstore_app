@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="marketplace_card" name="iCON Marketplace Card">
+        <a t-att-href="'/marketplace/%s' % listing.id" class="icon-card icon-refurb-card h-100 d-flex flex-column position-relative">
+            <span t-if="listing.is_inspected" class="icon-refurb-save">
+                <i class="fa fa-check-circle me-1"/>iCON Inspected
+            </span>
+            <div class="icon-device-img text-center position-relative" style="height: 180px; display: flex; align-items: center; justify-content: center;">
+                <img t-if="listing.image_ids"
+                     t-att-src="'/api/v1/market/images/%s' % listing.image_ids[0].id"
+                     t-att-alt="listing.name"
+                     class="img-fluid rounded"
+                     style="max-height: 164px; object-fit: contain;"/>
+                <i t-else="" class="fa fa-mobile fa-4x text-muted"/>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge rounded-pill text-bg-light border small" t-out="dict(listing._fields['condition'].selection).get(listing.condition, '')"/>
+                <span t-if="listing.storage" class="small text-muted text-truncate" t-out="listing.storage"/>
+            </div>
+            <div class="fw-bold text-truncate mb-1" t-out="listing.name"/>
+            <div class="small text-muted mb-2">
+                <i class="fa fa-map-marker me-1"/>
+                <t t-out="listing.city"/>
+            </div>
+            <div class="mt-auto d-flex align-items-center justify-content-between">
+                <span class="fw-bold"
+                      t-out="listing.price"
+                      t-options="{'widget': 'monetary', 'display_currency': listing.currency_id}"/>
+                <span t-if="listing.has_bill" class="small text-muted"><i class="fa fa-file-text-o"/> Bill</span>
+            </div>
+        </a>
+    </template>
+
+    <template id="marketplace_page" name="iCON Marketplace">
+        <t t-call="website.layout">
+            <div id="wrap" class="icon-home">
+                <section class="icon-home-hero py-4">
+                    <div class="container py-2">
+                        <div class="row align-items-center g-3">
+                            <div class="col-lg-7">
+                                <div class="icon-kicker">Peer-to-Peer Marketplace</div>
+                                <h1 class="h2 fw-bold text-white mb-1">Buy &amp; sell used phones nearby</h1>
+                                <p class="text-white opacity-75 mb-0">Verified listings from real sellers across your city.</p>
+                            </div>
+                            <div class="col-lg-5">
+                                <form action="/marketplace" method="get" role="search">
+                                    <div class="input-group">
+                                        <input type="search" name="q" class="form-control border-0"
+                                               t-att-value="filters.get('q', '')"
+                                               placeholder="Search model, brand, or city..."/>
+                                        <button class="btn btn-primary px-4" type="submit">Search</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="py-5">
+                    <div class="container">
+                        <div class="row g-4">
+                            <!-- Filters Sidebar -->
+                            <div class="col-lg-3">
+                                <form action="/marketplace" method="get" class="icon-card">
+                                    <input t-if="filters.get('q')" type="hidden" name="q" t-att-value="filters['q']"/>
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="fw-bold mb-0">Filters</h5>
+                                        <a href="/marketplace" class="small text-muted text-decoration-none">Reset</a>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Sort by</label>
+                                        <select name="sort" class="form-select form-select-sm">
+                                            <option value="newest" t-att-selected="filters.get('sort') == 'newest'">Newest first</option>
+                                            <option value="price_asc" t-att-selected="filters.get('sort') == 'price_asc'">Price: Low to High</option>
+                                            <option value="price_desc" t-att-selected="filters.get('sort') == 'price_desc'">Price: High to Low</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3" t-if="brands">
+                                        <label class="form-label small fw-semibold">Brand</label>
+                                        <select name="brand_id" class="form-select form-select-sm">
+                                            <option value="">All brands</option>
+                                            <t t-foreach="brands" t-as="b">
+                                                <option t-att-value="b.id" t-att-selected="filters.get('brand_id') == b.id" t-out="b.name"/>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Condition</label>
+                                        <select name="condition" class="form-select form-select-sm">
+                                            <option value="">Any condition</option>
+                                            <t t-foreach="conditions" t-as="cond">
+                                                <option t-att-value="cond[0]" t-att-selected="filters.get('condition') == cond[0]" t-out="cond[1]"/>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3" t-if="cities">
+                                        <label class="form-label small fw-semibold">City</label>
+                                        <select name="city" class="form-select form-select-sm">
+                                            <option value="">All cities</option>
+                                            <t t-foreach="cities" t-as="c">
+                                                <option t-att-value="c" t-att-selected="filters.get('city', '').lower() == c.lower()" t-out="c"/>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Price range (₹)</label>
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <input type="number" name="min_price" class="form-control form-control-sm"
+                                                       t-att-value="filters.get('min_price') or ''" placeholder="Min"/>
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="number" name="max_price" class="form-control form-control-sm"
+                                                       t-att-value="filters.get('max_price') or ''" placeholder="Max"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <div class="form-check mb-1">
+                                            <input class="form-check-input" type="checkbox" name="inspected" value="1" id="f_inspected"
+                                                   t-att-checked="'checked' if filters.get('inspected') else None"/>
+                                            <label class="form-check-label small" for="f_inspected">iCON Inspected only</label>
+                                        </div>
+                                        <div class="form-check mb-1">
+                                            <input class="form-check-input" type="checkbox" name="has_bill" value="1" id="f_bill"
+                                                   t-att-checked="'checked' if filters.get('has_bill') else None"/>
+                                            <label class="form-check-label small" for="f_bill">Original bill available</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="has_box" value="1" id="f_box"
+                                                   t-att-checked="'checked' if filters.get('has_box') else None"/>
+                                            <label class="form-check-label small" for="f_box">Box &amp; accessories</label>
+                                        </div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary w-100 btn-sm">Apply Filters</button>
+                                </form>
+                            </div>
+
+                            <!-- Listings Grid -->
+                            <div class="col-lg-9">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div class="small text-muted">
+                                        Showing <strong t-out="len(listings)"/> listings
+                                    </div>
+                                </div>
+                                <div t-if="not listings" class="icon-card text-center py-5">
+                                    <i class="fa fa-mobile fa-3x text-muted mb-3"/>
+                                    <h5 class="fw-bold">No matching listings found</h5>
+                                    <p class="text-muted mb-3">Try clearing some filters or searching another city.</p>
+                                    <a href="/marketplace" class="btn btn-outline-primary">Clear filters</a>
+                                </div>
+                                <div t-else="" class="row g-3">
+                                    <div t-foreach="listings" t-as="listing" class="col-6 col-md-4">
+                                        <t t-call="icon_website.marketplace_card"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="marketplace_detail_page" name="iCON Marketplace Listing">
+        <t t-call="website.layout">
+            <div id="wrap" class="icon-home">
+                <section class="py-5">
+                    <div class="container">
+                        <nav aria-label="breadcrumb" class="mb-4">
+                            <ol class="breadcrumb small">
+                                <li class="breadcrumb-item"><a href="/">Home</a></li>
+                                <li class="breadcrumb-item"><a href="/marketplace">Marketplace</a></li>
+                                <li class="breadcrumb-item active" aria-current="page" t-out="listing.name"/>
+                            </ol>
+                        </nav>
+
+                        <div class="row g-4">
+                            <!-- Gallery -->
+                            <div class="col-lg-6">
+                                <div class="icon-card p-3">
+                                    <div t-if="listing.image_ids" class="text-center">
+                                        <img t-att-src="'/api/v1/market/images/%s' % listing.image_ids[0].id"
+                                             t-att-alt="listing.name"
+                                             class="img-fluid rounded mb-3"
+                                             style="max-height: 380px; object-fit: contain;"/>
+                                        <div t-if="len(listing.image_ids) &gt; 1" class="d-flex flex-wrap gap-2 justify-content-center">
+                                            <img t-foreach="listing.image_ids" t-as="img"
+                                                 t-att-src="'/api/v1/market/images/%s' % img.id"
+                                                 class="rounded border"
+                                                 style="width: 68px; height: 68px; object-fit: cover;"/>
+                                        </div>
+                                    </div>
+                                    <div t-else="" class="text-center py-5 text-muted">
+                                        <i class="fa fa-mobile fa-5x"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Details -->
+                            <div class="col-lg-6">
+                                <div class="icon-card p-4">
+                                    <div class="d-flex flex-wrap gap-2 mb-2">
+                                        <span t-if="listing.is_inspected" class="badge rounded-pill" style="background: var(--icon-lime); color: var(--icon-accent);">
+                                            <i class="fa fa-check-circle me-1"/>iCON Inspected
+                                        </span>
+                                        <span class="badge rounded-pill text-bg-light border"
+                                              t-out="dict(listing._fields['condition'].selection).get(listing.condition, '')"/>
+                                        <span t-if="listing.state == 'sold'" class="badge rounded-pill text-bg-danger">Sold</span>
+                                    </div>
+                                    <h1 class="h3 fw-bold mb-2" t-out="listing.name"/>
+                                    <div class="h2 fw-bold mb-3" style="color: var(--icon-accent);"
+                                         t-out="listing.price"
+                                         t-options="{'widget': 'monetary', 'display_currency': listing.currency_id}"/>
+                                    <div class="small text-muted mb-4">
+                                        <i class="fa fa-map-marker me-1"/> <t t-out="listing.place_label or listing.city"/>
+                                    </div>
+
+                                    <div class="row g-2 mb-4 small">
+                                        <div class="col-6" t-if="listing.brand_id">
+                                            <div class="p-2 rounded" style="background: var(--icon-surface);">
+                                                <div class="text-muted">Brand</div>
+                                                <div class="fw-semibold" t-out="listing.brand_id.name"/>
+                                            </div>
+                                        </div>
+                                        <div class="col-6" t-if="listing.storage">
+                                            <div class="p-2 rounded" style="background: var(--icon-surface);">
+                                                <div class="text-muted">Storage</div>
+                                                <div class="fw-semibold" t-out="listing.storage"/>
+                                            </div>
+                                        </div>
+                                        <div class="col-6" t-if="listing.age">
+                                            <div class="p-2 rounded" style="background: var(--icon-surface);">
+                                                <div class="text-muted">Age</div>
+                                                <div class="fw-semibold" t-out="listing.age"/>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="p-2 rounded" style="background: var(--icon-surface);">
+                                                <div class="text-muted">Extras</div>
+                                                <div class="fw-semibold">
+                                                    <t t-if="listing.has_bill">Bill</t>
+                                                    <t t-if="listing.has_bill and listing.has_box"> · </t>
+                                                    <t t-if="listing.has_box">Box</t>
+                                                    <t t-if="not listing.has_bill and not listing.has_box">Phone only</t>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div t-if="listing.description" class="mb-4">
+                                        <h6 class="fw-bold">Description</h6>
+                                        <p class="text-muted mb-0" style="white-space: pre-line;" t-out="listing.description"/>
+                                    </div>
+
+                                    <div class="p-3 rounded-3 border" style="background: var(--icon-surface);">
+                                        <div class="fw-bold mb-1">Seller: <t t-out="listing.partner_id.name"/></div>
+                                        <t t-if="not request.env.user._is_public()">
+                                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                                <a t-att-href="'tel:%s' % listing.phone" class="btn btn-primary btn-sm">
+                                                    <i class="fa fa-phone me-1"/> Call <t t-out="listing.phone"/>
+                                                </a>
+                                                <a t-if="listing.whatsapp"
+                                                   t-att-href="'https://wa.me/91%s' % listing.phone"
+                                                   target="_blank"
+                                                   class="btn btn-outline-primary btn-sm">
+                                                    <i class="fa fa-whatsapp me-1"/> WhatsApp
+                                                </a>
+                                            </div>
+                                        </t>
+                                        <t t-else="">
+                                            <p class="small text-muted mb-2">Sign in to view seller phone number and WhatsApp.</p>
+                                            <a t-att-href="'/web/login?redirect=/marketplace/%s' % listing.id" class="btn btn-primary btn-sm">
+                                                Sign in to contact seller
+                                            </a>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

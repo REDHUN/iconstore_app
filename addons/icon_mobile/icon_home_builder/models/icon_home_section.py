@@ -84,7 +84,10 @@ class IconHomeSection(models.Model):
     )
     media_id = fields.Many2one('icon.home.media', string='Media Asset', ondelete='set null')
     image_1920 = fields.Image('Section Image', max_width=1920, max_height=1920)
-    item_ids = fields.One2many('icon.home.section.item', 'section_id', string='Section Items', copy=True)
+    item_ids = fields.One2many(
+        'icon.home.section.item', 'section_id', string='Section Items', copy=True,
+        context={'active_test': False},
+    )
 
     # Presentation & layout
     card_style = fields.Selection(CARD_STYLES, default='standard', required=True)

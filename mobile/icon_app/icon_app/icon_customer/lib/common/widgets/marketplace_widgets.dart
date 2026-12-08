@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/colors/app_colors.dart';
@@ -56,8 +57,8 @@ class ListingPhoto extends StatelessWidget {
       borderRadius: radius,
       child: url == null
           ? fallback
-          : Image.network(
-              url!,
+          : Image(
+              image: CachedNetworkImageProvider(url!),
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
