@@ -64,7 +64,7 @@ class LauncherViewModel extends ChangeNotifier {
   Future<void> _locateOnce() async {
     await _marketState.init();
     if (_disposed || _marketState.hasPlace) return;
-    await _marketState.useCurrentLocation();
+    await _marketState.useCurrentLocation(prompt: false);
   }
 
   void markSplashPlayed() {
@@ -88,18 +88,25 @@ class LauncherViewModel extends ChangeNotifier {
 /// Manages the active destination of [MainShell], in either layout.
 class MainShellViewModel extends ChangeNotifier {
   final ShopRepository _shopRepository;
+  final MarketState? marketState;
 
   NavStyle _style;
   ShellTab _tab;
   ClassicTab _classicTab = ClassicTab.browse;
+  bool _marketLocationPrompted = false;
 
   MainShellViewModel({
     int initialService = 0,
     NavStyle initialStyle = NavStyle.oneBar,
     ShopRepository? shopRepository,
+    this.marketState,
   }) : _tab = ShellTab.values[initialService.clamp(0, 2)],
        _style = initialStyle,
-       _shopRepository = shopRepository ?? resolve<ShopRepository>();
+       _shopRepository = shopRepository ?? resolve<ShopRepository>() {
+    if (_tab == ShellTab.market) {
+      unawaited(_ensureMarketLocation());
+    }
+  }
 
   NavStyle get style => _style;
   ShellTab get tab => _tab;
@@ -139,6 +146,19 @@ class MainShellViewModel extends ChangeNotifier {
     // the launcher reopens on is unchanged. Sell and Account are not services
     // and deliberately do not overwrite that choice.
     if (next.index <= 2) _shopRepository.setActiveService(next.index);
+    if (next == ShellTab.market) {
+      unawaited(_ensureMarketLocation());
+    }
+  }
+
+  Future<void> _ensureMarketLocation() async {
+    final market = marketState;
+    if (market == null || _marketLocationPrompted) return;
+    _marketLocationPrompted = true;
+    await market.init();
+    if (!market.hasPlace) {
+      await market.useCurrentLocation();
+    }
   }
 
   /// Open one of the three services: 0 = Store, 1 = Market, 2 = Repair.

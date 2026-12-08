@@ -540,6 +540,7 @@ class IconMobileCustomerApi(http.Controller):
         lines = payload.get('lines') or []
         Product = request.env['product.product'].sudo()
         order_lines = []
+        gross_total = 0.0
         for line in lines:
             product = Product.browse(to_int(line.get('product_id'))).exists()
             qty = max(to_int(line.get('qty'), 1), 1)
@@ -549,18 +550,57 @@ class IconMobileCustomerApi(http.Controller):
             if product.qty_available < qty:
                 raise ApiError(_('%s is out of stock.', product.display_name), 'out_of_stock')
             order_lines.append((0, 0, {'product_id': product.id, 'product_uom_qty': qty}))
+            gross_total += (product.lst_price or 0.0) * qty
         if not order_lines:
             raise ApiError(_('Your cart is empty.'), 'validation_error')
+        exchange_payload = payload.get('exchange')
+        exchange_info = None
+        exchange_credit = 0.0
+        if exchange_payload:
+            if not isinstance(exchange_payload, dict):
+                raise ApiError(_('Invalid exchange details.'), 'validation_error')
+            ex_variant, ex_options, ex_quote = self._quote(exchange_payload)
+            exchange_credit = money(min(ex_quote['price'], gross_total))
+            if exchange_credit > 0:
+                credit_product = request.env['sale.order'].sudo()._get_exchange_credit_product()
+                order_lines.append((0, 0, {
+                    'product_id': credit_product.id,
+                    'name': _('Exchange Credit (%s)', ex_variant.display_name),
+                    'product_uom_qty': 1,
+                    'price_unit': -exchange_credit,
+                    'tax_ids': [(5, 0, 0)],
+                }))
+            exchange_info = (ex_variant, ex_options)
         address = self._address_vals(payload)
         partner.sudo().write({k: v for k, v in address.items() if v})
         payment = payload.get('payment_method') if payload.get('payment_method') in ('online', 'cod') else 'online'
         website = request.env['website'].sudo().get_current_website()
-        order = request.env['sale.order'].sudo().create({
+        order_vals = {
             'partner_id': partner.id, 'website_id': website.id, 'order_line': order_lines,
             'require_payment': payment == 'online', 'client_order_ref': 'iCON App',
             'note': _('Cash on delivery') if payment == 'cod' else False,
-        })
-        if payment == 'cod':
+            'exchange_credit': exchange_credit,
+        }
+        order = request.env['sale.order'].sudo().create(order_vals)
+        if exchange_info:
+            ex_variant, ex_options = exchange_info
+            buyback_vals = {
+                'partner_id': partner.id,
+                'variant_id': ex_variant.id,
+                'option_ids': [(6, 0, ex_options.ids)],
+                'source': 'app',
+                'service_mode': 'pickup',
+                'phone': partner.phone,
+                'email': partner.email,
+                'payout_method': 'exchange',
+                'exchange_sale_order_id': order.id,
+                'customer_note': _('Exchange applied to order %s', order.name),
+            }
+            buyback_vals.update({k: v for k, v in address.items() if v})
+            buyback = request.env['icon.buyback.order'].sudo().create(buyback_vals)
+            buyback.message_subscribe(partner_ids=partner.ids)
+            order.write({'exchange_buyback_id': buyback.id})
+        if payment == 'cod' or order.amount_total <= 0:
             order.action_confirm()
         order.message_subscribe(partner_ids=partner.ids)
         return ser_sale_order(order, full=True)

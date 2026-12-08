@@ -44,11 +44,12 @@ class CheckoutViewModel extends ChangeNotifier {
   >
   placeOrder() async {
     final placedCount = _cart.count;
-    final placedTotal = _cart.total;
+    final placedTotal = _cart.netTotal;
+    final exchange = _cart.exchange;
     _busy = true;
     notifyListeners();
     try {
-      final order = await _repository.placeOrder({
+      final body = <String, dynamic>{
         'lines': _cart.items
             .map((i) => {'product_id': i.productId, 'qty': i.qty})
             .toList(),
@@ -57,7 +58,14 @@ class CheckoutViewModel extends ChangeNotifier {
         'street2': street2Controller.text,
         'city': cityController.text,
         'zip': zipController.text,
-      });
+      };
+      if (exchange != null) {
+        body['exchange'] = {
+          'variant_id': exchange.variantId,
+          'option_ids': exchange.optionIds,
+        };
+      }
+      final order = await _repository.placeOrder(body);
       _cart.clear();
       return (
         order: order,

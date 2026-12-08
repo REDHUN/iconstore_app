@@ -109,4 +109,35 @@ void main() {
       expect(cart.items.single.productId, 2);
     });
   });
+
+  group('exchange credit', () {
+    test('caps exchange credit at cart total and clears with cart', () {
+      final cart = CartState()..add(_phone(price: 25000));
+      cart.setExchange(
+        const ExchangeSelection(
+          variantId: 42,
+          deviceName: 'iPhone 12 (128GB)',
+          optionIds: [1, 2],
+          quotedPrice: 15000,
+        ),
+      );
+      expect(cart.exchangeCredit, 15000);
+      expect(cart.netTotal, 10000);
+
+      cart.setExchange(
+        const ExchangeSelection(
+          variantId: 43,
+          deviceName: 'iPhone 15 Pro (256GB)',
+          optionIds: [1, 2],
+          quotedPrice: 40000,
+        ),
+      );
+      expect(cart.exchangeCredit, 25000);
+      expect(cart.netTotal, 0);
+
+      cart.clear();
+      expect(cart.exchange, isNull);
+      expect(cart.exchangeCredit, 0);
+    });
+  });
 }

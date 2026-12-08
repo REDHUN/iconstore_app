@@ -324,7 +324,9 @@ def ser_sale_order(order, full=False):
     else:
         state, label = order.state, selection_label(order, 'state')
     product_lines = order.order_line.filtered(
-        lambda l: not l.display_type and not getattr(l, 'is_delivery', False)
+        lambda l: not l.display_type
+        and not getattr(l, 'is_delivery', False)
+        and l.product_id.default_code != 'ICON-EXCHANGE-CREDIT'
     )
     delivery_lines = order.order_line.filtered(
         lambda l: not l.display_type and getattr(l, 'is_delivery', False)
@@ -332,14 +334,26 @@ def ser_sale_order(order, full=False):
     delivery_fee = money(sum(delivery_lines.mapped('price_subtotal')))
     subtotal = (
         money(sum(product_lines.mapped('price_subtotal')))
-        if delivery_lines
+        if (delivery_lines or getattr(order, 'exchange_credit', 0.0))
         else money(order.amount_untaxed)
     )
+    exchange_buyback = getattr(order, 'exchange_buyback_id', False)
+    exchange_credit = money(getattr(order, 'exchange_credit', 0.0))
     data = {
         'id': order.id, 'name': order.name, 'state': state, 'state_label': label,
         'awaiting_payment': awaiting_payment,
         'amount_total': money(order.amount_total), 'amount_tax': money(order.amount_tax),
         'amount_untaxed': subtotal, 'delivery_fee': delivery_fee,
+        'exchange_credit': exchange_credit,
+        'exchange': {
+            'buyback_id': exchange_buyback.id,
+            'buyback_name': exchange_buyback.name,
+            'device': exchange_buyback.variant_id.display_name,
+            'quoted_price': money(exchange_buyback.quoted_price),
+            'credit': exchange_credit,
+            'state': exchange_buyback.state,
+            'state_label': selection_label(exchange_buyback, 'state'),
+        } if exchange_buyback else None,
         'date': datetime_str(order.date_order),
         'payment_status': 'paid' if paid else ('cod' if order.state in ('sale', 'done') else 'pending'),
         'item_count': int(sum(product_lines.mapped('product_uom_qty'))),

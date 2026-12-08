@@ -30,6 +30,7 @@ class PushNotificationService {
   PushNotificationService(this._auth, this._api);
 
   bool _initialized = false;
+  bool _permissionRequested = false;
   String? _lastSyncedToken;
   RemoteMessage? _pendingInitialMessage;
 
@@ -68,7 +69,6 @@ class PushNotificationService {
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
       await messaging.setForegroundNotificationPresentationOptions(
         alert: true,
         badge: true,
@@ -96,11 +96,20 @@ class PushNotificationService {
   }
 
   /// Registers the current device's FCM token with Odoo when authenticated.
+  ///
+  /// Notification permission is requested here (after sign-in) rather than
+  /// during cold-start initialization so the OS prompt never blocks the splash
+  /// screen.
   Future<void> syncToken({String? overrideToken}) async {
     if (!_initialized || !_api.hasToken) return;
     try {
+      final messaging = FirebaseMessaging.instance;
+      if (!_permissionRequested) {
+        _permissionRequested = true;
+        await messaging.requestPermission();
+      }
       // ignore: deprecated_member_use
-      final token = overrideToken ?? await FirebaseMessaging.instance.getToken();
+      final token = overrideToken ?? await messaging.getToken();
       if (token == null || token.isEmpty || token == _lastSyncedToken) return;
       await _auth.registerDevice(pushToken: token, platform: _platformName);
       _lastSyncedToken = token;

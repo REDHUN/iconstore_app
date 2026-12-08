@@ -9,3 +9,4 @@ from . import icon_marketplace_listing
 from . import icon_marketplace_favourite
 from . import icon_marketplace_chat
 from . import icon_store_content
+from . import icon_exchange
