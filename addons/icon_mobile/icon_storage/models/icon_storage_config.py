@@ -53,7 +53,7 @@ class IconStorageConfig(models.TransientModel):
         string='Delivery', default='signed', required=True,
         help='Signed: Odoo answers a short-lived redirect, the bucket stays private and '
              'access control keeps working. Public: a permanent redirect, fastest and fully '
-             'cacheable, but anyone holding a URL keeps access. Proxy: Odoo fetches and '
+             'publicly accessible, but anyone holding a URL keeps access. Proxy: Odoo fetches and '
              'serves the bytes, exactly like the local filestore.')
     r2_signed_ttl = fields.Integer('Signature lifetime (s)', default=3600)
     r2_redirect_images_only = fields.Boolean(

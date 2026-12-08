@@ -30,13 +30,13 @@ services:
       PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       # Attachment storage. Empty values leave the choice to the settings page;
       # anything set here wins over the database and is shown there read-only.
-      STORAGE_BACKEND: ${STORAGE_BACKEND:-file}
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-}
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
       R2_BUCKET: ${R2_BUCKET:-}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_PREFIX: ${R2_PREFIX:-}
-      R2_DELIVERY: ${R2_DELIVERY:-signed}
+      R2_DELIVERY: ${R2_DELIVERY:-}
       R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-}
     volumes:
       - icon_odoo_data:/var/lib/odoo

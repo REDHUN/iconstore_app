@@ -125,13 +125,12 @@ class TestStorageBackend(TransactionCase, R2BackendCase):
         self.assertEqual(stream.etag, attachment.checksum)
         self.assertTrue(stream.size, 'ir.binary swaps in a placeholder when size reads as 0')
 
-    def test_redirect_is_cached_for_less_than_the_signature_lives(self):
+    def test_redirect_is_not_cached_across_backend_switches(self):
         self.setup_r2(delivery='signed', signed_ttl='3600', redirect_images_only='0')
         attachment = self._attachment()
         stream = attachment._r2_redirect_stream(self.env['icon.storage.r2'])
-        self.assertLess(stream.max_age, 3600,
-                        'a cached redirect must not outlive its own signature')
-        self.assertGreater(stream.max_age, 0, 'max_age=None would make it a 301')
+        self.assertEqual(stream.max_age, 0,
+                         'a cached redirect would survive a switch back to the filestore')
 
     def test_public_delivery_points_at_the_custom_domain(self):
         self.setup_r2(delivery='public', public_base_url='https://images.example.com',

@@ -88,8 +88,8 @@ Marketplace photos of removed ads are exactly the case that argues for `signed`.
 
 Two details, both deliberate:
 
-* A redirect is cached for less than its signature's lifetime, so a browser
-  never holds a redirect to an expired URL.
+* Redirects have `Cache-Control: max-age=0`, so switching back to local storage
+  or changing image access takes effect on the next request.
 * **Only images are redirected** by default (`R2_REDIRECT_IMAGES_ONLY`). Asset
   bundles, PDFs and downloads stream through Odoo, because a redirect cannot
   carry the `Content-Disposition` that gives a download its filename.
@@ -194,7 +194,7 @@ of section 7 first.
 Verified by automated test (93 tests, `addons/icon_mobile/icon_storage/tests`):
 the SigV4 signing against the AWS test suite's published `get-vanilla` case,
 writes, reads, read fall-through in both directions, all three delivery modes,
-the redirect's cache lifetime against its signature, deduplication, deletion and
+redirect cache control, deduplication, deletion and
 garbage collection, and the migration — resumability, verification, failure
 handling, retry and the reverse direction — against a bucket that lives in a
 dictionary. Delivery is also checked through Odoo's real HTTP stack on

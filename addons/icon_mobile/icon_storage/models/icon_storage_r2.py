@@ -48,11 +48,6 @@ SETTINGS = {
 }
 SECRET_SETTINGS = ('secret_access_key',)
 
-# A presigned URL is only worth caching for less than it lives; leave a margin so a
-# browser never holds a redirect whose signature has already expired.
-SIGNATURE_MARGIN = 300
-PUBLIC_MAX_AGE = 86400
-
 # Clients hold a keep-alive session, so they are cached per database and rebuilt only
 # when the settings change.
 _clients = {}
@@ -274,11 +269,8 @@ class IconStorageR2(models.AbstractModel):
 
     @api.model
     def redirect_max_age(self, mode=None):
-        """How long a redirect may be cached. Never longer than its signature lives."""
-        mode = mode or self.delivery_mode()
-        if mode == 'public':
-            return PUBLIC_MAX_AGE
-        return max(60, self.signed_ttl() - SIGNATURE_MARGIN)
+        """Recheck Odoo on each request so backend and access changes take effect."""
+        return 0  # Stream uses 302 for any non-None max_age, including zero.
 
     # ------------------------------------------------------------------
     # diagnostics
