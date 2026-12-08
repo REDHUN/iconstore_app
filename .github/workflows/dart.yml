@@ -30,12 +30,17 @@ jobs:
       - name: Flutter doctor
         run: flutter doctor -v
 
+      - name: Verify project structure
+        run: |
+          pwd
+          ls -la
+          ls -la ios
+          test -f pubspec.yaml
+          test -d ios/Runner.xcodeproj
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Install CocoaPods dependencies
-        run: pod install --repo-update
-        working-directory: mobile/icon_app/icon_app/icon_customer/ios
       - name: Build iOS application
         run: flutter build ios --release --no-codesign
 
@@ -52,6 +57,7 @@ jobs:
           name: iCON-iOS-IPA
           path: mobile/icon_app/icon_app/icon_customer/build/ios/iphoneos/FlutterIpaExport.ipa
           retention-days: 7
+          if-no-files-found: error
 
       - name: Upload IPA to GitHub Release
         uses: svenstaro/upload-release-action@v2
