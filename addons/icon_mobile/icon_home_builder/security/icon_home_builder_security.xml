@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_icon_home_section_public_none" model="ir.rule">
+        <field name="name">Home sections: restrict public/portal direct reads</field>
+        <field name="model_id" ref="model_icon_home_section"/>
+        <field name="domain_force">[('layout_id.active_version_id', '!=', False), ('active', '=', True)]</field>
+        <field name="groups" eval="[Command.link(ref('base.group_public')), Command.link(ref('base.group_portal'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_icon_home_section_manager_all" model="ir.rule">
+        <field name="name">Home sections: managers see all</field>
+        <field name="model_id" ref="model_icon_home_section"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('icon_base.group_icon_manager'))]"/>
+    </record>
+
+    <record id="rule_icon_home_section_item_public_none" model="ir.rule">
+        <field name="name">Home section items: restrict public/portal direct reads</field>
+        <field name="model_id" ref="model_icon_home_section_item"/>
+        <field name="domain_force">[('section_id.layout_id.active_version_id', '!=', False), ('active', '=', True)]</field>
+        <field name="groups" eval="[Command.link(ref('base.group_public')), Command.link(ref('base.group_portal'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_icon_home_section_item_manager_all" model="ir.rule">
+        <field name="name">Home section items: managers see all</field>
+        <field name="model_id" ref="model_icon_home_section_item"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('icon_base.group_icon_manager'))]"/>
+    </record>
+</odoo>

@@ -56,7 +56,7 @@ class OnboardingScenePage extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 height: 1.5,
-                color: AppColors.textMuted,
+                color: AppColors.textSecondary,
               ),
             ),
           ),

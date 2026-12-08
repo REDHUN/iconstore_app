@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Under Settings, for the system administrator only. The iCON business
+        administrator role never reaches Settings (icon_admin hides it), which is
+        deliberate: bucket credentials are not a business-operations control.
+    -->
+    <menuitem id="menu_icon_storage_root"
+              name="Attachment Storage"
+              parent="base.menu_administration"
+              groups="base.group_system"
+              sequence="90"/>
+
+    <menuitem id="menu_icon_storage_config"
+              name="Storage settings"
+              parent="menu_icon_storage_root"
+              action="action_icon_storage_config"
+              groups="base.group_system"
+              sequence="10"/>
+
+    <menuitem id="menu_icon_storage_migration"
+              name="Migrations"
+              parent="menu_icon_storage_root"
+              action="action_icon_storage_migration"
+              groups="base.group_system"
+              sequence="20"/>
+
+    <menuitem id="menu_icon_storage_gc"
+              name="Objects awaiting cleanup"
+              parent="menu_icon_storage_root"
+              action="action_icon_storage_gc_entry"
+              groups="base.group_system"
+              sequence="30"/>
+
+</odoo>

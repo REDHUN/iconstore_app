@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
+import '../../core/design.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
@@ -11,8 +12,15 @@ import '../login/login_screen.dart';
 import 'chat_list_view_model.dart';
 import 'widgets/chat_thread_tile.dart';
 
+/// Conversations about ads.
+///
+/// A header action in the one-bar layout, a tab of the market's own bar in
+/// the classic one. See [embedded] on [SavedListingsScreen] for why that
+/// distinction decides whether this brings its own Scaffold.
 class ChatListScreen extends StatelessWidget {
-  const ChatListScreen({super.key});
+  final bool embedded;
+
+  const ChatListScreen({super.key, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
@@ -21,24 +29,27 @@ class ChatListScreen extends StatelessWidget {
         authState: c.read<AuthState>(),
         marketState: c.read<MarketState>(),
       )..start(),
-      child: const _ChatListView(),
+      child: _ChatListView(embedded: embedded),
     );
   }
 }
 
 class _ChatListView extends StatelessWidget {
-  const _ChatListView();
+  final bool embedded;
+
+  const _ChatListView({required this.embedded});
 
   @override
   Widget build(BuildContext context) {
     return Consumer<ChatListViewModel>(
       builder: (context, vm, _) {
         final items = vm.items;
-        return Column(
+        final body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeader(
+            PageHeader(
               'Chats',
+              back: !embedded,
               subtitle: 'Your conversations about phones',
             ),
             Expanded(
@@ -101,6 +112,12 @@ class _ChatListView extends StatelessWidget {
             ),
           ],
         );
+        return embedded
+            ? body
+            : Scaffold(
+                backgroundColor: IconDesign.of(context).background,
+                body: body,
+              );
       },
     );
   }

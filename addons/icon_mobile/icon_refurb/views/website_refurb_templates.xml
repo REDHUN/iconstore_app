@@ -15,7 +15,14 @@
                 </div>
             </div>
             <div class="mt-2 fw-semibold" t-out="product.name"/>
-            <div class="small text-muted mb-1">
+            <div class="small text-muted mb-1" t-if="product.phone_type">
+                <span class="badge text-bg-light border me-1"
+                      t-out="dict(product._fields['phone_type'].selection).get(product.phone_type)"/>
+                <t t-if="product.refurb_warranty_months">
+                    <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/>M warranty
+                </t>
+            </div>
+            <div class="small text-muted mb-1" t-elif="product.refurb_warranty_months">
                 <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/> months warranty
             </div>
             <div class="mt-auto">
@@ -100,17 +107,21 @@
         </t>
     </template>
 
-    <!-- Product page: refurbished info + specs -->
+    <!-- Product page: phone info + specs -->
     <template id="product_refurb_info" inherit_id="website_sale.product" name="iCON Refurbished Info" priority="30">
         <xpath expr="//div[@id='o_wsale_product_details_content']" position="inside">
-            <t t-if="product.is_refurbished">
+            <t t-if="product.phone_type">
                 <div class="icon-refurb-info mt-4">
                     <div class="d-flex flex-wrap gap-2 mb-3">
-                        <span class="icon-badge-soft"><i class="fa fa-check-circle"/> Certified Refurbished</span>
+                        <span class="icon-badge-soft">
+                            <i class="fa fa-check-circle"/>
+                            <t t-if="product.phone_type == 'refurbished'">Certified Refurbished</t>
+                            <t t-else="" t-out="dict(product._fields['phone_type'].selection).get(product.phone_type)"/>
+                        </span>
                         <span t-if="product.refurb_warranty_months" class="icon-badge-soft">
                             <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/> months warranty
                         </span>
-                        <span class="icon-badge-soft"><i class="fa fa-refresh"/> 7-day replacement</span>
+                        <span t-if="product.is_refurbished" class="icon-badge-soft"><i class="fa fa-refresh"/> 7-day replacement</span>
                     </div>
                     <div t-if="product.new_price &gt; product.list_price" class="small text-muted mb-3">
                         Price when new:
@@ -130,18 +141,21 @@
                             <tr t-if="device.network"><th class="text-muted fw-normal">Network</th><td t-out="device.network"/></tr>
                         </table>
                     </div>
-                    <a href="/buy-refurbished-phones#icon-grades" class="small d-inline-block mt-2">What do Fair / Good / Excellent mean?</a>
+                    <a t-if="product.is_refurbished" href="/buy-refurbished-phones#icon-grades" class="small d-inline-block mt-2">What do Fair / Good / Excellent mean?</a>
                 </div>
             </t>
         </xpath>
     </template>
 
-    <!-- Shop tile: warranty badge -->
+    <!-- Shop tile: phone type & warranty badge -->
     <template id="products_item_refurb" inherit_id="website_sale.products_item" name="iCON Refurbished Tile Badge">
         <xpath expr="//h2[hasclass('o_wsale_products_item_title')]" position="after">
-            <div t-if="product.is_refurbished" class="small text-muted icon-tile-badge">
-                <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/>M warranty
-                <span t-if="product.refurb_saving_pct" class="text-success fw-semibold ms-1">-<t t-out="product.refurb_saving_pct"/>% vs new</span>
+            <div t-if="product.phone_type" class="small text-muted icon-tile-badge">
+                <span class="fw-semibold" t-out="dict(product._fields['phone_type'].selection).get(product.phone_type)"/>
+                <t t-if="product.refurb_warranty_months">
+                    · <i class="fa fa-shield"/> <t t-out="product.refurb_warranty_months"/>M warranty
+                </t>
+                <span t-if="product.is_refurbished and product.refurb_saving_pct" class="text-success fw-semibold ms-1">-<t t-out="product.refurb_saving_pct"/>% vs new</span>
             </div>
         </xpath>
     </template>

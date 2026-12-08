@@ -9,11 +9,15 @@ class ProductListViewModel extends ChangeNotifier {
     'featured': 'Featured',
     'price_asc': 'Price: low to high',
     'price_desc': 'Price: high to low',
+    'discount': 'Biggest savings',
     'newest': 'Newest',
   };
 
   final ShopRepository _repository;
   final int? categoryId;
+  final String? categoryPhoneType;
+  final int? collectionId;
+  bool _categoryCleared = false;
 
   final TextEditingController searchController = TextEditingController();
   final ScrollController scrollController = ScrollController();
@@ -22,6 +26,22 @@ class ProductListViewModel extends ChangeNotifier {
   final Set<int> _wishlistedIds = {};
   List<dynamic> _brands = const [];
   int? _brandId;
+  String? _phoneType;
+  double? _minPrice;
+  double? _maxPrice;
+  String? get phoneType => _phoneType;
+  double? get minPrice => _minPrice;
+  double? get maxPrice => _maxPrice;
+
+  void selectPhoneType(String? value) {
+    if (_phoneType == value) return;
+    _phoneType = value;
+    if (categoryPhoneType != null && value != categoryPhoneType) {
+      _categoryCleared = true;
+    }
+    load(reset: true);
+  }
+
   String _sort = 'featured';
   int _page = 1;
   bool _hasMore = true;
@@ -32,10 +52,20 @@ class ProductListViewModel extends ChangeNotifier {
 
   ProductListViewModel({
     this.categoryId,
+    this.categoryPhoneType,
+    this.collectionId,
+    String? initialPhoneType,
     int? initialBrandId,
+    double? initialMinPrice,
+    double? initialMaxPrice,
+    String? initialSort,
     String? initialQuery,
     ShopRepository? repository,
-  }) : _brandId = initialBrandId,
+  }) : _phoneType = initialPhoneType,
+       _brandId = initialBrandId,
+       _minPrice = initialMinPrice,
+       _maxPrice = initialMaxPrice,
+       _sort = sortOptions.containsKey(initialSort) ? initialSort! : 'featured',
        _repository = repository ?? resolve<ShopRepository>() {
     searchController.text = initialQuery ?? '';
     scrollController.addListener(_onScroll);
@@ -90,8 +120,12 @@ class ProductListViewModel extends ChangeNotifier {
         page: _page,
         query: searchController.text.trim(),
         brandId: _brandId,
-        categoryId: categoryId,
+        categoryId: _categoryCleared ? null : categoryId,
+        collectionId: collectionId,
+        minPrice: _minPrice,
+        maxPrice: _maxPrice,
         sort: _sort,
+        phoneType: _phoneType,
       );
       if (_disposed || req != _requestId) return;
       _items.addAll((data['items'] as List?) ?? const []);
@@ -124,6 +158,9 @@ class ProductListViewModel extends ChangeNotifier {
   void clearFilters() {
     searchController.clear();
     _brandId = null;
+    _phoneType = null;
+    _minPrice = null;
+    _maxPrice = null;
     load(reset: true);
   }
 

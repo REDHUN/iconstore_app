@@ -113,9 +113,8 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
     if (widget.preselectedIssueIds.isEmpty) return null;
     return widget.preselectedIssueIds
         .map(
-          (id) => RepairIssueVisual.shortLabel(
-            widget.issueNames[id] ?? 'Service',
-          ),
+          (id) =>
+              RepairIssueVisual.shortLabel(widget.issueNames[id] ?? 'Service'),
         )
         .join(', ');
   }
@@ -238,12 +237,9 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                     onSubmitted: (_) => _loadModels(),
                     onChanged: (_) {
                       _debounce?.cancel();
-                      _debounce = Timer(
-                        const Duration(milliseconds: 320),
-                        () {
-                          if (mounted) _loadModels();
-                        },
-                      );
+                      _debounce = Timer(const Duration(milliseconds: 320), () {
+                        if (mounted) _loadModels();
+                      });
                     },
                   ),
                 ],
@@ -343,7 +339,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                         '${_models.length} models',
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: AppColors.textMuted,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                   ],
@@ -383,7 +379,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                       children: [
                         const Text(
                           'No models found for this filter.',
-                          style: TextStyle(color: AppColors.textMuted),
+                          style: TextStyle(color: AppColors.textSecondary),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton(

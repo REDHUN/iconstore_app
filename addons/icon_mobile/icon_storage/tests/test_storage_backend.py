@@ -231,6 +231,28 @@ class TestStorageBackend(TransactionCase, R2BackendCase):
         config.action_save()
         self.assertEqual(self.env['icon.storage.r2'].setting('secret_access_key'), 'secret')
 
+    def test_the_environment_can_fix_the_backend(self):
+        """A container must be able to come up on R2 with nobody opening the page."""
+        self.setup_r2(backend='file')
+        r2 = self.env['icon.storage.r2']
+        self.assertEqual(r2.backend(), 'file')
+        with patch.dict('os.environ', {'STORAGE_BACKEND': 'r2'}):
+            self.assertEqual(r2.backend(), 'r2')
+            self.assertEqual(r2.backend_source(), 'env')
+            config = self.env['icon.storage.config'].create(
+                self.env['icon.storage.config'].default_get(['backend', 'backend_locked']))
+            self.assertTrue(config.backend_locked, 'the page must not offer to change it')
+            config.backend = 'file'
+            config.action_save()
+            self.assertEqual(r2.backend(), 'r2', 'saving must not fight the environment')
+        self.assertEqual(r2.backend(), 'file')
+
+    def test_an_unknown_environment_backend_is_ignored(self):
+        self.setup_r2(backend='r2')
+        with patch.dict('os.environ', {'STORAGE_BACKEND': 'dropbox'}):
+            self.assertEqual(self.env['icon.storage.r2'].backend(), 'r2')
+            self.assertEqual(self.env['icon.storage.r2'].backend_source(), 'db')
+
     def test_environment_values_win_over_the_database(self):
         self.setup_r2()
         with patch.dict('os.environ', {'R2_BUCKET': 'from-env'}):

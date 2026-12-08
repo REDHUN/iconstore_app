@@ -157,6 +157,37 @@ void main() {
       expect(diameter, lessThan(390), reason: 'must not touch the edges');
     });
 
+    test('the country-wide opening view cannot show a ring on its own', () {
+      // With nothing picked yet the picker starts on the centre of India at
+      // zoom 4.2. At that zoom the default ring is a handful of pixels across
+      // and sits behind the 42 px pin, so it reads as no radius at all.
+      const indiaLat = 20.5937;
+      final unfitted =
+          2 *
+          MarketState.defaultRadiusKm *
+          1000 /
+          mapMetresPerPixel(indiaLat, 4.2);
+      expect(
+        unfitted,
+        lessThan(10),
+        reason: 'the opening zoom alone leaves the ring invisible',
+      );
+
+      // Which is why the picker fits the camera as soon as the map exists,
+      // rather than only once a place has been picked.
+      final zoom = mapFitZoom(
+        radiusKm: MarketState.defaultRadiusKm,
+        lat: indiaLat,
+        viewportShortSide: 390,
+      );
+      final fitted =
+          2 *
+          MarketState.defaultRadiusKm *
+          1000 /
+          mapMetresPerPixel(indiaLat, zoom);
+      expect(fitted, closeTo(390 * mapRingFraction, 1));
+    });
+
     test('a bigger radius means a wider view, never a bigger ring', () {
       double zoom(double km) =>
           mapFitZoom(radiusKm: km, lat: 9.5, viewportShortSide: 390);
@@ -248,6 +279,38 @@ void main() {
       );
       expect(find.textContaining('Alappuzha ·'), findsOneWidget);
       expect(find.textContaining('km'), findsNothing);
+    });
+
+    testWidgets('a very close seller reads as Nearby, not "0 m"', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        ListingCard(listing: {...listing, 'distance_km': 0.0}),
+      );
+      expect(find.textContaining('Nearby'), findsOneWidget);
+      expect(find.textContaining('0 m'), findsNothing);
+    });
+
+    testWidgets('a long place name cuts the line, it does not break the row', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        ListingCard(
+          listing: {
+            ...listing,
+            'city': 'Thiruvananthapuram Corporation Area',
+            'distance_km': 0.0,
+          },
+        ),
+      );
+      // Place, distance and age are one ellipsising line on purpose. Splitting
+      // them so the age always survived overflowed the row on a narrow grid
+      // card, which is the worse failure: an ellipsis is a reading problem,
+      // a RenderFlex overflow is a broken screen.
+      expect(find.textContaining('Thiruvananthapuram'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

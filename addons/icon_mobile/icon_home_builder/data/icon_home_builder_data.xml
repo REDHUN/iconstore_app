@@ -1,0 +1,487 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- ══ Initial Dynamic Product Collections ═══════════════════════════ -->
+
+    <record id="col_deals_of_day" model="icon.product.collection">
+        <field name="name">Deals of the Day</field>
+        <field name="code">deals_of_day</field>
+        <field name="subtitle">Highest savings across tested phones</field>
+        <field name="collection_type">auto</field>
+        <field name="auto_preset">deals_of_day</field>
+        <field name="sort_by">discount</field>
+        <field name="limit">10</field>
+        <field name="sequence">10</field>
+    </record>
+
+    <record id="col_flash_sale" model="icon.product.collection">
+        <field name="name">Flash Sale</field>
+        <field name="code">flash_sale</field>
+        <field name="subtitle">Limited-time price drops</field>
+        <field name="collection_type">auto</field>
+        <field name="auto_preset">flash_sale</field>
+        <field name="sort_by">discount</field>
+        <field name="limit">8</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <record id="col_top_selling" model="icon.product.collection">
+        <field name="name">Top Selling Devices</field>
+        <field name="code">top_selling</field>
+        <field name="subtitle">Most ordered on iCON Store</field>
+        <field name="collection_type">auto</field>
+        <field name="auto_preset">best_selling</field>
+        <field name="sort_by">best_selling</field>
+        <field name="limit">10</field>
+        <field name="sequence">30</field>
+    </record>
+
+    <record id="col_best_iphones" model="icon.product.collection">
+        <field name="name">Best Selling iPhones</field>
+        <field name="code">best_iphones</field>
+        <field name="subtitle">Certified Apple devices with warranty</field>
+        <field name="collection_type">auto</field>
+        <field name="auto_preset">brand</field>
+        <field name="brand_ids" eval="[(6, 0, [ref('icon_base.brand_apple')])]"/>
+        <field name="sort_by">best_selling</field>
+        <field name="limit">10</field>
+        <field name="sequence">40</field>
+    </record>
+
+    <record id="col_best_android" model="icon.product.collection">
+        <field name="name">Best Selling Android Phones</field>
+        <field name="code">best_android</field>
+        <field name="subtitle">Galaxy, OnePlus, Pixel &amp; Xiaomi</field>
+        <field name="collection_type">auto</field>
+        <field name="auto_preset">brand</field>
+        <field name="brand_ids" eval="[(6, 0, [ref('icon_base.brand_samsung'), ref('icon_base.brand_oneplus'), ref('icon_base.brand_google'), ref('icon_base.brand_xiaomi')])]"/>
+        <field name="sort_by">best_selling</field>
+        <field name="limit">10</field>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="col_refurbished_devices" model="icon.product.collection">
+        <field name="name">Refurbished Devices</field>
+        <field name="code">refurbished_devices</field>
+        <field name="subtitle">50+ point quality tested</field>
+        <field name="collection_type">auto</field>
+        <field name="auto_preset">refurbished</field>
+        <field name="phone_type">refurbished</field>
+        <field name="sort_by">discount</field>
+        <field name="limit">8</field>
+        <field name="sequence">60</field>
+    </record>
+
+    <record id="col_new_arrivals" model="icon.product.collection">
+        <field name="name">New Arrivals</field>
+        <field name="code">new_arrivals</field>
+        <field name="subtitle">Freshly added to iCON Store</field>
+        <field name="collection_type">auto</field>
+        <field name="auto_preset">new_arrivals</field>
+        <field name="sort_by">latest</field>
+        <field name="limit">10</field>
+        <field name="sequence">70</field>
+    </record>
+
+    <!-- ══ Initial Promotional Campaign ══════════════════════════════════ -->
+
+    <record id="campaign_flash_sale" model="icon.home.campaign">
+        <field name="name">iCON Mega Phone Drop</field>
+        <field name="code">mega_phone_drop</field>
+        <field name="badge_text">FLASH SALE</field>
+        <field name="discount_label">Save on Certified Devices</field>
+        <field name="date_start">2026-12-01 00:00:00</field>
+        <field name="date_end">2026-12-31 23:59:59</field>
+        <field name="bg_color">#0D3225</field>
+        <field name="text_color">#FFFFFF</field>
+        <field name="collection_id" ref="col_flash_sale"/>
+        <field name="banner_id" ref="icon_mobile_api.store_banner_sale"/>
+    </record>
+
+    <!-- ══ Initial Store Home Layout ═════════════════════════════════════ -->
+
+    <record id="layout_store_home" model="icon.home.layout">
+        <field name="name">iCON Store Home (Default)</field>
+        <field name="layout_key">store_home</field>
+        <field name="target_screen">store_home</field>
+        <field name="platform">all</field>
+        <field name="min_app_version">1.0.0</field>
+        <field name="schema_version">1</field>
+        <field name="cache_ttl">300</field>
+    </record>
+
+    <!-- 1. Announcement Strip -->
+    <record id="sec_announcement" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Top Announcement</field>
+        <field name="section_type">announcement_strip</field>
+        <field name="sequence">10</field>
+        <field name="show_header" eval="False"/>
+        <field name="title">Free delivery &amp; 12-month warranty on certified iCON Store phones</field>
+        <field name="bg_color">#EDF3F0</field>
+        <field name="text_color">#0D3225</field>
+        <field name="padding_top">8</field>
+        <field name="padding_bottom">4</field>
+        <field name="action_type">products</field>
+        <field name="config_json">{"icon": "verified_user"}</field>
+    </record>
+
+    <!-- 2. Main Hero Banner Carousel -->
+    <record id="sec_hero_banners" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Main Promotional Banners</field>
+        <field name="section_type">banner_carousel</field>
+        <field name="sequence">20</field>
+        <field name="show_header" eval="False"/>
+        <field name="aspect_ratio">2.0</field>
+        <field name="auto_scroll" eval="True"/>
+        <field name="scroll_interval">5</field>
+        <field name="banner_ids" eval="[(6, 0, [ref('icon_mobile_api.store_banner_sale'), ref('icon_mobile_api.store_banner_apple'), ref('icon_mobile_api.store_banner_warranty')])]"/>
+    </record>
+
+    <!-- 3. Deals of the Day -->
+    <record id="sec_deals_of_day" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Deals of the Day</field>
+        <field name="section_type">product_carousel</field>
+        <field name="sequence">30</field>
+        <field name="title">Deals of the Day</field>
+        <field name="subtitle">Best savings on tested phones</field>
+        <field name="collection_id" ref="col_deals_of_day"/>
+        <field name="card_style">discount</field>
+        <field name="product_limit">10</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="view_all_label">View all</field>
+        <field name="action_type">collection</field>
+        <field name="action_collection_id" ref="col_deals_of_day"/>
+    </record>
+
+    <!-- 4. Shop by Category (Mixed Grid: 2 large tiles + 3 smaller pastel tiles) -->
+    <record id="sec_mixed_categories" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Shop by Category</field>
+        <field name="section_type">mixed_category_grid</field>
+        <field name="sequence">40</field>
+        <field name="title">Shop by Category</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="view_all_label">See all</field>
+        <field name="action_type">products</field>
+        <field name="config_json">{"row_pattern": [2, 3]}</field>
+    </record>
+
+    <record id="item_cat_iphone" model="icon.home.section.item">
+        <field name="section_id" ref="sec_mixed_categories"/>
+        <field name="sequence">10</field>
+        <field name="title">Apple iPhones</field>
+        <field name="subtitle">Certified &amp; tested</field>
+        <field name="bg_color">#E9E4F7</field>
+        <field name="row_group">1</field>
+        <field name="tile_size">large</field>
+        <field name="category_id" ref="icon_mobile_api.store_category_apple"/>
+        <field name="action_type">category</field>
+        <field name="action_category_id" ref="icon_mobile_api.store_category_apple"/>
+    </record>
+    <record id="item_cat_samsung" model="icon.home.section.item">
+        <field name="section_id" ref="sec_mixed_categories"/>
+        <field name="sequence">20</field>
+        <field name="title">Samsung Galaxy</field>
+        <field name="subtitle">Flagship &amp; M series</field>
+        <field name="bg_color">#DDE8FA</field>
+        <field name="row_group">1</field>
+        <field name="tile_size">large</field>
+        <field name="category_id" ref="icon_mobile_api.store_category_samsung"/>
+        <field name="action_type">category</field>
+        <field name="action_category_id" ref="icon_mobile_api.store_category_samsung"/>
+    </record>
+    <record id="item_cat_oneplus" model="icon.home.section.item">
+        <field name="section_id" ref="sec_mixed_categories"/>
+        <field name="sequence">30</field>
+        <field name="title">OnePlus</field>
+        <field name="bg_color">#E2F3EC</field>
+        <field name="row_group">2</field>
+        <field name="tile_size">small</field>
+        <field name="category_id" ref="icon_mobile_api.store_category_oneplus"/>
+        <field name="action_type">category</field>
+        <field name="action_category_id" ref="icon_mobile_api.store_category_oneplus"/>
+    </record>
+    <record id="item_cat_budget" model="icon.home.section.item">
+        <field name="section_id" ref="sec_mixed_categories"/>
+        <field name="sequence">40</field>
+        <field name="title">Under ₹15K</field>
+        <field name="bg_color">#FFEEDF</field>
+        <field name="row_group">2</field>
+        <field name="tile_size">small</field>
+        <field name="category_id" ref="icon_mobile_api.store_category_budget"/>
+        <field name="action_type">category</field>
+        <field name="action_category_id" ref="icon_mobile_api.store_category_budget"/>
+    </record>
+    <record id="item_cat_flagship" model="icon.home.section.item">
+        <field name="section_id" ref="sec_mixed_categories"/>
+        <field name="sequence">50</field>
+        <field name="title">Flagships</field>
+        <field name="bg_color">#F2FBD6</field>
+        <field name="row_group">2</field>
+        <field name="tile_size">small</field>
+        <field name="category_id" ref="icon_mobile_api.store_category_flagship"/>
+        <field name="action_type">category</field>
+        <field name="action_category_id" ref="icon_mobile_api.store_category_flagship"/>
+    </record>
+
+    <!-- 5. Countdown Flash Sale -->
+    <record id="sec_countdown_flash" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Flash Sale Countdown</field>
+        <field name="section_type">countdown_sale</field>
+        <field name="sequence">50</field>
+        <field name="title">Flash Sale</field>
+        <field name="subtitle">Grab top deals before the timer ends</field>
+        <field name="campaign_id" ref="campaign_flash_sale"/>
+        <field name="collection_id" ref="col_flash_sale"/>
+        <field name="card_style">discount</field>
+        <field name="product_limit">8</field>
+        <field name="bg_color">#0D3225</field>
+        <field name="text_color">#FFFFFF</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">collection</field>
+        <field name="action_collection_id" ref="col_flash_sale"/>
+    </record>
+
+    <!-- 6. Top Selling Devices -->
+    <record id="sec_top_selling" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Top Selling Devices</field>
+        <field name="section_type">product_carousel</field>
+        <field name="sequence">60</field>
+        <field name="title">Top Selling Devices</field>
+        <field name="subtitle">Popular picks among iCON shoppers</field>
+        <field name="collection_id" ref="col_top_selling"/>
+        <field name="card_style">standard</field>
+        <field name="product_limit">10</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">collection</field>
+        <field name="action_collection_id" ref="col_top_selling"/>
+    </record>
+
+    <!-- 7. Large Promotional Banner (Structured Flutter widget) -->
+    <record id="sec_large_promo" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Upgrade to Certified Refurbished</field>
+        <field name="section_type">large_promo_banner</field>
+        <field name="sequence">70</field>
+        <field name="show_header" eval="False"/>
+        <field name="title">Certified Refurbished Phones</field>
+        <field name="subtitle">50+ quality checks with iCON warranty</field>
+        <field name="bg_color">#0D3225</field>
+        <field name="bg_color_end">#1B4135</field>
+        <field name="text_color">#FFFFFF</field>
+        <field name="action_type">condition</field>
+        <field name="action_phone_type">refurbished</field>
+        <field name="config_json">{"badge_text": "iCON ASSURED", "cta_label": "Explore refurbished"}</field>
+    </record>
+
+    <!-- 8. Shop by Budget -->
+    <record id="sec_budget_grid" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Shop by Budget</field>
+        <field name="section_type">budget_grid</field>
+        <field name="sequence">80</field>
+        <field name="title">Shop by Budget</field>
+        <field name="subtitle">Find a phone that fits your price range</field>
+        <field name="column_count">3</field>
+        <field name="show_view_all" eval="False"/>
+    </record>
+
+    <record id="item_budget_10k" model="icon.home.section.item">
+        <field name="section_id" ref="sec_budget_grid"/>
+        <field name="sequence">10</field>
+        <field name="title">Under ₹10,000</field>
+        <field name="subtitle">Essential picks</field>
+        <field name="bg_color">#EDF3F0</field>
+        <field name="action_type">price_range</field>
+        <field name="action_max_price">10000</field>
+    </record>
+    <record id="item_budget_15k" model="icon.home.section.item">
+        <field name="section_id" ref="sec_budget_grid"/>
+        <field name="sequence">20</field>
+        <field name="title">Under ₹15,000</field>
+        <field name="subtitle">Best value</field>
+        <field name="bg_color">#F2FBD6</field>
+        <field name="action_type">price_range</field>
+        <field name="action_max_price">15000</field>
+    </record>
+    <record id="item_budget_20k" model="icon.home.section.item">
+        <field name="section_id" ref="sec_budget_grid"/>
+        <field name="sequence">30</field>
+        <field name="title">Under ₹20,000</field>
+        <field name="subtitle">5G ready</field>
+        <field name="bg_color">#FFEEDF</field>
+        <field name="action_type">price_range</field>
+        <field name="action_max_price">20000</field>
+    </record>
+    <record id="item_budget_30k" model="icon.home.section.item">
+        <field name="section_id" ref="sec_budget_grid"/>
+        <field name="sequence">40</field>
+        <field name="title">Under ₹30,000</field>
+        <field name="subtitle">Power users</field>
+        <field name="bg_color">#DDE8FA</field>
+        <field name="action_type">price_range</field>
+        <field name="action_max_price">30000</field>
+    </record>
+    <record id="item_budget_50k" model="icon.home.section.item">
+        <field name="section_id" ref="sec_budget_grid"/>
+        <field name="sequence">50</field>
+        <field name="title">Under ₹50,000</field>
+        <field name="subtitle">Pro cameras</field>
+        <field name="bg_color">#E9E4F7</field>
+        <field name="action_type">price_range</field>
+        <field name="action_max_price">50000</field>
+    </record>
+    <record id="item_budget_above_50k" model="icon.home.section.item">
+        <field name="section_id" ref="sec_budget_grid"/>
+        <field name="sequence">60</field>
+        <field name="title">Above ₹50,000</field>
+        <field name="subtitle">Ultra flagships</field>
+        <field name="bg_color">#F4F5F4</field>
+        <field name="action_type">price_range</field>
+        <field name="action_min_price">50000</field>
+    </record>
+
+    <!-- 9. Best Selling iPhones -->
+    <record id="sec_best_iphones" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Best Selling iPhones</field>
+        <field name="section_type">product_carousel</field>
+        <field name="sequence">90</field>
+        <field name="title">Best Selling iPhones</field>
+        <field name="collection_id" ref="col_best_iphones"/>
+        <field name="card_style">premium</field>
+        <field name="product_limit">10</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">collection</field>
+        <field name="action_collection_id" ref="col_best_iphones"/>
+    </record>
+
+    <!-- 10. Best Selling Android Phones -->
+    <record id="sec_best_android" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Best Selling Android Phones</field>
+        <field name="section_type">product_carousel</field>
+        <field name="sequence">100</field>
+        <field name="title">Best Selling Android Phones</field>
+        <field name="collection_id" ref="col_best_android"/>
+        <field name="card_style">compact</field>
+        <field name="product_limit">10</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">collection</field>
+        <field name="action_collection_id" ref="col_best_android"/>
+    </record>
+
+    <!-- 11. Refurbished Devices Grid -->
+    <record id="sec_refurbished_grid" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Refurbished Devices</field>
+        <field name="section_type">product_grid</field>
+        <field name="sequence">110</field>
+        <field name="title">Refurbished Devices</field>
+        <field name="subtitle">Quality checked and backed by warranty</field>
+        <field name="collection_id" ref="col_refurbished_devices"/>
+        <field name="card_style">discount</field>
+        <field name="column_count">2</field>
+        <field name="product_limit">4</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">condition</field>
+        <field name="action_phone_type">refurbished</field>
+    </record>
+
+    <!-- 12. New Arrivals -->
+    <record id="sec_new_arrivals" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">New Arrivals</field>
+        <field name="section_type">product_carousel</field>
+        <field name="sequence">120</field>
+        <field name="title">New Arrivals</field>
+        <field name="collection_id" ref="col_new_arrivals"/>
+        <field name="card_style">standard</field>
+        <field name="product_limit">10</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">collection</field>
+        <field name="action_collection_id" ref="col_new_arrivals"/>
+    </record>
+
+    <!-- 13. Shop by Brand -->
+    <record id="sec_brand_grid" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Shop by Brand</field>
+        <field name="section_type">brand_grid</field>
+        <field name="sequence">130</field>
+        <field name="title">Shop by Brand</field>
+        <field name="column_count">4</field>
+        <field name="product_limit">8</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">products</field>
+    </record>
+
+    <!-- 14. Recently Viewed Products -->
+    <record id="sec_recently_viewed" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Recently Viewed</field>
+        <field name="section_type">recently_viewed</field>
+        <field name="sequence">140</field>
+        <field name="title">Recently Viewed</field>
+        <field name="card_style">compact</field>
+        <field name="show_view_all" eval="False"/>
+    </record>
+
+    <!-- 15. Recommended Products -->
+    <record id="sec_recommended" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Recommended for You</field>
+        <field name="section_type">recommended_products</field>
+        <field name="sequence">150</field>
+        <field name="title">Recommended for You</field>
+        <field name="card_style">standard</field>
+        <field name="product_limit">8</field>
+        <field name="show_view_all" eval="True"/>
+        <field name="action_type">products</field>
+    </record>
+
+    <!-- 16. Trust & Service Benefits -->
+    <record id="sec_trust_benefits" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home"/>
+        <field name="name">Trust &amp; Service Benefits</field>
+        <field name="section_type">trust_benefits</field>
+        <field name="sequence">160</field>
+        <field name="show_header" eval="False"/>
+    </record>
+
+    <record id="item_trust_warranty" model="icon.home.section.item">
+        <field name="section_id" ref="sec_trust_benefits"/>
+        <field name="sequence">10</field>
+        <field name="title">12-month warranty</field>
+        <field name="icon_name">warranty</field>
+    </record>
+    <record id="item_trust_qc" model="icon.home.section.item">
+        <field name="section_id" ref="sec_trust_benefits"/>
+        <field name="sequence">20</field>
+        <field name="title">50+ quality checks</field>
+        <field name="icon_name">tested</field>
+    </record>
+    <record id="item_trust_replace" model="icon.home.section.item">
+        <field name="section_id" ref="sec_trust_benefits"/>
+        <field name="sequence">30</field>
+        <field name="title">7-day replacement</field>
+        <field name="icon_name">replacement</field>
+    </record>
+    <record id="item_trust_delivery" model="icon.home.section.item">
+        <field name="section_id" ref="sec_trust_benefits"/>
+        <field name="sequence">40</field>
+        <field name="title">Free delivery</field>
+        <field name="icon_name">delivery</field>
+    </record>
+
+    <!-- Publish initial v1 layout on install -->
+    <function model="icon.home.layout" name="action_publish">
+        <value eval="[ref('layout_store_home')]"/>
+    </function>
+
+</odoo>

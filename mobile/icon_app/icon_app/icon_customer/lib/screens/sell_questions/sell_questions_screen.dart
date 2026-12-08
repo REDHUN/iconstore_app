@@ -91,7 +91,7 @@ class _SellQuestionsView extends StatelessWidget {
                           padding: EdgeInsets.only(bottom: 14, left: 2),
                           child: Text(
                             'Answer honestly to get an accurate price.',
-                            style: TextStyle(color: AppColors.textBody),
+                            style: TextStyle(color: AppColors.textSecondary),
                           ),
                         ),
                         for (final raw in vm.questions)

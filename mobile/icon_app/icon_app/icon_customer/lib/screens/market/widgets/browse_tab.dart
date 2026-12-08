@@ -20,8 +20,19 @@ import 'market_filters_sheet.dart';
 /// Browse tab of [MarketScreen]: location header, search/filter bar, quick chips, and grid.
 class BrowseTab extends StatelessWidget {
   final VoidCallback onOpenChats;
+  final VoidCallback onPostAd;
 
-  const BrowseTab({super.key, required this.onOpenChats});
+  /// Classic navigation only: Account is not a destination there, and the
+  /// lime (+) in the market's own bar already carries posting an ad, so the
+  /// second header slot goes back to Account.
+  final bool showAccountAction;
+
+  const BrowseTab({
+    super.key,
+    required this.onOpenChats,
+    required this.onPostAd,
+    this.showAccountAction = false,
+  });
 
   Future<void> _pickArea(BuildContext context) async {
     final market = context.read<MarketState>();
@@ -167,14 +178,23 @@ class BrowseTab extends StatelessWidget {
                 badge: market.unread,
                 onTap: onOpenChats,
               ),
-              IconActionButton(
-                Icons.person_outline_rounded,
-                tooltip: 'Account',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AccountScreen()),
+              if (showAccountAction)
+                IconActionButton(
+                  Icons.person_outline_rounded,
+                  tooltip: 'Account',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AccountScreen()),
+                  ),
+                )
+              else
+                // Account is a bottom-bar destination in the one-bar layout,
+                // so this slot takes the action the centre (+) used to carry.
+                IconActionButton(
+                  Icons.add_circle_outline_rounded,
+                  tooltip: 'Post an ad',
+                  onTap: onPostAd,
                 ),
-              ),
             ],
           ),
           InkWell(
@@ -350,7 +370,7 @@ class BrowseTab extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: AppColors.textMutedOnDark,
+                              color: AppColors.mutedOnDark,
                               fontSize: 12,
                               height: 1.3,
                             ),

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_home_layout_list" model="ir.ui.view">
+        <field name="name">icon.home.layout.list</field>
+        <field name="model">icon.home.layout</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="layout_key"/>
+                <field name="platform"/>
+                <field name="version"/>
+                <field name="section_count"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'published'"
+                       decoration-warning="state == 'draft'"
+                       decoration-muted="state == 'archived'"/>
+                <field name="has_unpublished_changes" string="Draft Changes" widget="boolean"/>
+                <field name="published_date"/>
+                <field name="published_by"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_home_layout_form" model="ir.ui.view">
+        <field name="name">icon.home.layout.form</field>
+        <field name="model">icon.home.layout</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview" type="object" string="Mobile Preview" class="btn-secondary" icon="fa-mobile"/>
+                    <button name="action_validate" type="object" string="Validate" class="btn-secondary" icon="fa-check"/>
+                    <button name="action_publish" type="object" string="Publish Layout" class="btn-primary" icon="fa-rocket"/>
+                    <button name="action_set_draft" type="object" string="Mark Draft" invisible="state == 'draft'" class="btn-secondary"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,published,archived"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_versions" type="object" class="oe_stat_button" icon="fa-history">
+                            <field name="version_count" widget="statinfo" string="Versions"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-info mb-3" role="status" invisible="not has_unpublished_changes">
+                        You have unpublished draft changes. Customers continue to see <strong>v<field name="version" readonly="1"/></strong> until you click <strong>Publish Layout</strong>.
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="iCON Store Home"/></h1>
+                    </div>
+                    <group>
+                        <group string="Layout Configuration">
+                            <field name="layout_key"/>
+                            <field name="target_screen"/>
+                            <field name="platform"/>
+                            <field name="min_app_version"/>
+                            <field name="schema_version"/>
+                            <field name="cache_ttl"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Publication Status">
+                            <field name="version"/>
+                            <field name="active_version_id"/>
+                            <field name="published_date"/>
+                            <field name="published_by"/>
+                            <field name="has_unpublished_changes"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Home Page Sections">
+                            <field name="section_ids" context="{'default_layout_id': id}">
+                                <list decoration-muted="not active">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="section_type"/>
+                                    <field name="title"/>
+                                    <field name="collection_id" optional="show"/>
+                                    <field name="card_style" optional="show"/>
+                                    <field name="column_count" optional="hide"/>
+                                    <field name="product_limit" optional="show"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                    <button name="action_duplicate_section" type="object" string="Duplicate" icon="fa-copy"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Publication History">
+                            <field name="version_ids">
+                                <list>
+                                    <field name="version"/>
+                                    <field name="schema_version"/>
+                                    <field name="section_count"/>
+                                    <field name="published_date"/>
+                                    <field name="published_by"/>
+                                    <field name="notes"/>
+                                    <field name="is_current" widget="boolean_toggle" readonly="1"/>
+                                    <button name="action_restore" type="object" string="Restore" icon="fa-undo"
+                                            confirm="Restore this layout version as the live customer home page?"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_icon_home_layout_version_list" model="ir.ui.view">
+        <field name="name">icon.home.layout.version.list</field>
+        <field name="model">icon.home.layout.version</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="layout_id"/>
+                <field name="version"/>
+                <field name="schema_version"/>
+                <field name="section_count"/>
+                <field name="published_date"/>
+                <field name="published_by"/>
+                <field name="notes"/>
+                <field name="is_current" widget="boolean_toggle"/>
+                <button name="action_restore" type="object" string="Restore" icon="fa-undo"
+                        confirm="Restore this layout version as the live customer home page?"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_home_layout_version_form" model="ir.ui.view">
+        <field name="name">icon.home.layout.version.form</field>
+        <field name="model">icon.home.layout.version</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_restore" type="object" string="Restore This Version" class="btn-primary"
+                            confirm="Restore this layout version as the live customer home page?"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="layout_id"/>
+                            <field name="version"/>
+                            <field name="schema_version"/>
+                            <field name="is_current"/>
+                        </group>
+                        <group>
+                            <field name="published_date"/>
+                            <field name="published_by"/>
+                            <field name="section_count"/>
+                            <field name="notes"/>
+                        </group>
+                    </group>
+                    <group string="Immutable Snapshot JSON">
+                        <field name="snapshot_json" nolabel="1" widget="ace" options="{'mode': 'json'}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_home_layout" model="ir.actions.act_window">
+        <field name="name">Home Page Layouts</field>
+        <field name="res_model">icon.home.layout</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_icon_home_builder" model="ir.actions.act_window">
+        <field name="name">Home Page Builder</field>
+        <field name="res_model">icon.home.layout</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Design your store home page</p>
+            <p>Open a layout to reorder sections, preview on mobile, validate, publish, or restore previous versions.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_home_layout_version" model="ir.actions.act_window">
+        <field name="name">Layout History</field>
+        <field name="res_model">icon.home.layout.version</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

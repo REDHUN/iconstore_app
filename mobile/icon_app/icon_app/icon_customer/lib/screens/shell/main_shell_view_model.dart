@@ -6,8 +6,27 @@ import '../../core/di/service_locator.dart';
 import '../../repositories/shop_repository.dart';
 import '../../state/market_state.dart';
 
-/// Top-level bottom bar destinations of [MainShell].
-enum ShellTab { browse, search, profile }
+/// Which navigation layout the shell draws. The user picks this in Account;
+/// it is stored by [ShopRepository] and survives a restart.
+enum NavStyle {
+  /// One bottom bar, always present: Store, Market, Repair, Sell, Account.
+  oneBar,
+
+  /// The original: a Home/Search/Profile bar, a segmented service switcher
+  /// above Store, Marketplace and Repair, and a five-slot bar of the
+  /// marketplace's own that replaces the shell's while Market is open.
+  classic,
+}
+
+/// Destinations of the one-bar layout.
+///
+/// The first three keep the service ids 0/1/2 that [ShopRepository] persists,
+/// so the launcher still reopens on the service the user left, and so the
+/// two layouts agree about which service is current.
+enum ShellTab { store, market, repair, sell, account }
+
+/// Destinations of the classic layout's own bar.
+enum ClassicTab { browse, search, profile }
 
 /// Coordinates startup loading flags and splash completion handoff for the app launcher.
 class LauncherViewModel extends ChangeNotifier {
@@ -16,6 +35,7 @@ class LauncherViewModel extends ChangeNotifier {
 
   bool? _onboarded;
   int _initialService = 0;
+  NavStyle _navStyle = NavStyle.oneBar;
   bool _splashPlayed = false;
   bool _disposed = false;
 
@@ -24,16 +44,19 @@ class LauncherViewModel extends ChangeNotifier {
 
   bool? get onboarded => _onboarded;
   int get initialService => _initialService;
+  NavStyle get navStyle => _navStyle;
   bool get splashPlayed => _splashPlayed;
 
   Future<void> init() async {
     final results = await Future.wait([
       _shopRepository.isOnboardingComplete(),
       _shopRepository.getActiveService(),
+      _shopRepository.getNavStyle(),
     ]);
     if (_disposed) return;
     _onboarded = results[0] as bool;
     _initialService = results[1] as int;
+    _navStyle = (results[2] as int) == 1 ? NavStyle.classic : NavStyle.oneBar;
     notifyListeners();
     unawaited(_locateOnce());
   }
@@ -62,49 +85,79 @@ class LauncherViewModel extends ChangeNotifier {
   }
 }
 
-/// Manages active bottom tab and active browse service state in [MainShell].
+/// Manages the active destination of [MainShell], in either layout.
 class MainShellViewModel extends ChangeNotifier {
   final ShopRepository _shopRepository;
 
-  ShellTab _tab = ShellTab.browse;
-  int _section;
+  NavStyle _style;
+  ShellTab _tab;
+  ClassicTab _classicTab = ClassicTab.browse;
 
-  MainShellViewModel({int initialService = 0, ShopRepository? shopRepository})
-    : _section = initialService.clamp(0, 2),
-      _shopRepository = shopRepository ?? resolve<ShopRepository>();
+  MainShellViewModel({
+    int initialService = 0,
+    NavStyle initialStyle = NavStyle.oneBar,
+    ShopRepository? shopRepository,
+  }) : _tab = ShellTab.values[initialService.clamp(0, 2)],
+       _style = initialStyle,
+       _shopRepository = shopRepository ?? resolve<ShopRepository>();
 
+  NavStyle get style => _style;
   ShellTab get tab => _tab;
   int get tabIndex => _tab.index;
-  int get section => _section;
-  bool get storeMode => _section == 0;
-  bool get showShellNav => _tab != ShellTab.browse || _section == 0;
+
+  // ── Classic layout ────────────────────────────────────────────────────────
+
+  ClassicTab get classicTab => _classicTab;
+  int get classicTabIndex => _classicTab.index;
+
+  /// Which of the three services is current. Shared with [tab] so that
+  /// switching layout keeps the user where they were.
+  int get section => _tab.index <= 2 ? _tab.index : 0;
+
+  /// Store embeds its own switcher; the other two services get one above them.
+  bool get storeMode => section == 0;
+
+  /// Repair hides the classic bar, and Marketplace brings its own.
+  bool get showClassicNav => _classicTab != ClassicTab.browse || section == 0;
+
+  void setClassicTab(int index) {
+    final next =
+        ClassicTab.values[index.clamp(0, ClassicTab.values.length - 1)];
+    if (next == _classicTab) return;
+    _classicTab = next;
+    notifyListeners();
+  }
+
+  // ── Shared ────────────────────────────────────────────────────────────────
 
   void setTab(int index) {
     final next = ShellTab.values[index.clamp(0, ShellTab.values.length - 1)];
     if (next == _tab) return;
     _tab = next;
     notifyListeners();
+    // Store, Market and Repair are still services 0, 1 and 2 on disk, so what
+    // the launcher reopens on is unchanged. Sell and Account are not services
+    // and deliberately do not overwrite that choice.
+    if (next.index <= 2) _shopRepository.setActiveService(next.index);
   }
 
+  /// Open one of the three services: 0 = Store, 1 = Market, 2 = Repair.
   void setSection(int index) {
     final clamped = index.clamp(0, 2);
-    if (clamped == _section) return;
-    _section = clamped;
-    notifyListeners();
-    _shopRepository.setActiveService(clamped);
+    if (_style == NavStyle.classic) _classicTab = ClassicTab.browse;
+    setTab(clamped);
   }
 
-  /// Backward-compatible mapping from old 5-tab indices onto the 3 services.
-  /// Returns true if handled within the shell, false if AccountScreen must be pushed.
-  bool goToLegacyTab(int index) {
-    const map = [0, 0, 1, 2, -1];
-    final target = index >= 0 && index < map.length ? map[index] : 0;
-    if (target == -1) {
-      setTab(ShellTab.profile.index);
-      return true;
+  Future<void> setStyle(NavStyle style) async {
+    if (style == _style) return;
+    _style = style;
+    // Sell and Account have no home in the classic layout, so fall back to
+    // the service the user was last on rather than stranding them.
+    if (style == NavStyle.classic) {
+      _classicTab = ClassicTab.browse;
+      if (_tab.index > 2) _tab = ShellTab.values[section];
     }
-    setTab(ShellTab.browse.index);
-    setSection(target);
-    return true;
+    notifyListeners();
+    await _shopRepository.setNavStyle(style == NavStyle.classic ? 1 : 0);
   }
 }

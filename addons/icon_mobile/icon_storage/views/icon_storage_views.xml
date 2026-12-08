@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══ Storage settings ══════════════════════════════════════════════ -->
+
+    <record id="view_icon_storage_config_form" model="ir.ui.view">
+        <field name="name">icon.storage.config.form</field>
+        <field name="model">icon.storage.config</field>
+        <field name="arch" type="xml">
+            <form string="Attachment storage">
+                <header>
+                    <button name="action_save" type="object" string="Save"
+                            class="btn-primary" data-hotkey="s"/>
+                    <button name="action_test_connection" type="object"
+                            string="Test connection" class="btn-secondary"/>
+                    <button name="action_new_migration" type="object"
+                            string="Migrate attachments" class="btn-secondary"/>
+                    <button name="action_open_migrations" type="object"
+                            string="Migration history" class="btn-link"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Attachment storage</h1>
+                        <div class="text-muted">
+                            Where images and files are written. Reads fall back to the other
+                            backend, so changing this never breaks an image that has not moved yet.
+                        </div>
+                    </div>
+                    <group>
+                        <field name="backend" widget="radio" readonly="backend_locked"/>
+                        <field name="is_configured" invisible="1"/>
+                        <field name="backend_locked" invisible="1"/>
+                        <div class="alert alert-secondary" role="alert" invisible="not backend_locked">
+                            STORAGE_BACKEND is set in the environment, so it decides the backend
+                            and this choice is read-only. Change it where it is set (.env or
+                            odoo.conf) and restart.
+                        </div>
+                        <div class="alert alert-warning" role="alert"
+                             invisible="backend != 'r2' or is_configured">
+                            Cloudflare R2 is not configured yet. Fill in the bucket and keys
+                            below, test the connection, then save.
+                        </div>
+                    </group>
+                    <notebook>
+                        <page string="Cloudflare R2" name="r2">
+                            <group>
+                                <group string="Bucket">
+                                    <field name="r2_account_id"/>
+                                    <field name="r2_bucket"/>
+                                    <field name="r2_access_key_id"/>
+                                    <field name="r2_secret_access_key"
+                                           placeholder="Leave as is to keep the stored key" password="True"/>
+                                    <field name="r2_prefix" placeholder="prod/"/>
+                                </group>
+                                <group string="Delivery">
+                                    <field name="r2_delivery"/>
+                                    <field name="r2_signed_ttl" invisible="r2_delivery != 'signed'"/>
+                                    <field name="r2_public_base_url"
+                                           required="r2_delivery == 'public'"
+                                           invisible="r2_delivery != 'public'"
+                                           placeholder="https://images.example.com"/>
+                                    <field name="r2_redirect_images_only"
+                                           invisible="r2_delivery == 'proxy'"/>
+                                </group>
+                            </group>
+                            <group string="Advanced" name="advanced">
+                                <group>
+                                    <field name="r2_endpoint"
+                                           placeholder="https://&lt;account&gt;.r2.cloudflarestorage.com"/>
+                                    <field name="r2_region"/>
+                                    <field name="r2_timeout"/>
+                                </group>
+                                <group>
+                                    <field name="r2_read_fallback"/>
+                                    <field name="r2_local_cache"/>
+                                    <field name="env_locked"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info" role="alert" colspan="2">
+                                A setting listed under <em>Fixed by the environment</em> comes from
+                                a Docker variable or odoo.conf and cannot be changed here; edit it
+                                where it is set. Everything else is stored as a system parameter.
+                            </div>
+                        </page>
+                        <page string="Status" name="status">
+                            <group>
+                                <group string="What is stored">
+                                    <field name="attachment_count"/>
+                                    <field name="object_count"
+                                           help="Distinct objects. Attachments sharing identical
+                                                 content share one object."/>
+                                    <field name="total_mb"/>
+                                </group>
+                                <group string="Housekeeping">
+                                    <field name="pending_gc_count"/>
+                                    <field name="migration_summary"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_storage_config" model="ir.actions.act_window">
+        <field name="name">Attachment storage</field>
+        <field name="res_model">icon.storage.config</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="view_id" ref="view_icon_storage_config_form"/>
+    </record>
+
+    <!-- ══ Migrations ════════════════════════════════════════════════════ -->
+
+    <record id="view_icon_storage_migration_list" model="ir.ui.view">
+        <field name="name">icon.storage.migration.list</field>
+        <field name="model">icon.storage.migration</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'failed'" decoration-success="state == 'done'">
+                <field name="name"/>
+                <field name="direction"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="done_keys" sum="Moved"/>
+                <field name="skipped_keys" sum="Already there"/>
+                <field name="failed_keys" sum="Failed"/>
+                <field name="total_bytes" string="Bytes" sum="Bytes" optional="hide"/>
+                <field name="date_start" optional="show"/>
+                <field name="date_done" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'failed'"
+                       decoration-info="state == 'running'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_storage_migration_form" model="ir.ui.view">
+        <field name="name">icon.storage.migration.form</field>
+        <field name="model">icon.storage.migration</field>
+        <field name="arch" type="xml">
+            <form string="Storage migration">
+                <header>
+                    <button name="action_start" type="object" string="Start"
+                            class="btn-primary" invisible="state in ('running', 'done')"/>
+                    <button name="action_run_batch" type="object" string="Run one batch now"
+                            invisible="state not in ('running', 'paused')"/>
+                    <button name="action_pause" type="object" string="Pause"
+                            invisible="state != 'running'"/>
+                    <button name="action_retry_failed" type="object" string="Retry failures"
+                            invisible="failed_keys == 0"/>
+                    <button name="action_switch_backend" type="object"
+                            string="Switch storage to this backend" class="btn-secondary"
+                            invisible="state != 'done'"
+                            confirm="Newly written attachments will go to the backend this job
+                                     filled. Reads keep falling back to the other one, so this
+                                     is reversible."/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="What to move">
+                            <field name="direction" readonly="state != 'draft'"/>
+                            <field name="plan_hint"/>
+                            <field name="batch_size"/>
+                            <field name="verify"/>
+                            <field name="dry_run" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Progress">
+                            <field name="progress" widget="progressbar"/>
+                            <field name="total_keys"/>
+                            <field name="done_keys"/>
+                            <field name="skipped_keys"/>
+                            <field name="failed_keys"/>
+                            <field name="total_bytes" string="Bytes moved"/>
+                            <field name="cursor_key" groups="base.group_no_one"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="state != 'running'">
+                        Running: one batch a minute, each in its own transaction. Closing this
+                        page does not stop it. Pause is safe at any moment -- the job resumes
+                        from the last object it handled.
+                    </div>
+                    <notebook>
+                        <page string="Failures" name="failures">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="key"/>
+                                    <field name="error"/>
+                                    <field name="attachment_ids" widget="many2many_tags"
+                                           optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Log" name="log">
+                            <field name="log" widget="text" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_storage_migration" model="ir.actions.act_window">
+        <field name="name">Storage migrations</field>
+        <field name="res_model">icon.storage.migration</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Move the filestore</p>
+            <p>
+                A migration copies attachment objects between the local filestore and
+                Cloudflare R2. It never deletes the source copy, and it resumes where it
+                stopped, so it is safe to pause or restart.
+            </p>
+        </field>
+    </record>
+
+    <!-- ══ Pending cleanup ═══════════════════════════════════════════════ -->
+
+    <record id="view_icon_storage_gc_entry_list" model="ir.ui.view">
+        <field name="name">icon.storage.gc.entry.list</field>
+        <field name="model">icon.storage.gc.entry</field>
+        <field name="arch" type="xml">
+            <list string="Objects awaiting cleanup" create="false">
+                <field name="key"/>
+                <field name="create_date" string="Queued"/>
+                <field name="note" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_icon_storage_gc_entry" model="ir.actions.act_window">
+        <field name="name">Objects awaiting cleanup</field>
+        <field name="res_model">icon.storage.gc.entry</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing waiting</p>
+            <p>
+                Deleting an attachment queues its object here. A daily job removes it from
+                the bucket once no attachment references that content any more.
+            </p>
+        </field>
+    </record>
+
+</odoo>

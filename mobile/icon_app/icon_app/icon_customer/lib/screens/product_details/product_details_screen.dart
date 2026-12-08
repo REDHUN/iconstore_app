@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
-import '../../common/widgets/shimmer.dart';
+import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/store_product_widgets.dart';
 import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
@@ -46,23 +46,23 @@ class _ProductView extends StatelessWidget {
         final price = vm.price;
         final inStock = vm.inStock;
 
+        final d = IconDesign.of(context);
+
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: d.background,
           body: CustomScrollView(
             slivers: [
               SliverAppBar(
                 pinned: true,
                 automaticallyImplyLeading: false,
                 titleSpacing: 0,
-                backgroundColor: AppColors.background,
+                backgroundColor: d.background,
                 surfaceTintColor: AppColors.transparent,
                 shadowColor: AppColors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,
                 systemOverlayStyle: SystemUiOverlayStyle.dark,
-                shape: const Border(
-                  bottom: BorderSide(color: AppColors.border),
-                ),
+                shape: Border(bottom: BorderSide(color: d.border)),
                 toolbarHeight: 56,
                 title: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: IconSpace.sm),
@@ -82,16 +82,21 @@ class _ProductView extends StatelessWidget {
               SliverToBoxAdapter(
                 child: () {
                   if (vm.loading && p == null) {
-                    return const ShimmerDetail();
+                    return const IconSkeletonLoader(IconSkeleton.detail);
                   }
                   if (vm.error != null && p == null) {
-                    return ErrorView(vm.error!, onRetry: vm.load);
+                    return IconErrorState(error: vm.error, onRetry: vm.load);
                   }
                   if (p == null) return const SizedBox.shrink();
 
                   final specs = (p['specs'] as Map?) ?? const {};
                   return Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(
+                      IconSpace.screen,
+                      IconSpace.xl,
+                      IconSpace.screen,
+                      IconSpace.xxl,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -100,20 +105,16 @@ class _ProductView extends StatelessWidget {
                           savingPct: vm.savingPct,
                           heroTag: heroTag,
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: IconSpace.xl),
                         ProductSummary(
                           product: p,
                           price: price,
                           savingPct: vm.savingPct,
                           chosenNames: vm.chosenNames,
                         ),
-                        const SizedBox(height: 20),
-                        ProductIncludedTiles(
-                          warrantyMonths: (p['warranty_months'] ?? 0) as int,
-                        ),
                         for (final a
                             in (p['attributes'] as List?) ?? const []) ...[
-                          const SizedBox(height: 20),
+                          const SizedBox(height: IconSpace.md),
                           ProductAttributeSelector(
                             attribute: Map<String, dynamic>.from(a as Map),
                             chosenValueId: vm.chosen[a['id']],
@@ -122,44 +123,28 @@ class _ProductView extends StatelessWidget {
                           ),
                         ],
                         if (variant == null || !inStock) ...[
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.headerSurface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.headerBorder),
-                            ),
-                            child: Text(
-                              variant == null
-                                  ? 'This combination is not available.'
-                                  : 'This combination is sold out.',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.headerMuted,
-                              ),
-                            ),
+                          const SizedBox(height: IconSpace.md),
+                          IconNotice(
+                            variant == null
+                                ? 'That combination is not available. Try '
+                                      'another storage or colour.'
+                                : 'That combination is sold out. Try another '
+                                      'storage or colour.',
+                            tone: IconNoticeTone.warning,
                           ),
                         ],
                         if (specs.values.any(
                           (v) => v != null && v != false,
                         )) ...[
-                          const SizedBox(height: 20),
-                          const Text(
-                            'Key specifications',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                              color: AppColors.headerInk,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: IconSpace.xl),
+                          Text('Key specifications', style: IconType.section),
+                          const SizedBox(height: IconSpace.md),
                           ProductSpecsCard(specs: specs),
                         ],
+                        const SizedBox(height: IconSpace.xl),
+                        ProductIncludedTiles(
+                          warrantyMonths: (p['warranty_months'] ?? 0) as int,
+                        ),
                       ],
                     ),
                   );
@@ -173,12 +158,6 @@ class _ProductView extends StatelessWidget {
                   label: 'Total',
                   amount: inr(price),
                   action: inStock ? 'Add to bag' : 'Sold out',
-                  background: AppColors.background,
-                  accent: AppColors.primary,
-                  onAccent: AppColors.onPrimary,
-                  labelColor: AppColors.textSecondary,
-                  amountColor: AppColors.textPrimary,
-                  borderColor: AppColors.border,
                   onPressed: inStock
                       ? () {
                           context.read<CartState>().add(

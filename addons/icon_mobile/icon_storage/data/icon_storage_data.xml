@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!--
+        The backend selector. 'file' is Odoo's own default and stays in force until an
+        administrator chooses otherwise on the storage settings page, so installing this
+        addon changes nothing about where attachments are written.
+    -->
+    <record id="param_storage_location" model="ir.config_parameter">
+        <field name="key">ir_attachment.location</field>
+        <field name="value">file</field>
+    </record>
+
+    <!-- Signed redirects by default: the bucket can stay private and Odoo keeps deciding
+         who may see an image, which matters for marketplace photos of removed ads. -->
+    <record id="param_r2_delivery" model="ir.config_parameter">
+        <field name="key">icon_storage.r2_delivery</field>
+        <field name="value">signed</field>
+    </record>
+    <record id="param_r2_signed_ttl" model="ir.config_parameter">
+        <field name="key">icon_storage.r2_signed_ttl</field>
+        <field name="value">3600</field>
+    </record>
+    <!-- Images are redirected; asset bundles, PDFs and downloads keep their exact
+         headers by streaming through Odoo, which a redirect cannot preserve. -->
+    <record id="param_r2_redirect_images_only" model="ir.config_parameter">
+        <field name="key">icon_storage.r2_redirect_images_only</field>
+        <field name="value">1</field>
+    </record>
+    <!-- Keeps a rollback, or a half-finished migration, serving every image. -->
+    <record id="param_r2_read_fallback" model="ir.config_parameter">
+        <field name="key">icon_storage.r2_read_fallback</field>
+        <field name="value">1</field>
+    </record>
+
+    <!--
+        Migration worker. Each batch is its own transaction, so a migration of a large
+        filestore never holds a long transaction and resumes exactly where it stopped.
+
+        It stays enabled: with no job running its body is a single indexed query. It
+        must not switch itself off, because Odoo locks a cron row while it executes and
+        refuses the write, which would roll back the batch that tried it. Instead a
+        job asks for its next turn with a trigger, so batches run back to back while
+        work remains, and the five-minute tick is only a safety net that picks up a job
+        left running by a restart.
+    -->
+    <record id="cron_storage_migrate" model="ir.cron">
+        <field name="name">iCON: migrate attachment storage (batch)</field>
+        <field name="model_id" ref="model_icon_storage_migration"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_run()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <!--
+        Removes bucket objects that no attachment references any more, after a grace
+        period. Mirrors Odoo's own filestore collector.
+    -->
+    <record id="cron_storage_gc" model="ir.cron">
+        <field name="name">iCON: collect unused R2 objects</field>
+        <field name="model_id" ref="model_icon_storage_gc_entry"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_collect()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+
+</odoo>

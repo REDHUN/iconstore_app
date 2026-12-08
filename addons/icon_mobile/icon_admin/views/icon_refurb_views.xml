@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Store phones (new, second-hand and refurbished).
+
+        product.template is shared with the webshop and every other product in
+        the database, so the improved list below is a view of its own, bound to
+        the iCON actions through view_ids. Nothing is added to the standard
+        product list, and no other application's product screens change.
+    -->
+    <record id="view_icon_admin_refurb_product_list" model="ir.ui.view">
+        <field name="name">product.template.list.icon.refurb</field>
+        <field name="model">product.template</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list sample="1" multi_edit="1" class="o_icon_admin_list">
+                <field name="name" string="Phone" width="280px"/>
+                <field name="phone_type" string="Type" widget="badge"
+                       decoration-info="phone_type == 'new'"
+                       decoration-warning="phone_type == 'used'"
+                       decoration-success="phone_type == 'refurbished'"
+                       width="120px" optional="show"/>
+                <field name="device_model_id" string="Device Model" width="200px" optional="show"/>
+                <field name="default_code" string="Internal Reference" width="140px" optional="hide"/>
+                <field name="list_price" string="Selling Price" width="130px"/>
+                <field name="new_price" string="Price When New" width="140px" optional="hide"/>
+                <field name="refurb_saving_pct" string="Saving %" width="100px" optional="show"/>
+                <field name="refurb_warranty_months" string="Warranty (months)" width="150px" optional="show"/>
+                <field name="qty_available" string="On Hand" width="110px"/>
+                <field name="product_variant_count" string="Variants" width="100px" optional="hide"/>
+                <field name="is_published" string="Published" widget="boolean_toggle" width="110px"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_refurb_product_search" model="ir.ui.view">
+        <field name="name">product.template.search.icon.refurb.admin</field>
+        <field name="model">product.template</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Store Phones">
+                <field name="name" string="Phone"/>
+                <field name="device_model_id" string="Device Model"/>
+                <field name="default_code" string="Internal Reference"/>
+                <filter name="phone_new" string="New" domain="[('phone_type', '=', 'new')]"/>
+                <filter name="phone_used" string="Second-hand" domain="[('phone_type', '=', 'used')]"/>
+                <filter name="phone_refurbished" string="Refurbished" domain="[('phone_type', '=', 'refurbished')]"/>
+                <separator/>
+                <filter name="published" string="Published in the App" domain="[('is_published', '=', True)]"/>
+                <filter name="unpublished" string="Not Published" domain="[('is_published', '=', False)]"/>
+                <separator/>
+                <filter name="in_stock" string="In Stock" domain="[('qty_available', '&gt;', 0)]"/>
+                <!--
+                    The row that loses a sale: the app shows the phone and there
+                    is nothing on the shelf behind it.
+                -->
+                <filter name="out_of_stock" string="Published but Out of Stock"
+                        domain="[('is_published', '=', True), ('qty_available', '&lt;=', 0)]"/>
+                <separator/>
+                <filter name="can_be_sold" string="Can be Sold" domain="[('sale_ok', '=', True)]"/>
+                <group>
+                    <filter name="group_phone_type" string="Phone Type" context="{'group_by': 'phone_type'}"/>
+                    <filter name="group_brand" string="Brand" context="{'group_by': 'device_model_id'}"/>
+                    <filter name="group_category" string="Product Category" context="{'group_by': 'categ_id'}"/>
+                    <filter name="group_published" string="Published" context="{'group_by': 'is_published'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_refurb_product" model="ir.actions.act_window">
+        <field name="name">Store Phones</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="search_view_id" ref="view_icon_admin_refurb_product_search"/>
+        <field name="context">{'default_phone_type': 'refurbished', 'default_type': 'consu',
+                               'default_is_storable': True, 'default_tracking': 'serial'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a store phone listing</p>
+            <p>One product per model and phone type (New, Second-hand or Refurbished), with
+               Condition, Storage and Colour variants. Each physical unit is received with its
+               IMEI as the serial number.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_refurb_product_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_icon_admin_refurb_product_list"/>
+        <field name="act_window_id" ref="action_icon_admin_refurb_product"/>
+    </record>
+    <record id="action_icon_admin_refurb_product_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="action_icon_admin_refurb_product"/>
+    </record>
+    <record id="action_icon_admin_refurb_product_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="act_window_id" ref="action_icon_admin_refurb_product"/>
+    </record>
+
+    <record id="action_icon_admin_new_phone" model="ir.actions.act_window">
+        <field name="name">New Phones</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('phone_type', '=', 'new')]</field>
+        <field name="search_view_id" ref="view_icon_admin_refurb_product_search"/>
+        <field name="context">{'default_phone_type': 'new', 'default_type': 'consu',
+                               'default_is_storable': True, 'default_tracking': 'serial'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a new phone listing</p>
+            <p>Brand-new phones sold in the store with Storage and Colour variants and IMEI serial tracking.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_new_phone_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_icon_admin_refurb_product_list"/>
+        <field name="act_window_id" ref="action_icon_admin_new_phone"/>
+    </record>
+    <record id="action_icon_admin_new_phone_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="action_icon_admin_new_phone"/>
+    </record>
+    <record id="action_icon_admin_new_phone_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="act_window_id" ref="action_icon_admin_new_phone"/>
+    </record>
+
+    <record id="action_icon_admin_used_phone" model="ir.actions.act_window">
+        <field name="name">Second-hand Phones</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('phone_type', '=', 'used')]</field>
+        <field name="search_view_id" ref="view_icon_admin_refurb_product_search"/>
+        <field name="context">{'default_phone_type': 'used', 'default_type': 'consu',
+                               'default_is_storable': True, 'default_tracking': 'serial'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a second-hand phone listing</p>
+            <p>Pre-owned phones sold in the store with Condition, Storage and Colour variants and IMEI serial tracking.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_used_phone_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_icon_admin_refurb_product_list"/>
+        <field name="act_window_id" ref="action_icon_admin_used_phone"/>
+    </record>
+    <record id="action_icon_admin_used_phone_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="action_icon_admin_used_phone"/>
+    </record>
+    <record id="action_icon_admin_used_phone_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="act_window_id" ref="action_icon_admin_used_phone"/>
+    </record>
+
+    <record id="action_icon_admin_refurbished_phone" model="ir.actions.act_window">
+        <field name="name">Refurbished Phones</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('phone_type', '=', 'refurbished')]</field>
+        <field name="search_view_id" ref="view_icon_admin_refurb_product_search"/>
+        <field name="context">{'default_phone_type': 'refurbished', 'default_type': 'consu',
+                               'default_is_storable': True, 'default_tracking': 'serial'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a refurbished phone listing</p>
+            <p>Certified refurbished phones sold in the store with Condition, Storage and Colour variants and IMEI serial tracking.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_refurbished_phone_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_icon_admin_refurb_product_list"/>
+        <field name="act_window_id" ref="action_icon_admin_refurbished_phone"/>
+    </record>
+    <record id="action_icon_admin_refurbished_phone_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="action_icon_admin_refurbished_phone"/>
+    </record>
+    <record id="action_icon_admin_refurbished_phone_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="act_window_id" ref="action_icon_admin_refurbished_phone"/>
+    </record>
+
+    <!--
+        Device units. stock.lot carries the IMEI, the grade, the battery health
+        and the quality checklist; icon_refurb already adds those to the
+        standard lot list. What was missing is the money and the location, and a
+        search that answers "what can I actually sell today".
+    -->
+    <record id="view_icon_admin_device_unit_list" model="ir.ui.view">
+        <field name="name">stock.lot.list.icon.admin</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="icon_refurb.view_production_lot_list_refurb"/>
+        <field name="arch" type="xml">
+            <field name="qc_state" position="after">
+                <field name="phone_type" string="Type" widget="badge"
+                       decoration-info="phone_type == 'new'"
+                       decoration-warning="phone_type == 'used'"
+                       decoration-success="phone_type == 'refurbished'"
+                       optional="show"/>
+                <field name="imei2" string="IMEI 2" optional="hide"/>
+                <field name="product_qty" string="On Hand" optional="show"/>
+                <field name="qc_progress" string="QC Progress" widget="progressbar" optional="hide"/>
+                <field name="qc_user_id" string="Checked By" optional="hide"/>
+                <field name="qc_date" string="Checked On" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_device_unit_search" model="ir.ui.view">
+        <field name="name">stock.lot.search.icon.admin</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.search_product_lot_filter"/>
+        <field name="arch" type="xml">
+            <search position="inside">
+                <separator/>
+                <filter name="icon_new_units" string="New Units" domain="[('phone_type', '=', 'new')]"/>
+                <filter name="icon_used_units" string="Second-hand Units" domain="[('phone_type', '=', 'used')]"/>
+                <filter name="icon_refurbished" string="Refurbished Units" domain="[('phone_type', '=', 'refurbished')]"/>
+                <separator/>
+                <filter name="icon_qc_pending" string="QC Pending" domain="[('qc_state', '=', 'pending')]"/>
+                <filter name="icon_qc_passed" string="QC Passed" domain="[('qc_state', '=', 'passed')]"/>
+                <filter name="icon_qc_failed" string="QC Failed" domain="[('qc_state', '=', 'failed')]"/>
+                <separator/>
+                <filter name="icon_grade_excellent" string="Grade: Excellent" domain="[('refurb_grade', '=', 'excellent')]"/>
+                <filter name="icon_grade_good" string="Grade: Good" domain="[('refurb_grade', '=', 'good')]"/>
+                <filter name="icon_grade_fair" string="Grade: Fair" domain="[('refurb_grade', '=', 'fair')]"/>
+                <group>
+                    <filter name="icon_group_phone_type" string="Phone Type" context="{'group_by': 'phone_type'}"/>
+                    <filter name="icon_group_qc" string="QC Status" context="{'group_by': 'qc_state'}"/>
+                    <filter name="icon_group_grade" string="Grade" context="{'group_by': 'refurb_grade'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_device_unit" model="ir.actions.act_window">
+        <field name="name">Device Units (IMEI)</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="context">{'display_complete': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No device units yet</p>
+            <p>Every store phone is tracked by its IMEI as a serial number. Second-hand and
+               refurbished units also carry a grade, battery health and quality checklist. Units
+               appear here when a receipt is validated.</p>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_qc_check" model="ir.actions.act_window">
+        <field name="name">Quality Check Points</field>
+        <field name="res_model">icon.refurb.check</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Define the quality checklist</p>
+            <p>Every point listed here must be ticked before a device unit can pass its quality
+               check.</p>
+        </field>
+    </record>
+
+</odoo>

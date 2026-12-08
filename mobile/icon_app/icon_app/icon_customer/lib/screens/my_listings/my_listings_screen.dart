@@ -51,7 +51,7 @@ class _MyListingsView extends StatelessWidget {
                       kind: EmptyStateKind.listings,
                       title: 'Log in to post an ad',
                       message:
-                          'Sell your phone to people near you — posting is free.',
+                          'Sell your phone to people near you. Posting is free.',
                       actionLabel: 'Log in',
                       onAction: () async {
                         if (await ensureLoggedIn(context)) vm.load();
@@ -65,7 +65,7 @@ class _MyListingsView extends StatelessWidget {
                   ? AnimatedEmptyState(
                       kind: EmptyStateKind.listings,
                       message:
-                          'Sell your phone to people near you — posting is free.',
+                          'Sell your phone to people near you. Posting is free.',
                       actionLabel: 'Post a listing',
                       onAction: () async {
                         if (await openPostListing(context)) {
@@ -116,7 +116,7 @@ class _MyListingsView extends StatelessWidget {
               if (await openPostListing(context)) vm.load();
             },
             backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.headerGreen,
+            foregroundColor: AppColors.primary,
             elevation: 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),

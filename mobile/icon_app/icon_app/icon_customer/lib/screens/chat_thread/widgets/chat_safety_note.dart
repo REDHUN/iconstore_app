@@ -26,7 +26,7 @@ class ChatSafetyNote extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               height: 1.45,
-              color: AppColors.textBody,
+              color: AppColors.textSecondary,
             ),
           ),
         ),

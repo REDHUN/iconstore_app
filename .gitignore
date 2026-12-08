@@ -52,6 +52,7 @@ Desktop.ini
 *.dump
 *.sql.gz
 *.backup
+filestore.tar.gz
 
 # Backup roots, if ever created inside the tree
 /iCON_Backups/

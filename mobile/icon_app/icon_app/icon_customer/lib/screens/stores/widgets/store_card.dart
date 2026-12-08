@@ -26,7 +26,7 @@ class StoreCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${store['address'] ?? ''}',
-              style: const TextStyle(color: AppColors.textMuted),
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
             if (store['opening_hours'] is String)
               Text(

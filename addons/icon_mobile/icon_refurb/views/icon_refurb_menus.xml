@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_icon_refurb_products" name="Refurbished Phones" action="action_icon_refurb_products"
+    <menuitem id="menu_icon_refurb_products" name="Store Phones" action="action_icon_refurb_products"
               parent="icon_base.menu_icon_operations" sequence="30"/>
     <menuitem id="menu_icon_refurb_units" action="action_icon_refurb_units"
               parent="icon_base.menu_icon_operations" sequence="40"/>

@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Business reports.
+
+        Native pivot and graph views over the records the iCON modules already
+        own. No reporting tables, no nightly aggregation job and no second copy
+        of the data: a pivot reads through the ORM, so every figure obeys the
+        same access rights and record rules as the list it came from, and it is
+        always current.
+
+        Financial definitions are the ones documented on the dashboard model:
+        revenue is a confirmed order, a buyback expense is a payout that
+        actually happened. A quotation is not revenue and a quoted buyback price
+        is not a cost.
+    -->
+
+    <!-- ============================== Buyback ============================== -->
+    <record id="view_icon_admin_buyback_pivot" model="ir.ui.view">
+        <field name="name">icon.buyback.order.pivot</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Buyback Analysis" sample="1">
+                <field name="brand_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="final_price" type="measure"/>
+                <field name="quoted_price" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_buyback_graph" model="ir.ui.view">
+        <field name="name">icon.buyback.order.graph</field>
+        <field name="model">icon.buyback.order</field>
+        <field name="arch" type="xml">
+            <graph string="Buyback Analysis" type="bar" sample="1">
+                <field name="create_date" interval="month" type="row"/>
+                <field name="state" type="col"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_report_buyback" model="ir.actions.act_window">
+        <field name="name">Buyback Report</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_group_brand': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No sell requests to report on</p>
+            <p>Requests, quoted prices and what was actually paid, by brand, agent, store and
+               month. <b>Final</b> is money that moved; <b>Quoted</b> is the offer made.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_buyback_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_buyback_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_buyback"/>
+    </record>
+    <record id="action_icon_admin_report_buyback_graph" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_icon_admin_buyback_graph"/>
+        <field name="act_window_id" ref="action_icon_admin_report_buyback"/>
+    </record>
+    <record id="action_icon_admin_report_buyback_list" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_buyback"/>
+    </record>
+
+    <!-- ============================== Repairs ============================== -->
+    <record id="view_icon_admin_repair_pivot" model="ir.ui.view">
+        <field name="name">icon.repair.booking.pivot</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="arch" type="xml">
+            <pivot string="Repair Analysis" sample="1">
+                <field name="brand_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount_total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_repair_graph" model="ir.ui.view">
+        <field name="name">icon.repair.booking.graph</field>
+        <field name="model">icon.repair.booking</field>
+        <field name="arch" type="xml">
+            <graph string="Repair Analysis" type="bar" sample="1">
+                <field name="create_date" interval="month" type="row"/>
+                <field name="state" type="col"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_report_repair" model="ir.actions.act_window">
+        <field name="name">Repair Report</field>
+        <field name="res_model">icon.repair.booking</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_group_technician': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No repairs to report on</p>
+            <p>Bookings and their value, by technician, brand, service mode, store and month.
+               Delivered repairs are the ones that earned money.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_repair_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_repair_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_repair"/>
+    </record>
+    <record id="action_icon_admin_report_repair_graph" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_icon_admin_repair_graph"/>
+        <field name="act_window_id" ref="action_icon_admin_report_repair"/>
+    </record>
+    <record id="action_icon_admin_report_repair_list" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_repair"/>
+    </record>
+
+    <!-- ============================== Sales ============================== -->
+    <!--
+        Sales reporting runs on sale.order.line, which is what the Sales
+        application's own analysis uses: one row per product sold, so "which
+        phone sells" is a grouping rather than a calculation.
+    -->
+    <record id="view_icon_admin_sales_pivot" model="ir.ui.view">
+        <field name="name">sale.order.line.pivot.icon.admin</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <pivot string="Sales Analysis" sample="1">
+                <field name="product_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="price_subtotal" type="measure"/>
+                <field name="product_uom_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_sales_graph" model="ir.ui.view">
+        <field name="name">sale.order.line.graph.icon.admin</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <graph string="Sales Analysis" type="bar" sample="1">
+                <field name="create_date" interval="month" type="row"/>
+                <field name="price_subtotal" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_sales_search" model="ir.ui.view">
+        <field name="name">sale.order.line.search.icon.admin</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Sales Analysis">
+                <field name="product_id" string="Phone"/>
+                <field name="order_partner_id" string="Customer"/>
+                <!--
+                    Only confirmed orders are revenue. The filter is on by
+                    default in the action so the first number anybody reads is
+                    the honest one.
+                -->
+                <filter name="icon_confirmed" string="Confirmed Orders Only" domain="[('state', '=', 'sale')]"/>
+                <filter name="icon_quotations" string="Quotations" domain="[('state', 'in', ('draft', 'sent'))]"/>
+                <separator/>
+                <filter name="icon_ordered" string="Order Date" date="create_date"/>
+                <group>
+                    <filter name="icon_group_product" string="Phone" context="{'group_by': 'product_id'}"/>
+                    <filter name="icon_group_customer" string="Customer" context="{'group_by': 'order_partner_id'}"/>
+                    <filter name="icon_group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="icon_group_month" string="Month" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_report_sales" model="ir.actions.act_window">
+        <field name="name">Sales Report</field>
+        <field name="res_model">sale.order.line</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('order_id.website_id', '!=', False),
+                              ('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="search_view_id" ref="view_icon_admin_sales_search"/>
+        <field name="context">{'search_default_icon_confirmed': 1, 'search_default_icon_group_product': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No sales to report on</p>
+            <p>Store phones sold through the app and the webshop, excluding tax.
+               <b>Confirmed Orders Only</b> is applied by default: a quotation is not revenue.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_sales_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_sales_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_sales"/>
+    </record>
+    <record id="action_icon_admin_report_sales_graph" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_icon_admin_sales_graph"/>
+        <field name="act_window_id" ref="action_icon_admin_report_sales"/>
+    </record>
+    <record id="action_icon_admin_report_sales_list" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_sales"/>
+    </record>
+
+    <!-- ============================== Inventory ============================== -->
+    <record id="view_icon_admin_inventory_pivot" model="ir.ui.view">
+        <field name="name">stock.quant.pivot.icon.admin</field>
+        <field name="model">stock.quant</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <pivot string="Inventory Report" sample="1">
+                <field name="product_id" type="row"/>
+                <field name="location_id" type="col"/>
+                <field name="quantity" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_report_inventory" model="ir.actions.act_window">
+        <field name="name">Inventory Report</field>
+        <field name="res_model">stock.quant</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished']),
+                              ('location_id.usage', '=', 'internal')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing in stock to report on</p>
+            <p>Store phones on hand, by product and location.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_inventory_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_inventory_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_inventory"/>
+    </record>
+    <record id="action_icon_admin_report_inventory_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_inventory"/>
+    </record>
+
+    <!-- ============================== Marketplace ============================== -->
+    <record id="view_icon_admin_marketplace_pivot" model="ir.ui.view">
+        <field name="name">icon.marketplace.listing.pivot</field>
+        <field name="model">icon.marketplace.listing</field>
+        <field name="arch" type="xml">
+            <pivot string="Marketplace Report" sample="1">
+                <field name="city" type="row"/>
+                <field name="state" type="col"/>
+                <field name="price" type="measure"/>
+                <field name="view_count" type="measure"/>
+                <field name="contact_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_marketplace_graph" model="ir.ui.view">
+        <field name="name">icon.marketplace.listing.graph</field>
+        <field name="model">icon.marketplace.listing</field>
+        <field name="arch" type="xml">
+            <graph string="Marketplace Report" type="bar" sample="1">
+                <field name="published_at" interval="month" type="row"/>
+                <field name="state" type="col"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_report_marketplace" model="ir.actions.act_window">
+        <field name="name">Marketplace Report</field>
+        <field name="res_model">icon.marketplace.listing</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_icon_group_brand': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No ads to report on</p>
+            <p>Ads, asking prices, views and contact taps, by brand, city, condition and month.
+               Prices are what sellers ask, not what iCON earns.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_marketplace_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_marketplace_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_marketplace"/>
+    </record>
+    <record id="action_icon_admin_report_marketplace_graph" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_icon_admin_marketplace_graph"/>
+        <field name="act_window_id" ref="action_icon_admin_report_marketplace"/>
+    </record>
+    <record id="action_icon_admin_report_marketplace_list" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_marketplace"/>
+    </record>
+
+    <!-- ============================== Staff performance ============================== -->
+    <!--
+        Who did how much. Two screens rather than one, because a pickup and a
+        repair are different jobs measured in different units, and averaging
+        them together would say nothing.
+    -->
+    <record id="action_icon_admin_report_agent" model="ir.actions.act_window">
+        <field name="name">Pickup Agent Performance</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('agent_id', '!=', False)]</field>
+        <field name="context">{'search_default_group_agent': 1, 'search_default_group_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No assigned pickups yet</p>
+            <p>Sell requests per agent and status, with what was paid out.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_agent_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_buyback_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_agent"/>
+    </record>
+    <record id="action_icon_admin_report_agent_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_agent"/>
+    </record>
+
+    <record id="action_icon_admin_report_technician" model="ir.actions.act_window">
+        <field name="name">Technician Performance</field>
+        <field name="res_model">icon.repair.booking</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('technician_id', '!=', False)]</field>
+        <field name="context">{'search_default_group_technician': 1, 'search_default_group_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No assigned repairs yet</p>
+            <p>Repairs per technician and status, with their value.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_technician_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_repair_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_technician"/>
+    </record>
+    <record id="action_icon_admin_report_technician_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_technician"/>
+    </record>
+
+    <!-- ============================== Store-wise ============================== -->
+    <record id="action_icon_admin_report_store" model="ir.actions.act_window">
+        <field name="name">Store Report</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_group_store': 1, 'search_default_group_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No store activity yet</p>
+            <p>Sell requests per store and status. Requests with no store are doorstep pickups
+               that were never tied to a branch.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_store_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_buyback_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_store"/>
+    </record>
+    <record id="action_icon_admin_report_store_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_store"/>
+    </record>
+
+    <!-- ============================== Customers ============================== -->
+    <record id="action_icon_admin_report_customer" model="ir.actions.act_window">
+        <field name="name">Customer Report</field>
+        <field name="res_model">icon.buyback.order</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="context">{'search_default_group_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No customer activity yet</p>
+            <p>Sell requests by customer and city. Group by <b>Customer</b> to see who sells to
+               iCON most often.</p>
+        </field>
+    </record>
+    <record id="action_icon_admin_report_customer_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_icon_admin_buyback_pivot"/>
+        <field name="act_window_id" ref="action_icon_admin_report_customer"/>
+    </record>
+    <record id="action_icon_admin_report_customer_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="action_icon_admin_report_customer"/>
+    </record>
+
+</odoo>

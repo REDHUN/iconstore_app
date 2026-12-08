@@ -60,7 +60,7 @@ class SellQuoteScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.45,
-                      color: AppColors.textBody,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),

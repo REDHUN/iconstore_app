@@ -59,7 +59,7 @@ class ChatThreadTile extends StatelessWidget {
                           timeAgo(thread['last_message_at'] as String?),
                           style: const TextStyle(
                             fontSize: 11,
-                            color: AppColors.textMuted,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ],
@@ -71,7 +71,7 @@ class ChatThreadTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11.5,
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -85,8 +85,8 @@ class ChatThreadTile extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 13,
                               color: unread > 0
-                                  ? AppColors.ink
-                                  : AppColors.textBody,
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary,
                               fontWeight: unread > 0
                                   ? FontWeight.w600
                                   : FontWeight.w400,
@@ -101,7 +101,7 @@ class ChatThreadTile extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: AppColors.headerGreen,
+                              color: AppColors.primary,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(

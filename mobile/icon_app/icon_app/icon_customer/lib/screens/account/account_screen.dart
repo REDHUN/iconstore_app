@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/design.dart';
 import '../../state/auth_state.dart';
 import '../login/login_screen.dart';
 import '../my_listings/my_listings_screen.dart';
@@ -10,6 +10,10 @@ import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
 import '../repairs/repairs_screen.dart';
+import '../saved_listings/saved_listings_screen.dart';
+import '../shell/main_shell_screen.dart';
+import '../shell/main_shell_view_model.dart';
+import '../sell_requests/sell_requests_screen.dart';
 import '../stores/stores_screen.dart';
 import 'account_view_model.dart';
 import 'widgets/account_profile_card.dart';
@@ -20,7 +24,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => AccountViewModel(),
+      create: (_) => AccountViewModel()..loadNavStyle(),
       child: const _AccountView(),
     );
   }
@@ -28,6 +32,65 @@ class AccountScreen extends StatelessWidget {
 
 class _AccountView extends StatelessWidget {
   const _AccountView();
+
+  Future<void> _pickNavStyle(BuildContext context) async {
+    final vm = context.read<AccountViewModel>();
+    final chosen = await showModalBottomSheet<NavStyle>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IconSpace.screen,
+                0,
+                IconSpace.screen,
+                IconSpace.sm,
+              ),
+              child: Text('Navigation', style: IconType.section),
+            ),
+            for (final (style, title, subtitle) in const [
+              (
+                NavStyle.oneBar,
+                'One bar',
+                'Store, Market, Repair, Sell and Account on one bar that is '
+                    'always there.',
+              ),
+              (
+                NavStyle.classic,
+                'Classic',
+                'Home, Search and Profile, with a Store/Marketplace/Repair '
+                    'switcher and the marketplace bar.',
+              ),
+            ])
+              ListTile(
+                onTap: () => Navigator.pop(c, style),
+                leading: Icon(
+                  style == vm.navStyle
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: style == vm.navStyle
+                      ? IconPalette.primary
+                      : IconPalette.textSecondary,
+                ),
+                title: Text(title, style: IconType.body),
+                subtitle: Text(subtitle, style: IconType.caption),
+              ),
+            const SizedBox(height: IconSpace.sm),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !context.mounted) return;
+    await vm.setNavStyle(chosen);
+    if (!context.mounted) return;
+    // Flip the shell live when there is one above us. Account is also a
+    // pushed route, and there the choice simply applies on the next launch.
+    MainShell.setStyle(context, chosen);
+  }
 
   Future<void> _editServer(BuildContext context) async {
     final vm = context.read<AccountViewModel>();
@@ -38,6 +101,11 @@ class _AccountView extends StatelessWidget {
         title: const Text('Server address'),
         content: TextField(
           controller: ctrl,
+          // A URL on a prose keyboard with autocorrect on is miserable to
+          // type and silently capitalises the scheme.
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.none,
           decoration: const InputDecoration(
             hintText: 'http://192.168.1.10:8099',
           ),
@@ -75,6 +143,9 @@ class _AccountView extends StatelessWidget {
     final serverBaseUrl = context.select<AccountViewModel, String>(
       (m) => m.serverBaseUrl,
     );
+    final navStyle = context.select<AccountViewModel, NavStyle>(
+      (m) => m.navStyle,
+    );
 
     VoidCallback open(Widget Function() page, {bool needsLogin = true}) =>
         () async {
@@ -84,14 +155,17 @@ class _AccountView extends StatelessWidget {
           }
         };
 
+    final d = IconDesign.of(context);
+
     return Scaffold(
+      backgroundColor: d.background,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const PageHeader('Account'),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: IconSpace.listPad,
               children: [
                 AccountProfileCard(
                   user: user,
@@ -101,7 +175,7 @@ class _AccountView extends StatelessWidget {
                   ),
                   onLogin: () => ensureLoggedIn(context),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: IconSpace.xl),
                 const GroupLabel('Your activity'),
                 GroupCard(
                   children: [
@@ -116,13 +190,23 @@ class _AccountView extends StatelessWidget {
                       onTap: open(() => const MyListingsScreen()),
                     ),
                     GroupTile(
+                      Icons.favorite_border_rounded,
+                      'Saved ads',
+                      onTap: open(() => const SavedListingsScreen()),
+                    ),
+                    GroupTile(
+                      Icons.currency_rupee_rounded,
+                      'Sell requests',
+                      onTap: open(() => const SellRequestsScreen()),
+                    ),
+                    GroupTile(
                       Icons.build_outlined,
                       'Repairs',
                       onTap: open(() => const RepairsScreen()),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: IconSpace.xl),
                 const GroupLabel('More'),
                 GroupCard(
                   children: [
@@ -140,6 +224,14 @@ class _AccountView extends StatelessWidget {
                       ),
                     ),
                     GroupTile(
+                      Icons.dashboard_customize_outlined,
+                      'Navigation',
+                      subtitle: navStyle == NavStyle.classic
+                          ? 'Classic'
+                          : 'One bar',
+                      onTap: () => _pickNavStyle(context),
+                    ),
+                    GroupTile(
                       Icons.dns_outlined,
                       'Server',
                       subtitle: serverBaseUrl,
@@ -149,17 +241,20 @@ class _AccountView extends StatelessWidget {
                       GroupTile(
                         Icons.logout,
                         'Log out',
-                        color: AppColors.error,
+                        color: IconPalette.error,
                         chevron: false,
                         onTap: () => context.read<AuthState>().logout(),
                       ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                const Text(
+                const SizedBox(height: IconSpace.xl),
+                Text(
                   'iCON · Sell · Buy refurbished · Repair',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: IconType.caption.copyWith(
+                    fontSize: 12,
+                    color: d.textSecondary,
+                  ),
                 ),
               ],
             ),

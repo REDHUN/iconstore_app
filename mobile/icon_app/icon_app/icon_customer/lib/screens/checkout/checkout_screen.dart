@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../common/widgets/animations/animated_success_view.dart';
 import '../../common/widgets/booking_fields.dart';
 import '../../common/widgets/common.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../state/auth_state.dart';
 import '../../state/cart_state.dart';
@@ -90,8 +90,10 @@ class _CheckoutViewState extends State<_CheckoutView> {
   Widget build(BuildContext context) {
     final vm = context.read<CheckoutViewModel>();
     final total = context.select<CartState, double>((c) => c.total);
+    final d = IconDesign.of(context);
 
     return Scaffold(
+      backgroundColor: d.background,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -100,7 +102,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
             child: Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                padding: IconSpace.listPad,
                 children: [
                   const GroupLabel('Delivery address'),
                   AddressFields(
@@ -109,7 +111,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
                     city: vm.cityController,
                     zip: vm.zipController,
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: IconSpace.xxl),
                   const GroupLabel('Payment'),
                   Selector<CheckoutViewModel, String>(
                     selector: (_, m) => m.paymentMethod,
@@ -122,7 +124,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
                           selected: payment == 'online',
                           onTap: () => vm.setPaymentMethod('online'),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: IconSpace.sm),
                         SelectTile(
                           icon: Icons.payments_outlined,
                           title: 'Cash on delivery',
@@ -133,11 +135,14 @@ class _CheckoutViewState extends State<_CheckoutView> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: IconSpace.xl),
                   PriceRow('Order total', total, bold: true),
-                  const Text(
+                  Text(
                     'Taxes and delivery are calculated on the order.',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: IconType.caption.copyWith(
+                      fontSize: 12,
+                      color: d.textSecondary,
+                    ),
                   ),
                 ],
               ),

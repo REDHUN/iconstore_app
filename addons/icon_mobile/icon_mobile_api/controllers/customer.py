@@ -27,9 +27,9 @@ class IconMobileCustomerApi(http.Controller):
     def _repairable_models(self):
         return Domain('is_published', '=', True) & Domain('repair_price_ids', '!=', False)
 
-    def _refurb_domain(self):
+    def _store_domain(self):
         website = request.env['website'].sudo().get_current_website()
-        return Domain([('is_refurbished', '=', True), ('sale_ok', '=', True), ('is_published', '=', True)]) \
+        return Domain([('phone_type', 'in', ['new', 'used', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]) \
             & Domain(website.website_domain())
 
     def _published_model(self, model_id):
@@ -169,7 +169,7 @@ class IconMobileCustomerApi(http.Controller):
     def home(self, payload, session):
         env = request.env
         Model = env['icon.device.model'].sudo()
-        products = env['product.template'].sudo().search(self._refurb_domain())
+        products = env['product.template'].sudo().search(self._store_domain())
         return {
             'brands': [ser_brand(b) for b in env['icon.device.brand'].sudo().search(
                 [('is_published', '=', True), ('is_popular', '=', True)], limit=12)],
@@ -420,13 +420,43 @@ class IconMobileCustomerApi(http.Controller):
         env = request.env
         Banner = env['icon.store.banner'].sudo()
         Product = env['product.template'].sudo()
-        products = Product.search(self._refurb_domain())
+        base_domain = self._store_domain()
+        all_products = Product.search(base_domain)
+        phone_type = payload.get('phone_type')
+        if phone_type:
+            if phone_type not in ('new', 'used', 'refurbished'):
+                raise ApiError(_('Invalid phone type.'), 'validation_error')
+            products = all_products.filtered(lambda p: p.phone_type == phone_type)
+        else:
+            products = all_products
         deals = products.sorted(lambda p: (-p.refurb_saving_pct, p.id))[:to_int(payload.get('limit'), 6)]
         brands = products.mapped('device_model_id.brand_id').sorted('sequence')
+        section_limit = to_int(payload.get('limit'), 6)
+        type_counts = {
+            row[0]: row[1]
+            for row in Product._read_group(base_domain, groupby=['phone_type'], aggregates=['__count'])
+            if row[0]
+        }
+        phone_types = [
+            {'key': key, 'label': label, 'count': type_counts.get(key, 0)}
+            for key, label in Product._fields['phone_type'].selection
+            if type_counts.get(key, 0) > 0
+        ]
+        def _type_section(kind):
+            matched = all_products.filtered(lambda p: p.phone_type == kind)
+            return [
+                ser_product_card(p)
+                for p in matched.sorted(lambda p: (p.create_date, p.id), reverse=True)[:section_limit]
+            ]
+
         return {
             'banners': [ser_banner(b) for b in Banner.search(Banner._live_domain())],
             'categories': [ser_store_category(c) for c in self._store_categories()],
+            'phone_types': phone_types,
             'deals': [ser_product_card(p) for p in deals],
+            'new_phones': _type_section('new'),
+            'used_phones': _type_section('used'),
+            'refurbished_phones': _type_section('refurbished'),
             'brands': [ser_brand(b) for b in brands],
             'total': len(products),
             'usps': [
@@ -447,7 +477,11 @@ class IconMobileCustomerApi(http.Controller):
 
     @api_route('/shop/products')
     def shop_products(self, payload, session):
-        domain = self._refurb_domain()
+        domain = self._store_domain()
+        if payload.get('phone_type'):
+            if payload['phone_type'] not in ('new', 'used', 'refurbished'):
+                raise ApiError(_('Invalid phone type.'), 'validation_error')
+            domain &= Domain('phone_type', '=', payload['phone_type'])
         if to_int(payload.get('category_id')):
             category = request.env['icon.store.category'].sudo().browse(
                 to_int(payload['category_id'])).exists()
@@ -468,14 +502,17 @@ class IconMobileCustomerApi(http.Controller):
         Product = request.env['product.template'].sudo()
         total = Product.search_count(domain)
         products = Product.search(domain, order=order, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
-        brands = Product.search(self._refurb_domain()).mapped('device_model_id.brand_id').sorted('sequence')
+        brand_domain = self._store_domain()
+        if payload.get('phone_type'):
+            brand_domain &= Domain('phone_type', '=', payload['phone_type'])
+        brands = Product.search(brand_domain).mapped('device_model_id.brand_id').sorted('sequence')
         return {'items': [ser_product_card(p) for p in products], 'page': page, 'total': total,
                 'has_more': page * PAGE_SIZE < total, 'brands': [ser_brand(b) for b in brands]}
 
     @api_route('/shop/products/<int:product_id>')
     def shop_product(self, payload, session, product_id):
         template = request.env['product.template'].sudo().search(
-            self._refurb_domain() & Domain('id', '=', product_id), limit=1)
+            self._store_domain() & Domain('id', '=', product_id), limit=1)
         if not template:
             raise ApiError(_('Product not found.'), 'not_found', 404)
         device = template.device_model_id
@@ -506,8 +543,8 @@ class IconMobileCustomerApi(http.Controller):
         for line in lines:
             product = Product.browse(to_int(line.get('product_id'))).exists()
             qty = max(to_int(line.get('qty'), 1), 1)
-            if not product or not product.product_tmpl_id.is_refurbished or not product.sale_ok \
-                    or not product.product_tmpl_id.is_published:
+            if not product or not request.env['product.template'].sudo().search_count(
+                    self._store_domain() & Domain('id', '=', product.product_tmpl_id.id)):
                 raise ApiError(_('A product in your cart is no longer available.'), 'validation_error')
             if product.qty_available < qty:
                 raise ApiError(_('%s is out of stock.', product.display_name), 'out_of_stock')

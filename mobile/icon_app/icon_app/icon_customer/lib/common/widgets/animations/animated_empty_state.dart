@@ -81,7 +81,7 @@ const _specs = <EmptyStateKind, _StateSpec>{
   EmptyStateKind.noInternet: _StateSpec(
     '$_error/no_internet.svg',
     'You are offline',
-    'Check your connection and try again — nothing was lost.',
+    'Check your connection and try again. Nothing was lost.',
     'Retry',
   ),
   EmptyStateKind.serverError: _StateSpec(
@@ -209,11 +209,16 @@ class AnimatedErrorView extends StatelessWidget {
   final String? message;
   final VoidCallback? onRetry;
 
+  /// Shrinks the illustration, for a failure shown inside a tab body, a card
+  /// or a sheet rather than on a whole screen.
+  final bool compact;
+
   const AnimatedErrorView({
     super.key,
     this.offline = false,
     this.message,
     this.onRetry,
+    this.compact = false,
   });
 
   @override
@@ -221,5 +226,6 @@ class AnimatedErrorView extends StatelessWidget {
     kind: offline ? EmptyStateKind.noInternet : EmptyStateKind.serverError,
     message: message,
     onAction: onRetry,
+    compact: compact,
   );
 }

@@ -56,7 +56,7 @@ class RepairTopBrandsGrid extends StatelessWidget {
             const Text(
               'Could not load brands.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
@@ -68,7 +68,7 @@ class RepairTopBrandsGrid extends StatelessWidget {
     if (brands.isEmpty) {
       return const Text(
         'No brands available yet.',
-        style: TextStyle(color: AppColors.textMuted),
+        style: TextStyle(color: AppColors.textSecondary),
       );
     }
 
@@ -135,7 +135,7 @@ class RepairTopBrandsGrid extends StatelessWidget {
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.chevron_right_rounded, size: 18),
             label: const Text(
-              'View More',
+              'View more',
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
             style: TextButton.styleFrom(

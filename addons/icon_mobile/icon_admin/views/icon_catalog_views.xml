@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Catalog: brands, device models, variants and the prices hanging off
+        them. The records and their relationships are icon_base's and
+        icon_repair's; these are extensions that make the screens easier to work
+        in. Nothing is duplicated.
+    -->
+
+    <!-- Brands: show how much catalog sits behind each one. -->
+    <record id="view_icon_admin_brand_list" model="ir.ui.view">
+        <field name="name">icon.device.brand.list.icon.admin</field>
+        <field name="model">icon.device.brand</field>
+        <field name="inherit_id" ref="icon_base.view_icon_device_brand_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="string">Brand</attribute>
+                <attribute name="width">220px</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_brand_search" model="ir.ui.view">
+        <field name="name">icon.device.brand.search.icon.admin</field>
+        <field name="model">icon.device.brand</field>
+        <field name="inherit_id" ref="icon_base.view_icon_device_brand_search"/>
+        <field name="arch" type="xml">
+            <filter name="popular" position="after">
+                <filter name="icon_published" string="Published" domain="[('is_published', '=', True)]"/>
+                <filter name="icon_unpublished" string="Not Published" domain="[('is_published', '=', False)]"/>
+            </filter>
+        </field>
+    </record>
+
+    <!-- Device models: the specification columns the catalog team fills in. -->
+    <record id="view_icon_admin_device_model_list" model="ir.ui.view">
+        <field name="name">icon.device.model.list.icon.admin</field>
+        <field name="model">icon.device.model</field>
+        <field name="inherit_id" ref="icon_base.view_icon_device_model_list"/>
+        <field name="arch" type="xml">
+            <field name="brand_id" position="attributes">
+                <attribute name="width">130px</attribute>
+            </field>
+            <field name="name" position="attributes">
+                <attribute name="string">Model</attribute>
+                <attribute name="width">240px</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_device_model_search" model="ir.ui.view">
+        <field name="name">icon.device.model.search.icon.admin</field>
+        <field name="model">icon.device.model</field>
+        <field name="inherit_id" ref="icon_base.view_icon_device_model_search"/>
+        <field name="arch" type="xml">
+            <field name="brand_id" position="after">
+                <field name="series"/>
+                <field name="release_year"/>
+            </field>
+            <filter name="published" position="after">
+                <filter name="icon_unpublished" string="Not Published" domain="[('is_published', '=', False)]"/>
+                <separator/>
+                <!-- A model with no variant has no buyback price, so the app can quote nothing for it. -->
+                <filter name="icon_no_variant" string="No Variants" domain="[('variant_ids', '=', False)]"/>
+            </filter>
+            <filter name="group_type" position="after">
+                <filter name="icon_group_series" string="Series" context="{'group_by': 'series'}"/>
+                <filter name="icon_group_year" string="Release Year" context="{'group_by': 'release_year'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <!--
+        Variants carry the maximum buyback price, which is the number the app's
+        instant quote is computed from. A variant priced at zero quotes zero, so
+        it gets its own filter.
+    -->
+    <record id="view_icon_admin_variant_list" model="ir.ui.view">
+        <field name="name">icon.device.variant.list.icon.admin</field>
+        <field name="model">icon.device.variant</field>
+        <field name="inherit_id" ref="icon_base.view_icon_device_variant_list"/>
+        <field name="arch" type="xml">
+            <field name="buyback_base_price" position="attributes">
+                <attribute name="string">Max Buyback Price</attribute>
+                <attribute name="sum">Total</attribute>
+                <attribute name="width">170px</attribute>
+            </field>
+            <field name="model_id" position="attributes">
+                <attribute name="width">240px</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_variant_search" model="ir.ui.view">
+        <field name="name">icon.device.variant.search.icon.admin</field>
+        <field name="model">icon.device.variant</field>
+        <field name="inherit_id" ref="icon_base.view_icon_device_variant_search"/>
+        <field name="arch" type="xml">
+            <field name="storage" position="after">
+                <field name="ram"/>
+            </field>
+            <!--
+                Filters go in front of the group-by block, not between the
+                fields: a search view must list all its fields first.
+            -->
+            <group position="before">
+                <filter name="icon_priced" string="Has a Buyback Price"
+                        domain="[('buyback_base_price', '&gt;', 0)]"/>
+                <filter name="icon_unpriced" string="No Buyback Price"
+                        domain="[('buyback_base_price', '&lt;=', 0)]"/>
+            </group>
+            <filter name="group_model" position="after">
+                <filter name="icon_group_storage" string="Storage" context="{'group_by': 'storage'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <!--
+        Buyback Prices is the variant list with the price filters in front: the
+        same records as the catalog's Variants screen, opened for the job of
+        pricing rather than the job of describing a device.
+    -->
+    <record id="action_icon_admin_buyback_price" model="ir.actions.act_window">
+        <field name="name">Buyback Prices</field>
+        <field name="res_model">icon.device.variant</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_brand': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No variants to price</p>
+            <p>The maximum buyback price of a variant is what the app's instant quote starts from;
+               the condition answers are deducted from it. Use <b>No Buyback Price</b> to find
+               variants that would quote zero.</p>
+        </field>
+    </record>
+
+    <!-- Repair prices: one line per model, issue and part quality. -->
+    <record id="action_icon_admin_repair_price" model="ir.actions.act_window">
+        <field name="name">Repair Price List</field>
+        <field name="res_model">icon.repair.price</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_model': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No repair prices yet</p>
+            <p>A repair can only be booked for a model and issue that has a price here.</p>
+        </field>
+    </record>
+
+</odoo>

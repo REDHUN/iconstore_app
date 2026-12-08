@@ -1,0 +1,327 @@
+{
+  "tool": "mobile-design-review",
+  "version": 1,
+  "date": "2026-12-06",
+  "stack": "Flutter 3.44.8 / Dart 3.12.2 (RN-oriented rubric adapted to Flutter)",
+  "passes": [
+    "static",
+    "live (Android emulator-5554, Android 17 / API 37, Odoo backend live with demo data)"
+  ],
+  "designScore": "B",
+  "slopScore": "A",
+  "categories": {
+    "navigation": "D",
+    "anatomy": "B",
+    "typography": "B",
+    "color": "B",
+    "surfaces": "A-",
+    "states": "A-",
+    "interaction": "A",
+    "forms": "A-",
+    "performance": "A",
+    "copy": "A-"
+  },
+  "findings": [
+    {
+      "id": "FINDING-001",
+      "impact": "high",
+      "category": "navigation",
+      "tell": "24,28",
+      "summary": "Three different bottom navigations across the three services (Store 3 tabs, Marketplace 5 tabs+FAB replacing them, Repair none)",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-002",
+      "impact": "medium",
+      "category": "navigation",
+      "summary": "Tab labelled 'Profile' opens a screen titled 'Account'",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-003",
+      "impact": "medium",
+      "category": "navigation",
+      "summary": "No named routes or deep links; navigation is imperative Navigator.push throughout",
+      "status": "open (section D of the nav proposal, deliberately deferred)"
+    },
+    {
+      "id": "FINDING-004",
+      "impact": "polish",
+      "category": "navigation",
+      "summary": "Developer 'Server http://10.0.2.2:8099' row exposed in the consumer Account menu -- the developer guide tells field testers to set a LAN address here, so it was left working",
+      "status": "open (product decision, not a defect)"
+    },
+    {
+      "id": "FINDING-005",
+      "impact": "high",
+      "category": "anatomy",
+      "tell": "23",
+      "summary": "Listing gallery image runs under the status bar with no scrim or top inset",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-006",
+      "impact": "medium",
+      "category": "anatomy",
+      "summary": "Search tab root is ~75% empty below five chips Resolved by the navigation pass rather than by filling the screen: a global tab that searched only the Store was the actual problem, and a search screen opened by tapping a search field is expected to wait for a query.",
+      "status": "fixed (the tab is gone; search is now opened on intent from a service header)"
+    },
+    {
+      "id": "FINDING-007",
+      "impact": "medium",
+      "category": "anatomy",
+      "summary": "Single-result grids leave ~60% dead space",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-008",
+      "impact": "high",
+      "category": "typography",
+      "summary": "Section headings truncate: 'Best deals t...' at 1.0x, 'Shop by cat...' at 1.3x",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-009",
+      "impact": "high",
+      "category": "typography",
+      "summary": "257 ad-hoc fontSize + 208 ad-hoc TextStyle in screens vs 77 IconType usages; declared type scale is the minority",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-010",
+      "impact": "medium",
+      "category": "typography",
+      "summary": "Search hint clipped at 1.3x font scale by fixed SizedBox(height: 20)",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-011",
+      "impact": "high",
+      "category": "color",
+      "summary": "Dark theme fully built but unreachable; themeMode pinned to light because 85/160 files use static light constants",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-012",
+      "impact": "medium",
+      "category": "color",
+      "summary": "AppColors alias sprawl: four names for one grey, four for white, three for ink",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-013",
+      "impact": "medium",
+      "category": "color",
+      "summary": "Validation error snackbar uses brand dark green instead of AppColors.error",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-014",
+      "impact": "polish",
+      "category": "color",
+      "summary": "Native launch icon is black + blue, off-brand against dark green + lime",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-015",
+      "impact": "medium",
+      "category": "surfaces",
+      "tell": "4",
+      "summary": "Icon-chip rows throughout Account and Repair; Repair tints (mint/lavender/yellow) sit outside the palette",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-016",
+      "impact": "polish",
+      "category": "surfaces",
+      "summary": "Three different step-marker treatments on the Repair landing screen",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-017",
+      "impact": "medium",
+      "category": "states",
+      "summary": "Two generations of the same abstraction coexist: ErrorView/ShimmerList vs IconErrorState/IconSkeletonLoader",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-018",
+      "impact": "polish",
+      "category": "states",
+      "tell": "19",
+      "summary": "IconInlineError Retry button minimumSize 32dp, below the design system's own 48dp floor",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-019",
+      "impact": "high",
+      "category": "interaction",
+      "summary": "Pill renders 800px wide instead of ~90px (measured); alignment on AnimatedContainer fills Wrap's bounded width. Breaks 8 call sites including booking time slots",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-020",
+      "impact": "high",
+      "category": "interaction",
+      "summary": "Rotating search hint paints two strings overlapping for ~300ms of every 2.6s cycle on the home screen's primary control",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-021",
+      "impact": "high",
+      "category": "forms",
+      "tell": "34",
+      "summary": "27 text fields, 2 autofillHints, 0 AutofillGroup; address, profile and listing forms have no autofill",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-022",
+      "impact": "medium",
+      "category": "forms",
+      "summary": "Server URL field lacks keyboardType url and autocorrect off",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-023",
+      "impact": "medium",
+      "category": "forms",
+      "summary": "Phone input unformatted despite its own '98765 43210' placeholder",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-024",
+      "impact": "medium",
+      "category": "copy",
+      "summary": "'Os' instead of 'OS' in the product specs table",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-025",
+      "impact": "medium",
+      "category": "copy",
+      "summary": "'Alapuzha' vs 'Alappuzha' inconsistent; '0 m' distance is meaningless",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-026",
+      "impact": "medium",
+      "category": "copy",
+      "summary": "Terms/Privacy and account footer styled as links but not tappable",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-027",
+      "impact": "polish",
+      "category": "copy",
+      "summary": "'Under 10k' vs 'Under 15K'; 'View More' Title Case against sentence case elsewhere",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-028",
+      "impact": "polish",
+      "category": "copy",
+      "tell": "33",
+      "summary": "Em-dashes in five user-facing strings",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-029",
+      "impact": "high",
+      "category": "navigation",
+      "tell": "proposed: THE ORPHANED FLOW",
+      "summary": "The whole sell-to-iCON flow is unreachable. sell_start -> sell_variant -> sell_questions -> sell_quote -> sell_booking is internally wired, sell_requests and sell_request_detail exist, the repository has fetchSellRequests() and Odoo has the admin screens and reporting -- but nothing in the app constructs SellStartScreen or SellRequestsScreen. The login screen advertises it (\"Save quotes and come back to them\", \"Get paid to your saved UPI ID\").",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-030",
+      "impact": "polish",
+      "category": "layout",
+      "tell": null,
+      "summary": "On a 2-column marketplace grid card the meta line (place, distance, age) is one ellipsising row, so a long place name cuts the age: 'Thiruvananthapuram Corpor...'. Found while fixing FINDING-025: splitting the line into two Texts so the age always survived overflowed the row in narrow viewports, which ui_smoke_test caught. The real fix is in how much width the card gives that line -- a card layout change, not a string change -- so it is deferred rather than patched.",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-031",
+      "impact": "high",
+      "category": "states",
+      "tell": null,
+      "summary": "SavedListingsScreen and ChatListScreen had no Scaffold of their own -- they were tabs inside MarketScreen's. Promoted to pushed routes by the navigation change, they rendered with no Material ancestor: black background, yellow debug underline on every line of text. Found on the device, not by the suite: a missing Material throws nothing, so takeException stayed null. A test now asserts every screen pushed as a route brings its own Scaffold, and it caught the second instance immediately.",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-032",
+      "impact": "medium",
+      "category": "surfaces",
+      "tell": "4",
+      "summary": "The device-picker brand grid painted its first tile dark green and forced the logo white with ColorFilter.mode(white, srcIn). The emphasis marked nothing -- the first brand is not selected or recommended -- and srcIn flattened any logo that was not a transparent glyph into a solid white rectangle, which is what Apple's became. Visible once the sell flow became reachable. Every brand is drawn the same way now.",
+      "status": "fixed"
+    }
+  ],
+  "dismissed": [
+    "en-dashes in ranges ('6-12 months', '40-60 minutes') are correct typography, not tell 33",
+    "CircularProgressIndicator in browse_tab is a pagination footer, not spinner-only loading",
+    "no emoji, no indigo pipeline, no inline hex in screens, no ScrollView-of-map, no magic paddingTop, one stray Flutter Colors.transparent",
+    "onboarding-as-state (_LauncherView conditional) is idiomatic Flutter, not tell 26"
+  ],
+  "unverified": [
+    "iOS rendering",
+    "real-device scroll performance",
+    "dark mode (unreachable by design)",
+    "keyboard avoidance on a physical device",
+    "screen reader / TalkBack"
+  ],
+  "run": 3,
+  "mode": "preserve",
+  "designScoreRaw": "B+ (3.2) capped at B while high findings are open",
+  "previous": {
+    "designScore": "B",
+    "slopScore": "A",
+    "categories": {
+      "navigation": "D",
+      "anatomy": "B",
+      "typography": "B",
+      "color": "B",
+      "surfaces": "A-",
+      "states": "A-",
+      "interaction": "A",
+      "forms": "A-",
+      "performance": "A",
+      "copy": "A-"
+    }
+  },
+  "proposedTells": [
+    {
+      "name": "THE ORPHANED FLOW",
+      "description": "A complete, internally-linked screen chain with backend support and no entry point anywhere in the app. Distinct from tell 41 (the dead setting) in scale: not one control, a whole capability. Check: for each screen class, grep for a construction site outside its own directory."
+    }
+  ],
+  "verifiedOnDevice": [
+    "FINDING-001",
+    "FINDING-002",
+    "FINDING-008",
+    "FINDING-019",
+    "FINDING-020",
+    "FINDING-025",
+    "FINDING-029",
+    "FINDING-031",
+    "FINDING-032"
+  ],
+  "scores": {
+    "designScore": "B",
+    "designScoreRaw": 3.5,
+    "designScoreCapped": true,
+    "slopScore": "A",
+    "categories": {
+      "navigation": "A-",
+      "anatomy": "A-",
+      "typography": "B",
+      "color": "B",
+      "surfaces": "A-",
+      "states": "A-",
+      "interaction": "A",
+      "forms": "A-",
+      "performance": "A",
+      "copy": "A-"
+    }
+  }
+}

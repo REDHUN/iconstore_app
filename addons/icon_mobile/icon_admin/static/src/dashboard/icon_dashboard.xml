@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_admin.Dashboard">
+        <div class="o_icon_dashboard">
+
+            <!-- ============================ Filters ============================ -->
+            <div class="o_icon_dash_bar">
+                <div class="o_icon_dash_bar_main">
+                    <h1 class="o_icon_dash_title">iCON Store</h1>
+                    <span class="o_icon_dash_period" t-esc="periodLabel"/>
+                </div>
+
+                <div class="o_icon_dash_filters">
+                    <div class="o_icon_dash_ranges" role="group" aria-label="Date range">
+                        <button t-foreach="ranges" t-as="range" t-key="range.key"
+                                class="o_icon_dash_range btn"
+                                t-att-class="{ o_icon_dash_range_active: state.rangeKey === range.key }"
+                                t-att-aria-pressed="state.rangeKey === range.key ? 'true' : 'false'"
+                                t-on-click="() => this.onRangeChange(range.key)"
+                                t-esc="range.label"/>
+                    </div>
+
+                    <div class="o_icon_dash_custom" t-if="state.rangeKey === 'custom'">
+                        <label class="o_icon_dash_label" for="icon_dash_from">From</label>
+                        <input id="icon_dash_from" type="date" class="form-control form-control-sm"
+                               t-model="state.customFrom" t-on-change="() => this.onCustomDateChange()"/>
+                        <label class="o_icon_dash_label" for="icon_dash_to">To</label>
+                        <input id="icon_dash_to" type="date" class="form-control form-control-sm"
+                               t-model="state.customTo" t-on-change="() => this.onCustomDateChange()"/>
+                    </div>
+
+                    <!-- Only shown when there is more than one store to choose between. -->
+                    <div class="o_icon_dash_store"
+                         t-if="state.data and state.data.stores and state.data.stores.length > 1">
+                        <label class="o_icon_dash_label" for="icon_dash_store">Store</label>
+                        <select id="icon_dash_store" class="form-select form-select-sm"
+                                t-on-change="(ev) => this.onStoreChange(ev.target.value)">
+                            <option value="">All stores</option>
+                            <option t-foreach="state.data.stores" t-as="store" t-key="store.id"
+                                    t-att-value="store.id"
+                                    t-att-selected="state.storeId === store.id ? 'selected' : undefined"
+                                    t-esc="store.name"/>
+                        </select>
+                    </div>
+
+                    <button class="o_icon_dash_refresh btn" t-on-click="() => this.reload()"
+                            title="Refresh" aria-label="Refresh the figures">
+                        <i class="fa fa-refresh" t-att-class="{ 'fa-spin': state.loading }"
+                           role="img" aria-hidden="true"/>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ============================ Loading ============================ -->
+            <div class="o_icon_dash_body" t-if="state.loading and !state.data">
+                <div class="o_icon_dash_state" role="status" aria-live="polite">
+                    <i class="fa fa-circle-o-notch fa-spin fa-2x" role="img" aria-hidden="true"/>
+                    <p>Reading the figures from the database…</p>
+                </div>
+            </div>
+
+            <!-- ============================= Error ============================= -->
+            <div class="o_icon_dash_body" t-elif="state.error">
+                <div class="o_icon_dash_state o_icon_dash_state_error" role="alert">
+                    <i class="fa fa-exclamation-triangle fa-2x" role="img" aria-hidden="true"/>
+                    <h2>The dashboard could not be loaded</h2>
+                    <p t-esc="state.error"/>
+                    <button class="btn btn-primary" t-on-click="() => this.reload()">Try again</button>
+                </div>
+            </div>
+
+            <!-- ============================= Figures ============================ -->
+            <div class="o_icon_dash_body" t-else="" t-att-class="{ o_icon_dash_stale: state.loading }">
+
+                <!-- Money. Four tiles, each with the definition behind it. -->
+                <section class="o_icon_dash_section" t-if="state.data.money.length">
+                    <h2 class="o_icon_dash_heading">Money</h2>
+                    <div class="o_icon_dash_money">
+                        <button t-foreach="state.data.money" t-as="tile" t-key="tile.key"
+                                class="o_icon_dash_tile"
+                                t-on-click="() => this.openCard(tile)">
+                            <span class="o_icon_dash_tile_label" t-esc="tile.label"/>
+                            <span class="o_icon_dash_tile_value" t-esc="formatMoney(tile.value)"/>
+                            <span class="o_icon_dash_tile_hint" t-esc="tile.hint"/>
+                        </button>
+                    </div>
+                </section>
+
+                <!--
+                    Needs attention. First, because it is the only part of the
+                    dashboard that asks somebody to do something. Rows the
+                    server found nothing for are not sent at all, so an empty
+                    list genuinely means there is nothing waiting.
+                -->
+                <section class="o_icon_dash_section">
+                    <h2 class="o_icon_dash_heading">Needs attention</h2>
+                    <div class="o_icon_dash_pending" t-if="state.data.pending.length">
+                        <button t-foreach="state.data.pending" t-as="item" t-key="item.key"
+                                class="o_icon_dash_pending_row"
+                                t-on-click="() => this.openCard(item, { withPeriod: false })">
+                            <i class="o_icon_dash_pending_icon fa" t-att-class="item.icon"
+                               role="img" aria-hidden="true"/>
+                            <span class="o_icon_dash_pending_text">
+                                <span class="o_icon_dash_pending_label" t-esc="item.label"/>
+                                <span class="o_icon_dash_pending_hint" t-esc="item.hint"/>
+                            </span>
+                            <span class="o_icon_dash_pending_count" t-esc="formatNumber(item.value)"/>
+                            <i class="fa fa-angle-right o_icon_dash_pending_go" role="img" aria-hidden="true"/>
+                        </button>
+                    </div>
+                    <div class="o_icon_dash_empty" t-else="">
+                        <i class="fa fa-check-circle" role="img" aria-hidden="true"/>
+                        <span>Nothing is waiting. Every pickup has an agent, every repair has a
+                              technician, and no ad has been reported.</span>
+                    </div>
+                </section>
+
+                <!-- Counts per business area, each card a link to its filtered list. -->
+                <section class="o_icon_dash_section" t-foreach="groupList" t-as="group" t-key="group.key">
+                    <h2 class="o_icon_dash_heading" t-esc="group.label"/>
+                    <div class="o_icon_dash_cards">
+                        <button t-foreach="group.cards" t-as="card" t-key="card.key"
+                                class="o_icon_dash_card"
+                                t-att-class="{ o_icon_dash_card_zero: !card.value }"
+                                t-on-click="() => this.openCard(card, { withPeriod: card.date_field !== false })">
+                            <i class="o_icon_dash_card_icon fa" t-att-class="card.icon"
+                               role="img" aria-hidden="true"/>
+                            <span class="o_icon_dash_card_value" t-esc="formatNumber(card.value)"/>
+                            <span class="o_icon_dash_card_label" t-esc="card.label"/>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Charts -->
+                <section class="o_icon_dash_section">
+                    <h2 class="o_icon_dash_heading">Trends</h2>
+                    <div class="o_icon_dash_chart o_icon_dash_chart_wide">
+                        <h3 class="o_icon_dash_chart_title">Activity over time</h3>
+                        <div class="o_icon_dash_canvas o_icon_dash_canvas_tall">
+                            <canvas t-ref="activityChart" role="img"
+                                    aria-label="Sell requests, repair bookings and store orders per day"/>
+                        </div>
+                    </div>
+
+                    <div class="o_icon_dash_chart_row">
+                        <div class="o_icon_dash_chart">
+                            <h3 class="o_icon_dash_chart_title"
+                                t-esc="state.data.charts.buyback_states.title"/>
+                            <div class="o_icon_dash_canvas" t-if="state.data.charts.buyback_states.slices.length">
+                                <canvas t-ref="buybackChart" role="img"
+                                        t-att-aria-label="state.data.charts.buyback_states.title"/>
+                            </div>
+                            <p class="o_icon_dash_chart_empty" t-else="">No sell requests in this period.</p>
+                        </div>
+
+                        <div class="o_icon_dash_chart">
+                            <h3 class="o_icon_dash_chart_title"
+                                t-esc="state.data.charts.repair_states.title"/>
+                            <div class="o_icon_dash_canvas" t-if="state.data.charts.repair_states.slices.length">
+                                <canvas t-ref="repairChart" role="img"
+                                        t-att-aria-label="state.data.charts.repair_states.title"/>
+                            </div>
+                            <p class="o_icon_dash_chart_empty" t-else="">No repair bookings in this period.</p>
+                        </div>
+
+                        <div class="o_icon_dash_chart">
+                            <h3 class="o_icon_dash_chart_title"
+                                t-esc="state.data.charts.order_states.title"/>
+                            <div class="o_icon_dash_canvas" t-if="state.data.charts.order_states.slices.length">
+                                <canvas t-ref="orderChart" role="img"
+                                        t-att-aria-label="state.data.charts.order_states.title"/>
+                            </div>
+                            <p class="o_icon_dash_chart_empty" t-else="">No customer orders in this period.</p>
+                        </div>
+
+                        <div class="o_icon_dash_chart">
+                            <h3 class="o_icon_dash_chart_title"
+                                t-esc="state.data.charts.top_brands.title"/>
+                            <div class="o_icon_dash_canvas" t-if="state.data.charts.top_brands.slices.length">
+                                <canvas t-ref="brandChart" role="img"
+                                        t-att-aria-label="state.data.charts.top_brands.title"/>
+                            </div>
+                            <p class="o_icon_dash_chart_empty" t-else="">No sell requests in this period.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <p class="o_icon_dash_footnote">
+                    Revenue counts confirmed orders only and excludes tax. Buyback expense is what
+                    was actually paid out, not what was quoted. Figures obey your access rights, so
+                    two people may legitimately see different totals.
+                </p>
+            </div>
+        </div>
+    </t>
+
+</templates>

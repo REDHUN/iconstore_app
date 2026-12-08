@@ -33,7 +33,7 @@ class ListingBuyerBar extends StatelessWidget {
             child: SizedBox(
               width: 54,
               height: 54,
-              child: Icon(icon, size: 20, color: AppColors.headerGreen),
+              child: Icon(icon, size: 20, color: AppColors.primary),
             ),
           ),
         ),
@@ -54,7 +54,7 @@ class ListingBuyerBar extends StatelessWidget {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
-                backgroundColor: AppColors.headerGreen,
+                backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.white,
               ),
               onPressed: onChat,

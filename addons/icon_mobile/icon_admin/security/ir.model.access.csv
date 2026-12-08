@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_admin_dashboard,icon.admin.dashboard business administrator,model_icon_admin_dashboard,group_icon_admin,1,0,0,0
+access_icon_marketplace_thread_admin,icon.marketplace.thread business administrator,icon_mobile_api.model_icon_marketplace_thread,group_icon_admin,1,1,0,1
+access_icon_marketplace_message_admin,icon.marketplace.message business administrator,icon_mobile_api.model_icon_marketplace_message,group_icon_admin,1,1,0,1
+access_icon_mobile_token_admin,icon.mobile.token business administrator,icon_mobile_api.model_icon_mobile_token,group_icon_admin,1,1,0,1
+access_icon_refurb_check_admin,icon.refurb.check business administrator,icon_refurb.model_icon_refurb_check,group_icon_admin,1,1,1,1
+access_res_users_icon_admin,res.users business administrator manages staff accounts,base.model_res_users,group_icon_admin,1,1,1,0

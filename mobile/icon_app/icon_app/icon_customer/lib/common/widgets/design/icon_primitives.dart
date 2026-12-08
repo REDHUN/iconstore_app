@@ -361,26 +361,29 @@ class IconSectionHeader extends StatelessWidget {
           ),
       child: Row(
         children: [
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: IconType.section,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: IconType.section,
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    trailing!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.caption,
+                  ),
+                ],
+              ],
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: IconSpace.sm),
-            Flexible(
-              child: Text(
-                trailing!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: IconType.caption,
-              ),
-            ),
-          ],
-          const Spacer(),
           if (showAction)
             TextButton(
               onPressed: () {
@@ -447,6 +450,105 @@ class IconImagePanel extends StatelessWidget {
       ),
       padding: padding,
       child: child,
+    );
+  }
+}
+
+/// The tone of an [IconNotice], which decides its colour and its icon.
+enum IconNoticeTone {
+  /// Neutral: a fact the user should read but need not act on.
+  info,
+
+  /// Something is unavailable or will need attention soon.
+  warning,
+
+  /// Something failed, or blocks what the user was about to do.
+  error,
+
+  /// Something is confirmed or included.
+  success,
+}
+
+/// A quiet inline notice: one icon, one line or two of text, no action.
+///
+/// This exists because the same small bordered box kept being hand-rolled —
+/// "this combination is sold out", "pay on delivery is unavailable here" —
+/// each time with its own radius, padding and grey. One component means a
+/// notice reads the same wherever it appears, and picks up dark mode for free.
+///
+/// It is deliberately not a banner and deliberately has no button: an inline
+/// notice explains the state of the thing next to it. When the user has to
+/// *do* something, that belongs in a real action, not in a tinted box.
+class IconNotice extends StatelessWidget {
+  final String message;
+  final IconNoticeTone tone;
+
+  /// Overrides the tone's default glyph.
+  final IconData? icon;
+
+  const IconNotice(
+    this.message, {
+    super.key,
+    this.tone = IconNoticeTone.info,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final d = IconDesign.of(context);
+
+    // Info is the only tone drawn on the card surface rather than a tint: a
+    // neutral fact should not look like a status.
+    final (Color bg, Color border, Color fg, IconData glyph) = switch (tone) {
+      IconNoticeTone.info => (
+        d.fill,
+        d.border,
+        d.textSecondary,
+        Icons.info_outline_rounded,
+      ),
+      IconNoticeTone.warning => (
+        IconPalette.warningSoft,
+        IconPalette.warningSoft,
+        IconPalette.warning,
+        Icons.schedule_rounded,
+      ),
+      IconNoticeTone.error => (
+        IconPalette.errorSoft,
+        IconPalette.errorSoft,
+        IconPalette.error,
+        Icons.error_outline_rounded,
+      ),
+      IconNoticeTone.success => (
+        IconPalette.successSoft,
+        IconPalette.successSoft,
+        IconPalette.success,
+        Icons.check_circle_outline_rounded,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: IconSpace.md,
+        vertical: IconSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(IconRadius.md),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon ?? glyph, size: IconSize.iconSm + 2, color: fg),
+          const SizedBox(width: IconSpace.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: IconType.caption.copyWith(fontSize: 13, color: fg),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

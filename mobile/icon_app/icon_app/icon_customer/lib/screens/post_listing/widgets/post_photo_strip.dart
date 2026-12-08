@@ -44,7 +44,7 @@ class PostPhotoStrip extends StatelessWidget {
             top: -6,
             right: -6,
             child: Material(
-              color: AppColors.ink,
+              color: AppColors.textPrimary,
               shape: const CircleBorder(
                 side: BorderSide(color: AppColors.white, width: 2),
               ),
@@ -123,7 +123,7 @@ class PostPhotoStrip extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                             color: photos.isEmpty
                                 ? AppColors.white
-                                : AppColors.textBody,
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ],

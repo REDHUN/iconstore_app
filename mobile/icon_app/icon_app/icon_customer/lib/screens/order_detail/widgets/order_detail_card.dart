@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
+import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/request_widgets.dart';
+import '../../../core/design.dart';
 import '../../../core/format.dart';
 
 /// Summary card for a store order showing line items, tax breakdown, payment status, and address.
@@ -19,62 +21,92 @@ class OrderDetailCard extends StatelessWidget {
       _ => 'Pending',
     };
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${order['name'] ?? ''}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                StatusChip(
-                  '${order['state'] ?? ''}',
-                  order['state_label']?.toString(),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 50,
-                      child: NetImage(line['image']?.toString(), height: 50),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${line['name']}\nQty ${(line['qty'] as num).toInt()}',
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    Text(inr((line['subtotal'] as num?) ?? 0)),
-                  ],
+    final d = IconDesign.of(context);
+
+    return IconCard(
+      bouncy: false,
+      padding: const EdgeInsets.all(IconSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${order['name'] ?? ''}',
+                  style: IconType.title.copyWith(fontSize: 16),
                 ),
               ),
-            const Divider(),
-            PriceRow('Subtotal', (order['amount_untaxed'] as num?) ?? 0),
-            PriceRow('Taxes', (order['amount_tax'] as num?) ?? 0),
-            PriceRow('Total', (order['amount_total'] as num?) ?? 0, bold: true),
-            const SizedBox(height: 8),
-            DetailInfoRow('Payment', paymentLabel),
-            DetailInfoRow(
-              'Deliver to',
-              formatRequestAddress(order['delivery_address'] as Map?),
+              const SizedBox(width: IconSpace.sm),
+              StatusChip(
+                '${order['state'] ?? ''}',
+                order['state_label']?.toString(),
+              ),
+            ],
+          ),
+          Divider(height: IconSpace.xxl, color: d.divider),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: IconSpace.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The same neutral panel the cart lines and the record
+                  // tiles use, so the phone is presented identically
+                  // wherever the order appears.
+                  SizedBox(
+                    width: 48,
+                    child: IconImagePanel(
+                      height: 52,
+                      padding: const EdgeInsets.all(IconSpace.xs),
+                      child: NetImage(line['image']?.toString(), height: 44),
+                    ),
+                  ),
+                  const SizedBox(width: IconSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Was one Text with a newline in it, so the name and
+                        // the quantity carried the same weight.
+                        Text(
+                          '${line['name']}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: IconType.product,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Qty ${(line['qty'] as num).toInt()}',
+                          style: IconType.caption.copyWith(
+                            color: d.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: IconSpace.sm),
+                  Text(
+                    inr((line['subtotal'] as num?) ?? 0),
+                    style: IconType.body.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+          Divider(height: 1, color: d.divider),
+          const SizedBox(height: IconSpace.sm),
+          PriceRow('Subtotal', (order['amount_untaxed'] as num?) ?? 0),
+          if (((order['delivery_fee'] as num?) ?? 0) > 0)
+            PriceRow('Delivery', order['delivery_fee'] as num),
+          PriceRow('Taxes', (order['amount_tax'] as num?) ?? 0),
+          PriceRow('Total', (order['amount_total'] as num?) ?? 0, bold: true),
+          const SizedBox(height: IconSpace.sm),
+          DetailInfoRow('Payment', paymentLabel),
+          DetailInfoRow(
+            'Deliver to',
+            formatRequestAddress(order['delivery_address'] as Map?),
+          ),
+        ],
       ),
     );
   }

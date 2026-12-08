@@ -41,7 +41,7 @@ class ChatComposer extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Material(
-          color: AppColors.headerGreen,
+          color: AppColors.primary,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),

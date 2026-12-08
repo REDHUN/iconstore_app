@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        The dashboard is a client action: an OWL component that asks
+        icon.admin.dashboard.get_dashboard_data for its figures. It is the
+        landing page for business administrators (res_users.py sets it as their
+        home action), which is why Discuss no longer greets them at login.
+    -->
+    <record id="action_icon_admin_dashboard" model="ir.actions.client">
+        <field name="name">iCON Dashboard</field>
+        <field name="tag">icon_admin_dashboard</field>
+    </record>
+
+</odoo>

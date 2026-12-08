@@ -77,10 +77,6 @@ class RepairIssueVisual extends StatelessWidget {
         child: NetImage(img, height: size, fit: BoxFit.contain),
       );
     }
-    return Icon(
-      fallbackIcon(issue),
-      size: iconSize,
-      color: iconColor,
-    );
+    return Icon(fallbackIcon(issue), size: iconSize, color: iconColor);
   }
 }

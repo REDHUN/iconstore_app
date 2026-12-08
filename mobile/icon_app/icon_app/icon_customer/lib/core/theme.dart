@@ -332,13 +332,8 @@ ThemeData buildTheme() {
       shape: const StadiumBorder(),
       elevation: 0,
       pressElevation: 0,
-      labelStyle: WidgetStateTextStyle.resolveWith(
-        (s) => IconType.label.copyWith(
-          color: s.contains(WidgetState.selected)
-              ? AppColors.white
-              : IconPalette.textPrimary,
-        ),
-      ),
+      labelStyle: IconType.label.copyWith(color: IconPalette.textPrimary),
+      secondaryLabelStyle: IconType.label.copyWith(color: AppColors.white),
       padding: const EdgeInsets.symmetric(
         horizontal: IconSpace.sm,
         vertical: IconSpace.sm,

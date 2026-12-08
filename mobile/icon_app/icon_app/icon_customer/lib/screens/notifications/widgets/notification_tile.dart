@@ -34,7 +34,7 @@ class NotificationTile extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: unread ? AppColors.primary : AppColors.surfaceMuted,
+                  color: unread ? AppColors.primary : AppColors.imageBackground,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -62,7 +62,7 @@ class NotificationTile extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 13,
                           height: 1.4,
-                          color: AppColors.textBody,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ],

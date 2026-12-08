@@ -1,0 +1,96 @@
+"""Shared constants, schemas and validation helpers for the home page builder."""
+import json
+import re
+from urllib.parse import urlparse
+
+from odoo import _
+from odoo.exceptions import ValidationError
+
+HEX_COLOR_RE = re.compile(r'^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$')
+
+SECTION_TYPES = [
+    ('announcement_strip', 'Announcement Strip'),
+    ('search_bar', 'Search Bar'),
+    ('banner_carousel', 'Banner Carousel'),
+    ('product_carousel', 'Product Carousel'),
+    ('product_grid', 'Product Grid'),
+    ('mixed_category_grid', 'Mixed Category Grid'),
+    ('promotional_strip', 'Promotional Strip'),
+    ('large_promo_banner', 'Large Promotional Banner'),
+    ('budget_grid', 'Shop by Budget Grid'),
+    ('featured_product', 'Featured Product Offer'),
+    ('brand_grid', 'Shop by Brand Grid'),
+    ('video_carousel', 'Video Product Carousel'),
+    ('countdown_sale', 'Countdown Flash Sale'),
+    ('recently_viewed', 'Recently Viewed Products'),
+    ('recommended_products', 'Recommended Products'),
+    ('trust_benefits', 'Trust & Service Benefits'),
+    ('spacer_divider', 'Spacer & Divider'),
+]
+
+CARD_STYLES = [
+    ('standard', 'Standard'),
+    ('compact', 'Compact'),
+    ('discount', 'Discount'),
+    ('premium', 'Premium'),
+    ('horizontal', 'Horizontal'),
+    ('featured', 'Featured'),
+    ('video', 'Video'),
+]
+
+ACTION_TYPES = [
+    ('none', 'None'),
+    ('products', 'All Store Phones'),
+    ('collection', 'Product Collection'),
+    ('category', 'Store Category'),
+    ('brand', 'Device Brand'),
+    ('product', 'Product Details'),
+    ('price_range', 'Price Filtered Listing'),
+    ('condition', 'Condition / Phone Type Listing'),
+    ('search', 'Search'),
+    ('screen', 'Existing App Screen'),
+    ('url', 'Approved External URL'),
+]
+
+APP_SCREENS = [
+    ('store', 'iCON Store Home'),
+    ('market', 'Peer Marketplace'),
+    ('repair', 'Repair Booking'),
+    ('sell', 'Sell Phone'),
+    ('cart', 'Shopping Cart'),
+    ('orders', 'My Orders'),
+    ('notifications', 'Notifications'),
+    ('account', 'Account'),
+]
+
+VALID_SECTION_TYPE_KEYS = {k for k, _ in SECTION_TYPES}
+VALID_CARD_STYLE_KEYS = {k for k, _ in CARD_STYLES}
+VALID_ACTION_TYPE_KEYS = {k for k, _ in ACTION_TYPES}
+VALID_APP_SCREEN_KEYS = {k for k, _ in APP_SCREENS}
+
+
+def validate_hex_color(value, label='Color'):
+    if not value:
+        return
+    if not HEX_COLOR_RE.match(str(value).strip()):
+        raise ValidationError(_('%s must be a valid hex color (e.g. #FFFFFF or #0D3225).', label))
+
+
+def validate_external_url(url):
+    if not url:
+        return
+    parsed = urlparse(str(url).strip())
+    if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+        raise ValidationError(_('External URL must start with http:// or https:// and include a valid host.'))
+
+
+def parse_json_config(raw_text, label='Section config'):
+    if not raw_text or not str(raw_text).strip():
+        return {}
+    try:
+        data = json.loads(raw_text)
+    except ValueError as exc:
+        raise ValidationError(_('%s must be valid JSON: %s', label, exc))
+    if not isinstance(data, dict):
+        raise ValidationError(_('%s must be a JSON object.', label))
+    return data

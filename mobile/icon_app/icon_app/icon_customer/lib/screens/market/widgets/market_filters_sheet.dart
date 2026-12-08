@@ -115,7 +115,7 @@ Future<MarketFilterSelection?> showMarketFiltersSheet(
                 'Showing ${scopeLabel.toLowerCase()}. Change the area from the header.',
                 style: const TextStyle(
                   fontSize: 12,
-                  color: AppColors.textMuted,
+                  color: AppColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 20),

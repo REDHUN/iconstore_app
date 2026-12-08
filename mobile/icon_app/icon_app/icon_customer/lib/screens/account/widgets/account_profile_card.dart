@@ -35,7 +35,7 @@ class AccountProfileCard extends StatelessWidget {
                 height: 52,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: AppColors.inkSoft,
+                  color: AppColors.primarySoftDark,
                   shape: BoxShape.circle,
                 ),
                 child: user == null || name.isEmpty
@@ -70,7 +70,7 @@ class AccountProfileCard extends StatelessWidget {
                           ? 'Log in to track orders, pickups and repairs.'
                           : '+91 ${user?['phone'] ?? ''}',
                       style: const TextStyle(
-                        color: AppColors.textMutedOnDark,
+                        color: AppColors.mutedOnDark,
                         fontSize: 13,
                       ),
                     ),

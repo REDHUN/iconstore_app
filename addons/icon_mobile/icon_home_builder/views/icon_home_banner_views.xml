@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_store_banner_form_builder" model="ir.ui.view">
+        <field name="name">icon.store.banner.form.home.builder</field>
+        <field name="model">icon.store.banner</field>
+        <field name="inherit_id" ref="icon_mobile_api.view_icon_store_banner_form"/>
+        <field name="arch" type="xml">
+            <field name="banner_type" position="after">
+                <field name="placement"/>
+                <field name="media_id"/>
+                <field name="starting_price" invisible="placement != 'large_promo'"/>
+            </field>
+            <field name="url" position="after">
+                <field name="collection_id" invisible="action != 'collection'" required="action == 'collection'"/>
+                <field name="min_price" invisible="action != 'price_range'"/>
+                <field name="max_price" invisible="action != 'price_range'"/>
+                <field name="phone_type" invisible="action != 'condition'" required="action == 'condition'"/>
+                <field name="search_query" invisible="action != 'search'" required="action == 'search'"/>
+                <field name="app_screen" invisible="action != 'screen'" required="action == 'screen'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_icon_store_banner_list_builder" model="ir.ui.view">
+        <field name="name">icon.store.banner.list.home.builder</field>
+        <field name="model">icon.store.banner</field>
+        <field name="inherit_id" ref="icon_mobile_api.view_icon_store_banner_list"/>
+        <field name="arch" type="xml">
+            <field name="banner_type" position="after">
+                <field name="placement" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

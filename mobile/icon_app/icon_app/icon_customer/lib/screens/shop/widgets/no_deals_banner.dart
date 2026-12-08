@@ -23,7 +23,7 @@ class NoDealsBanner extends StatelessWidget {
           Text(
             brand == null
                 ? 'No phones in the store yet.'
-                : 'No $brand deals today — but there may be more in the full catalogue.',
+                : 'No $brand deals today, but there may be more in the full catalogue.',
             textAlign: TextAlign.center,
             style: IconType.caption,
           ),

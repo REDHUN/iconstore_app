@@ -23,7 +23,7 @@ class SplashWaitBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: still ? 0.35 : null,
             minHeight: 3,
-            backgroundColor: AppColors.secondary,
+            backgroundColor: AppColors.accentSoft,
             valueColor: const AlwaysStoppedAnimation(AppColors.primary),
           ),
         ),

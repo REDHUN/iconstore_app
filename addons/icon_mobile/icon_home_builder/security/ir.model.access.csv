@@ -1,0 +1,26 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_home_media_user,icon.home.media user,model_icon_home_media,icon_base.group_icon_user,1,0,0,0
+access_icon_home_media_manager,icon.home.media manager,model_icon_home_media,icon_base.group_icon_manager,1,1,1,1
+access_icon_home_campaign_user,icon.home.campaign user,model_icon_home_campaign,icon_base.group_icon_user,1,0,0,0
+access_icon_home_campaign_manager,icon.home.campaign manager,model_icon_home_campaign,icon_base.group_icon_manager,1,1,1,1
+access_icon_product_collection_user,icon.product.collection user,model_icon_product_collection,icon_base.group_icon_user,1,0,0,0
+access_icon_product_collection_manager,icon.product.collection manager,model_icon_product_collection,icon_base.group_icon_manager,1,1,1,1
+access_icon_product_collection_line_user,icon.product.collection.line user,model_icon_product_collection_line,icon_base.group_icon_user,1,0,0,0
+access_icon_product_collection_line_manager,icon.product.collection.line manager,model_icon_product_collection_line,icon_base.group_icon_manager,1,1,1,1
+access_icon_home_layout_user,icon.home.layout user,model_icon_home_layout,icon_base.group_icon_user,1,0,0,0
+access_icon_home_layout_manager,icon.home.layout manager,model_icon_home_layout,icon_base.group_icon_manager,1,1,1,1
+access_icon_home_section_user,icon.home.section user,model_icon_home_section,icon_base.group_icon_user,1,0,0,0
+access_icon_home_section_manager,icon.home.section manager,model_icon_home_section,icon_base.group_icon_manager,1,1,1,1
+access_icon_home_section_item_user,icon.home.section.item user,model_icon_home_section_item,icon_base.group_icon_user,1,0,0,0
+access_icon_home_section_item_manager,icon.home.section.item manager,model_icon_home_section_item,icon_base.group_icon_manager,1,1,1,1
+access_icon_home_layout_version_user,icon.home.layout.version user,model_icon_home_layout_version,icon_base.group_icon_user,1,0,0,0
+access_icon_home_layout_version_manager,icon.home.layout.version manager,model_icon_home_layout_version,icon_base.group_icon_manager,1,0,1,0
+access_icon_home_media_public,icon.home.media public,model_icon_home_media,base.group_public,1,0,0,0
+access_icon_home_media_portal,icon.home.media portal,model_icon_home_media,base.group_portal,1,0,0,0
+access_icon_home_media_employee,icon.home.media employee,model_icon_home_media,base.group_user,1,0,0,0
+access_icon_home_section_item_public,icon.home.section.item public,model_icon_home_section_item,base.group_public,1,0,0,0
+access_icon_home_section_item_portal,icon.home.section.item portal,model_icon_home_section_item,base.group_portal,1,0,0,0
+access_icon_home_section_item_employee,icon.home.section.item employee,model_icon_home_section_item,base.group_user,1,0,0,0
+access_icon_home_section_public,icon.home.section public,model_icon_home_section,base.group_public,1,0,0,0
+access_icon_home_section_portal,icon.home.section portal,model_icon_home_section,base.group_portal,1,0,0,0
+access_icon_home_section_employee,icon.home.section employee,model_icon_home_section,base.group_user,1,0,0,0

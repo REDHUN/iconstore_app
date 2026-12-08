@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
-import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
@@ -52,33 +51,34 @@ class _CartView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.read<CartViewModel>();
-    return Consumer<CartState>(
-      builder: (context, cart, _) => Scaffold(
-        backgroundColor: AppColors.background,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader(
+    final d = IconDesign.of(context);
+
+    // The three parts of this screen listen to the cart separately. It used to
+    // be one `Consumer` around the whole `Scaffold`, so changing a quantity
+    // rebuilt the header, every other row and the total bar as well.
+    return Scaffold(
+      backgroundColor: d.background,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Selector<CartState, (int, bool)>(
+            selector: (_, c) => (c.count, c.items.isEmpty),
+            builder: (context, s, _) => PageHeader(
               'Your cart',
               back: true,
-              subtitle: cart.items.isEmpty
-                  ? null
-                  : '${cart.count} ${cart.count == 1 ? 'item' : 'items'}',
+              subtitle: s.$2 ? null : '${s.$1} ${s.$1 == 1 ? 'item' : 'items'}',
             ),
-            Expanded(
-              child: cart.items.isEmpty
+          ),
+          Expanded(
+            child: Consumer<CartState>(
+              builder: (context, cart, _) => cart.items.isEmpty
                   ? AnimatedEmptyState(
                       kind: EmptyStateKind.cart,
                       actionLabel: 'Browse phones',
                       onAction: () => Navigator.pop(context),
                     )
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        IconSpace.screen,
-                        IconSpace.md,
-                        IconSpace.screen,
-                        IconSpace.xxl,
-                      ),
+                      padding: IconSpace.listPad,
                       children: [
                         for (final item in cart.items)
                           Padding(
@@ -90,11 +90,13 @@ class _CartView extends StatelessWidget {
                               child: Row(
                                 children: [
                                   SizedBox(
-                                    width: 66,
+                                    width: 58,
                                     child: IconImagePanel(
-                                      height: 70,
-                                      padding: const EdgeInsets.all(6),
-                                      child: NetImage(item.image, height: 58),
+                                      height: 62,
+                                      padding: const EdgeInsets.all(
+                                        IconSpace.xs + 1,
+                                      ),
+                                      child: NetImage(item.image, height: 52),
                                     ),
                                   ),
                                   const SizedBox(width: IconSpace.md),
@@ -142,20 +144,17 @@ class _CartView extends StatelessWidget {
                       ],
                     ),
             ),
-          ],
-        ),
-        bottomNavigationBar: cart.items.isEmpty
-            ? null
+          ),
+        ],
+      ),
+      bottomNavigationBar: Selector<CartState, (double, bool)>(
+        selector: (_, c) => (c.total, c.items.isEmpty),
+        builder: (context, s, _) => s.$2
+            ? const SizedBox.shrink()
             : TotalBar(
                 label: 'Total',
-                amount: inr(cart.total),
+                amount: inr(s.$1),
                 action: 'Checkout',
-                background: AppColors.background,
-                accent: AppColors.primary,
-                onAccent: AppColors.onPrimary,
-                labelColor: AppColors.textSecondary,
-                amountColor: AppColors.textPrimary,
-                borderColor: AppColors.border,
                 onPressed: () async {
                   if (!await ensureLoggedIn(context) || !context.mounted) {
                     return;

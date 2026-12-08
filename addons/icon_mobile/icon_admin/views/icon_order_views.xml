@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Customer orders and returns.
+
+        An iCON customer order is a sale order that carries a website: that is
+        how both the webshop and the mobile app create them
+        (icon_mobile_api/controllers/customer.py sets website_id explicitly).
+        Repair quotations are created without one, so they never appear in these
+        screens or in the store figures on the dashboard.
+
+        The standard sale.order views are reused unchanged; only the domain and
+        a search view of our own are added, so the Sales application behaves
+        exactly as before for everyone who still uses it.
+    -->
+
+    <record id="view_icon_admin_customer_order_search" model="ir.ui.view">
+        <field name="name">sale.order.search.icon.admin</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Customer Orders">
+                <field name="name" string="Order"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="client_order_ref" string="Customer Reference"/>
+                <field name="order_line" string="Product" filter_domain="[('order_line.product_id', 'ilike', self)]"/>
+                <filter name="icon_to_confirm" string="To Confirm" domain="[('state', 'in', ('draft', 'sent'))]"/>
+                <filter name="icon_confirmed" string="Confirmed" domain="[('state', '=', 'sale')]"/>
+                <filter name="icon_cancelled" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+                <separator/>
+                <filter name="icon_from_app" string="From the App" domain="[('client_order_ref', '=', 'iCON App')]"/>
+                <separator/>
+                <filter name="icon_unpaid" string="Not Fully Invoiced"
+                        domain="[('state', '=', 'sale'), ('invoice_status', '!=', 'invoiced')]"/>
+                <separator/>
+                <filter name="icon_ordered" string="Order Date" date="date_order"/>
+                <group>
+                    <filter name="icon_group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="icon_group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="icon_group_invoice" string="Invoice Status" context="{'group_by': 'invoice_status'}"/>
+                    <filter name="icon_group_month" string="Order Month" context="{'group_by': 'date_order:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_customer_order" model="ir.actions.act_window">
+        <field name="name">Customer Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('website_id', '!=', False)]</field>
+        <field name="search_view_id" ref="view_icon_admin_customer_order_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No customer orders yet</p>
+            <p>Orders customers place in the app or the webshop for store phones. A cash-on-delivery
+               order arrives confirmed; an online order is confirmed once it is paid.</p>
+        </field>
+    </record>
+
+    <!--
+        A return is an incoming picking created from a delivery: stock's own
+        "Return of" link (stock.picking.return_id) records that, so the domain
+        does not have to guess.
+    -->
+    <record id="action_icon_admin_return" model="ir.actions.act_window">
+        <field name="name">Returns</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('return_id', '!=', False)]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No returns</p>
+            <p>A return is created from the delivery it reverses: open the delivery and use
+               <b>Return</b>. Returns of store phones bring the device back with its IMEI,
+               so it can be re-checked and sold again.</p>
+        </field>
+    </record>
+
+</odoo>

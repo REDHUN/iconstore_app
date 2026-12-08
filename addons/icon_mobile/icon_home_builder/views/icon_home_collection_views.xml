@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_product_collection_list" model="ir.ui.view">
+        <field name="name">icon.product.collection.list</field>
+        <field name="model">icon.product.collection</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="collection_type"/>
+                <field name="auto_preset" optional="show"/>
+                <field name="sort_by"/>
+                <field name="product_count"/>
+                <field name="is_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_product_collection_form" model="ir.ui.view">
+        <field name="name">icon.product.collection.form</field>
+        <field name="model">icon.product.collection</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_products" type="object" class="oe_stat_button" icon="fa-mobile">
+                            <field name="product_count" widget="statinfo" string="Phones"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Deals of the Day"/></h1>
+                        <field name="subtitle" placeholder="Top savings across certified phones"/>
+                    </div>
+                    <group>
+                        <group string="Collection Strategy">
+                            <field name="code" placeholder="deals_of_day"/>
+                            <field name="collection_type" widget="radio"/>
+                            <field name="auto_preset" invisible="collection_type != 'auto'"/>
+                            <field name="sort_by"/>
+                            <field name="limit"/>
+                        </group>
+                        <group string="Visibility &amp; Stock">
+                            <field name="is_published"/>
+                            <field name="in_stock_only"/>
+                            <field name="sequence"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <group string="Automatic Filter Rules" invisible="collection_type != 'auto'">
+                        <group>
+                            <field name="phone_type"/>
+                            <field name="condition_grade"/>
+                            <field name="brand_ids" widget="many2many_tags"/>
+                            <field name="category_ids" widget="many2many_tags"/>
+                        </group>
+                        <group>
+                            <field name="min_price"/>
+                            <field name="max_price"/>
+                            <field name="min_discount_pct"/>
+                            <field name="min_rating"/>
+                        </group>
+                    </group>
+
+                    <notebook invisible="collection_type != 'manual'">
+                        <page string="Selected Products">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_tmpl_id"/>
+                                    <field name="phone_type"/>
+                                    <field name="list_price"/>
+                                    <field name="promo_label"/>
+                                    <field name="is_published"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_product_collection" model="ir.actions.act_window">
+        <field name="name">Product Collections</field>
+        <field name="res_model">icon.product.collection</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first product collection</p>
+            <p>Combine automatic rules (Deals, Best Sellers, Budget, Brand, Refurbished) or hand-picked manual product lists.</p>
+        </field>
+    </record>
+</odoo>

@@ -16,7 +16,7 @@ class ListingInspectedBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.headerGreen,
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -42,7 +42,7 @@ class ListingInspectedBanner extends StatelessWidget {
                       ? note!
                       : 'A member of iCON staff has seen this phone and confirmed it matches the ad.',
                   style: const TextStyle(
-                    color: AppColors.textMutedOnDark,
+                    color: AppColors.mutedOnDark,
                     fontSize: 12.5,
                     height: 1.45,
                   ),
@@ -53,7 +53,7 @@ class ListingInspectedBanner extends StatelessWidget {
                     child: Text(
                       'Checked on ${niceDate(on)}',
                       style: const TextStyle(
-                        color: AppColors.textMutedOnDark,
+                        color: AppColors.mutedOnDark,
                         fontSize: 11,
                       ),
                     ),

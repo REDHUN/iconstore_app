@@ -133,9 +133,10 @@
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="subtitle" optional="show"/>
+                <field name="phone_type" optional="show"/>
                 <field name="brand_ids" widget="many2many_tags" optional="show"/>
-                <field name="min_price" optional="hide"/>
-                <field name="max_price" optional="hide"/>
+                <field name="min_price" optional="show"/>
+                <field name="max_price" optional="show"/>
                 <field name="product_count"/>
                 <field name="is_published" widget="boolean_toggle"/>
             </list>
@@ -181,6 +182,7 @@
                     </div>
                     <group>
                         <group string="Selects these phones">
+                            <field name="phone_type"/>
                             <field name="brand_ids" widget="many2many_tags"/>
                             <field name="tag_ids" widget="many2many_tags"/>
                             <field name="min_price"/>
@@ -194,7 +196,7 @@
                         </group>
                     </group>
                     <div class="text-muted">
-                        Leave every filter empty to show the whole refurbished catalog in this category.
+                        Leave every filter empty to show the whole phone catalog in this category.
                     </div>
                 </sheet>
             </form>

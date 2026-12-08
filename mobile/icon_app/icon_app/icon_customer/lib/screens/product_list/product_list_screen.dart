@@ -17,14 +17,26 @@ import 'widgets/sort_bottom_sheet.dart';
 
 class ProductListScreen extends StatelessWidget {
   final int? categoryId;
+  final String? categoryPhoneType;
+  final String? phoneType;
   final int? brandId;
+  final int? collectionId;
+  final double? minPrice;
+  final double? maxPrice;
+  final String? initialSort;
   final String? title;
   final String? query;
 
   const ProductListScreen({
     super.key,
     this.categoryId,
+    this.categoryPhoneType,
+    this.phoneType,
     this.brandId,
+    this.collectionId,
+    this.minPrice,
+    this.maxPrice,
+    this.initialSort,
     this.title,
     this.query,
   });
@@ -34,7 +46,13 @@ class ProductListScreen extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => ProductListViewModel(
         categoryId: categoryId,
+        categoryPhoneType: categoryPhoneType,
+        collectionId: collectionId,
+        initialPhoneType: phoneType,
         initialBrandId: brandId,
+        initialMinPrice: minPrice,
+        initialMaxPrice: maxPrice,
+        initialSort: initialSort,
         initialQuery: query,
       )..load(reset: true),
       child: _ProductListView(title: title),
@@ -127,11 +145,20 @@ class _ProductListView extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.only(top: IconSpace.lg),
                           child: IconSectionHeader(
-                            title ?? 'Refurbished phones',
+                            title ?? 'Store phones',
                             trailing: state.countText.isEmpty
                                 ? null
                                 : state.countText,
                           ),
+                        ),
+                      ),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: IconSpace.md),
+                      ),
+                      SliverToBoxAdapter(
+                        child: IconPhoneTypeChipRow(
+                          selectedType: state.phoneType,
+                          onSelected: state.selectPhoneType,
                         ),
                       ),
                       if (state.brands.isNotEmpty) ...[

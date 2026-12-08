@@ -27,7 +27,7 @@ class ListingSellerCard extends StatelessWidget {
             height: 48,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: AppColors.inkSoft,
+              color: AppColors.primarySoftDark,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -56,7 +56,7 @@ class ListingSellerCard extends StatelessWidget {
                 Text(
                   'On iCON since ${monthYear(s['member_since'] as String?)} · $active active ${active == 1 ? 'ad' : 'ads'}',
                   style: const TextStyle(
-                    color: AppColors.textMutedOnDark,
+                    color: AppColors.mutedOnDark,
                     fontSize: 12.5,
                   ),
                 ),
@@ -91,7 +91,7 @@ class ListingSafetyBox extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               height: 1.45,
-              color: AppColors.textBody,
+              color: AppColors.textSecondary,
             ),
           ),
         ),

@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_icon_storage_config_system,icon.storage.config system,model_icon_storage_config,base.group_system,1,1,1,1
+access_icon_storage_migration_system,icon.storage.migration system,model_icon_storage_migration,base.group_system,1,1,1,1
+access_icon_storage_migration_line_system,icon.storage.migration.line system,model_icon_storage_migration_line,base.group_system,1,1,1,1
+access_icon_storage_gc_entry_system,icon.storage.gc.entry system,model_icon_storage_gc_entry,base.group_system,1,1,1,1

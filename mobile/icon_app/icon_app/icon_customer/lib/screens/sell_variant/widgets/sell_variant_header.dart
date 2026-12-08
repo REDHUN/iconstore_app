@@ -60,7 +60,7 @@ class SellVariantTile extends StatelessWidget {
             children: [
               const Text(
                 'Get up to',
-                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
               ),
               Text(
                 inr((variant['max_price'] as num?) ?? 0),
@@ -73,7 +73,7 @@ class SellVariantTile extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 6),
-          const Icon(Icons.chevron_right, color: AppColors.textMuted),
+          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
         ],
       ),
       onTap: onTap,

@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Refurbished Phones Shop',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Sell certified refurbished phones online: grades, IMEI tracking, QC checklist, warranty',
     'description': """
 Refurbished phones e-commerce for the iCON store

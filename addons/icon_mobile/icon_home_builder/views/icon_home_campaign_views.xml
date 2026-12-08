@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_home_campaign_list" model="ir.ui.view">
+        <field name="name">icon.home.campaign.list</field>
+        <field name="model">icon.home.campaign</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not is_live">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="badge_text"/>
+                <field name="discount_label"/>
+                <field name="collection_id"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="is_live" widget="boolean_toggle" readonly="1"/>
+                <field name="is_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_home_campaign_form" model="ir.ui.view">
+        <field name="name">icon.home.campaign.form</field>
+        <field name="model">icon.home.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Weekend Flash Sale"/></h1>
+                    </div>
+                    <group>
+                        <group string="Campaign Identity">
+                            <field name="code" placeholder="weekend_flash_sale"/>
+                            <field name="badge_text" placeholder="FLASH SALE"/>
+                            <field name="discount_label" placeholder="Up to 45% Off"/>
+                            <field name="is_published"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Schedule &amp; Links">
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="is_live"/>
+                            <field name="collection_id"/>
+                            <field name="banner_id"/>
+                            <field name="bg_color" widget="color"/>
+                            <field name="text_color" widget="color"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Campaign notes..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_home_campaign" model="ir.actions.act_window">
+        <field name="name">Promotional Campaigns</field>
+        <field name="res_model">icon.home.campaign</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

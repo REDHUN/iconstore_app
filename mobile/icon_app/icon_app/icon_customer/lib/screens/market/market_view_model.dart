@@ -5,7 +5,9 @@ import '../../repositories/market_repository.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
 
-/// Coordinates bottom-bar tab state inside [MarketScreen].
+/// Warms the shared [MarketState] when Market opens, and -- in the classic
+/// navigation layout only -- owns which of the marketplace's own five tabs is
+/// showing. The one-bar layout has no such tabs and leaves [tab] at 0.
 class MarketTabViewModel extends ChangeNotifier {
   final MarketState _market;
   int _tab = 0;

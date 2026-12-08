@@ -7,14 +7,26 @@ import '../../state/market_state.dart';
 import '../chat_list/chat_list_screen.dart';
 import '../my_listings/my_listings_screen.dart';
 import '../post_listing/post_listing_screen.dart';
+import '../saved_listings/saved_listings_screen.dart';
 import 'market_view_model.dart';
 import 'widgets/browse_tab.dart';
 import 'widgets/market_bottom_bar.dart';
-import 'widgets/saved_tab.dart';
 
-/// Marketplace shell: browse / chats / my ads / saved, with central Sell CTA.
+/// Market: the person-to-person listings feed.
+///
+/// Two shapes, chosen by the navigation setting:
+///
+/// * [classicBar] false (default) -- just the feed. Chats and posting an ad
+///   are header actions, and my ads, saved and sell requests are per-user
+///   lists living under Account with the others. The shell's own bar is the
+///   only bar on screen.
+/// * [classicBar] true -- the original five-slot bar of its own: browse,
+///   chats, a lime (+), my ads, saved. It replaces the shell's bar while
+///   Market is open.
 class MarketScreen extends StatelessWidget {
-  const MarketScreen({super.key});
+  final bool classicBar;
+
+  const MarketScreen({super.key, this.classicBar = false});
 
   @override
   Widget build(BuildContext context) {
@@ -29,13 +41,15 @@ class MarketScreen extends StatelessWidget {
                 ..load(reset: true),
         ),
       ],
-      child: const _MarketView(),
+      child: _MarketView(classicBar: classicBar),
     );
   }
 }
 
 class _MarketView extends StatelessWidget {
-  const _MarketView();
+  final bool classicBar;
+
+  const _MarketView({required this.classicBar});
 
   void _selectTab(BuildContext context, int index) {
     final tabVm = context.read<MarketTabViewModel>();
@@ -46,31 +60,60 @@ class _MarketView extends StatelessWidget {
     }
   }
 
-  Future<void> _sell(BuildContext context) async {
-    if (await openPostListing(context) && context.mounted) {
-      context.read<BrowseListingsViewModel>().load(reset: true);
+  Future<void> _postAd(BuildContext context) async {
+    if (!await openPostListing(context) || !context.mounted) return;
+    context.read<BrowseListingsViewModel>().load(reset: true);
+    if (classicBar) {
+      // My ads is a tab here, so show it rather than pushing a second copy.
       context.read<MarketTabViewModel>().forceTab(2);
+      return;
     }
+    // The ad they just wrote is the thing they want to see, and it is not in
+    // the browse feed they are standing on.
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const MyListingsScreen()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!classicBar) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: BrowseTab(
+          onOpenChats: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ChatListScreen()),
+          ),
+          onPostAd: () => _postAd(context),
+        ),
+      );
+    }
+
     final tab = context.select<MarketTabViewModel, int>((m) => m.tab);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: IndexedStack(
         index: tab,
         children: [
-          BrowseTab(onOpenChats: () => _selectTab(context, 1)),
-          const ChatListScreen(),
+          BrowseTab(
+            onOpenChats: () => _selectTab(context, 1),
+            onPostAd: () => _postAd(context),
+            showAccountAction: true,
+          ),
+          const ChatListScreen(embedded: true),
           const MyListingsScreen(embedded: true),
-          SavedTab(onBrowse: () => _selectTab(context, 0)),
+          SavedListingsScreen(
+            embedded: true,
+            onBrowse: () => _selectTab(context, 0),
+          ),
         ],
       ),
       bottomNavigationBar: MarketBottomBar(
         index: tab,
         onSelect: (i) => _selectTab(context, i),
-        onSell: () => _sell(context),
+        onSell: () => _postAd(context),
       ),
     );
   }

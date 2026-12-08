@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="stock.view_production_lot_form"/>
         <field name="arch" type="xml">
             <xpath expr="//sheet" position="before">
-                <header invisible="not is_refurbished">
+                <header invisible="phone_type not in ('used', 'refurbished')">
                     <button name="action_qc_pass" type="object" string="QC Passed" class="btn-primary"
                             invisible="qc_state == 'passed'"/>
                     <button name="action_qc_fail" type="object" string="QC Failed" invisible="qc_state == 'failed'"/>
@@ -15,7 +15,8 @@
             </xpath>
             <group name="description" position="before">
                 <field name="is_refurbished" invisible="1"/>
-                <group string="Refurbishment" name="icon_refurb" invisible="not is_refurbished">
+                <field name="phone_type" invisible="1"/>
+                <group string="Refurbishment" name="icon_refurb" invisible="phone_type not in ('used', 'refurbished')">
                     <group>
                         <field name="imei2"/>
                         <field name="refurb_grade" widget="radio" options="{'horizontal': true}"/>
@@ -56,7 +57,7 @@
         <field name="name">Device Units (IMEI)</field>
         <field name="res_model">stock.lot</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('is_refurbished', '=', True)]</field>
+        <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
         <field name="context">{'search_default_group_by_product': 1, 'display_complete': True}</field>
     </record>
 

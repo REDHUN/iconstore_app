@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!--
+        The sidebar renders nothing at all outside the iCON workspace: the
+        t-if below is the whole of that guarantee, so Sales, Settings and every
+        other application are untouched.
+
+        Accessibility: the whole thing is a <nav> with a label, groups are real
+        <button> elements carrying aria-expanded, and the active entry is marked
+        with aria-current, so a screen reader and keyboard tabbing both work
+        without any extra handling.
+
+        aria-expanded is written out as the strings 'true' and 'false' on
+        purpose. It is not an HTML boolean attribute: assistive technology reads
+        its value, and absent means "not expandable", which is a different
+        statement from "collapsed". A t-att- expression returning the boolean
+        true would render aria-expanded="", which no screen reader announces as
+        expanded.
+    -->
+    <t t-name="icon_admin.Sidebar">
+        <t t-if="state.visible">
+
+            <!-- Tablet: a button to pull the sidebar in over the content. -->
+            <button class="o_icon_sidebar_toggle d-lg-none btn"
+                    t-on-click="() => this.toggleOverlay()"
+                    t-att-aria-expanded="state.overlayOpen ? 'true' : 'false'"
+                    aria-label="iCON Store navigation">
+                <i class="fa fa-bars" role="img" aria-hidden="true"/>
+            </button>
+
+            <nav class="o_icon_sidebar"
+                 t-att-class="{
+                     o_icon_sidebar_collapsed: state.collapsed,
+                     o_icon_sidebar_overlay_open: state.overlayOpen,
+                 }"
+                 aria-label="iCON Store navigation">
+
+                <div class="o_icon_sidebar_head">
+                    <span class="o_icon_sidebar_brand" t-if="!state.collapsed">iCON Store</span>
+                    <button class="o_icon_sidebar_collapse btn"
+                            t-on-click="() => this.toggleCollapsed()"
+                            t-att-aria-label="state.collapsed ? 'Expand the navigation' : 'Collapse the navigation'"
+                            t-att-title="state.collapsed ? 'Expand the navigation' : 'Collapse the navigation'">
+                        <i class="fa" t-att-class="state.collapsed ? 'fa-angle-double-right' : 'fa-angle-double-left'"
+                           role="img" aria-hidden="true"/>
+                    </button>
+                </div>
+
+                <ul class="o_icon_sidebar_items">
+                    <li t-foreach="state.groups" t-as="group" t-key="group.id"
+                        class="o_icon_sidebar_group"
+                        t-att-class="{ o_icon_sidebar_group_open: isGroupOpen(group) }">
+
+                        <button class="o_icon_sidebar_item o_icon_sidebar_group_head"
+                                t-att-class="{
+                                    o_icon_sidebar_active: isActive(group),
+                                    o_icon_sidebar_has_active: !isGroupOpen(group) and hasActiveChild(group),
+                                }"
+                                t-on-click="() => this.onGroupClick(group)"
+                                t-att-aria-expanded="group.children.length ? (isGroupOpen(group) ? 'true' : 'false') : undefined"
+                                t-att-aria-current="isActive(group) ? 'page' : undefined"
+                                t-att-title="group.name">
+                            <i class="o_icon_sidebar_icon fa" t-att-class="group.icon"
+                               role="img" aria-hidden="true"/>
+                            <span class="o_icon_sidebar_label" t-if="!state.collapsed"
+                                  t-esc="group.name"/>
+                            <i t-if="!state.collapsed and group.children.length"
+                               class="o_icon_sidebar_caret fa fa-angle-down"
+                               role="img" aria-hidden="true"/>
+                        </button>
+
+                        <!--
+                            Submenus are only in the DOM while their group is
+                            open, so a collapsed group costs nothing to render
+                            and cannot be reached by keyboard by accident.
+                        -->
+                        <ul class="o_icon_sidebar_children"
+                            t-if="group.children.length and isGroupOpen(group) and !state.collapsed">
+                            <li t-foreach="group.children" t-as="child" t-key="child.id">
+                                <button class="o_icon_sidebar_item o_icon_sidebar_child"
+                                        t-att-class="{ o_icon_sidebar_active: isActive(child) }"
+                                        t-on-click="() => this.openEntry(child)"
+                                        t-att-aria-current="isActive(child) ? 'page' : undefined">
+                                    <span class="o_icon_sidebar_label" t-esc="child.name"/>
+                                </button>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Tapping the content closes an overlaid sidebar. -->
+            <div t-if="state.overlayOpen" class="o_icon_sidebar_backdrop d-lg-none"
+                 t-on-click="() => this.toggleOverlay()"/>
+        </t>
+    </t>
+
+</templates>
