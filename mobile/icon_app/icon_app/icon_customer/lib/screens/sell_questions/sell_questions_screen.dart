@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../core/colors/app_colors.dart';
+import '../../state/cart_state.dart';
 import '../sell_quote/sell_quote_screen.dart';
 import 'sell_questions_view_model.dart';
 import 'widgets/sell_question_card.dart';
@@ -11,11 +12,13 @@ import 'widgets/sell_question_card.dart';
 class SellQuestionsScreen extends StatelessWidget {
   final Map<String, dynamic> model;
   final Map<String, dynamic> variant;
+  final bool exchangeMode;
 
   const SellQuestionsScreen({
     super.key,
     required this.model,
     required this.variant,
+    this.exchangeMode = false,
   });
 
   @override
@@ -25,7 +28,11 @@ class SellQuestionsScreen extends StatelessWidget {
         modelId: model['id'] as int,
         variantId: variant['id'] as int,
       )..load(),
-      child: _SellQuestionsView(model: model, variant: variant),
+      child: _SellQuestionsView(
+        model: model,
+        variant: variant,
+        exchangeMode: exchangeMode,
+      ),
     );
   }
 }
@@ -33,8 +40,13 @@ class SellQuestionsScreen extends StatelessWidget {
 class _SellQuestionsView extends StatelessWidget {
   final Map<String, dynamic> model;
   final Map<String, dynamic> variant;
+  final bool exchangeMode;
 
-  const _SellQuestionsView({required this.model, required this.variant});
+  const _SellQuestionsView({
+    required this.model,
+    required this.variant,
+    required this.exchangeMode,
+  });
 
   Future<void> _getPrice(BuildContext context) async {
     final vm = context.read<SellQuestionsViewModel>();
@@ -49,7 +61,7 @@ class _SellQuestionsView extends StatelessWidget {
       return;
     }
     if (res.quote == null) return;
-    Navigator.push(
+    final selection = await Navigator.push<ExchangeSelection>(
       context,
       MaterialPageRoute(
         builder: (_) => SellQuoteScreen(
@@ -57,9 +69,13 @@ class _SellQuestionsView extends StatelessWidget {
           variant: variant,
           quote: res.quote!,
           optionIds: res.optionIds,
+          exchangeMode: exchangeMode,
         ),
       ),
     );
+    if (exchangeMode && selection != null && context.mounted) {
+      Navigator.pop(context, selection);
+    }
   }
 
   @override

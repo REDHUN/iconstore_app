@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
 import '../../common/widgets/design/icon_states.dart';
+import '../../common/widgets/exchange_offer_card.dart';
 import '../../common/widgets/store_product_widgets.dart';
 import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
@@ -133,6 +134,8 @@ class _ProductView extends StatelessWidget {
                             tone: IconNoticeTone.warning,
                           ),
                         ],
+                        const SizedBox(height: IconSpace.lg),
+                        const ExchangeOfferCard(),
                         if (specs.values.any(
                           (v) => v != null && v != false,
                         )) ...[

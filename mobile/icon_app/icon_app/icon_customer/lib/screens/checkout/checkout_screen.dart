@@ -89,7 +89,14 @@ class _CheckoutViewState extends State<_CheckoutView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.read<CheckoutViewModel>();
-    final total = context.select<CartState, double>((c) => c.total);
+    final cartSummary = context.select<
+      CartState,
+      (double, double, double, String?)
+    >((c) => (c.total, c.exchangeCredit, c.netTotal, c.exchange?.deviceName));
+    final total = cartSummary.$1;
+    final exchangeCredit = cartSummary.$2;
+    final netTotal = cartSummary.$3;
+    final exchangeDevice = cartSummary.$4;
     final d = IconDesign.of(context);
 
     return Scaffold(
@@ -136,7 +143,15 @@ class _CheckoutViewState extends State<_CheckoutView> {
                     ),
                   ),
                   const SizedBox(height: IconSpace.xl),
-                  PriceRow('Order total', total, bold: true),
+                  if (exchangeCredit > 0) ...[
+                    PriceRow('Items total', total),
+                    PriceRow(
+                      'Exchange (${exchangeDevice ?? 'Trade-in'})',
+                      -exchangeCredit,
+                    ),
+                    const SizedBox(height: IconSpace.xs),
+                  ],
+                  PriceRow('Order total', netTotal, bold: true),
                   Text(
                     'Taxes and delivery are calculated on the order.',
                     style: IconType.caption.copyWith(

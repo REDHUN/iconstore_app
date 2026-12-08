@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
+import '../../common/widgets/exchange_offer_card.dart';
 import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
@@ -141,18 +142,20 @@ class _CartView extends StatelessWidget {
                               ),
                             ),
                           ),
+                        const SizedBox(height: IconSpace.xs),
+                        const ExchangeOfferCard(),
                       ],
                     ),
             ),
           ),
         ],
       ),
-      bottomNavigationBar: Selector<CartState, (double, bool)>(
-        selector: (_, c) => (c.total, c.items.isEmpty),
-        builder: (context, s, _) => s.$2
+      bottomNavigationBar: Selector<CartState, (double, double, bool)>(
+        selector: (_, c) => (c.netTotal, c.exchangeCredit, c.items.isEmpty),
+        builder: (context, s, _) => s.$3
             ? const SizedBox.shrink()
             : TotalBar(
-                label: 'Total',
+                label: s.$2 > 0 ? 'Net total' : 'Total',
                 amount: inr(s.$1),
                 action: 'Checkout',
                 onPressed: () async {

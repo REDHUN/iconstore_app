@@ -15,11 +15,45 @@ class CartItem {
   });
 }
 
+class ExchangeSelection {
+  final int variantId;
+  final String deviceName;
+  final List<int> optionIds;
+  final double quotedPrice;
+
+  const ExchangeSelection({
+    required this.variantId,
+    required this.deviceName,
+    required this.optionIds,
+    required this.quotedPrice,
+  });
+}
+
 class CartState extends ChangeNotifier {
   final List<CartItem> items = [];
+  ExchangeSelection? _exchange;
 
   int get count => items.fold(0, (s, i) => s + i.qty);
   double get total => items.fold(0, (s, i) => s + i.price * i.qty);
+  ExchangeSelection? get exchange => _exchange;
+  double get exchangeCredit {
+    final ex = _exchange;
+    if (ex == null || total <= 0) return 0;
+    return ex.quotedPrice > total ? total : ex.quotedPrice;
+  }
+
+  double get netTotal => (total - exchangeCredit).clamp(0, total);
+
+  void setExchange(ExchangeSelection selection) {
+    _exchange = selection;
+    notifyListeners();
+  }
+
+  void clearExchange() {
+    if (_exchange == null) return;
+    _exchange = null;
+    notifyListeners();
+  }
 
   void add(CartItem item) {
     final existing = items.where((i) => i.productId == item.productId);
@@ -64,6 +98,7 @@ class CartState extends ChangeNotifier {
 
   void clear() {
     items.clear();
+    _exchange = null;
     notifyListeners();
   }
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/design/icon_navigation.dart';
 import '../../core/colors/app_colors.dart';
+import '../../state/market_state.dart';
 import '../account/account_screen.dart';
 import '../market/market_screen.dart';
 import '../repair_landing/repair_landing_screen.dart';
@@ -67,9 +68,10 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => MainShellViewModel(
+      create: (c) => MainShellViewModel(
         initialService: initialService,
         initialStyle: style,
+        marketState: c.read<MarketState>(),
       ),
       child: const _MainShellView(),
     );

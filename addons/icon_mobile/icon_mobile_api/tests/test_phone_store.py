@@ -76,3 +76,48 @@ class TestPhoneStore(TransactionCase):
             template.is_published = False
             with self.assertRaises(base.ApiError):
                 unwrap(customer.IconMobileCustomerApi.shop_order)(self.api, payload, session)
+
+    def test_checkout_with_exchange(self):
+        partner = self.env['res.partner'].create({'name': 'Exchange checkout test'})
+        session = SimpleNamespace(user_id=SimpleNamespace(partner_id=partner))
+        location = self.env.ref('stock.stock_location_stock')
+        product = self.products[0].product_variant_id
+        lot = self.env['stock.lot'].create({
+            'name': str(200000000000000 + product.id), 'product_id': product.id,
+            'company_id': self.env.company.id})
+        self.env['stock.quant']._update_available_quantity(product, location, 1, lot_id=lot)
+
+        brand = self.env['icon.device.brand'].create({'name': 'TestBrandEx'})
+        model = self.env['icon.device.model'].create({
+            'name': 'TestModelEx', 'brand_id': brand.id, 'device_type': 'phone', 'is_published': True,
+        })
+        variant = self.env['icon.device.variant'].create({
+            'model_id': model.id, 'name': '128GB', 'buyback_base_price': 400.0,
+        })
+        questions = self.env['icon.buyback.question'].search([
+            ('device_type', 'in', (False, 'phone')),
+            ('question_type', '=', 'single'),
+        ])
+        option_ids = [q.option_ids[:1].id for q in questions if q.option_ids]
+        expected_quote = variant._icon_buyback_quote(self.env['icon.buyback.option'].browse(option_ids))
+
+        payload = {
+            'lines': [{'product_id': product.id, 'qty': 1}],
+            'payment_method': 'cod',
+            'street': 'Test street',
+            'city': 'Kochi',
+            'zip': '682001',
+            'exchange': {'variant_id': variant.id, 'option_ids': option_ids},
+        }
+        result = unwrap(customer.IconMobileCustomerApi.shop_order)(self.api, payload, session)
+        self.assertEqual(result['item_count'], 1)
+        self.assertEqual(result['exchange_credit'], expected_quote['price'])
+        self.assertEqual(result['amount_total'], 1000.0 - expected_quote['price'])
+        self.assertTrue(result['exchange'])
+        buyback = self.env['icon.buyback.order'].browse(result['exchange']['buyback_id'])
+        self.assertEqual(buyback.payout_method, 'exchange')
+        self.assertEqual(buyback.exchange_sale_order_id.id, result['id'])
+
+        with self.assertRaises(base.ApiError):
+            unwrap(customer.IconMobileCustomerApi.shop_order)(
+                self.api, {**payload, 'exchange': {'variant_id': 999999999, 'option_ids': []}}, session)

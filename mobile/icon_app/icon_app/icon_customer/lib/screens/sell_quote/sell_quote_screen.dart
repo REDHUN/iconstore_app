@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../common/widgets/common.dart';
 import '../../core/colors/app_colors.dart';
 import '../../core/format.dart';
+import '../../state/cart_state.dart';
 import '../login/login_screen.dart';
 import '../sell_booking/sell_booking_screen.dart';
 import 'widgets/sell_quote_summary_card.dart';
@@ -12,6 +13,7 @@ class SellQuoteScreen extends StatelessWidget {
   final Map<String, dynamic> variant;
   final Map<String, dynamic> quote;
   final List<int> optionIds;
+  final bool exchangeMode;
 
   const SellQuoteScreen({
     super.key,
@@ -19,6 +21,7 @@ class SellQuoteScreen extends StatelessWidget {
     required this.variant,
     required this.quote,
     required this.optionIds,
+    this.exchangeMode = false,
   });
 
   @override
@@ -72,6 +75,19 @@ class SellQuoteScreen extends StatelessWidget {
       bottomNavigationBar: BottomAction(
         child: FilledButton(
           onPressed: () async {
+            final offered = ((quote['price'] as num?) ?? 0).toDouble();
+            if (exchangeMode) {
+              Navigator.pop(
+                context,
+                ExchangeSelection(
+                  variantId: variant['id'] as int,
+                  deviceName: '${model['display_name']} (${variant['name']})',
+                  optionIds: optionIds,
+                  quotedPrice: offered,
+                ),
+              );
+              return;
+            }
             if (!await ensureLoggedIn(context) || !context.mounted) return;
             Navigator.push(
               context,
@@ -84,7 +100,11 @@ class SellQuoteScreen extends StatelessWidget {
               ),
             );
           },
-          child: Text('Sell for ${inr((quote['price'] as num?) ?? 0)}'),
+          child: Text(
+            exchangeMode
+                ? 'Apply ${inr((quote['price'] as num?) ?? 0)} exchange credit'
+                : 'Sell for ${inr((quote['price'] as num?) ?? 0)}',
+          ),
         ),
       ),
     );
