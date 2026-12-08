@@ -4,7 +4,7 @@ import '../../../common/widgets/common.dart';
 import '../../../common/widgets/shimmer.dart';
 import '../../../core/colors/app_colors.dart';
 
-/// 3x2 grid of top brands with brand logo images and "View More >" action (iCON styled).
+/// 4x2 grid of top brands with brand logo images, names, and "View more >" action (iCON styled).
 class RepairTopBrandsGrid extends StatelessWidget {
   final bool loading;
   final Object? error;
@@ -25,19 +25,20 @@ class RepairTopBrandsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cols = MediaQuery.sizeOf(context).width >= 640 ? 6 : 4;
     if (loading) {
       return GridView.count(
-        crossAxisCount: 3,
+        crossAxisCount: cols,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 1.15,
+        childAspectRatio: 0.95,
         children: [
-          for (var i = 0; i < 6; i++)
+          for (var i = 0; i < 8; i++)
             const Shimmer(
-              child: ShimmerBox(radius: BorderRadius.all(Radius.circular(16))),
+              child: ShimmerBox(radius: BorderRadius.all(Radius.circular(14))),
             ),
         ],
       );
@@ -72,7 +73,7 @@ class RepairTopBrandsGrid extends StatelessWidget {
       );
     }
 
-    final top = brands.take(6).toList();
+    final top = brands.take(8).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -81,20 +82,21 @@ class RepairTopBrandsGrid extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           itemCount: top.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.15,
+            childAspectRatio: 0.95,
           ),
           itemBuilder: (_, i) {
             final b = Map<String, dynamic>.from(top[i] as Map);
             final logo = b['logo']?.toString();
+            final hasLogo = logo != null && logo.isNotEmpty;
             final name = '${b['name']}';
             return Material(
               color: AppColors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 side: const BorderSide(color: AppColors.border),
               ),
               clipBehavior: Clip.antiAlias,
@@ -104,22 +106,40 @@ class RepairTopBrandsGrid extends StatelessWidget {
                   onTapBrand(b);
                 },
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: (logo != null && logo.isNotEmpty)
-                      ? Center(child: NetImage(logo, height: 48))
-                      : Center(
-                          child: Text(
-                            name,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: hasLogo
+                              ? NetImage(logo, height: 34)
+                              : Text(
+                                  name.isNotEmpty
+                                      ? name.substring(0, 1).toUpperCase()
+                                      : '?',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );

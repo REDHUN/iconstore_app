@@ -67,7 +67,7 @@
 
                     <notebook>
                         <page string="Home Page Sections">
-                            <field name="section_ids" context="{'default_layout_id': id}">
+                            <field name="section_ids" context="{'default_layout_id': id, 'active_test': False}">
                                 <list decoration-muted="not active">
                                     <field name="sequence" widget="handle"/>
                                     <field name="name"/>

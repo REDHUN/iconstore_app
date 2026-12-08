@@ -122,8 +122,8 @@
                     <notebook>
                         <page string="Section Items"
                               invisible="section_type not in ('announcement_strip', 'banner_carousel', 'mixed_category_grid', 'promotional_strip', 'large_promo_banner', 'budget_grid', 'featured_product', 'brand_grid', 'video_carousel', 'trust_benefits')">
-                            <field name="item_ids">
-                                <list>
+                            <field name="item_ids" context="{'active_test': False}">
+                                <list decoration-muted="not active">
                                     <field name="sequence" widget="handle"/>
                                     <field name="title"/>
                                     <field name="subtitle" optional="show"/>
@@ -198,5 +198,6 @@
         <field name="name">Home Page Sections</field>
         <field name="res_model">icon.home.section</field>
         <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
     </record>
 </odoo>

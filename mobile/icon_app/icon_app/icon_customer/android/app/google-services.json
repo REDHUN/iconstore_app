@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "190692850873",
+    "project_id": "iconstore-118cc",
+    "storage_bucket": "iconstore-118cc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:190692850873:android:434db42800126182d5af68",
+        "android_client_info": {
+          "package_name": "in.iconstore.icon_customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCykutZJ24HI15zaCHox9uX9SO0d-IZMPY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

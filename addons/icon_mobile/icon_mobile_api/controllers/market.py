@@ -2,6 +2,7 @@
 import base64
 import binascii
 import re
+from datetime import timedelta
 
 from odoo import _, fields, http
 from odoo.exceptions import UserError
@@ -166,6 +167,13 @@ class IconMobileMarketApi(http.Controller):
             domain &= Domain('price', '<=', to_int(payload['max_price']))
         if str(payload.get('inspected') or '').lower() in ('1', 'true'):
             domain &= Domain('is_inspected', '=', True)
+        if str(payload.get('has_bill') or '').lower() in ('1', 'true'):
+            domain &= Domain('has_bill', '=', True)
+        if str(payload.get('has_box') or '').lower() in ('1', 'true'):
+            domain &= Domain('has_box', '=', True)
+        storage = (payload.get('storage') or '').strip()
+        if storage:
+            domain &= Domain('storage', 'ilike', storage)
         viewer = self._viewer(session)
         if str(payload.get('saved') or '').lower() in ('1', 'true'):
             if not viewer:
@@ -262,7 +270,10 @@ class IconMobileMarketApi(http.Controller):
         viewer = self._viewer(session)
         data = ser_listing(listing, viewer, full=True)
         if not data['is_mine']:
-            listing.view_count += 1
+            if viewer:
+                listing.record_unique_event(viewer, 'view')
+            else:
+                listing.view_count += 1
         return data
 
     @http.route(API_PREFIX + '/market/images/<int:image_id>', type='http', auth='public', methods=['GET'],
@@ -463,13 +474,41 @@ class IconMobileMarketApi(http.Controller):
             [('partner_id', 'child_of', partner.commercial_partner_id.id), ('state', '!=', 'removed')], limit=100)
         return [ser_listing(l, partner) for l in listings]
 
+    @api_route('/market/profile-summary', login=True, app='customer')
+    def profile_summary(self, payload, session):
+        partner = session.user_id.partner_id
+        commercial = partner.commercial_partner_id
+        Listing = request.env['icon.marketplace.listing'].sudo()
+        listings = Listing.search([
+            ('partner_id', 'child_of', commercial.id),
+            ('state', '!=', 'removed'),
+        ])
+        active_listings = listings.filtered(lambda l: l.state == 'active')
+        renew_cutoff = fields.Datetime.now() - timedelta(days=14)
+        listings_to_renew = active_listings.filtered(
+            lambda l: l.published_at and l.published_at <= renew_cutoff
+        )
+        seller_threads = request.env['icon.marketplace.thread'].sudo().search([
+            ('seller_id', 'child_of', commercial.id),
+            ('is_closed', '=', False),
+        ])
+        chats_to_answer = sum(1 for t in seller_threads if t.seller_unread > 0)
+        return {
+            'chats_to_answer': chats_to_answer,
+            'active_listings': len(active_listings),
+            'listings_to_renew': len(listings_to_renew),
+            'clicks_on_listings': sum(listings.mapped('view_count')),
+            'contact_taps': sum(listings.mapped('contact_count')),
+            'saved_count': sum(listings.mapped('favourite_count')),
+        }
+
     # ------------------------------------------------------------------
     # buyer actions
     # ------------------------------------------------------------------
     @api_route('/market/listings/<int:listing_id>/contact', methods=('POST',), login=True)
     def listing_contact(self, payload, session, listing_id):
         listing = self._public_listing(listing_id, session)
-        listing.contact_count += 1
+        listing.record_unique_event(session.user_id.partner_id, 'contact')
         return {'phone': listing.phone, 'whatsapp': listing.whatsapp}
 
     @api_route('/market/listings/<int:listing_id>/save', methods=('POST',), login=True, app='customer')

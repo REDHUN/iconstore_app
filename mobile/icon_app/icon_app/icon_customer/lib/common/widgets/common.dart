@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/api.dart';
@@ -181,10 +182,13 @@ class NetImage extends StatelessWidget {
         : null;
     return SizedBox(
       height: height,
-      child: Image.network(
-        url!,
+      child: Image(
+        image: ResizeImage.resizeIfNeeded(
+          null,
+          decodedHeight,
+          CachedNetworkImageProvider(url!),
+        ),
         fit: fit,
-        cacheHeight: decodedHeight,
         filterQuality: FilterQuality.medium,
         errorBuilder: (_, _, _) => fallback,
         loadingBuilder: (c, child, p) => p == null ? child : skeleton,

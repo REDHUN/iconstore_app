@@ -6,10 +6,12 @@ import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../core/colors/app_colors.dart';
 import '../../state/auth_state.dart';
+import '../chat_list/chat_list_screen.dart';
 import '../listing_details/listing_details_screen.dart';
 import '../login/login_screen.dart';
 import '../post_listing/post_listing_screen.dart';
 import 'my_listings_view_model.dart';
+import 'widgets/market_profile_dashboard.dart';
 import 'widgets/my_listing_row.dart';
 
 /// [embedded] when shown as a tab in [MarketScreen]: hides back arrow & FAB.
@@ -35,15 +37,16 @@ class _MyListingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthState>().user;
     return Consumer<MyListingsViewModel>(
       builder: (context, vm, _) {
         final body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PageHeader(
-              'My ads',
+              'Marketplace profile',
               back: !embedded,
-              subtitle: embedded ? 'The phones you are selling' : null,
+              subtitle: embedded ? 'Overview, performance & your ads' : null,
             ),
             Expanded(
               child: !vm.loggedIn
@@ -57,51 +60,84 @@ class _MyListingsView extends StatelessWidget {
                         if (await ensureLoggedIn(context)) vm.load();
                       },
                     )
-                  : vm.loading && vm.items.isEmpty
+                  : vm.loading && vm.items.isEmpty && vm.summary == null
                   ? const ShimmerList(count: 6)
-                  : vm.error != null && vm.items.isEmpty
+                  : vm.error != null && vm.items.isEmpty && vm.summary == null
                   ? ErrorView(vm.error!, onRetry: vm.load)
-                  : vm.items.isEmpty
-                  ? AnimatedEmptyState(
-                      kind: EmptyStateKind.listings,
-                      message:
-                          'Sell your phone to people near you. Posting is free.',
-                      actionLabel: 'Post a listing',
-                      onAction: () async {
-                        if (await openPostListing(context)) {
-                          vm.load();
-                        }
-                      },
-                    )
                   : RefreshIndicator(
                       onRefresh: vm.load,
-                      child: ListView.separated(
+                      child: ListView(
                         padding: EdgeInsets.fromLTRB(
                           16,
                           8,
                           16,
                           embedded ? 24 : 100,
                         ),
-                        itemCount: vm.items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) {
-                          final l = Map<String, dynamic>.from(
-                            vm.items[i] as Map,
-                          );
-                          return MyListingRow(
-                            listing: l,
-                            onTap: () async {
+                        children: [
+                          MarketProfileDashboard(
+                            user: user,
+                            summary: vm.summary,
+                            onCreateListing: () async {
+                              if (await openPostListing(context)) vm.load();
+                            },
+                            onOpenChats: () async {
                               await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      ListingScreen(listingId: l['id'] as int),
+                                  builder: (_) => const ChatListScreen(),
                                 ),
                               );
                               vm.load();
                             },
-                          );
-                        },
+                          ),
+                          const SizedBox(height: 24),
+                          const Text(
+                            'Your listings',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          if (vm.items.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: const Text(
+                                'No listings yet. Tap "Create listing" above to post your phone for free.',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            )
+                          else
+                            for (var i = 0; i < vm.items.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 10),
+                              MyListingRow(
+                                listing: Map<String, dynamic>.from(
+                                  vm.items[i] as Map,
+                                ),
+                                onTap: () async {
+                                  final id = (vm.items[i] as Map)['id'] as int;
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ListingScreen(listingId: id),
+                                    ),
+                                  );
+                                  vm.load();
+                                },
+                              ),
+                            ],
+                        ],
                       ),
                     ),
             ),

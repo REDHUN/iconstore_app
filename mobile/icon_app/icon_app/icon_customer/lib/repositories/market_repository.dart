@@ -35,6 +35,9 @@ class MarketRepository {
 
   Future<List<dynamic>> fetchMyListings() => _service.fetchMyListings();
 
+  Future<Map<String, dynamic>> fetchProfileSummary() =>
+      _service.fetchProfileSummary();
+
   Future<Map<String, dynamic>> fetchListingDetail(int listingId) =>
       _service.fetchListingDetail(listingId);
 

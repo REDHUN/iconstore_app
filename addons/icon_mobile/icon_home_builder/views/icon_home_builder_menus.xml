@@ -8,20 +8,6 @@
               sequence="1"
               groups="icon_base.group_icon_manager"/>
 
-    <menuitem id="menu_icon_home_layouts"
-              name="Home Page Layouts"
-              parent="icon_admin.menu_icon_admin_app"
-              action="action_icon_home_layout"
-              sequence="2"
-              groups="icon_base.group_icon_manager"/>
-
-    <menuitem id="menu_icon_home_sections"
-              name="Home Page Sections"
-              parent="icon_admin.menu_icon_admin_app"
-              action="action_icon_home_section"
-              sequence="3"
-              groups="icon_base.group_icon_manager"/>
-
     <menuitem id="menu_icon_home_banners"
               name="Banners"
               parent="icon_admin.menu_icon_admin_app"

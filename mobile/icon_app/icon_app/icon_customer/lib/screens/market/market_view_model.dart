@@ -55,7 +55,11 @@ class BrowseListingsViewModel extends ChangeNotifier {
   int? _brandId;
   String _sort = 'newest';
   String? _condition;
+  String? _storage;
   bool _inspectedOnly = false;
+  bool _hasBill = false;
+  bool _hasBox = false;
+  int? _minPrice;
   int? _maxPrice;
   int _page = 1;
   bool _hasMore = true;
@@ -79,7 +83,11 @@ class BrowseListingsViewModel extends ChangeNotifier {
   int? get brandId => _brandId;
   String get sort => _sort;
   String? get condition => _condition;
+  String? get storage => _storage;
   bool get inspectedOnly => _inspectedOnly;
+  bool get hasBill => _hasBill;
+  bool get hasBox => _hasBox;
+  int? get minPrice => _minPrice;
   int? get maxPrice => _maxPrice;
   bool get loading => _loading;
   Object? get error => _error;
@@ -90,14 +98,24 @@ class BrowseListingsViewModel extends ChangeNotifier {
   }
 
   int get filterCount => [
+    _brandId != null,
     _condition != null,
+    _storage != null,
+    _minPrice != null,
     _maxPrice != null,
     _inspectedOnly,
+    _hasBill,
+    _hasBox,
     _sort != 'newest',
   ].where((b) => b).length;
 
   bool get hasChipNarrowing =>
-      _brandId != null || _condition != null || _inspectedOnly;
+      _brandId != null ||
+      _condition != null ||
+      _storage != null ||
+      _inspectedOnly ||
+      _hasBill ||
+      _hasBox;
 
   bool get hasAnyFilter =>
       searchController.text.isNotEmpty ||
@@ -144,8 +162,12 @@ class BrowseListingsViewModel extends ChangeNotifier {
         'brand_id': _brandId,
         'sort': _sort,
         'condition': _condition,
+        'storage': _storage,
+        'min_price': _minPrice,
         'max_price': _maxPrice,
         'inspected': _inspectedOnly ? '1' : null,
+        'has_bill': _hasBill ? '1' : null,
+        'has_box': _hasBox ? '1' : null,
         ..._market.scopeQuery,
       });
       if (_disposed) return;
@@ -170,7 +192,10 @@ class BrowseListingsViewModel extends ChangeNotifier {
   void clearChipNarrowing() {
     _brandId = null;
     _condition = null;
+    _storage = null;
     _inspectedOnly = false;
+    _hasBill = false;
+    _hasBox = false;
     load(reset: true);
   }
 
@@ -189,6 +214,16 @@ class BrowseListingsViewModel extends ChangeNotifier {
     load(reset: true);
   }
 
+  void toggleHasBill() {
+    _hasBill = !_hasBill;
+    load(reset: true);
+  }
+
+  void toggleHasBox() {
+    _hasBox = !_hasBox;
+    load(reset: true);
+  }
+
   void setSort(String value) {
     if (_sort == value) return;
     _sort = value;
@@ -197,13 +232,23 @@ class BrowseListingsViewModel extends ChangeNotifier {
 
   void applyFilterSheet({
     required String sort,
+    required int? brandId,
     required String? condition,
+    required String? storage,
     required bool inspectedOnly,
+    required bool hasBill,
+    required bool hasBox,
+    required int? minPrice,
     required int? maxPrice,
   }) {
     _sort = sort;
+    _brandId = brandId;
     _condition = condition;
+    _storage = storage;
     _inspectedOnly = inspectedOnly;
+    _hasBill = hasBill;
+    _hasBox = hasBox;
+    _minPrice = minPrice;
     _maxPrice = maxPrice;
     load(reset: true);
   }
@@ -212,8 +257,12 @@ class BrowseListingsViewModel extends ChangeNotifier {
     searchController.clear();
     _brandId = null;
     _condition = null;
+    _storage = null;
+    _minPrice = null;
     _maxPrice = null;
     _inspectedOnly = false;
+    _hasBill = false;
+    _hasBox = false;
     _sort = 'newest';
     _market.setPlace(null);
     load(reset: true);

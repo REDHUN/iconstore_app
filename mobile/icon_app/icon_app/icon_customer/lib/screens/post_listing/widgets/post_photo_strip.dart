@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../core/colors/app_colors.dart';
@@ -35,7 +36,10 @@ class PostPhotoStrip extends StatelessWidget {
               height: 96,
               child: p.bytes != null
                   ? Image.memory(p.bytes!, fit: BoxFit.cover)
-                  : Image.network(p.url!, fit: BoxFit.cover),
+                  : Image(
+                      image: CachedNetworkImageProvider(p.url!),
+                      fit: BoxFit.cover,
+                    ),
             ),
           ),
           if (i == 0)

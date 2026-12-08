@@ -18,6 +18,7 @@ Website layer of the iCON store
         'data/website_data.xml',
         'views/homepage_templates.xml',
         'views/store_templates.xml',
+        'views/marketplace_templates.xml',
     ],
     'assets': {
         'web.assets_frontend': [

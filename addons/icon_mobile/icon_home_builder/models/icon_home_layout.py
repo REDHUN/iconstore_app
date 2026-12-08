@@ -39,7 +39,10 @@ class IconHomeLayout(models.Model):
     published_date = fields.Datetime('Published Date', readonly=True, copy=False)
     published_by = fields.Many2one('res.users', string='Published By', readonly=True, copy=False)
 
-    section_ids = fields.One2many('icon.home.section', 'layout_id', string='Sections', copy=True)
+    section_ids = fields.One2many(
+        'icon.home.section', 'layout_id', string='Sections', copy=True,
+        context={'active_test': False},
+    )
     version_ids = fields.One2many('icon.home.layout.version', 'layout_id', string='Version History', readonly=True)
     active_version_id = fields.Many2one('icon.home.layout.version', string='Live Published Version', readonly=True, copy=False)
 

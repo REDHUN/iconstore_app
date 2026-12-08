@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common/widgets/common.dart';
@@ -179,8 +180,11 @@ class PhotoViewerScreen extends StatelessWidget {
         PageView.builder(
           controller: PageController(initialPage: initial),
           itemCount: urls.length,
-          itemBuilder: (_, i) =>
-              InteractiveViewer(child: Center(child: Image.network(urls[i]))),
+          itemBuilder: (_, i) => InteractiveViewer(
+            child: Center(
+              child: Image(image: CachedNetworkImageProvider(urls[i])),
+            ),
+          ),
         ),
         Positioned(
           top: MediaQuery.of(context).padding.top + 12,
