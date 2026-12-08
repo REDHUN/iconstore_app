@@ -63,7 +63,7 @@ class TestStorageHttp(HttpCase, R2BackendCase):
                          'a 301 would be cached forever; got %s' % response.text[:300])
         self.assertEqual(response.headers['Location'],
                          'https://images.example.com/prod/%s' % attachment.store_fname)
-        self.assertIn('max-age', response.headers.get('Cache-Control', ''))
+        self.assertIn('max-age=0', response.headers.get('Cache-Control', ''))
 
     def test_signed_delivery_redirects_to_a_presigned_url(self):
         self.setup_r2(delivery='signed')

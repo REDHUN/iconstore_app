@@ -1,6 +1,9 @@
 # Docker Setup for iCON Mobile Store (Odoo 19)
 
 ## 1. Prepare Environment
+Run all commands from the project root, not the `docker` directory.
+Stop any native Odoo instance using port `8099` before starting Compose.
+
 1. Make sure **Docker Desktop** (Linux containers) is installed and running.
 2. Copy `.env.example` to `.env` and set a strong `DB_PASSWORD`:
    ```powershell
@@ -35,6 +38,7 @@ PostgreSQL dumps **do not** include Odoo binary images; those live in `.local-na
 ### Step 1: On the source PC (export DB + filestore archive)
 ```powershell
 $env:PGPASSWORD = (Get-Content -Raw .local-native\db-password).Trim()
+# Adjust the pg_dump.exe path if your PostgreSQL version/install location differs
 & "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -h 127.0.0.1 -p 55440 -U icon_local -Fc -f icon_native_dev.dump icon_native_dev
 tar -C .local-native\odoo-data\filestore\icon_native_dev -czf filestore.tar.gz .
 ```
@@ -42,21 +46,17 @@ Copy `icon_native_dev.dump` and `filestore.tar.gz` (plus `.env`) to the target c
 
 ### Step 2: On the target computer (restore DB + filestore into Compose volumes)
 ```powershell
-# 1. Start PostgreSQL and restore the database dump
-docker compose up -d db
+# 1. Start PostgreSQL, wait until healthy, and restore the database dump
+docker compose up -d --wait db
 docker compose exec -T db createdb -U icon_local icon_native_dev
 cmd /c "docker compose exec -T db pg_restore -U icon_local -d icon_native_dev --no-owner < icon_native_dev.dump"
 
-# 2. Start Odoo container so its exact Compose volume is mounted
-docker compose up -d --build odoo
+# 2. Build the Odoo image and populate the filestore BEFORE starting Odoo
+docker compose build odoo
+docker compose run --rm --no-deps --user root -T -v "${PWD}:/backup:ro" --entrypoint sh odoo -c "mkdir -p /var/lib/odoo/filestore/icon_native_dev && tar -xzf /backup/filestore.tar.gz -C /var/lib/odoo/filestore/icon_native_dev && chown -R odoo:odoo /var/lib/odoo/filestore"
 
-# 3. Extract filestore directly into /var/lib/odoo/filestore/icon_native_dev and fix ownership
-docker compose exec -T --user root odoo sh -c "mkdir -p /var/lib/odoo/filestore/icon_native_dev"
-docker compose cp filestore.tar.gz odoo:/tmp/filestore.tar.gz
-docker compose exec -T --user root odoo sh -c "tar -xzf /tmp/filestore.tar.gz -C /var/lib/odoo/filestore/icon_native_dev && rm -f /tmp/filestore.tar.gz && chown -R odoo:odoo /var/lib/odoo/filestore"
-
-# 4. Restart Odoo
-docker compose restart odoo
+# 3. Start Odoo
+docker compose up -d odoo
 ```
 
 ### Step 3: Verify images are served on the target computer
@@ -66,7 +66,9 @@ curl.exe -I http://localhost:8099/web/image/icon.device.brand/1/logo
 curl.exe -I http://localhost:8099/web/image/icon.device.model/1/image_512
 curl.exe -I http://localhost:8099/web/image/icon.repair.issue/1/image_512
 ```
-All three endpoints must return `HTTP/1.1 200 OK` with `Content-Type: image/...` (not `404`).
+With Local filestore selected, image endpoints return `200` with `Content-Type: image/...`.
+With R2 signed or public delivery, they return `302` with an R2 `Location` header.
+Neither mode should return `404`.
 
 ## 4. Flutter App Connection
 - Android emulator on the same host uses `http://10.0.2.2:8099` (`kDefaultApiUrl`).
@@ -74,12 +76,59 @@ All three endpoints must return `HTTP/1.1 200 OK` with `Content-Type: image/...`
 - Ensure Windows Firewall / host firewall on the target computer allows inbound TCP port `8099`.
 
 ## 5. Attachment Storage (local disk or Cloudflare R2)
-Images are stored on the `icon_odoo_data` volume by default. To keep them in Cloudflare R2
-instead, set `STORAGE_BACKEND=r2` and the `R2_*` values in `.env` (see `.env.example`), or
-configure it at **Settings > Attachment Storage** with no restart. The bucket setup, the
+Images are stored on the `icon_odoo_data` volume by default. Leave
+`STORAGE_BACKEND=` blank in `.env` to switch between Local filestore and Cloudflare R2
+at **Settings > Attachment Storage** without restarting. Set `STORAGE_BACKEND=file` or
+`STORAGE_BACKEND=r2` only to lock the choice from the container environment; after
+changing it, recreate Odoo with `docker compose up -d --force-recreate odoo`.
+Configure the `R2_*` values in `.env` or in Settings. The bucket setup, the
 delivery trade-offs, and the cutover and rollback runbooks are in `docs/STORAGE_BACKENDS.md`.
 
 Verify before migrating anything:
 ```powershell
 # Settings > Attachment Storage > Storage settings > "Test connection"
 ```
+
+## 6. Stop, start, and apply code changes
+
+```powershell
+# Stop Odoo and PostgreSQL; keep both database and filestore volumes
+docker compose stop
+# Start the same containers again
+docker compose start
+# Or remove the containers and network, while keeping the named volumes
+docker compose down
+docker compose up -d --wait
+```
+
+Run these from the project root. `docker compose down -v` deletes the database and
+filestore volumes; do not use it when you want to keep your data.
+
+The Dockerfile copies `addons/icon_mobile` and `docker/odoo.conf` into the image.
+For Python code or `docker/odoo.conf` changes that need no module upgrade, rebuild
+and recreate Odoo:
+
+```powershell
+docker compose up -d --build --force-recreate odoo
+docker compose logs -f --tail=100 odoo
+```
+
+If the change adds or changes Odoo models, fields, views, security rules, module
+data, or assets, stop Odoo, build the new image, and upgrade the affected module
+before serving requests. Replace `icon_storage` with its module name:
+
+```powershell
+docker compose stop odoo
+docker compose build odoo
+docker compose run --rm odoo -d icon_native_dev -u icon_storage --stop-after-init --no-http
+docker compose up -d odoo
+```
+
+For an `.env` change only, no image build is needed:
+
+```powershell
+docker compose up -d --force-recreate odoo
+```
+
+`docker compose restart odoo` restarts the existing container. It does not load a
+new image or changed environment values.
