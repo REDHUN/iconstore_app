@@ -9,4 +9,7 @@ String get kDefaultApiUrl {
   const fromBuild = String.fromEnvironment('API_URL');
   if (fromBuild.isNotEmpty) return fromBuild;
   return Platform.isAndroid ? 'http://10.0.2.2:8099' : 'http://localhost:8099';
+  // return Platform.isAndroid
+  //     ? 'https://server228.unifylabs.in'
+  //     : 'http://localhost:8099';
 }
