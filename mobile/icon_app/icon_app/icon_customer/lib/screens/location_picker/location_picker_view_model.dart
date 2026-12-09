@@ -178,6 +178,11 @@ class LocationPickerViewModel extends ChangeNotifier {
       }
       if (_disposed) return;
       _picked = place;
+      if (prompt) {
+        searchFocus.unfocus();
+        _suggestions = const [];
+        searchController.clear();
+      }
       onRequestCameraMove?.call();
     } finally {
       if (!_disposed) {

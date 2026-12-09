@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/design/icon_navigation.dart';
 import '../../core/colors/app_colors.dart';
+import '../../core/di/service_locator.dart';
+import '../../services/push_notification_service.dart';
 import '../../state/market_state.dart';
 import '../account/account_screen.dart';
 import '../market/market_screen.dart';
@@ -72,6 +74,7 @@ class MainShell extends StatelessWidget {
         initialService: initialService,
         initialStyle: style,
         marketState: c.read<MarketState>(),
+        pushService: resolve<PushNotificationService>(),
       ),
       child: const _MainShellView(),
     );

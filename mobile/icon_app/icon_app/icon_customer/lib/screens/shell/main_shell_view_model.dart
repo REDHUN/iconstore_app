@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../repositories/shop_repository.dart';
+import '../../services/push_notification_service.dart';
 import '../../state/market_state.dart';
 
 /// Which navigation layout the shell draws. The user picks this in Account;
@@ -89,6 +90,7 @@ class LauncherViewModel extends ChangeNotifier {
 class MainShellViewModel extends ChangeNotifier {
   final ShopRepository _shopRepository;
   final MarketState? marketState;
+  final PushNotificationService? pushService;
 
   NavStyle _style;
   ShellTab _tab;
@@ -100,12 +102,18 @@ class MainShellViewModel extends ChangeNotifier {
     NavStyle initialStyle = NavStyle.oneBar,
     ShopRepository? shopRepository,
     this.marketState,
+    this.pushService,
   }) : _tab = ShellTab.values[initialService.clamp(0, 2)],
        _style = initialStyle,
        _shopRepository = shopRepository ?? resolve<ShopRepository>() {
-    if (_tab == ShellTab.market) {
-      unawaited(_ensureMarketLocation());
+    if (pushService != null || marketState != null) {
+      unawaited(_requestHomePermissions());
     }
+  }
+
+  Future<void> _requestHomePermissions() async {
+    await pushService?.requestPermission();
+    await _ensureMarketLocation();
   }
 
   NavStyle get style => _style;

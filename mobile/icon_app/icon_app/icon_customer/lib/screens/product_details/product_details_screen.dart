@@ -11,6 +11,7 @@ import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
+import '../cart/cart_screen.dart';
 import 'product_details_view_model.dart';
 import 'widgets/product_attribute_selector.dart';
 import 'widgets/product_hero.dart';
@@ -59,14 +60,15 @@ class _ProductView extends StatelessWidget {
                 titleSpacing: 0,
                 backgroundColor: d.background,
                 surfaceTintColor: AppColors.transparent,
-                shadowColor: AppColors.transparent,
+                shadowColor: d.border,
                 elevation: 0,
-                scrolledUnderElevation: 0,
+                scrolledUnderElevation: 0.5,
                 systemOverlayStyle: SystemUiOverlayStyle.dark,
-                shape: Border(bottom: BorderSide(color: d.border)),
-                toolbarHeight: 56,
+                toolbarHeight: 60,
                 title: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: IconSpace.sm),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IconSpace.screen,
+                  ),
                   child: Row(
                     children: [
                       IconActionButton(
@@ -74,7 +76,22 @@ class _ProductView extends StatelessWidget {
                         tooltip: 'Back',
                         onTap: () => Navigator.maybePop(context),
                       ),
-                      const Spacer(),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: IconSpace.md,
+                          ),
+                          child: p == null
+                              ? const SizedBox.shrink()
+                              : Text(
+                                  '${p['name'] ?? ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: IconType.product,
+                                ),
+                        ),
+                      ),
                       const CartButton(),
                     ],
                   ),
@@ -157,23 +174,47 @@ class _ProductView extends StatelessWidget {
           ),
           bottomNavigationBar: p == null
               ? null
-              : TotalBar(
-                  label: 'Total',
-                  amount: inr(price),
-                  action: inStock ? 'Add to bag' : 'Sold out',
-                  onPressed: inStock
-                      ? () {
-                          context.read<CartState>().add(
-                            CartItem(
-                              productId: variant!['product_id'] as int,
-                              name: vm.variantName,
-                              image: p['image'] as String?,
-                              price: (variant['price'] as num).toDouble(),
-                            ),
-                          );
-                          showMessage(context, 'Added to bag', success: true);
-                        }
-                      : null,
+              : Selector<CartState, int>(
+                  selector: (_, cart) {
+                    final pid = variant?['product_id'];
+                    if (pid == null) return 0;
+                    for (final item in cart.items) {
+                      if (item.productId == pid) return item.qty;
+                    }
+                    return 0;
+                  },
+                  builder: (context, qtyInCart, _) {
+                    final inBag = inStock && qtyInCart > 0;
+                    return TotalBar(
+                      label: 'Total',
+                      amount: inr(price),
+                      action: !inStock
+                          ? 'Sold out'
+                          : inBag
+                          ? 'Go to bag ($qtyInCart)'
+                          : 'Add to bag',
+                      onPressed: !inStock
+                          ? null
+                          : inBag
+                          ? () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const CartScreen(),
+                              ),
+                            )
+                          : () {
+                              AppHaptics.light();
+                              context.read<CartState>().add(
+                                CartItem(
+                                  productId: variant!['product_id'] as int,
+                                  name: vm.variantName,
+                                  image: p['image'] as String?,
+                                  price: (variant['price'] as num).toDouble(),
+                                ),
+                              );
+                            },
+                    );
+                  },
                 ),
         );
       },

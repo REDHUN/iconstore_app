@@ -95,11 +95,22 @@ class PushNotificationService {
     }
   }
 
+  /// Requests notification permission once per session (after splash/onboarding)
+  /// and syncs the FCM token if the user is already authenticated.
+  Future<void> requestPermission() async {
+    if (!_initialized || _permissionRequested) return;
+    _permissionRequested = true;
+    try {
+      await FirebaseMessaging.instance.requestPermission();
+      if (_api.hasToken) {
+        await syncToken();
+      }
+    } catch (e) {
+      debugPrint('Push permission request failed: $e');
+    }
+  }
+
   /// Registers the current device's FCM token with Odoo when authenticated.
-  ///
-  /// Notification permission is requested here (after sign-in) rather than
-  /// during cold-start initialization so the OS prompt never blocks the splash
-  /// screen.
   Future<void> syncToken({String? overrideToken}) async {
     if (!_initialized || !_api.hasToken) return;
     try {
