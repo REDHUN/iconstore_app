@@ -6,17 +6,23 @@
         t-if below is the whole of that guarantee, so Sales, Settings and every
         other application are untouched.
 
-        Accessibility: the whole thing is a <nav> with a label, groups are real
-        <button> elements carrying aria-expanded, and the active entry is marked
-        with aria-current, so a screen reader and keyboard tabbing both work
-        without any extra handling.
+        Layout: a brand block, a search box, the menu, and a pinned foot
+        carrying configuration and the signed-in user. Groups are drawn as
+        quiet captions with their entries listed flat underneath, rather than
+        as drawers that have to be opened: the whole workspace is twelve or so
+        screens, and a list you can read in one glance beats a list you have to
+        unfold. Icon-only mode still folds each group down to a single row,
+        because there is no room there for anything else.
+
+        Accessibility: the whole thing is a <nav> with a label, every row is a
+        real <button>, group captions are tied to their list with
+        aria-labelledby, and the active entry is marked with aria-current, so a
+        screen reader and keyboard tabbing both work without extra handling.
 
         aria-expanded is written out as the strings 'true' and 'false' on
         purpose. It is not an HTML boolean attribute: assistive technology reads
         its value, and absent means "not expandable", which is a different
-        statement from "collapsed". A t-att- expression returning the boolean
-        true would render aria-expanded="", which no screen reader announces as
-        expanded.
+        statement from "collapsed".
     -->
     <t t-name="icon_admin.Sidebar">
         <t t-if="state.visible">
@@ -36,8 +42,19 @@
                  }"
                  aria-label="iCON Store navigation">
 
+                <!-- ================= Brand ================= -->
                 <div class="o_icon_sidebar_head">
-                    <span class="o_icon_sidebar_brand" t-if="!state.collapsed">iCON Store</span>
+                    <span class="o_icon_sidebar_mark" aria-hidden="true">iC</span>
+                    <span class="o_icon_sidebar_brand" t-if="!state.collapsed">
+                        <!--
+                            The subtitle does not name the section: the
+                            switcher immediately below says which one is on
+                            show, and the same word stacked twice reads as a
+                            rendering fault rather than emphasis.
+                        -->
+                        <strong>iCON Admin</strong>
+                        <small>Business workspace</small>
+                    </span>
                     <button class="o_icon_sidebar_collapse btn"
                             t-on-click="() => this.toggleCollapsed()"
                             t-att-aria-label="state.collapsed ? 'Expand the navigation' : 'Collapse the navigation'"
@@ -47,47 +64,151 @@
                     </button>
                 </div>
 
-                <ul class="o_icon_sidebar_items">
-                    <li t-foreach="state.groups" t-as="group" t-key="group.id"
-                        class="o_icon_sidebar_group"
-                        t-att-class="{ o_icon_sidebar_group_open: isGroupOpen(group) }">
+                <!--
+                    ================= Section switcher =================
 
-                        <button class="o_icon_sidebar_item o_icon_sidebar_group_head"
+                    Store, Marketplace and Repair are three operations sharing
+                    one menu, and almost nobody works in more than one at a
+                    time. The switcher names the one on show and offers the
+                    other two; the menu below then lists that section alone.
+
+                    A dropdown rather than three side-by-side segments: three
+                    labels cannot share a 290px rail without the longest of
+                    them wrapping, and a control that changes shape depending
+                    on which option is current looks broken. One row of a known
+                    width does not.
+
+                    Odoo's own Dropdown is used rather than a hand-rolled
+                    popover, so click-away, Escape, arrow-key navigation,
+                    aria-expanded and the caret all behave the way they do
+                    everywhere else in the back office.
+                -->
+                <Dropdown menuClass="'o_icon_sidebar_section_menu'" position="'bottom-start'">
+                    <button class="o_icon_sidebar_section_toggle btn"
+                            t-att-class="{ 'o-dropdown--no-caret': state.collapsed }"
+                            t-att-title="'Section: ' + sectionLabel"
+                            aria-label="Change section">
+                        <i class="o_icon_sidebar_section_glyph fa" t-att-class="sectionIcon"
+                           role="img" aria-hidden="true"/>
+                        <span class="o_icon_sidebar_section_current" t-if="!state.collapsed"
+                              t-esc="sectionLabel"/>
+                    </button>
+
+                    <t t-set-slot="content">
+                        <DropdownItem t-foreach="sections" t-as="section" t-key="section.id"
+                                      class="'o_icon_sidebar_section_item'"
+                                      attrs="{ 'aria-current': section.current ? 'true' : 'false' }"
+                                      onSelected="() => this.selectSection(section.id)">
+                            <i class="fa fa-fw" t-att-class="section.icon"
+                               role="img" aria-hidden="true"/>
+                            <span class="o_icon_sidebar_section_name" t-esc="section.label"/>
+                            <i class="fa fa-check o_icon_sidebar_section_tick"
+                               t-if="section.current" role="img" aria-hidden="true"/>
+                        </DropdownItem>
+                    </t>
+                </Dropdown>
+
+                <!--
+                    Search. It filters the menu names already on screen rather
+                    than querying anything, so it is instant and can never show
+                    an entry the user is not allowed to open.
+                -->
+                <div class="o_icon_sidebar_search" t-if="!state.collapsed">
+                    <i class="fa fa-search o_icon_sidebar_search_icon" role="img" aria-hidden="true"/>
+                    <input type="text" class="o_icon_sidebar_search_input"
+                           placeholder="Jump to…"
+                           aria-label="Search the iCON Store menu"
+                           t-att-value="state.query"
+                           t-on-input="(ev) => this.onSearchInput(ev)"
+                           t-on-keydown="(ev) => this.onSearchKeydown(ev)"/>
+                    <button class="o_icon_sidebar_search_clear btn" t-if="state.query"
+                            t-on-click="() => this.clearSearch()"
+                            aria-label="Clear the search" title="Clear the search">
+                        <i class="fa fa-times" role="img" aria-hidden="true"/>
+                    </button>
+                </div>
+
+                <p class="o_icon_sidebar_no_result" t-if="noSearchResults" role="status">
+                    Nothing in the menu matches that.
+                </p>
+
+                <!--
+                    The search looks inside the section on show first. When it
+                    finds nothing there it searches the whole menu instead, and
+                    says so. Otherwise someone in Store typing "repair" would
+                    be told the menu has no such screen, which is not true.
+                -->
+                <p class="o_icon_sidebar_scope" t-if="searchingElsewhere" role="status">
+                    Not in <t t-esc="sectionLabel"/> — showing matches from the other sections.
+                </p>
+
+                <!-- ================= Menu ================= -->
+                <ul class="o_icon_sidebar_items">
+                    <li t-foreach="navGroups" t-as="group" t-key="group.id"
+                        class="o_icon_sidebar_group">
+
+                        <!--
+                            Icon-only mode, or a group that is a screen in its
+                            own right: one row. Clicking a folded group opens
+                            the sidebar on it rather than expanding something
+                            nobody can read.
+                        -->
+                        <button t-if="state.collapsed or !group.children.length"
+                                class="o_icon_sidebar_item"
                                 t-att-class="{
                                     o_icon_sidebar_active: isActive(group),
-                                    o_icon_sidebar_has_active: !isGroupOpen(group) and hasActiveChild(group),
+                                    o_icon_sidebar_has_active: hasActiveChild(group),
                                 }"
                                 t-on-click="() => this.onGroupClick(group)"
-                                t-att-aria-expanded="group.children.length ? (isGroupOpen(group) ? 'true' : 'false') : undefined"
                                 t-att-aria-current="isActive(group) ? 'page' : undefined"
                                 t-att-title="group.name">
                             <i class="o_icon_sidebar_icon fa" t-att-class="group.icon"
                                role="img" aria-hidden="true"/>
                             <span class="o_icon_sidebar_label" t-if="!state.collapsed"
                                   t-esc="group.name"/>
-                            <i t-if="!state.collapsed and group.children.length"
-                               class="o_icon_sidebar_caret fa fa-angle-down"
-                               role="img" aria-hidden="true"/>
                         </button>
 
-                        <!--
-                            Submenus are only in the DOM while their group is
-                            open, so a collapsed group costs nothing to render
-                            and cannot be reached by keyboard by accident.
-                        -->
-                        <ul class="o_icon_sidebar_children"
-                            t-if="group.children.length and isGroupOpen(group) and !state.collapsed">
-                            <li t-foreach="group.children" t-as="child" t-key="child.id">
-                                <button class="o_icon_sidebar_item o_icon_sidebar_child"
-                                        t-att-class="{ o_icon_sidebar_active: isActive(child) }"
-                                        t-on-click="() => this.openEntry(child)"
-                                        t-att-aria-current="isActive(child) ? 'page' : undefined">
-                                    <span class="o_icon_sidebar_label" t-esc="child.name"/>
-                                </button>
-                            </li>
-                        </ul>
+                        <t t-else="">
+                            <p class="o_icon_sidebar_caption"
+                               t-att-id="'o_icon_cap_' + group.id" t-esc="group.name"/>
+                            <ul class="o_icon_sidebar_children"
+                                t-att-aria-labelledby="'o_icon_cap_' + group.id">
+                                <li t-foreach="group.children" t-as="child" t-key="child.id">
+                                    <button class="o_icon_sidebar_item o_icon_sidebar_child"
+                                            t-att-class="{ o_icon_sidebar_active: isActive(child) }"
+                                            t-on-click="() => this.openEntry(child)"
+                                            t-att-aria-current="isActive(child) ? 'page' : undefined"
+                                            t-att-title="child.name">
+                                        <i class="o_icon_sidebar_icon fa" t-att-class="child.icon"
+                                           role="img" aria-hidden="true"/>
+                                        <span class="o_icon_sidebar_label" t-esc="child.name"/>
+                                    </button>
+                                </li>
+                            </ul>
+                        </t>
                     </li>
                 </ul>
+
+                <!-- ================= Pinned foot ================= -->
+                <div class="o_icon_sidebar_foot">
+                    <button class="o_icon_sidebar_item" t-if="footerGroup"
+                            t-att-class="{ o_icon_sidebar_active: isFooterActive(footerGroup) }"
+                            t-on-click="() => this.onFooterClick(footerGroup)"
+                            t-att-aria-current="isFooterActive(footerGroup) ? 'page' : undefined"
+                            t-att-title="footerGroup.name">
+                        <i class="o_icon_sidebar_icon fa fa-cog" role="img" aria-hidden="true"/>
+                        <span class="o_icon_sidebar_label" t-if="!state.collapsed"
+                              t-esc="footerGroup.name"/>
+                    </button>
+
+                    <div class="o_icon_sidebar_user" t-att-title="userName">
+                        <span class="o_icon_sidebar_avatar" aria-hidden="true" t-esc="userInitial"/>
+                        <span class="o_icon_sidebar_who" t-if="!state.collapsed">
+                            <strong t-esc="userName"/>
+                            <small>iCON staff</small>
+                        </span>
+                    </div>
+                </div>
             </nav>
 
             <!-- Tapping the content closes an overlaid sidebar. -->

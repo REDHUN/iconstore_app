@@ -1,12 +1,12 @@
 {
     'name': 'iCON Store - Mobile API',
-    'version': '19.0.1.4.0',
+    'version': '19.0.1.5.0',
     'summary': 'JSON REST API for the iCON customer and staff mobile apps (Flutter)',
     'description': """
 REST API used by the iCON Flutter apps
 ======================================
 Customer app: phone OTP login, catalog, sell-phone quote and pickup booking, repair booking,
-refurbished shop with cart / checkout (Razorpay via Odoo payment page or cash on delivery),
+refurbished shop with cart / checkout (Razorpay paid inside the app, or cash on delivery),
 order / request tracking, in-app notifications, push tokens.
 
 Marketplace: customers post phone ads (photos, price, condition, city); buyers save ads, chat with the
@@ -24,7 +24,7 @@ Authentication: "Authorization: Bearer <token>".
     'author': 'iCON',
     'category': 'iCON Store',
     'license': 'LGPL-3',
-    'depends': ['icon_buyback', 'icon_repair', 'icon_refurb', 'website_sale', 'portal'],
+    'depends': ['icon_buyback', 'icon_repair', 'icon_refurb', 'website_sale', 'portal', 'payment'],
     'external_dependencies': {'python': ['requests', 'cryptography']},
     'data': [
         'security/ir.model.access.csv',

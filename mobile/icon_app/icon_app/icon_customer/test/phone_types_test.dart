@@ -81,7 +81,7 @@ void main() {
     expect(vm.refurbishedPhones.map((p) => p['id']), [3]);
   });
 
-  for (final label in ['New', 'Second-hand', 'Refurbished']) {
+  for (final label in ['Brand New', 'iCON Renewed', 'Pre-Owned']) {
     testWidgets('product details display $label without certification claim', (
       tester,
     ) async {
@@ -126,14 +126,14 @@ void main() {
       ),
     );
     expect(find.text('All phones'), findsOneWidget);
-    expect(find.text('New'), findsOneWidget);
-    expect(find.text('Second-hand'), findsOneWidget);
-    expect(find.text('Refurbished'), findsOneWidget);
+    expect(find.text('Brand New'), findsOneWidget);
+    expect(find.text('iCON Renewed'), findsOneWidget);
+    expect(find.text('Pre-Owned'), findsOneWidget);
 
     final newText = tester.widget<AnimatedDefaultTextStyle>(
       find
           .ancestor(
-            of: find.text('New'),
+            of: find.text('Brand New'),
             matching: find.byType(AnimatedDefaultTextStyle),
           )
           .first,

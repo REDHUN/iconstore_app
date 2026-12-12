@@ -113,9 +113,14 @@ class BrowseListingsViewModel extends ChangeNotifier {
       _brandId != null ||
       _condition != null ||
       _storage != null ||
+      _minPrice != null ||
+      _maxPrice != null ||
       _inspectedOnly ||
       _hasBill ||
       _hasBox;
+
+  bool isBudgetSelected(int? min, int? max) =>
+      _minPrice == min && _maxPrice == max;
 
   bool get hasAnyFilter =>
       searchController.text.isNotEmpty ||
@@ -193,9 +198,33 @@ class BrowseListingsViewModel extends ChangeNotifier {
     _brandId = null;
     _condition = null;
     _storage = null;
+    _minPrice = null;
+    _maxPrice = null;
     _inspectedOnly = false;
     _hasBill = false;
     _hasBox = false;
+    load(reset: true);
+  }
+
+  void toggleBudget(int? min, int? max) {
+    if (_minPrice == min && _maxPrice == max) {
+      _minPrice = null;
+      _maxPrice = null;
+    } else {
+      _minPrice = min;
+      _maxPrice = max;
+    }
+    load(reset: true);
+  }
+
+  void clearPriceRange() {
+    _minPrice = null;
+    _maxPrice = null;
+    load(reset: true);
+  }
+
+  void clearStorage() {
+    _storage = null;
     load(reset: true);
   }
 
@@ -265,6 +294,57 @@ class BrowseListingsViewModel extends ChangeNotifier {
     _hasBox = false;
     _sort = 'newest';
     _market.setPlace(null);
+    load(reset: true);
+  }
+
+  Future<Map<String, dynamic>> saveCurrentSearch() async {
+    final p = _market.place;
+    return _repository.createSavedSearch({
+      'q': searchController.text.trim(),
+      'brand_id': _brandId,
+      'condition': _condition,
+      'storage': _storage,
+      'min_price': _minPrice,
+      'max_price': _maxPrice,
+      'inspected': _inspectedOnly,
+      'has_bill': _hasBill,
+      'has_box': _hasBox,
+      if (p != null) ...{
+        'lat': p.lat,
+        'lng': p.lng,
+        'radius_km': _market.radiusKm,
+        'place_name': p.name,
+        'city': p.city.isNotEmpty ? p.city : p.name,
+      },
+    });
+  }
+
+  Future<List<dynamic>> fetchSavedSearches() =>
+      _repository.fetchSavedSearches();
+
+  Future<void> deleteSavedSearch(int id) => _repository.deleteSavedSearch(id);
+
+  Future<void> applySavedSearch(Map<String, dynamic> s) async {
+    searchController.text = '${s['q'] ?? ''}';
+    _brandId = s['brand_id'] as int?;
+    _condition = s['condition'] as String?;
+    _storage = s['storage'] as String?;
+    _minPrice = s['min_price'] as int?;
+    _maxPrice = s['max_price'] as int?;
+    _inspectedOnly = s['inspected'] == true;
+    _hasBill = s['has_bill'] == true;
+    _hasBox = s['has_box'] == true;
+    if (s['lat'] is num && s['lng'] is num) {
+      await _market.setPlace(
+        MarketPlace(
+          lat: (s['lat'] as num).toDouble(),
+          lng: (s['lng'] as num).toDouble(),
+          name: '${s['place_name'] ?? s['city'] ?? 'Saved area'}',
+          city: '${s['city'] ?? ''}',
+        ),
+        radiusKm: (s['radius_km'] as num?)?.toDouble(),
+      );
+    }
     load(reset: true);
   }
 

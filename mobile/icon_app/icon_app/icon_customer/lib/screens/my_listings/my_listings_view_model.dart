@@ -13,6 +13,7 @@ class MyListingsViewModel extends ChangeNotifier {
   Object? _error;
   List<dynamic> _items = const [];
   Map<String, dynamic>? _summary;
+  String _filter = 'all';
   bool _disposed = false;
 
   MyListingsViewModel({
@@ -28,6 +29,55 @@ class MyListingsViewModel extends ChangeNotifier {
   Object? get error => _error;
   List<dynamic> get items => _items;
   Map<String, dynamic>? get summary => _summary;
+  String get filter => _filter;
+
+  List<dynamic> get filteredItems {
+    if (_filter == 'all') return _items;
+    return _items.where((raw) {
+      final m = raw as Map;
+      if (_filter == 'active') return m['state'] == 'active';
+      if (_filter == 'sold') return m['state'] == 'sold';
+      if (_filter == 'renew') return m['needs_renewal'] == true;
+      return true;
+    }).toList();
+  }
+
+  int countFor(String key) {
+    if (key == 'all') return _items.length;
+    return _items.where((raw) {
+      final m = raw as Map;
+      if (key == 'active') return m['state'] == 'active';
+      if (key == 'sold') return m['state'] == 'sold';
+      if (key == 'renew') return m['needs_renewal'] == true;
+      return false;
+    }).length;
+  }
+
+  void setFilter(String value) {
+    if (_filter == value) return;
+    _filter = value;
+    notifyListeners();
+  }
+
+  Future<Object?> renewListing(int listingId) async {
+    try {
+      await _repository.renewListing(listingId);
+      await load();
+      return null;
+    } catch (e) {
+      return e;
+    }
+  }
+
+  Future<Object?> setListingState(int listingId, String state) async {
+    try {
+      await _repository.updateListingStatus(listingId, state);
+      await load();
+      return null;
+    } catch (e) {
+      return e;
+    }
+  }
 
   void _onAuthChanged() {
     if (_disposed) return;
@@ -50,7 +100,9 @@ class MyListingsViewModel extends ChangeNotifier {
     try {
       final results = await Future.wait([
         _repository.fetchMyListings(),
-        _repository.fetchProfileSummary().catchError((_) => <String, dynamic>{}),
+        _repository.fetchProfileSummary().catchError(
+          (_) => <String, dynamic>{},
+        ),
       ]);
       if (_disposed) return;
       _items = results[0] as List<dynamic>;

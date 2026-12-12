@@ -47,6 +47,7 @@ dependencies:
   get_it: ^9.3.0
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  razorpay_flutter: ^1.4.7
 
 dev_dependencies:
   flutter_test:

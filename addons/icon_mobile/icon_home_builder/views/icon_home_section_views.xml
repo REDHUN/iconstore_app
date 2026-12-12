@@ -4,15 +4,20 @@
         <field name="name">icon.home.section.list</field>
         <field name="model">icon.home.section</field>
         <field name="arch" type="xml">
+            <!-- A hidden section is greyed out, so the list shows at a glance
+                 what customers are actually seeing. -->
             <list decoration-muted="not active">
                 <field name="sequence" widget="handle"/>
-                <field name="layout_id" optional="show"/>
-                <field name="name"/>
-                <field name="section_type"/>
-                <field name="title"/>
-                <field name="collection_id" optional="show"/>
-                <field name="card_style" optional="show"/>
-                <field name="active" widget="boolean_toggle"/>
+                <field name="layout_id" string="Layout" optional="show"/>
+                <field name="name" string="Name (internal)"/>
+                <field name="section_type" string="Kind" widget="badge"/>
+                <field name="title" string="Heading customers see"/>
+                <field name="collection_id" string="Shows" optional="show"/>
+                <field name="card_style" string="Card style" optional="hide"/>
+                <field name="active" widget="boolean_toggle" string="Visible"/>
+                <!-- One row is one section, so the preview belongs on the row:
+                     it saves opening a section to find out it is the wrong one. -->
+                <widget name="icon_section_preview_button" options="{'string': 'Preview'}"/>
                 <button name="action_duplicate_section" type="object" string="Duplicate" icon="fa-copy" class="btn-link"/>
             </list>
         </field>
@@ -24,35 +29,112 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_duplicate_section" type="object" string="Duplicate Section" class="btn-secondary"/>
+                    <!--
+                        Hidden inside the Home Page Studio, which puts a copy
+                        button on the section's own row. Two buttons doing the
+                        same thing in one screen only invites the question of
+                        how they differ.
+                    -->
+                    <button name="action_duplicate_section" type="object" string="Duplicate Section"
+                            class="btn-secondary" invisible="context.get('icon_studio')"/>
+                    <!--
+                        The panel on the right is for watching a change land as
+                        you type. This is for looking properly: a bigger phone,
+                        room around it, and it works the same in a narrow window
+                        where the panel has dropped below the fields.
+                    -->
+                    <widget name="icon_section_preview_button" options="{'string': 'Preview this section'}"/>
                 </header>
                 <sheet>
+                    <!--
+                        The preview floats at the top right, so the fields and
+                        their result are on screen together: change a colour on
+                        the left, watch the phone on the right. It is placed
+                        first in the sheet for the same reason oe_avatar is,
+                        and the form flows around it.
+                    -->
+                    <div class="o_isp_wrap">
+                        <widget name="icon_section_preview"/>
+                    </div>
+                    <!--
+                        "Name" and "Title" are the single most confusing pair on
+                        this form: one is for the team, one is for customers.
+                        Saying so here costs three lines and saves the question
+                        being asked every time somebody new opens the screen.
+                    -->
+                    <div class="alert alert-info mb-3" role="status" invisible="context.get('icon_studio')">
+                        <strong>Name</strong> is only for you and your team, in this list.
+                        What customers read on their phone is <strong>Heading</strong>,
+                        further down.
+                    </div>
                     <div class="oe_title">
-                        <label for="name"/>
-                        <h1><field name="name" placeholder="Deals of the Day"/></h1>
+                        <label for="name" string="Name (internal)"/>
+                        <h1><field name="name" placeholder="e.g. Deals row - top of page"/></h1>
                     </div>
                     <group>
-                        <group string="Section Type &amp; Placement">
-                            <field name="layout_id"/>
-                            <field name="section_type"/>
-                            <field name="sequence"/>
-                            <field name="active" widget="boolean_toggle"/>
+                        <group string="What this section is, and where it sits">
+                            <field name="layout_id" string="Part of layout"
+                                   invisible="context.get('icon_studio')"
+                                   help="The home page this section appears on."/>
+                            <field name="section_type" string="Kind of section"
+                                   help="Decides what the section shows and which settings below apply. Changing it may clear settings that the new kind does not use."/>
+                            <!--
+                                The note from App Management > Kinds of Section,
+                                under the dropdown rather than behind a tooltip:
+                                choosing the kind is the moment somebody needs it,
+                                and it follows the chosen kind as it changes.
+                            -->
+                            <field name="section_type_help" nolabel="1" colspan="2" readonly="1"
+                                   class="text-muted fst-italic small ms-2 mb-2"
+                                   invisible="not section_type_help"/>
+                            <field name="sequence" string="Position"
+                                   invisible="context.get('icon_studio')"
+                                   help="Lower numbers sit higher on the page. It is easier to drag the rows in the layout than to type a number here."/>
+                            <field name="active" widget="boolean_toggle" string="Visible to customers"
+                                   help="Switch off to take the section off the home page without deleting it or its content."/>
                         </group>
-                        <group string="Header &amp; Visibility" invisible="section_type == 'spacer_divider'">
-                            <field name="show_header"/>
-                            <field name="title" invisible="not show_header and section_type not in ('announcement_strip', 'large_promo_banner')" placeholder="Deals of the Day"/>
-                            <field name="subtitle" invisible="not show_header and section_type not in ('announcement_strip', 'large_promo_banner')"/>
-                            <field name="show_view_all" invisible="section_type not in ('product_carousel', 'product_grid', 'mixed_category_grid', 'brand_grid', 'countdown_sale', 'recommended_products')"/>
-                            <field name="view_all_label" invisible="not show_view_all or section_type not in ('product_carousel', 'product_grid', 'mixed_category_grid', 'brand_grid', 'countdown_sale', 'recommended_products')"/>
-                            <field name="date_start"/>
-                            <field name="date_end"/>
+                        <group string="What customers read" invisible="section_type == 'spacer_divider'">
+                            <field name="show_header" string="Show a heading"/>
+                            <!--
+                                Promotional strip is in this list because its own
+                                defaults switch the heading off, and the app skips
+                                such a strip unless it has a picture or a heading:
+                                the advice "fill in Heading" pointed at a field the
+                                form was hiding.
+                            -->
+                            <field name="title" string="Heading"
+                                   help="The heading customers read on their phone, above this section. Not the same as Name, which only your team sees."
+                                   invisible="not show_header and section_type not in ('announcement_strip', 'large_promo_banner', 'promotional_strip')" placeholder="Deals of the Day"/>
+                            <field name="subtitle" string="Smaller line under it"
+                                   help="Optional. A quieter line under the heading, for example “Best savings on tested phones”."
+                                   invisible="not show_header and section_type not in ('announcement_strip', 'large_promo_banner', 'promotional_strip')"/>
+                            <field name="show_view_all" string="Show a &quot;See all&quot; link"
+                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'mixed_category_grid', 'brand_grid', 'countdown_sale', 'recommended_products')"/>
+                            <field name="view_all_label" string="Link wording"
+                                   invisible="not show_view_all or section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'mixed_category_grid', 'brand_grid', 'countdown_sale', 'recommended_products')"/>
+                            <field name="editorial_label" string="Editorial badge label"
+                                   placeholder="CUSTOMER FAVOURITE"
+                                   invisible="section_type != 'editorial_featured_collection'"/>
+                            <field name="date_start" string="Appears from"
+                                   help="Leave empty to show it as soon as the layout is published."/>
+                            <field name="date_end" string="Disappears after"
+                                   help="Leave empty to keep it on the page until you hide or delete it. Useful for a sale that ends on a known date."/>
                         </group>
                     </group>
 
-                    <group string="Content Source" invisible="section_type in ('spacer_divider', 'search_bar', 'recently_viewed')">
+                    <!--
+                        Only the rows that belong to the chosen kind of section
+                        are shown, so the form stays short. That is already how
+                        it worked; the group now says why it is short.
+                    -->
+                    <group string="What goes in it" invisible="section_type in ('spacer_divider', 'search_bar', 'recently_viewed', 'compact_recently_viewed')">
                         <group>
+                            <!-- featured_product reads a collection too: it
+                                 features the first phone in it. -->
+                            <field name="featured_product_id"
+                                   invisible="section_type not in ('editorial_featured_collection', 'featured_product')"/>
                             <field name="collection_id"
-                                   invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale')"/>
+                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'countdown_sale', 'featured_product')"/>
                             <field name="campaign_id"
                                    invisible="section_type not in ('countdown_sale', 'banner_carousel', 'promotional_strip', 'large_promo_banner', 'product_carousel')"/>
                             <field name="banner_ids" widget="many2many_tags"
@@ -62,7 +144,8 @@
                             <field name="brand_ids" widget="many2many_tags"
                                    invisible="section_type != 'brand_grid'"/>
                             <field name="product_tmpl_ids" widget="many2many_tags"
-                                   invisible="section_type not in ('product_carousel', 'product_grid', 'featured_product')"/>
+                                   string="Additional / Selected Products"
+                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'featured_product')"/>
                         </group>
                         <group invisible="section_type not in ('promotional_strip', 'large_promo_banner')">
                             <field name="media_id"/>
@@ -70,40 +153,63 @@
                         </group>
                     </group>
 
-                    <group string="Layout &amp; Appearance">
+                    <group string="How it looks">
                         <group>
-                            <field name="card_style"
+                            <field name="card_style" string="Card style"
                                    invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale', 'recommended_products', 'recently_viewed', 'featured_product', 'video_carousel')"/>
-                            <field name="column_count"
+                            <field name="card_size" string="Card size"
+                                   invisible="section_type not in ('compact_product_carousel', 'compact_recently_viewed')"/>
+                            <field name="show_ranking" string="Show ranking numbers"
+                                   invisible="section_type != 'ranked_product_list'"/>
+                            <field name="show_discount" string="Show discount badge"
+                                   invisible="section_type not in ('ranked_product_list', 'compact_product_carousel')"/>
+                            <field name="column_count" string="Items per row"
+                                   help="How many tiles sit side by side on a phone. Two or three read well; more than four becomes hard to tap."
                                    invisible="section_type not in ('product_grid', 'mixed_category_grid', 'budget_grid', 'brand_grid')"/>
-                            <field name="product_limit"
-                                   invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale', 'recommended_products', 'recently_viewed', 'brand_grid', 'video_carousel')"/>
-                            <field name="card_width"
-                                   invisible="section_type not in ('product_carousel', 'countdown_sale', 'recommended_products', 'recently_viewed', 'video_carousel')"/>
-                            <field name="aspect_ratio"
+                            <field name="product_limit" string="Most items to show"
+                                   help="The section stops after this many, even if the collection holds more."
+                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'countdown_sale', 'recommended_products', 'recently_viewed', 'compact_recently_viewed', 'brand_grid', 'video_carousel')"/>
+                            <field name="card_width" string="Card width"
+                                   help="How wide each card is in a row that scrolls sideways."
+                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'countdown_sale', 'recommended_products', 'recently_viewed', 'compact_recently_viewed', 'video_carousel')"/>
+                            <field name="aspect_ratio" string="Image shape"
+                                   help="Width divided by height, as a number: 2 is a wide banner, 1 is a square tile, 1.45 is a tall one. 16:9 is 1.78. Images are cropped to fit it."
                                    invisible="section_type not in ('banner_carousel', 'promotional_strip', 'large_promo_banner', 'mixed_category_grid', 'budget_grid', 'brand_grid')"/>
-                            <field name="auto_scroll"
+                            <field name="auto_scroll" string="Slide on its own"
+                                   help="Move to the next item without the customer swiping."
                                    invisible="section_type not in ('banner_carousel', 'product_carousel')"/>
-                            <field name="scroll_interval"
+                            <field name="scroll_interval" string="Seconds on each item"
+                                   help="How long each item stays before the next one slides in. Under three seconds is too fast to read."
                                    invisible="not auto_scroll or section_type not in ('banner_carousel', 'product_carousel')"/>
-                            <field name="divider_height" invisible="section_type != 'spacer_divider'"/>
-                            <field name="show_divider_line" invisible="section_type != 'spacer_divider'"/>
+                            <field name="divider_height" string="Gap height"
+                                   help="Empty space, in pixels, between the sections above and below."
+                                   invisible="section_type != 'spacer_divider'"/>
+                            <field name="show_divider_line" string="Draw a line in the gap"
+                                   invisible="section_type != 'spacer_divider'"/>
                         </group>
                         <group>
-                            <field name="bg_color" widget="color"/>
-                            <field name="bg_color_end" widget="color"
+                            <field name="bg_color" widget="color" string="Background colour"/>
+                            <field name="bg_color_end" widget="color" string="Fades to"
+                                   help="Set a second colour to fade the background from the first to this one."
                                    invisible="section_type not in ('large_promo_banner', 'announcement_strip', 'countdown_sale')"/>
-                            <field name="text_color" widget="color"/>
-                            <field name="border_radius"/>
-                            <field name="padding_top"/>
-                            <field name="padding_bottom"/>
-                            <field name="padding_horizontal"/>
+                            <field name="accent_color" widget="color" string="Accent colour"
+                                   help="Optional highlight colour (e.g. #D5F478)."
+                                   invisible="section_type not in ('editorial_featured_collection', 'large_promo_banner', 'countdown_sale', 'trust_indicators')"/>
+                            <field name="text_color" widget="color" string="Text colour"
+                                   help="Keep this well apart from the background, or the words will be hard to read in sunlight."/>
+                            <field name="border_radius" string="Corner rounding"
+                                   help="In pixels. 0 is square corners; 12 to 16 matches the rest of the app."/>
+                            <field name="padding_top" string="Space above"/>
+                            <field name="padding_bottom" string="Space below"/>
+                            <field name="padding_horizontal" string="Space left and right"/>
                         </group>
                     </group>
 
-                    <group string="Navigation Action" invisible="section_type in ('spacer_divider', 'trust_benefits')">
+                    <!-- Where tapping the section takes the customer. -->
+                    <group string="Where tapping it goes" invisible="section_type in ('spacer_divider', 'trust_benefits', 'trust_indicators')">
                         <group>
-                            <field name="action_type"/>
+                            <field name="action_type" string="Opens"
+                                   help="What the customer sees after tapping. Leave it as None for a section that is only there to be looked at."/>
                             <field name="action_collection_id" invisible="action_type != 'collection'" required="action_type == 'collection'"/>
                             <field name="action_category_id" invisible="action_type != 'category'" required="action_type == 'category'"/>
                             <field name="action_brand_id" invisible="action_type != 'brand'" required="action_type == 'brand'"/>
@@ -120,8 +226,8 @@
                     </group>
 
                     <notebook>
-                        <page string="Section Items"
-                              invisible="section_type not in ('announcement_strip', 'banner_carousel', 'mixed_category_grid', 'promotional_strip', 'large_promo_banner', 'budget_grid', 'featured_product', 'brand_grid', 'video_carousel', 'trust_benefits')">
+                        <page string="Items in this section" name="items"
+                              invisible="section_type not in ('announcement_strip', 'banner_carousel', 'mixed_category_grid', 'promotional_strip', 'large_promo_banner', 'budget_grid', 'featured_product', 'brand_grid', 'video_carousel', 'trust_benefits', 'trust_indicators')">
                             <field name="item_ids" context="{'active_test': False}">
                                 <list decoration-muted="not active">
                                     <field name="sequence" widget="handle"/>
@@ -185,7 +291,18 @@
                                 </form>
                             </field>
                         </page>
-                        <page string="Advanced Config (JSON)">
+                        <!--
+                            Kept, because a developer occasionally needs it, but
+                            clearly marked as not part of the normal job.
+                        -->
+                        <page string="Advanced (developers)" name="advanced">
+                            <div class="alert alert-warning" role="alert">
+                                <strong>You do not need this page.</strong> Everything the home
+                                page normally needs is on the form above. This box passes extra
+                                settings straight to the mobile app; a typo here can stop the
+                                section rendering. Leave it empty unless a developer gave you
+                                something to paste in.
+                            </div>
                             <field name="config_json" widget="ace" options="{'mode': 'json'}" placeholder='{"row_pattern": [2, 3]}'/>
                         </page>
                     </notebook>
@@ -194,10 +311,48 @@
         </field>
     </record>
 
+    <record id="view_icon_home_section_search" model="ir.ui.view">
+        <field name="name">icon.home.section.search</field>
+        <field name="model">icon.home.section</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="title"/>
+                <field name="section_type"/>
+                <field name="layout_id"/>
+                <filter string="Visible to customers" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Hidden" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <!--
+                    Sections that switch themselves on and off by date are the
+                    ones that surprise people: a sale row that vanished, or one
+                    that has not started yet. These two filters find both.
+                -->
+                <filter string="Ends on a date" name="has_end_date"
+                        domain="[('date_end', '!=', False)]"/>
+                <filter string="Already finished" name="finished"
+                        domain="[('date_end', '&lt;', context_today().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <group>
+                    <filter string="Kind of section" name="group_type" context="{'group_by': 'section_type'}"/>
+                    <filter string="Layout" name="group_layout" context="{'group_by': 'layout_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="action_icon_home_section" model="ir.actions.act_window">
-        <field name="name">Home Page Sections</field>
+        <field name="name">Home Sections</field>
         <field name="res_model">icon.home.section</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No sections yet</p>
+            <p>
+                A section is one band of the app home page: a banner, a row of brands,
+                a grid of phones. Sections are usually added from inside a layout, where
+                you can see them in the order customers will.
+            </p>
+            <p>This list is here for when you want to find one section across every layout.</p>
+        </field>
     </record>
 </odoo>

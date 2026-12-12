@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../core/colors/app_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/app_tokens.dart';
 
-/// Certified badge, device name, active variant summary, and pricing breakdown.
+/// Device name, active variant summary, and the pricing line.
+///
+/// The price reads as one sentence — what you pay, what it listed at, what
+/// that saves you — rather than a figure plus a percentage badge. The
+/// percentage already sits on the photo above; repeating it as a pill here
+/// made two different shapes say the same thing.
 class ProductSummary extends StatelessWidget {
   final Map<String, dynamic> product;
   final num price;
@@ -21,104 +27,108 @@ class ProductSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mrp = (product['new_price'] ?? 0) as num;
+    final saving = mrp > price ? mrp - price : 0;
+    final type = '${product['phone_type_label'] ?? 'iCON Renewed'}';
+    // Keyed off the phone type rather than the label, because the label is the
+    // storefront's wording and it changes: "iCON Renewed" lowercases to a
+    // string that contains "new", so matching on text would mis-colour it.
+    final isNew = product['phone_type'] == 'new' ||
+        (product['phone_type'] == null && type.toLowerCase() == 'brand new');
+
+    // The condition class, stated plainly and without any certification
+    // claim the business has not made. It rides on the variant line rather
+    // than on a line of its own: a lone chip above the name cost a whole
+    // row of height to say one word, and the name is what the eye wants
+    // first on a page it has just opened.
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: isNew
+            ? AppTokens.chipNewBackground
+            : AppTokens.chipUsedBackground,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        type,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          height: 1.2,
+          color: isNew ? AppTokens.chipNewText : AppTokens.chipUsedText,
+        ),
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.verified_user_outlined,
-                size: 14,
-                color: AppColors.accent,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '${product['phone_type_label'] ?? 'Refurbished'}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
         Text(
-          '${product['name'] ?? ''}',
+          displayName(product['name']),
           style: const TextStyle(
-            fontSize: 26,
+            fontSize: 23,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.8,
-            height: 1.15,
+            letterSpacing: -0.6,
+            height: 1.2,
             color: AppColors.textPrimary,
           ),
         ),
-        if (chosenNames.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            chosenNames.join(' · '),
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 7),
+        // Wrap, not Row: at a large text scale the variant line drops below
+        // the chip instead of being squeezed against it.
         Wrap(
-          crossAxisAlignment: WrapCrossAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            chip,
+            if (chosenNames.isNotEmpty)
+              Text(
+                chosenNames.join(' \u00b7 '),
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.3,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // Wrap, not Row: at a large text scale the saving drops to its own
+        // line instead of overflowing the one above it.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 10,
+          runSpacing: 2,
           children: [
             Text(
               inr(price),
               style: const TextStyle(
-                fontSize: 32,
+                fontSize: 28,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -1,
-                height: 1.1,
+                letterSpacing: -0.9,
+                height: 1.2,
                 color: AppColors.textPrimary,
               ),
             ),
             if (mrp > price)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  inr(mrp),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: AppColors.textSecondary,
-                    decoration: TextDecoration.lineThrough,
-                    decorationColor: AppColors.textSecondary,
-                  ),
+              Text(
+                inr(mrp),
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.2,
+                  color: AppColors.textSecondary,
+                  decoration: TextDecoration.lineThrough,
+                  decorationColor: AppColors.textSecondary,
                 ),
               ),
-            if (savingPct > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.fill,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    'Save $savingPct%',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
+            if (saving > 0)
+              Text(
+                'You save ${inr(saving)}',
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                  color: AppTokens.success,
                 ),
               ),
           ],

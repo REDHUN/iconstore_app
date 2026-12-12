@@ -4,6 +4,8 @@ import json
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .home_serializer import resolved_draws_something
+
 LAYOUT_STATES = [
     ('draft', 'Draft'),
     ('published', 'Published'),
@@ -61,18 +63,42 @@ class IconHomeLayout(models.Model):
             rec.section_count = len(rec.section_ids)
             rec.version_count = len(rec.version_ids)
 
+    @api.depends('section_ids', 'active_version_id')
     def _compute_unpublished_changes(self):
         for rec in self:
             if not rec.active_version_id or not rec.active_version_id.snapshot_json:
                 rec.has_unpublished_changes = bool(rec.section_ids)
                 continue
-            current_snapshot = json.dumps(rec._build_snapshot_dict(), sort_keys=True)
             try:
                 published_obj = json.loads(rec.active_version_id.snapshot_json)
-                published_snapshot = json.dumps(published_obj, sort_keys=True)
             except ValueError:
-                published_snapshot = ''
-            rec.has_unpublished_changes = current_snapshot != published_snapshot
+                rec.has_unpublished_changes = True
+                continue
+            rec.has_unpublished_changes = (
+                self._snapshot_fingerprint(rec._build_snapshot_dict())
+                != self._snapshot_fingerprint(published_obj)
+            )
+
+    @api.model
+    def _snapshot_fingerprint(self, snapshot):
+        """A snapshot reduced to what a change to it would actually change.
+
+        Two things in a snapshot move without the page moving with them, and
+        both used to be read as an edit:
+
+        * ``version``, which publishing stamps onto the stored copy and which a
+          freshly built snapshot never carries, so the two could never match and
+          every published layout claimed unpublished edits for ever; and
+        * the database ids of sections and items, which a restore gives out
+          afresh, so discarding a draft announced a new draft.
+        """
+        def strip(node):
+            if isinstance(node, dict):
+                return {k: strip(v) for k, v in node.items() if k not in ('id', 'version')}
+            if isinstance(node, list):
+                return [strip(v) for v in node]
+            return node
+        return json.dumps(strip(snapshot), sort_keys=True)
 
     @api.constrains('cache_ttl', 'schema_version')
     def _check_numbers(self):
@@ -91,18 +117,53 @@ class IconHomeLayout(models.Model):
             sec._check_section_validity()
             for item in sec.item_ids.filtered('active'):
                 item._check_item_validity()
-            if sec.section_type in ('product_carousel', 'product_grid') and not (
-                sec.collection_id or sec.product_tmpl_ids
-            ):
+            if sec.section_type in (
+                'product_carousel',
+                'product_grid',
+                'compact_product_carousel',
+                'ranked_product_list',
+            ) and not (sec.collection_id or sec.product_tmpl_ids):
                 raise ValidationError(_(
                     'Section "%s" (%s) requires a Product Collection or selected products.',
                     sec.name, sec.section_type,
+                ))
+            if sec.section_type == 'editorial_featured_collection' and not (
+                sec.featured_product_id or sec.collection_id or sec.product_tmpl_ids
+            ):
+                raise ValidationError(_(
+                    'Editorial Featured Collection section "%s" requires a Main Featured Product, a Product Collection, or selected products.',
+                    sec.name,
+                ))
+            if sec.section_type == 'trust_indicators' and not sec.item_ids.filtered('active'):
+                raise ValidationError(_(
+                    'Trust Indicators Row section "%s" requires at least one active indicator item.',
+                    sec.name,
                 ))
             if sec.section_type == 'banner_carousel' and not (sec.banner_ids or sec.item_ids.filtered('active')):
                 raise ValidationError(_(
                     'Banner Carousel section "%s" requires at least one banner or item.',
                     sec.name,
                 ))
+
+    def _sections_not_drawing(self):
+        """Active sections a customer would see nothing for, with the reason.
+
+        Static checks pass happily on a section whose collection matches no
+        published phone, which is how "Check for problems" could call a layout
+        healthy while most of it was missing from the app. This resolves the
+        page the way the app is served and reports what came back empty.
+        """
+        self.ensure_one()
+        payload = self.get_preview_payload()
+        resolved = {sec.get('id'): sec for sec in payload.get('sections', [])}
+        empty = []
+        for sec in self.section_ids.filtered('active').sorted('sequence'):
+            served = resolved.get(sec.id)
+            if served is None:
+                empty.append((sec, _('nothing it needs could be resolved')))
+            elif not resolved_draws_something(served):
+                empty.append((sec, _('it resolves to no content')))
+        return empty
 
     def _build_snapshot_dict(self):
         self.ensure_one()
@@ -120,14 +181,33 @@ class IconHomeLayout(models.Model):
         }
 
     def action_validate(self):
+        empty = []
         for rec in self:
             rec._validate_for_publish()
+            empty += [
+                '%s (%s): %s' % (sec.name, sec.section_type, why)
+                for sec, why in rec._sections_not_drawing()
+            ]
+        if empty:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('%s section(s) would not appear', len(empty)),
+                    'message': _(
+                        'The settings are valid, but a customer would see nothing for:\n%s',
+                        '\n'.join('\u2022 %s' % line for line in empty),
+                    ),
+                    'type': 'warning',
+                    'sticky': True,
+                },
+            }
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'title': _('Validation Passed'),
-                'message': _('Layout configuration is valid and ready to publish.'),
+                'message': _('Every enabled section resolves to something a customer can see.'),
                 'type': 'success',
                 'sticky': False,
             },
@@ -159,7 +239,50 @@ class IconHomeLayout(models.Model):
                     'published_by': self.env.user.id,
                     'active_version_id': version_rec.id,
                 })
+                rec._mark_live_sections(snapshot)
         return True
+
+    def _mark_live_sections(self, snapshot, match_by_name=False):
+        """Flag the sections this snapshot published, and unflag the rest.
+
+        Shoppers are allowed to read a published section because the app fetches
+        its pictures straight from /web/image. Without this flag the only thing
+        the record rule could ask was whether the *layout* had ever been
+        published, which let anyone read next week's unpublished sale alongside
+        it.
+
+        A snapshot names its sections by id, which is all that is needed when it
+        has just been built from them. ``match_by_name`` is for the one case
+        where it is not: a layout restored before this release had every section
+        deleted and recreated, so its live snapshot holds ids that no longer
+        exist. Name and kind identify a section well enough there -- the model
+        refuses two with the same pair in one layout -- and the alternative is a
+        published page whose pictures nobody can load.
+
+        Returns the sections marked and how many the snapshot named but could
+        not be found at all.
+        """
+        self.ensure_one()
+        sections = self.with_context(active_test=False).section_ids
+        by_id = {section.id: section for section in sections}
+        by_name = {
+            ((section.name or '').strip().lower(), section.section_type): section
+            for section in sections
+        }
+        live = self.env['icon.home.section']
+        missing = 0
+        for sec in snapshot.get('sections') or []:
+            match = by_id.get(sec.get('id'))
+            if not match and match_by_name:
+                match = by_name.get(
+                    ((sec.get('name') or '').strip().lower(), sec.get('type')))
+            if match:
+                live |= match
+            else:
+                missing += 1
+        (sections - live).filtered('is_live_published').is_live_published = False
+        live.filtered(lambda s: not s.is_live_published).is_live_published = True
+        return live, missing
 
     def action_archive_layout(self):
         self.write({'state': 'archived', 'active': False})
@@ -167,6 +290,53 @@ class IconHomeLayout(models.Model):
     def action_set_draft(self):
         """Keep the current published active_version_id live for customers while editing draft."""
         self.write({'state': 'draft'})
+
+    def action_remove_duplicate_sections(self):
+        """Keep one section per (name, section_type) and remove duplicate rows."""
+        removed = 0
+        for layout in self:
+            seen = {}
+            to_unlink = self.env['icon.home.section']
+            ordered = layout.section_ids.sorted(key=lambda s: (not s.active, s.id))
+            for sec in ordered:
+                key = ((sec.name or '').strip().lower(), sec.section_type)
+                if key in seen:
+                    to_unlink |= sec
+                else:
+                    seen[key] = sec
+            if to_unlink:
+                removed += len(to_unlink)
+                to_unlink.unlink()
+        msg = (
+            _('Removed %s duplicate section(s). Click Publish to the app to update what customers see.', removed)
+            if removed
+            else _('No duplicate sections found.')
+        )
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Duplicate Check'),
+                'message': msg,
+                'type': 'success' if removed else 'info',
+                'sticky': False,
+            },
+        }
+
+    def action_open_studio(self):
+        """Open this layout in the visual studio.
+
+        Passed as a param rather than relying on the active id, so the studio
+        opens on the layout the button was pressed from even when it is
+        reached from a list.
+        """
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'icon_home_builder.studio',
+            'name': _('Studio: %s', self.name),
+            'params': {'layout_id': self.id},
+        }
 
     def action_preview(self):
         self.ensure_one()
@@ -233,11 +403,22 @@ class IconHomeLayoutVersion(models.Model):
         with self.env.cr.savepoint():
             now = fields.Datetime.now()
             next_version = (layout.version or 0) + 1
-            restored_snapshot = dict(snapshot)
-            restored_snapshot['version'] = next_version
 
-            # Rebuild draft sections so the editor matches the restored layout
-            layout.section_ids.unlink()
+            # The draft is brought back to the snapshot in place: a section the
+            # snapshot still names keeps its record, and with it the picture it
+            # was uploaded with -- deleting and recreating every section threw
+            # those away, and handed out new ids that then read as a fresh draft.
+            # Sections the snapshot does not name go first, so a name it wants
+            # back is never held by a row on its way out.
+            all_sections = layout.with_context(active_test=False).section_ids
+            snapshot_ids = {
+                sec.get('id') for sec in snapshot.get('sections', []) if sec.get('id')
+            }
+            (all_sections.filtered(lambda s: s.id not in snapshot_ids)).unlink()
+            existing_sections = {
+                sec.id: sec for sec in layout.with_context(active_test=False).section_ids
+            }
+            kept_sections = self.env['icon.home.section']
             Section = self.env['icon.home.section']
             Item = self.env['icon.home.section.item']
             Collection = self.env['icon.product.collection'].sudo()
@@ -308,8 +489,24 @@ class IconHomeLayoutVersion(models.Model):
                     'date_end': sec_data.get('date_end') or False,
                     'config_json': json.dumps(extra_cfg) if extra_cfg else False,
                 }
-                self._apply_action_vals(sec_vals, action)
-                sec_rec = Section.create(sec_vals)
+                # `action_type` as it was recorded, so an implicit action is not
+                # written back as an explicit one. Older snapshots do not carry
+                # it; there the effective action is all there is to go on.
+                self._apply_action_vals(sec_vals, action, sec_data.get('action_type'))
+                sec_rec = existing_sections.get(sec_data.get('id'))
+                if sec_rec:
+                    # image_1920 is deliberately not in sec_vals: the snapshot
+                    # holds no picture bytes, and writing False would delete the
+                    # picture this restore is supposed to bring back.
+                    sec_rec.write(sec_vals)
+                else:
+                    sec_rec = Section.create(sec_vals)
+                kept_sections |= sec_rec
+                existing_items = {
+                    item.id: item
+                    for item in sec_rec.with_context(active_test=False).item_ids
+                }
+                kept_items = Item
 
                 for item_data in sec_data.get('items', []):
                     im_media = item_data.get('media_id')
@@ -342,8 +539,27 @@ class IconHomeLayoutVersion(models.Model):
                         'video_url': item_data.get('video_url') or False,
                         'video_duration': item_data.get('video_duration') or False,
                     }
-                    self._apply_action_vals(item_vals, item_data.get('action') or {})
-                    Item.create(item_vals)
+                    self._apply_action_vals(
+                        item_vals, item_data.get('action') or {}, item_data.get('action_type'))
+                    item_rec = existing_items.get(item_data.get('id'))
+                    if item_rec:
+                        if not im_media:
+                            # Same reason as the section above: no bytes in the
+                            # snapshot is not the same as "no picture".
+                            item_vals.pop('image_1920', None)
+                        item_rec.write(item_vals)
+                    else:
+                        item_rec = Item.create(item_vals)
+                    kept_items |= item_rec
+
+                (sec_rec.with_context(active_test=False).item_ids - kept_items).unlink()
+
+            (layout.with_context(active_test=False).section_ids - kept_sections).unlink()
+
+            # The sections carry their restored ids, so the snapshot that goes
+            # with the new version is the one the draft would now produce.
+            restored_snapshot = layout._build_snapshot_dict()
+            restored_snapshot['version'] = next_version
 
             new_ver = self.create({
                 'layout_id': layout.id,
@@ -362,12 +578,28 @@ class IconHomeLayoutVersion(models.Model):
                 'published_by': self.env.user.id,
                 'active_version_id': new_ver.id,
             })
+            layout._mark_live_sections(restored_snapshot)
         return True
 
     @staticmethod
-    def _apply_action_vals(vals, action):
+    def _apply_action_vals(vals, action, raw_type=None):
+        """Write a navigation action onto section or item values.
+
+        ``raw_type`` is the ``action_type`` field as it stood when the snapshot
+        was taken. It matters because the snapshot also records the action the
+        section *resolved* to, and a section with no action of its own resolves
+        to one anyway -- a product row to "all phones". Restoring from that
+        resolved action turned "none" into "products", which is not the same
+        section: it is one with a "See all" link the shopkeeper never added.
+        """
         atype = action.get('type') or 'none'
-        vals['action_type'] = atype
+        if raw_type is not None:
+            vals['action_type'] = raw_type
+            if raw_type == 'none':
+                return
+            atype = raw_type
+        else:
+            vals['action_type'] = atype
         tid = action.get('target_id')
         if atype == 'collection' and tid:
             vals['action_collection_id'] = tid

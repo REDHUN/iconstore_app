@@ -29,6 +29,37 @@ class TestStorageMigration(TransactionCase, R2BackendCase):
         } for index in range(5)])
         self.keys = set(self.attachments.mapped('store_fname'))
         self.assertEqual(len(self.keys), 5)
+        self._bound_the_sweep_to_our_own_objects()
+
+    def _bound_the_sweep_to_our_own_objects(self):
+        """Keep the job's sweep inside the five fixtures above.
+
+        A real migration walks every attachment in the database, which is what
+        the model does and what a deployment needs. But the assertions here are
+        about whole-job outcomes -- ``state == 'done'``, the closing log line,
+        the failure list -- so on a database that already holds attachments the
+        job reports those too and ends ``failed``, and every such assertion
+        breaks for a reason that has nothing to do with the code under test.
+        That is any restored copy, and any database whose bytes already live in
+        the bucket: the local files are legitimately absent there, so the sweep
+        cannot read them.
+
+        Only the two queries that choose keys are replaced. The resumable
+        cursor and the batch size still decide what each batch returns, so the
+        batching and interruption tests keep measuring the real thing.
+        """
+        keys = sorted(self.keys)
+        Migration = type(self.env['icon.storage.migration'])
+
+        def count_keys(job):
+            return len(keys)
+
+        def next_keys(job):
+            after = job.cursor_key or ''
+            return [key for key in keys if key > after][:job.batch_size or len(keys)]
+
+        self.startPatcher(patch.object(Migration, '_count_keys', count_keys))
+        self.startPatcher(patch.object(Migration, '_next_keys', next_keys))
 
     def _job(self, **values):
         return self.env['icon.storage.migration'].create(

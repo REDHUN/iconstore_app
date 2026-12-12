@@ -11,6 +11,7 @@ import '../models/home_layout_model.dart';
 class ProductCarouselSection extends StatelessWidget {
   final HomeSectionModel section;
   final List<Map<String, dynamic>>? overrideProducts;
+  final IconProductCardStyle? overrideStyle;
   final bool showCartAction;
   final String heroPrefix;
   final bool Function(int productId) isWishlisted;
@@ -27,6 +28,7 @@ class ProductCarouselSection extends StatelessWidget {
     required this.onProductTap,
     required this.onAction,
     this.overrideProducts,
+    this.overrideStyle,
     this.showCartAction = true,
     this.heroPrefix = 'sec',
   });
@@ -37,7 +39,8 @@ class ProductCarouselSection extends StatelessWidget {
     if (products.isEmpty) return const SizedBox.shrink();
 
     final cfg = section.config;
-    final style = IconProductCardStyle.fromString(cfg.cardStyle);
+    final style =
+        overrideStyle ?? IconProductCardStyle.fromString(cfg.cardStyle);
     final scope = '$heroPrefix-${section.id}';
     final count = products.length.clamp(0, cfg.limit);
 

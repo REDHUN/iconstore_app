@@ -279,9 +279,30 @@ class IconProductCollection(models.Model):
         return sliced, total, promo_map
 
     def _compute_product_count(self):
+        """How many phones this collection matches.
+
+        Counted in SQL where that gives the same answer, which is every
+        collection that has no rule needing a record in memory: stock and
+        discount are read per product, so those still have to resolve. The
+        count is shown on every row of the collections list, and resolving
+        each one there meant a full search, sort and recordset build per row.
+        """
         for rec in self:
-            _prods, total, _map = rec.resolve_products(limit=0)
-            rec.product_count = total
+            needs_records = rec.in_stock_only or rec.min_discount_pct or (
+                rec.collection_type == 'auto'
+                and rec.auto_preset == 'discounted'
+            )
+            if needs_records:
+                _prods, total, _map = rec.resolve_products(limit=0)
+                rec.product_count = total
+            elif rec.collection_type == 'manual':
+                product_ids = rec.line_ids.product_tmpl_id.ids
+                rec.product_count = self.env['product.template'].sudo().search_count(
+                    rec._base_store_domain() & Domain('id', 'in', product_ids)
+                ) if product_ids else 0
+            else:
+                rec.product_count = self.env['product.template'].sudo().search_count(
+                    rec._rule_domain())
 
     def action_view_products(self):
         self.ensure_one()

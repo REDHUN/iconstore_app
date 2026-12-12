@@ -159,12 +159,12 @@ class IconBadge extends StatelessWidget {
     final fg = foreground ?? IconPalette.textPrimary;
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: icon == null ? 7 : 8,
-        vertical: 3.5,
+        horizontal: icon == null ? 9 : 9,
+        vertical: 4.5,
       ),
       decoration: BoxDecoration(
         color: outlined ? AppColors.transparent : bg,
-        borderRadius: BorderRadius.circular(IconRadius.sm),
+        borderRadius: BorderRadius.circular(IconRadius.pill),
         border: outlined ? Border.all(color: fg.withValues(alpha: 0.4)) : null,
       ),
       child: Row(
@@ -178,7 +178,10 @@ class IconBadge extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: IconType.badge.copyWith(color: fg),
+            style: IconType.badge.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -373,12 +376,12 @@ class IconSectionHeader extends StatelessWidget {
                   style: IconType.section,
                 ),
                 if (trailing != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     trailing!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption,
+                    style: IconType.caption.copyWith(fontSize: 12.5),
                   ),
                 ],
               ],
@@ -393,6 +396,7 @@ class IconSectionHeader extends StatelessWidget {
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: IconSpace.sm),
                 minimumSize: const Size(0, 34),
+                foregroundColor: IconDesign.of(context).textPrimary,
                 // Painted 34 high to sit level with the heading beside it, but
                 // left on Material's default padded tap target so the finger
                 // still gets 48dp. shrinkWrap here would hand back a 34px
@@ -404,11 +408,12 @@ class IconSectionHeader extends StatelessWidget {
                   Text(
                     actionLabel!,
                     style: IconType.button.copyWith(
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.arrow_forward_rounded, size: 14),
+                  const SizedBox(width: 3),
+                  const Icon(Icons.arrow_forward_rounded, size: 13),
                 ],
               ),
             ),

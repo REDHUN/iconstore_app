@@ -26,6 +26,84 @@ def _parse_version(ver_str):
     return tuple(parts or [0])
 
 
+def _normalize_platform(raw):
+    """A platform the layouts can actually be keyed by, or 'all'."""
+    platform = (raw or 'all').lower()
+    return platform if platform in ('all', 'android', 'ios', 'web') else 'all'
+
+
+def paginate_collection(collection, payload, name_query=None):
+    """One page of a collection, plus the brands the whole collection covers.
+
+    Resolved once, sliced here. It used to resolve twice -- once for the
+    page and once more, unpaginated, only to list the brands -- which on a
+    large collection is the most expensive thing either endpoint did.
+
+    ``name_query`` is applied before the slice. Filtering the page that came
+    back instead, which is what /shop/products did, searches one page and
+    reports its length as the total: page 2 of a search could be empty while
+    claiming there was more.
+
+    The collection is resolved once, unfiltered, and the caller's filters are
+    then applied here. That is not only cheaper than resolving twice -- it is
+    also what keeps the brand chips listing every brand in the collection
+    rather than only the brand already chosen, which would leave no way back.
+    """
+    page = max(to_int(payload.get('page'), 1), 1)
+    limit = min(max(to_int(payload.get('limit'), PAGE_SIZE), 1), 50)
+    offset = (page - 1) * limit
+
+    brand_id = to_int(payload.get('brand_id'))
+    phone_type = payload.get('phone_type')
+    if phone_type and phone_type not in ('new', 'used', 'refurbished'):
+        raise ApiError(_('Invalid phone type.'), 'validation_error')
+    min_price = to_int(payload.get('min_price'))
+    max_price = to_int(payload.get('max_price'))
+    sort_override = payload.get('sort')
+    if sort_override and sort_override not in ('featured', 'latest', 'newest', 'price_asc', 'price_desc', 'discount', 'best_selling', 'popularity', 'rating', 'manual'):
+        sort_override = None
+    if sort_override == 'newest':
+        sort_override = 'latest'
+    if sort_override == 'featured':
+        sort_override = None
+
+    everything, _total, promo_map = collection.resolve_products(
+        limit=0, sort_override=sort_override)
+    # The chips describe the collection, so they are read before the filters.
+    brands = everything.mapped('device_model_id.brand_id').sorted('sequence')
+
+    # The same conditions resolve_products would have put in the domain.
+    # Filtering keeps the order it sorted them into.
+    matched = everything
+    if brand_id:
+        matched = matched.filtered(lambda p: p.device_model_id.brand_id.id == brand_id)
+    if phone_type:
+        matched = matched.filtered(lambda p: p.phone_type == phone_type)
+    if min_price is not None:
+        matched = matched.filtered(lambda p: p.list_price >= min_price)
+    if max_price is not None:
+        matched = matched.filtered(lambda p: p.list_price <= max_price)
+    query = (name_query or '').strip().lower()
+    if query:
+        matched = matched.filtered(lambda p: query in (p.name or '').lower())
+    total = len(matched)
+    prods = matched[offset:offset + limit]
+    return {
+        'collection': {
+            'id': collection.id,
+            'name': collection.name,
+            'code': collection.code,
+            'subtitle': collection.subtitle or None,
+        },
+        'items': [serialize_product(request.env, p, promo_map.get(p.id)) for p in prods],
+        'page': page,
+        'limit': limit,
+        'total': total,
+        'has_more': page * limit < total,
+        'brands': [ser_brand(b) for b in brands],
+    }
+
+
 class IconHomeBuilderApi(IconMobileCustomerApi):
 
     def _active_layout_and_snapshot(self, layout_key='store_home', platform='all'):
@@ -56,9 +134,7 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
     def home(self, payload, session):
         """Return the active published server-driven home configuration, preserving legacy summary keys."""
         legacy = unwrap(IconMobileCustomerApi.home)(self, payload, session)
-        platform = (payload.get('platform') or 'all').lower()
-        if platform not in ('all', 'android', 'ios', 'web'):
-            platform = 'all'
+        platform = _normalize_platform(payload.get('platform'))
         layout_key = (payload.get('layout_key') or 'store_home').strip() or 'store_home'
         layout, snapshot = self._active_layout_and_snapshot(layout_key=layout_key, platform=platform)
 
@@ -74,9 +150,7 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
     @api_route('/home/version')
     def home_version(self, payload, session):
         """Lightweight metadata check so the mobile app can validate its local cache."""
-        platform = (payload.get('platform') or 'all').lower()
-        if platform not in ('all', 'android', 'ios', 'web'):
-            platform = 'all'
+        platform = _normalize_platform(payload.get('platform'))
         layout_key = (payload.get('layout_key') or 'store_home').strip() or 'store_home'
         layout, _snap = self._active_layout_and_snapshot(layout_key=layout_key, platform=platform)
         ver = layout.active_version_id
@@ -106,50 +180,8 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
             'product_count': c.product_count,
         } for c in cols]
 
-    def _paginate_collection(self, collection, payload):
-        page = max(to_int(payload.get('page'), 1), 1)
-        limit = min(max(to_int(payload.get('limit'), PAGE_SIZE), 1), 50)
-        offset = (page - 1) * limit
-
-        brand_id = to_int(payload.get('brand_id'))
-        phone_type = payload.get('phone_type')
-        if phone_type and phone_type not in ('new', 'used', 'refurbished'):
-            raise ApiError(_('Invalid phone type.'), 'validation_error')
-        min_price = to_int(payload.get('min_price'))
-        max_price = to_int(payload.get('max_price'))
-        sort_override = payload.get('sort')
-        if sort_override and sort_override not in ('featured', 'latest', 'newest', 'price_asc', 'price_desc', 'discount', 'best_selling', 'popularity', 'rating', 'manual'):
-            sort_override = None
-        if sort_override == 'newest':
-            sort_override = 'latest'
-        if sort_override == 'featured':
-            sort_override = None
-
-        prods, total, promo_map = collection.resolve_products(
-            limit=limit,
-            offset=offset,
-            brand_id=brand_id,
-            phone_type=phone_type,
-            min_price=min_price,
-            max_price=max_price,
-            sort_override=sort_override,
-        )
-        all_prods, _t, _m = collection.resolve_products(limit=0)
-        brands = all_prods.mapped('device_model_id.brand_id').sorted('sequence')
-        return {
-            'collection': {
-                'id': collection.id,
-                'name': collection.name,
-                'code': collection.code,
-                'subtitle': collection.subtitle or None,
-            },
-            'items': [serialize_product(request.env, p, promo_map.get(p.id)) for p in prods],
-            'page': page,
-            'limit': limit,
-            'total': total,
-            'has_more': page * limit < total,
-            'brands': [ser_brand(b) for b in brands],
-        }
+    def _paginate_collection(self, collection, payload, name_query=None):
+        return paginate_collection(collection, payload, name_query=name_query)
 
     @api_route('/collections/<int:collection_id>/products')
     def collection_products(self, payload, session, collection_id):
@@ -161,7 +193,9 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
     @api_route('/home/sections/<int:section_id>/products')
     def section_products(self, payload, session, section_id):
         """Return paginated products for a section inside the currently published home layout."""
-        platform = (payload.get('platform') or 'all').lower()
+        # The same whitelist the other two endpoints apply: an unknown platform
+        # must mean "give me the default", not "no layout for you".
+        platform = _normalize_platform(payload.get('platform'))
         layout_key = (payload.get('layout_key') or 'store_home').strip() or 'store_home'
         _layout, snapshot = self._active_layout_and_snapshot(layout_key=layout_key, platform=platform)
         sec_snap = next((s for s in snapshot.get('sections', []) if s.get('id') == section_id), None)
@@ -216,37 +250,19 @@ class IconShopProductsExtended(IconMobileCustomerApi):
             collection = request.env['icon.product.collection'].sudo().browse(collection_id).exists()
             if not collection or not collection.active or not collection.is_published:
                 raise ApiError(_('Collection not found.'), 'not_found', 404)
-            page = max(to_int(payload.get('page'), 1), 1)
-            offset = (page - 1) * PAGE_SIZE
-            phone_type = payload.get('phone_type')
-            if phone_type and phone_type not in ('new', 'used', 'refurbished'):
-                raise ApiError(_('Invalid phone type.'), 'validation_error')
-            sort_override = payload.get('sort')
-            if sort_override == 'newest':
-                sort_override = 'latest'
-            elif sort_override == 'featured':
-                sort_override = None
-            prods, total, promo_map = collection.resolve_products(
-                limit=PAGE_SIZE,
-                offset=offset,
-                brand_id=to_int(payload.get('brand_id')),
-                phone_type=phone_type,
-                min_price=to_int(payload.get('min_price')),
-                max_price=to_int(payload.get('max_price')),
-                sort_override=sort_override,
+            paged = paginate_collection(
+                collection,
+                # This endpoint's page size is part of its contract; a client
+                # asking for a different one must not change it here.
+                dict(payload, limit=PAGE_SIZE),
+                name_query=payload.get('q'),
             )
-            q = (payload.get('q') or '').strip().lower()
-            if q:
-                prods = prods.filtered(lambda p: q in (p.name or '').lower())
-                total = len(prods)
-            all_prods, _t, _m = collection.resolve_products(limit=0)
-            brands = all_prods.mapped('device_model_id.brand_id').sorted('sequence')
             return {
-                'items': [serialize_product(request.env, p, promo_map.get(p.id)) for p in prods],
-                'page': page,
-                'total': total,
-                'has_more': page * PAGE_SIZE < total,
-                'brands': [ser_brand(b) for b in brands],
+                'items': paged['items'],
+                'page': paged['page'],
+                'total': paged['total'],
+                'has_more': paged['has_more'],
+                'brands': paged['brands'],
             }
 
         result = unwrap(IconMobileCustomerApi.shop_products)(self, payload, session)

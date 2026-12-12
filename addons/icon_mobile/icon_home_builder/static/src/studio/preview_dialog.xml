@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_home_builder.PreviewDialog">
+        <!--
+            footer="false": no button bar under the phone. The only thing it
+            could hold is Close, and the dialog already closes from the X in
+            its header, from Escape, and from clicking a section (which is the
+            reason anybody is in here). A footer whose single button repeats
+            the header is a strip of chrome charged against the height of the
+            phone, which is the one thing this dialog is short of.
+        -->
+        <Dialog title="title" size="'md'" footer="false" contentClass="'o_studio_preview_dialog'">
+
+            <div class="o_studio_dlg_stage">
+                <div class="o_studio_phone">
+                    <div class="o_isp_notch"/>
+
+                    <!--
+                        The app's own chrome, so the sections are judged in the
+                        place they will actually sit rather than floating at the
+                        top of a white box.
+                    -->
+                    <div class="o_studio_screen">
+                        <div class="o_icon_phone_header">
+                            <div class="o_icon_phone_brandbar">
+                                <span class="o_icon_phone_logo">iCON <span>Store</span></span>
+                                <span class="o_icon_phone_actions">
+                                    <i class="fa fa-bell-o" role="img" aria-hidden="true"/>
+                                    <i class="fa fa-shopping-cart" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_icon_phone_search">
+                                <i class="fa fa-search" role="img" aria-hidden="true"/>
+                                <span class="o_icon_phone_search_text">Search phones, brands, models</span>
+                                <i class="fa fa-sliders" role="img" aria-hidden="true"/>
+                            </div>
+                        </div>
+
+                        <div class="o_studio_phone_body">
+                            <div class="o_studio_sketch_wrap"
+                                 t-foreach="props.sections" t-as="sec" t-key="sec.id"
+                                 t-att-data-section-id="sec.id"
+                                 t-att-class="{ o_studio_sketch_active: sec.id === props.selectedId }"
+                                 t-on-click="() => this.pick(sec.id)">
+                                <span class="o_studio_sketch_name" t-esc="sec.name || sec.title || ''"/>
+                                <div class="o_icon_sec_block">
+                                    <t t-call="icon_home_builder.PreviewSection"/>
+                                </div>
+                            </div>
+
+                            <p class="o_studio_screen_empty" t-if="!props.sections.length">
+                                Nothing on this page is visible to customers right now.
+                                Every section is either switched off or missing something
+                                it needs — the list behind this says which.
+                            </p>
+                        </div>
+
+                        <!--
+                            The app's tab bar. It is scenery, not a control ─ but
+                            without it the page floats, and the space it takes is
+                            space your sections do not have.
+                        -->
+                        <div class="o_icon_phone_tabs">
+                            <span class="o_icon_tab o_icon_tab_on">
+                                <i class="fa fa-shopping-bag" role="img" aria-hidden="true"/>Store
+                            </span>
+                            <span class="o_icon_tab">
+                                <i class="fa fa-tag" role="img" aria-hidden="true"/>Market
+                            </span>
+                            <span class="o_icon_tab">
+                                <i class="fa fa-wrench" role="img" aria-hidden="true"/>Repair
+                            </span>
+                            <span class="o_icon_tab">
+                                <i class="fa fa-inr" role="img" aria-hidden="true"/>Sell
+                            </span>
+                            <span class="o_icon_tab">
+                                <i class="fa fa-user-o" role="img" aria-hidden="true"/>Account
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </Dialog>
+    </t>
+
+</templates>

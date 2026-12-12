@@ -277,7 +277,9 @@ void main() {
         tester,
         ListingCard(listing: {...listing, 'distance_km': null}),
       );
-      expect(find.textContaining('Alappuzha ·'), findsOneWidget);
+      // No distance means no separator either: the line is the city alone,
+      // not 'Alappuzha ·' with nothing after it.
+      expect(find.text('Alappuzha'), findsOneWidget);
       expect(find.textContaining('km'), findsNothing);
     });
 

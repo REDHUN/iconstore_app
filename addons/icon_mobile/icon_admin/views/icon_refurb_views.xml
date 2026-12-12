@@ -76,13 +76,17 @@
         <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
         <field name="search_view_id" ref="view_icon_admin_refurb_product_search"/>
-        <field name="context">{'default_phone_type': 'refurbished', 'default_type': 'consu',
-                               'default_is_storable': True, 'default_tracking': 'serial'}</field>
+        <!--
+            Read-only for the same reason as icon_refurb's Store Phones action,
+            which this mirrors: the combined screen cannot know which type a new
+            product should be, and the dashboard cards land here.
+        -->
+        <field name="context">{'create': False}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Create a store phone listing</p>
-            <p>One product per model and phone type (New, Second-hand or Refurbished), with
-               Condition, Storage and Colour variants. Each physical unit is received with its
-               IMEI as the serial number.</p>
+            <p class="o_view_nocontent_smiling_face">No phones in the store yet</p>
+            <p>Add one from <b>New Phones</b>, <b>Second-hand Phones</b> or <b>Refurbished Phones</b>, so it is
+               filed as the right kind. Each product carries Condition, Storage and Colour variants, and every
+               physical unit is received with its IMEI as the serial number.</p>
         </field>
     </record>
     <record id="action_icon_admin_refurb_product_view_list" model="ir.actions.act_window.view">

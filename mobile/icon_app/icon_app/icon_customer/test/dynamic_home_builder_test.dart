@@ -38,7 +38,10 @@ Map<String, dynamic> _sampleProduct({
 }) => {
   'id': id,
   'name': name,
-  'image': null,
+  // A real catalogue row has a photograph; one without is filtered off the
+  // home screen, so a fixture without one would test the filter, not the
+  // layout these cases are about.
+  'image': 'https://cdn.example/phone.png',
   'price': price,
   'new_price': newPrice,
   'saving_pct': savingPct,

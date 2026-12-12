@@ -10,8 +10,8 @@
                 <field name="brand_id"/>
                 <field name="name"/>
                 <field name="device_type" optional="hide"/>
-                <field name="release_year" optional="show"/>
-                <field name="variant_count" string="Variants"/>
+                <field name="release_year" optional="show" options="{'enable_formatting': false}"/>
+                <field name="variant_count" string="RAM / Storage"/>
                 <field name="launch_price" optional="show"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="is_popular" widget="boolean_toggle" optional="show"/>
@@ -33,7 +33,7 @@
                         <main class="ms-2">
                             <field name="brand_id" class="text-muted small"/>
                             <field name="name" class="fw-bold fs-5"/>
-                            <div><field name="variant_count"/> variants</div>
+                            <div><field name="variant_count"/> RAM / storage options</div>
                         </main>
                     </t>
                 </templates>
@@ -47,7 +47,25 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <div class="oe_button_box" name="button_box"/>
+                    <div class="oe_button_box" name="button_box">
+                        <!--
+                            The RAM/storage rows are edited on their own screen,
+                            which groups by brand and can filter for the ones
+                            that are unpriced: pricing a catalogue is a job you
+                            do across models, not one model at a time. What a
+                            single model still needs to answer is "does this one
+                            have any rows at all", because most of the catalogue
+                            has none and such a model can be quoted for nothing.
+                            A count answers that without a second editor for the
+                            same records.
+                        -->
+                        <button type="action" class="oe_stat_button" icon="fa-microchip"
+                                name="%(icon_base.action_icon_device_variant)d"
+                                context="{'search_default_model_id': id, 'default_model_id': id,
+                                          'search_default_group_brand': 0}">
+                            <field name="variant_count" widget="statinfo" string="RAM / Storage"/>
+                        </button>
+                    </div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
                     <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
                     <div class="oe_title">
@@ -58,7 +76,15 @@
                         <group>
                             <field name="device_type"/>
                             <field name="series"/>
-                            <field name="release_year" options="{'format': false}"/>
+                            <!--
+                                A year is a number nobody wants grouped: the
+                                thousands separator turns 2024 into "2,024".
+                                The option is 'enable_formatting'; this field
+                                carried the older 'format' spelling, which
+                                Odoo 19 reads nowhere and so ignores in
+                                silence.
+                            -->
+                            <field name="release_year" options="{'enable_formatting': false}"/>
                             <field name="launch_price"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="company_id" invisible="1"/>
@@ -70,17 +96,6 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Variants" name="variants">
-                            <field name="variant_ids" context="{'default_model_id': id}">
-                                <list editable="bottom">
-                                    <field name="sequence" widget="handle"/>
-                                    <field name="ram"/>
-                                    <field name="storage"/>
-                                    <field name="buyback_base_price"/>
-                                    <field name="currency_id" column_invisible="1"/>
-                                </list>
-                            </field>
-                        </page>
                         <page string="Specifications" name="specs">
                             <group>
                                 <group>

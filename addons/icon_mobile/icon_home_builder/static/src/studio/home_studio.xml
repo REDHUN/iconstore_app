@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_home_builder.Studio">
+        <div class="o_icon_studio">
+
+            <!-- ======================= Header ======================= -->
+            <div class="o_studio_bar">
+                <div class="o_studio_bar_main">
+                    <p class="o_studio_crumbs">Customer app <span aria-hidden="true">›</span> Home page</p>
+                    <div class="o_studio_bar_line">
+                        <h1 class="o_studio_title">Home Page Studio</h1>
+                        <select class="o_studio_layout_pick"
+                                aria-label="Choose a layout"
+                                t-on-change="(ev) => this.onLayoutChange(ev.target.value)">
+                            <option t-foreach="state.layouts" t-as="layout" t-key="layout.id"
+                                    t-att-value="layout.id"
+                                    t-att-selected="layout.id === state.layoutId ? 'selected' : undefined"
+                                    t-esc="layout.name"/>
+                        </select>
+
+                        <!--
+                            One pill saying what state the page is in, because
+                            "is what I am looking at live?" is the question
+                            asked first and answered last.
+                        -->
+                        <span class="o_studio_flag o_studio_flag_draft" t-if="hasDraftChanges">
+                            <span class="o_studio_dot" aria-hidden="true"/>
+                            Draft · unpublished changes
+                        </span>
+                        <span class="o_studio_flag o_studio_flag_live"
+                              t-elif="state.layout and state.layout.state === 'published'">
+                            <span class="o_studio_dot" aria-hidden="true"/>
+                            Live · v<t t-esc="state.layout.version"/>
+                        </span>
+
+                        <!--
+                            The two numbers people actually need: what is
+                            switched on, out of what is on the page. When they
+                            differ, the list on the left says which.
+                        -->
+                        <span class="o_studio_tally" t-if="state.sections.length" t-esc="tally"/>
+                    </div>
+                </div>
+
+                <div class="o_studio_bar_actions">
+                    <button class="o_studio_act o_studio_act_quiet" t-if="canDiscard"
+                            t-att-disabled="state.busy" t-on-click="() => this.discardDraft()">
+                        <i class="fa fa-undo" role="img" aria-hidden="true"/> Discard
+                    </button>
+                    <!--
+                        The phone lives behind this button. It is the thing
+                        people look at least often and the thing that took the
+                        most room, so it is opened to check a change rather
+                        than kept on screen while one is made.
+                    -->
+                    <button class="o_studio_act o_studio_act_ghost"
+                            t-on-click="() => this.openPreview()"
+                            title="See the draft on a phone"
+                            aria-label="See the draft on a phone">
+                        <i class="fa fa-eye" role="img" aria-hidden="true"/> Preview
+                    </button>
+                    <button class="o_studio_act o_studio_act_ghost"
+                            t-on-click="() => this.openLayoutForm()">
+                        <i class="fa fa-cog" role="img" aria-hidden="true"/> Layout settings
+                    </button>
+                    <button class="o_studio_act o_studio_act_solid" t-att-disabled="state.busy"
+                            t-on-click="() => this.publish()">
+                        <i class="fa fa-rocket" role="img" aria-hidden="true"/> Publish to app
+                    </button>
+                </div>
+            </div>
+
+            <!-- ======================= States ======================= -->
+            <div class="o_studio_state" t-if="state.loading and !state.sections.length">
+                <i class="fa fa-circle-o-notch fa-spin fa-2x" role="img" aria-hidden="true"/>
+                <p>Opening the home page…</p>
+            </div>
+
+            <div class="o_studio_state o_studio_state_error" t-elif="state.error" role="alert">
+                <i class="fa fa-exclamation-triangle fa-2x" role="img" aria-hidden="true"/>
+                <p t-esc="state.error"/>
+                <button class="o_studio_act o_studio_act_solid" t-on-click="() => this.load()">Try again</button>
+            </div>
+
+            <div class="o_studio_state" t-elif="!state.layoutId">
+                <i class="fa fa-mobile fa-2x" role="img" aria-hidden="true"/>
+                <h2>There is no home page layout yet</h2>
+                <p>Create one from Home Page Layouts, then come back here to build it.</p>
+            </div>
+
+            <!-- ======================= Rail and canvas ======================= -->
+            <div class="o_studio_workspace" t-else="">
+                <div class="o_studio_switch" role="group" aria-label="Studio panels">
+                    <button t-foreach="['page', 'settings']" t-as="pane" t-key="pane"
+                            class="o_studio_switch_btn"
+                            t-att-class="{ o_studio_switch_on: state.pane === pane }"
+                            t-att-aria-pressed="state.pane === pane ? 'true' : 'false'"
+                            t-on-click="() => state.pane = pane">
+                        <t t-if="pane === 'page'">Sections</t><t t-else="">Settings</t>
+                    </button>
+                </div>
+
+                <div class="o_studio_body" t-att-data-pane="state.pane">
+
+                <!-- ────────── Left rail: the page, then the selected section ────────── -->
+                <div class="o_studio_rail">
+
+                    <aside class="o_studio_list" aria-label="Sections on this page">
+                        <div class="o_studio_pane_head">
+                            <span class="o_studio_pane_title">Sections</span>
+                            <span class="o_studio_pane_count" t-if="state.sections.length">Drag to reorder</span>
+                        </div>
+
+                        <div class="o_studio_find" t-if="state.sections.length">
+                            <i class="fa fa-search" role="img" aria-hidden="true"/>
+                            <input type="search" class="o_studio_find_input" placeholder="Find a section"
+                                   aria-label="Find a section by name or type" t-model="state.query"/>
+                        </div>
+
+                        <!--
+                            Four chips, not a dropdown: the counts are the
+                            point. "Issues 1" tells you there is something to
+                            fix before you have clicked anything.
+                        -->
+                        <div class="o_studio_chips" role="group" aria-label="Filter the sections"
+                             t-if="state.sections.length">
+                            <button t-foreach="filterChips" t-as="chip" t-key="chip.key"
+                                    class="o_studio_chip"
+                                    t-att-class="{
+                                        o_studio_chip_on: state.filter === chip.key,
+                                        o_studio_chip_warn: chip.key === 'issues' and chip.count,
+                                    }"
+                                    t-att-aria-pressed="state.filter === chip.key ? 'true' : 'false'"
+                                    t-on-click="() => this.setFilter(chip.key)">
+                                <t t-esc="chip.label"/>
+                                <span class="o_studio_chip_n" t-esc="chip.count"/>
+                            </button>
+                        </div>
+
+                        <p class="o_studio_empty" t-if="state.sections.length and !visibleRows.length">
+                            Nothing here matches. Try another name, or choose All above.
+                        </p>
+
+                        <ul class="o_studio_rows">
+                            <li t-foreach="visibleRows" t-as="section" t-key="section.id"
+                                class="o_studio_row"
+                                t-att-class="{
+                                    o_studio_row_active: section.id === state.selectedId,
+                                    o_studio_row_hidden: !section.active,
+                                    o_studio_row_dragging: section.id === state.draggingId,
+                                }"
+                                t-att-draggable="state.query.trim() or state.filter !== 'all' ? 'false' : 'true'"
+                                t-on-click="() => this.select(section)"
+                                t-on-dragstart="(ev) => this.onDragStart(section, ev)"
+                                t-on-dragover="(ev) => this.onDragOver(section, ev)"
+                                t-on-drop="() => this.onDrop()"
+                                t-on-dragend="() => this.onDragEnd()">
+
+                                <i class="fa fa-ellipsis-v o_studio_grip" role="img" aria-hidden="true"/>
+
+                                <span class="o_studio_tile" t-att-style="typeTint(section)"
+                                      aria-hidden="true" t-esc="typeInitials(section)"/>
+
+                                <button type="button" class="o_studio_row_text" t-att-title="sectionLabel(section)">
+                                    <span class="o_studio_row_name" t-esc="sectionLabel(section)"/>
+                                    <span class="o_studio_row_type" t-esc="metaFor(section)"/>
+                                </button>
+
+                                <!--
+                                    A section the app would skip, or one that
+                                    has not started yet, is flagged on its own
+                                    row: the list is where you count what is on
+                                    the page, and a silently missing section is
+                                    the hardest fault to spot.
+                                -->
+                                <t t-set="tag" t-value="rowTag(section)"/>
+                                <span t-if="tag" class="o_studio_tag"
+                                      t-att-class="'o_studio_tag_' + tag.kind"
+                                      t-att-title="problemsFor(section).join(' ')">
+                                    <i class="fa" t-att-class="tag.kind === 'fix' ? 'fa-exclamation-triangle' : 'fa-clock-o'"
+                                       role="img" aria-hidden="true"/>
+                                    <t t-esc="tag.label"/>
+                                </span>
+
+                                <button class="o_studio_icon_btn"
+                                        t-on-click="(ev) => this.toggleVisible(section, ev)"
+                                        t-att-title="section.active ? 'Hide from customers' : 'Show to customers'"
+                                        t-att-aria-label="section.active ? 'Hide from customers' : 'Show to customers'">
+                                    <i class="fa" t-att-class="section.active ? 'fa-eye' : 'fa-eye-slash'"
+                                       role="img" aria-hidden="true"/>
+                                </button>
+
+                                <!-- Copy and delete, behind one glyph. -->
+                                <div class="o_studio_menu_wrap">
+                                    <button class="o_studio_icon_btn"
+                                            t-on-click="(ev) => this.toggleRowMenu(section, ev)"
+                                            t-att-aria-expanded="state.menuId === section.id ? 'true' : 'false'"
+                                            title="More actions" aria-label="More actions">
+                                        <i class="fa fa-ellipsis-h" role="img" aria-hidden="true"/>
+                                    </button>
+                                    <div class="o_studio_menu" t-if="state.menuId === section.id">
+                                        <button class="o_studio_menu_item"
+                                                t-on-click="(ev) => { this.closeRowMenu(); this.duplicateSection(section, ev); }">
+                                            <i class="fa fa-clone" role="img" aria-hidden="true"/> Duplicate
+                                        </button>
+                                        <button class="o_studio_menu_item o_studio_menu_danger"
+                                                t-on-click="(ev) => { this.closeRowMenu(); this.deleteSection(section, ev); }">
+                                            <i class="fa fa-trash-o" role="img" aria-hidden="true"/> Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <p class="o_studio_empty" t-if="!state.sections.length">
+                            This page is empty. Add your first section below.
+                        </p>
+
+                        <!-- Add. The list of types is read from the model, so a new
+                             section type needs no change here. -->
+                        <div class="o_studio_add">
+                            <button class="o_studio_add_btn"
+                                    t-on-click="() => { state.adding = !state.adding; state.addQuery = ''; }"
+                                    t-att-aria-expanded="state.adding ? 'true' : 'false'">
+                                <i class="fa fa-plus" role="img" aria-hidden="true"/> Add section
+                            </button>
+                            <!--
+                                Seventeen kinds of section is too many to read
+                                through every time, so the menu can be typed into.
+                            -->
+                            <div class="o_studio_add_menu" t-if="state.adding">
+                                <input type="search" class="o_studio_add_search"
+                                       placeholder="Type to narrow the list…"
+                                       aria-label="Find a kind of section" t-model="state.addQuery"/>
+                                <ul class="o_studio_add_list">
+                                    <li t-foreach="addChoices" t-as="type" t-key="type.value">
+                                        <button class="o_studio_add_item"
+                                                t-on-click="() => this.addSection(type.value)"
+                                                t-esc="type.label"/>
+                                    </li>
+                                </ul>
+                                <p class="o_studio_add_none" t-if="!addChoices.length">
+                                    No kind of section matches that.
+                                </p>
+                            </div>
+                        </div>
+                    </aside>
+
+                </div>
+
+                <!-- ────────── Right: the selected section's settings ────────── -->
+                <section class="o_studio_settings" aria-label="Section settings">
+                    <t t-if="selected">
+                        <!-- How the section behaves, where that is not obvious. Not a fault. -->
+                        <div class="o_studio_note" t-if="noteFor(selected)" role="status">
+                            <i class="fa fa-info-circle" role="img" aria-hidden="true"/>
+                            <span t-esc="noteFor(selected)"/>
+                        </div>
+
+                        <div class="o_studio_warns" t-if="problemsFor(selected).length" role="status">
+                            <div class="o_isp_problem" t-foreach="problemsFor(selected)" t-as="problem"
+                                 t-key="problem_index">
+                                <i class="fa fa-exclamation-triangle" role="img" aria-hidden="true"/>
+                                <span t-esc="problem"/>
+                            </div>
+                        </div>
+
+                        <!--
+                            The module's own section form. Keyed on the id so
+                            selecting another section mounts a fresh one rather
+                            than swapping the record under a live controller.
+                        -->
+                        <div class="o_studio_form">
+                            <View t-props="formProps" t-key="state.selectedId"/>
+                        </div>
+
+                        <div class="o_studio_sel_foot">
+                            <button class="o_studio_act o_studio_act_ghost"
+                                    t-on-click="(ev) => this.duplicateSection(selected, ev)">
+                                <i class="fa fa-clone" role="img" aria-hidden="true"/> Duplicate
+                            </button>
+                            <button class="o_studio_act o_studio_act_danger"
+                                    t-on-click="(ev) => this.deleteSection(selected, ev)">
+                                <i class="fa fa-trash-o" role="img" aria-hidden="true"/> Delete
+                            </button>
+                        </div>
+                    </t>
+                    <p class="o_studio_empty" t-else="">
+                        Choose a section from the list to edit its settings.
+                    </p>
+                </section>
+                </div>
+            </div>
+
+            <!-- Clicking anywhere else shuts an open row menu. -->
+            <div class="o_studio_menu_backdrop" t-if="state.menuId"
+                 t-on-click="() => this.closeRowMenu()"/>
+        </div>
+    </t>
+
+</templates>

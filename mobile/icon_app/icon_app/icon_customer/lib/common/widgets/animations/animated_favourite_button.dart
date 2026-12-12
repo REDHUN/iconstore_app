@@ -81,7 +81,7 @@ class _AnimatedFavouriteButtonState extends State<AnimatedFavouriteButton>
               on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
               key: ValueKey(on),
               size: widget.size * 0.5,
-              color: on ? IconBrand.warm : IconBrand.muted,
+              color: on ? AppColors.error : IconBrand.muted,
             ),
           ),
         ),

@@ -18,6 +18,22 @@ class IconDeviceVariant(models.Model):
         'Max Buyback Price',
         help='Price paid for a flawless unit of this variant. Condition deductions are applied on it.')
 
+    # One row per RAM/storage combination of a model.
+    #
+    # A model with the same combination twice has two buyback prices for one
+    # device: the app would list the storage option twice and quote whichever
+    # row it read first, and nobody looking at the two rows could say which is
+    # the real price. There is nothing to choose between them, so the pair is
+    # refused at the point of entry instead.
+    #
+    # NULLS NOT DISTINCT because RAM is optional: without it PostgreSQL treats
+    # every empty RAM as a different value, which is precisely the case the
+    # constraint is for -- two "128 GB" rows with no RAM on them.
+    _ram_storage_uniq = models.Constraint(
+        'unique nulls not distinct (model_id, ram, storage)',
+        'That RAM and storage combination already exists for this device model.',
+    )
+
     @api.depends('ram', 'storage')
     def _compute_name(self):
         for rec in self:

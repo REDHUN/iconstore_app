@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
+import '../../../theme/app_tokens.dart';
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
 import '../animations/animated_favourite_button.dart';
@@ -67,44 +68,23 @@ class IconProductCard extends StatelessWidget {
 
   /// Consistent main-axis height per card style for grids and horizontal rails.
   static double heightForStyle(IconProductCardStyle style) => switch (style) {
-    IconProductCardStyle.compact => 258.0,
-    IconProductCardStyle.horizontal => 138.0,
-    IconProductCardStyle.featured => 156.0,
-    IconProductCardStyle.premium => 306.0,
-    IconProductCardStyle.discount => 298.0,
-    IconProductCardStyle.video => 282.0,
+    IconProductCardStyle.compact => 238.0,
+    IconProductCardStyle.horizontal => 128.0,
+    IconProductCardStyle.featured => 142.0,
+    IconProductCardStyle.premium => 272.0,
+    IconProductCardStyle.discount => 262.0,
+    IconProductCardStyle.video => 262.0,
     IconProductCardStyle.standard => IconSize.productCard,
   };
 
   /// Backward-compatible alias for the default vertical grid extent.
   static const gridExtent = IconSize.productCard;
 
-  String _metaLine(Map<String, dynamic> p) {
-    final parts = <String>[];
-    final phoneTypeLabel = _str(p['phone_type_label']);
-    final storage = _str(p['storage']);
-    final ram = _str(p['ram']);
-    final condition = _str(p['condition_label'] ?? p['grade']);
-    final battery = _num(p['battery_health']);
-    final warranty = _num(p['warranty_months']);
-
-    if (phoneTypeLabel != null) parts.add(phoneTypeLabel);
-    if (ram != null && storage != null) {
-      parts.add('$ram · $storage');
-    } else if (storage != null) {
-      parts.add(storage);
-    } else if (ram != null) {
-      parts.add(ram);
-    }
-    if (condition != null && condition != phoneTypeLabel) {
-      parts.add(condition);
-    }
-    if (battery > 0) parts.add('${battery.toInt()}% bat');
-    if (warranty > 0 && style != IconProductCardStyle.compact) {
-      parts.add('${warranty.toInt()}M warranty');
-    }
-    return parts.join(' · ');
-  }
+  /// The phone-type / condition badge shown on the card ("Brand New",
+  /// "iCON Renewed", "Pre-Owned", or a marketplace listing's own condition).
+  /// The words come from the server, never from this file.
+  String? _conditionTag(Map<String, dynamic> p) =>
+      _str(p['phone_type_label']) ?? _str(p['condition_label'] ?? p['grade']);
 
   static String? _str(Object? v) {
     if (v == null) return null;
@@ -130,30 +110,28 @@ class IconProductCard extends StatelessWidget {
     final price = _num(p['price']);
     final was = _num(p['new_price'] ?? p['was_price']);
     final saving = _num(p['saving_pct']);
-    final savingsAmount = _num(p['savings_amount']) > 0
-        ? _num(p['savings_amount'])
-        : (was > price ? was - price : 0);
     final rating = _num(p['rating']);
     final ratingCount = _num(p['rating_count']);
     final inStock = p['in_stock'] != false;
     final promoLabel = _str(p['promo_label']);
-    final meta = _metaLine(p);
+    final storage = _str(p['storage']);
+    final tag = _conditionTag(p);
 
     final isPremium = style == IconProductCardStyle.premium;
-    final isDiscount = style == IconProductCardStyle.discount;
     final isVideo = style == IconProductCardStyle.video;
 
     return IconCard(
       onTap: onTap,
       borderColor: isPremium ? d.primary.withValues(alpha: 0.25) : d.border,
       padding: EdgeInsets.all(
-        style == IconProductCardStyle.compact ? IconSpace.xs + 2 : IconSpace.sm,
+        style == IconProductCardStyle.compact ? IconSpace.sm : 10,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: IconImagePanel(
+              radius: IconRadius.lg,
               padding: EdgeInsets.all(isVideo ? 0 : 6),
               child: Stack(
                 children: [
@@ -200,23 +178,23 @@ class IconProductCard extends StatelessWidget {
                     ),
                   if (saving > 0 && !isVideo)
                     Positioned(
-                      left: 0,
-                      top: 0,
+                      left: -2,
+                      top: -2,
                       child: IconBadge.accent('${saving.toInt()}% off'),
                     )
                   else if (promoLabel != null && !isVideo)
                     Positioned(
-                      left: 0,
-                      top: 0,
+                      left: -2,
+                      top: -2,
                       child: IconBadge.primary(promoLabel),
                     ),
                   if (onWishlist != null)
                     Positioned(
-                      right: -4,
-                      top: -4,
+                      right: -2,
+                      top: -2,
                       child: AnimatedFavouriteButton(
                         value: wishlisted,
-                        size: 30,
+                        size: 32,
                         onChanged: onWishlist,
                       ),
                     ),
@@ -248,31 +226,34 @@ class IconProductCard extends StatelessWidget {
           ),
           const SizedBox(height: IconSpace.sm),
 
-          // Name: fixed 2-line height keeps row baselines aligned across cards
-          SizedBox(
-            height:
-                MediaQuery.textScalerOf(
-                  context,
-                ).scale(IconType.product.fontSize!) *
-                IconType.product.height! *
-                2,
-            child: Text(
-              '${p['name'] ?? ''}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: IconType.product.copyWith(
-                fontSize: style == IconProductCardStyle.compact ? 13.5 : 14,
-              ),
+          Text(
+            displayName(p['name']),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTokens.cardTitle.copyWith(
+              fontSize: style == IconProductCardStyle.compact ? 13.5 : 15,
             ),
           ),
 
-          if (meta.isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Text(
-              meta,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: IconType.caption.copyWith(fontSize: 11.5),
+          if (tag != null || storage != null) ...[
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 6,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (tag != null) _conditionChip(d, tag),
+                if (storage != null)
+                  Text(
+                    storage,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.caption.copyWith(
+                      fontSize: 11,
+                      color: d.textSecondary,
+                    ),
+                  ),
+              ],
             ),
           ],
 
@@ -313,19 +294,6 @@ class IconProductCard extends StatelessWidget {
 
           const SizedBox(height: IconSpace.xs),
 
-          if (isDiscount && savingsAmount > 0) ...[
-            Text(
-              'Save ${inr(savingsAmount)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: IconType.badge.copyWith(
-                fontSize: 11,
-                color: AppColors.success,
-              ),
-            ),
-            const SizedBox(height: 2),
-          ],
-
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -334,14 +302,24 @@ class IconProductCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      inr(price),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: IconType.price.copyWith(
-                        fontSize: style == IconProductCardStyle.compact
-                            ? 16
-                            : 17,
+                    // The selling price shrinks to fit rather than
+                    // ellipsising: "₹1,29,999" clipped to "₹1,29,9…" is worse
+                    // than the same figure a point smaller.
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          inr(price),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: AppTokens.price.copyWith(
+                            fontSize: style == IconProductCardStyle.compact
+                                ? 16.5
+                                : 18,
+                          ),
+                        ),
                       ),
                     ),
                     if (was > price)
@@ -349,7 +327,11 @@ class IconProductCard extends StatelessWidget {
                         inr(was),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: IconType.priceWas,
+                        style: IconType.priceWas.copyWith(
+                          fontSize: 12,
+                          color: AppTokens.textMuted,
+                          decorationColor: AppTokens.textMuted,
+                        ),
                       ),
                   ],
                 ),
@@ -371,11 +353,8 @@ class IconProductCard extends StatelessWidget {
     final price = _num(p['price']);
     final was = _num(p['new_price'] ?? p['was_price']);
     final saving = _num(p['saving_pct']);
-    final savingsAmount = _num(p['savings_amount']) > 0
-        ? _num(p['savings_amount'])
-        : (was > price ? was - price : 0);
     final promoLabel = _str(p['promo_label']);
-    final meta = _metaLine(p);
+    final tag = _conditionTag(p);
     final isFeatured = style == IconProductCardStyle.featured;
 
     return IconCard(
@@ -426,21 +405,16 @@ class IconProductCard extends StatelessWidget {
                   const SizedBox(height: 4),
                 ],
                 Text(
-                  '${p['name'] ?? ''}',
+                  displayName(p['name']),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: IconType.product.copyWith(fontSize: 15),
                 ),
-                if (meta.isNotEmpty) ...[
+                if (tag != null) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    meta,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(fontSize: 12),
-                  ),
+                  _conditionChip(d, tag, verticalPadding: 2),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -455,13 +429,6 @@ class IconProductCard extends StatelessWidget {
                           ),
                           if (was > price)
                             Text(inr(was), style: IconType.priceWas),
-                          if (savingsAmount > 0)
-                            Text(
-                              'Save ${inr(savingsAmount)}',
-                              style: IconType.badge.copyWith(
-                                color: AppColors.success,
-                              ),
-                            ),
                         ],
                       ),
                     ),
@@ -472,6 +439,36 @@ class IconProductCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// The condition chip. A phone sold as new is tinted green and a used one
+  /// grey: the two differ in lightness as well as hue, so they are still told
+  /// apart where colour is not.
+  Widget _conditionChip(
+    IconDesign d,
+    String tag, {
+    double verticalPadding = 2.5,
+  }) {
+    final isNew = tag.toLowerCase().contains('new');
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 7, vertical: verticalPadding),
+      decoration: BoxDecoration(
+        color: isNew
+            ? AppTokens.chipNewBackground
+            : AppTokens.chipUsedBackground,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        tag,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: IconType.badge.copyWith(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: isNew ? AppTokens.chipNewText : AppTokens.chipUsedText,
+        ),
       ),
     );
   }
@@ -490,7 +487,7 @@ class IconAddToCartButton extends StatelessWidget {
     super.key,
     required this.inCart,
     required this.onTap,
-    this.size = 36,
+    this.size = 40,
   });
 
   @override
@@ -501,11 +498,11 @@ class IconAddToCartButton extends StatelessWidget {
       curve: Motion.enter,
       decoration: BoxDecoration(
         color: inCart ? IconPalette.accent : d.primary,
-        borderRadius: BorderRadius.circular(IconRadius.sm + 2),
+        borderRadius: BorderRadius.circular(AppTokens.radiusControl),
       ),
       child: Material(
         color: AppColors.transparent,
-        borderRadius: BorderRadius.circular(IconRadius.sm + 2),
+        borderRadius: BorderRadius.circular(AppTokens.radiusControl),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
@@ -520,10 +517,10 @@ class IconAddToCartButton extends StatelessWidget {
               transitionBuilder: (child, anim) =>
                   ScaleTransition(scale: anim, child: child),
               child: Icon(
-                inCart ? Icons.check_rounded : Icons.add_shopping_cart_rounded,
+                inCart ? Icons.check_rounded : Icons.shopping_cart_outlined,
                 key: ValueKey(inCart),
-                size: inCart ? 20 : 18,
-                color: inCart ? IconPalette.onAccent : AppColors.white,
+                size: inCart ? 19 : 17,
+                color: inCart ? IconPalette.onAccent : d.onPrimary,
               ),
             ),
           ),

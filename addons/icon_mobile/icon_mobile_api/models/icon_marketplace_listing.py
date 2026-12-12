@@ -233,6 +233,41 @@ class IconMarketplaceListing(models.Model):
             self.sudo().contact_count += 1
         return True
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        SavedSearch = self.env['icon.marketplace.saved.search'].sudo()
+        for listing in records:
+            if listing.state == 'active':
+                SavedSearch.notify_matching_searches(listing, price_drop=False)
+        return records
+
+    def write(self, vals):
+        old_prices = {l.id: l.price for l in self} if 'price' in vals else {}
+        res = super().write(vals)
+        if 'price' in vals:
+            SavedSearch = self.env['icon.marketplace.saved.search'].sudo()
+            Notification = self.env['icon.mobile.notification'].sudo()
+            for listing in self:
+                old_price = old_prices.get(listing.id)
+                if (
+                    listing.state == 'active'
+                    and old_price is not None
+                    and listing.price < old_price
+                ):
+                    SavedSearch.notify_matching_searches(listing, price_drop=True)
+                    fav_partners = listing.favourite_ids.mapped('partner_id') - listing.partner_id
+                    if fav_partners:
+                        price_str = f'₹{int(round(listing.price)):,}'
+                        Notification.notify(
+                            fav_partners,
+                            _('Price drop on saved phone'),
+                            _('%(title)s is now %(price)s in %(city)s.',
+                              title=listing.name, price=price_str, city=listing.city),
+                            record=listing,
+                        )
+        return res
+
 
 class IconMarketplaceListingEvent(models.Model):
     _name = 'icon.marketplace.listing.event'

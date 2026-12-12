@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+
+import '../../../common/widgets/common.dart';
+import '../../../core/colors/app_colors.dart';
+import '../market_view_model.dart';
+
+Future<void> showSavedSearchesSheet(
+  BuildContext context,
+  BrowseListingsViewModel vm,
+) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (_) => _SavedSearchesSheet(vm: vm),
+  );
+}
+
+class _SavedSearchesSheet extends StatefulWidget {
+  final BrowseListingsViewModel vm;
+
+  const _SavedSearchesSheet({required this.vm});
+
+  @override
+  State<_SavedSearchesSheet> createState() => _SavedSearchesSheetState();
+}
+
+class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
+  bool _loading = true;
+  Object? _error;
+  List<dynamic> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final list = await widget.vm.fetchSavedSearches();
+      if (!mounted) return;
+      setState(() {
+        _items = list;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _delete(int id) async {
+    try {
+      await widget.vm.deleteSavedSearch(id);
+      if (!mounted) return;
+      setState(() {
+        _items = _items.where((e) => (e as Map)['id'] != id).toList();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showMessage(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Saved search alerts',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Get notified when a matching phone is posted or drops in price.',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 14),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  '$_error',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.error),
+                ),
+              )
+            else if (_items.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.fill,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Text(
+                  'No saved alerts yet. Search or apply filters, then tap "Save alert".',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 360),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) {
+                    final s = Map<String, dynamic>.from(_items[i] as Map);
+                    final id = s['id'] as int;
+                    return Material(
+                      color: AppColors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                      child: ListTile(
+                        leading: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: const BoxDecoration(
+                            color: AppColors.primarySoft,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.notifications_active_outlined,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        title: Text(
+                          '${s['name']}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () => _delete(id),
+                        ),
+                        onTap: () async {
+                          Navigator.pop(context);
+                          await widget.vm.applySavedSearch(s);
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

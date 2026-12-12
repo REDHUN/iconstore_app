@@ -261,7 +261,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
   );
 
   Widget _suggestionList(LocationPickerViewModel vm) {
-    return Container(
+    return Material(
       color: AppColors.white,
       child: ListView(
         padding: EdgeInsets.zero,

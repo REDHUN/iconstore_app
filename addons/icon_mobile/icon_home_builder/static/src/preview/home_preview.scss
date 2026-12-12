@@ -1,3 +1,45 @@
+// ---------------------------------------------------------------------------
+// Mobile home preview
+//
+// Every value below is taken from the Flutter app's own design tokens so the
+// preview and the app agree rather than merely resemble each other:
+//
+//   AppColors   lib/core/colors/app_colors.dart
+//   IconRadius  lib/core/design.dart
+//   IconSpace   lib/core/design.dart
+//   IconType    lib/core/design.dart
+//
+// Shared by the full-screen preview and the studio, so a change here moves
+// both. Colours a section sets for itself still arrive as inline styles and
+// win over anything here, exactly as they do in the app.
+// ---------------------------------------------------------------------------
+
+// Brand
+$app-primary:        #0D3225;   // AppColors.primary
+$app-accent:         #C8F531;   // AppColors.accent
+$app-on-accent:      #0D3225;   // AppColors.onAccent
+$app-primary-soft:   #EDF3F0;   // AppColors.primarySoft
+
+// Surfaces
+$app-bg:             #FFFFFF;   // AppColors.background
+$app-image-bg:       #F7F7F7;   // AppColors.imageBackground
+$app-fill:           #F4F5F4;   // AppColors.fill
+
+// Text
+$app-text:           #111111;   // AppColors.textPrimary
+$app-text-2:         #6B7280;   // AppColors.textSecondary
+$app-text-disabled:  #9CA3AF;   // AppColors.textDisabled
+
+// Lines
+$app-border:         #EAEAEA;   // AppColors.border
+$app-divider:        #F1F1F1;   // AppColors.divider
+
+// Geometry: IconRadius / IconSpace
+$r-sm: 8px;   $r-md: 12px;  $r-lg: 14px;  $r-xl: 16px;  $r-xxl: 20px;
+$s-xs: 4px;   $s-sm: 8px;   $s-md: 12px;  $s-lg: 16px;  $s-xl: 20px;
+$s-screen: 16px;
+$s-section: 24px;
+
 .o_icon_home_preview_wrap {
     background: #f6f7f6;
     min-height: 100%;
@@ -7,51 +49,161 @@
 .o_icon_phone_frame {
     width: 390px;
     max-width: 100%;
-    background: #ffffff;
+    background: $app-bg;
     border-radius: 32px;
     border: 8px solid #16211c;
     box-shadow: 0 18px 48px rgba(13, 50, 37, 0.14);
     overflow: hidden;
 }
 
+// ---------------------------------------------------------------------------
+// App chrome
+// ---------------------------------------------------------------------------
 .o_icon_phone_header {
-    padding: 14px 16px 10px;
-    background: #ffffff;
-    border-bottom: 1px solid #eaeaea;
+    padding: $s-md $s-screen $s-md;
+    background: $app-bg;
+}
+
+.o_icon_phone_brandbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: $s-md;
+}
+
+.o_icon_phone_logo {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: $app-text;
+
+    // "Store" is the green half of the wordmark.
+    span { color: $app-primary; font-weight: 700; }
+}
+
+// Circular outlined buttons, as the app's app-bar draws them.
+.o_icon_phone_actions {
+    display: flex;
+    gap: $s-sm;
+
+    .fa {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid $app-border;
+        border-radius: 999px;
+        color: $app-text;
+        font-size: 14px;
+    }
 }
 
 .o_icon_phone_search {
-    background: #ffffff;
-    border: 1px solid #eaeaea;
-    border-radius: 12px;
-    padding: 8px 12px;
-    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: $s-sm;
+    background: $app-bg;
+    border: 1px solid $app-border;
+    border-radius: $r-lg;
+    padding: 11px $s-md;
+    font-size: 13px;
+
+    .fa { color: $app-text-2; font-size: 13px; }
+    .o_icon_phone_search_text { flex: 1 1 auto; color: $app-text-disabled; }
 }
 
 .o_icon_phone_body {
-    padding: 12px 14px 24px;
+    padding: $s-md $s-screen $s-xl;
     max-height: 680px;
     overflow-y: auto;
 }
 
+// The tab bar. Scenery, but it occupies space the page does not get.
+.o_icon_phone_tabs {
+    display: flex;
+    border-top: 1px solid $app-border;
+    background: $app-bg;
+    padding: $s-sm 0 10px;
+}
+
+.o_icon_tab {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 500;
+    color: $app-text-2;
+
+    .fa { font-size: 15px; }
+    &.o_icon_tab_on { color: $app-primary; font-weight: 700; }
+}
+
+// ---------------------------------------------------------------------------
+// Sections
+// ---------------------------------------------------------------------------
 .o_icon_sec_block {
-    margin-bottom: 16px;
+    margin-bottom: $s-section;
 }
 
 .o_icon_sec_head {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-    font-size: 14px;
-    color: #111111;
+    align-items: flex-start;
+    gap: $s-sm;
+    margin-bottom: $s-md;
+}
+
+.o_icon_sec_head_text { min-width: 0; }
+
+// IconType.section: 18sp, w600, -0.3 tracking.
+.o_icon_sec_title {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.28;
+    letter-spacing: -0.3px;
+    color: $app-text;
+}
+
+// IconType.caption
+.o_icon_sec_sub {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: $app-text-2;
+}
+
+.o_icon_view_all {
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: $app-primary;
+    white-space: nowrap;
+}
+
+.o_icon_live_badge {
+    flex: 0 0 auto;
+    padding: 3px $s-sm;
+    border-radius: $r-sm;
+    background: #DC2626;              // AppColors.error
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
 }
 
 .o_icon_announcement {
-    border-radius: 10px;
-    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: $s-sm;
+    border-radius: $r-md;
+    border: 1px solid rgba(234, 234, 234, 0.7);
+    padding: 10px $s-md;
     font-size: 12px;
     font-weight: 600;
+    line-height: 1.25;
 }
 
 .o_icon_banner_row {
@@ -61,89 +213,179 @@
 }
 
 .o_icon_banner_card {
-    min-width: 280px;
-    height: 135px;
-    border-radius: 14px;
-    padding: 14px;
+    flex: 0 0 100%;
+    border-radius: $r-xl;
+    overflow: hidden;
+    padding: 0;
+
+    img { display: block; width: 100%; border-radius: $r-xl; }
+}
+
+// ---------------------------------------------------------------------------
+// Product cards
+// ---------------------------------------------------------------------------
+// A rail is clipped on the right on purpose: a half-visible card is how a
+// sideways-scrolling row reads at a glance, and it is what the app shows.
+.o_icon_prod_rail {
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.o_icon_cat_grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-}
-
-.o_icon_cat_tile {
-    border-radius: 12px;
-    padding: 10px 6px;
-    text-align: center;
-    border: 1px solid #eaeaea;
-}
-
-.o_icon_cat_img {
-    height: 44px;
-    width: 44px;
-    object-fit: contain;
-}
-
-.o_icon_budget_grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-}
-
-.o_icon_budget_tile {
-    border-radius: 12px;
-    padding: 10px 8px;
-    border: 1px solid #eaeaea;
-}
-
-.o_icon_brand_grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-}
-
-.o_icon_brand_tile {
-    border-radius: 10px;
-    padding: 8px 4px;
-    text-align: center;
-    border: 1px solid #eaeaea;
-}
-
-.o_icon_large_promo {
-    border-radius: 16px;
-    padding: 14px;
+    gap: $s-md;
+    overflow: hidden;
 }
 
 .o_icon_prod_grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    gap: $s-md;
 }
 
 .o_icon_prod_card {
-    border: 1px solid #eaeaea;
-    border-radius: 12px;
-    padding: 8px;
-    background: #ffffff;
+    border: 1px solid $app-border;
+    border-radius: $r-md;
+    background: $app-bg;
+    padding: $s-sm;
+    overflow: hidden;
+
+    .o_icon_prod_rail & { flex: 0 0 158px; }
+}
+
+.o_icon_prod_well {
+    position: relative;
+    border-radius: $r-sm;
+    background: $app-image-bg;
+    aspect-ratio: 1 / 1;
+    margin-bottom: $s-sm;
+    overflow: hidden;
 }
 
 .o_icon_prod_img {
     width: 100%;
-    height: 82px;
+    height: 100%;
     object-fit: contain;
-    background: #f7f7f7;
-    border-radius: 8px;
+    display: block;
+}
+
+// IconBadge.accent: lime on dark green, top left of the photo.
+.o_icon_off_badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: $app-accent;
+    color: $app-on-accent;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.o_icon_wish {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    color: $app-primary;
+    font-size: 12px;
+}
+
+// IconType.title, two lines then ellipsis, as the card does.
+.o_icon_prod_name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.2px;
+    color: $app-text;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 34px;
+}
+
+.o_icon_prod_prices {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: $s-xs;
+}
+
+.o_icon_prod_price {
+    font-size: 14px;
+    font-weight: 700;
+    color: $app-text;
+}
+
+.o_icon_prod_mrp {
+    font-size: 11px;
+    color: $app-text-disabled;
+    text-decoration: line-through;
+}
+
+// ---------------------------------------------------------------------------
+// Merchandising grids
+// ---------------------------------------------------------------------------
+.o_icon_cat_grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.o_icon_cat_tile {
+    border-radius: $r-md;
+    padding: 10px $s-sm;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: $app-text;
+}
+
+.o_icon_cat_img {
+    height: 42px;
+    width: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.o_icon_budget_grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.o_icon_budget_tile {
+    border-radius: $r-md;
+    padding: $s-md $s-sm;
+    text-align: center;
+}
+
+.o_icon_brand_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: $s-sm;
+}
+
+.o_icon_brand_tile {
+    border-radius: $r-md;
+    padding: 10px 6px;
+    text-align: center;
+    font-size: 10px;
+    color: $app-text;
+}
+
+.o_icon_large_promo {
+    border-radius: $r-xl;
+    padding: $s-lg;
 }
 
 .o_icon_trust_strip {
     display: flex;
-    border: 1px solid #eaeaea;
-    border-radius: 12px;
-    padding: 10px 6px;
-    background: #ffffff;
+    gap: $s-sm;
+    background: $app-primary-soft;
+    border-radius: $r-md;
+    padding: $s-md $s-sm;
 }

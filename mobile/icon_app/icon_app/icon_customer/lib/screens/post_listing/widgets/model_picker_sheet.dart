@@ -45,7 +45,7 @@ class ModelPickerSheet extends StatelessWidget {
                   child: vm.loading
                       ? const ShimmerList(
                           count: 6,
-                          itemHeight: 60,
+                          itemHeight: 72,
                           padding: EdgeInsets.symmetric(vertical: 8),
                         )
                       : ListView(

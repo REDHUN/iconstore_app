@@ -10,6 +10,7 @@ import 'package:icon_customer/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:icon_customer/screens/login/login_screen.dart';
 import 'package:icon_customer/screens/repair_issues/repair_issues_screen.dart';
+import 'package:icon_customer/screens/repair_booking/repair_booking_screen.dart';
 import 'package:icon_customer/screens/repair_landing/repair_landing_screen.dart';
 import 'package:icon_customer/screens/chat_list/chat_list_screen.dart';
 import 'package:icon_customer/screens/chat_thread/chat_thread_screen.dart';
@@ -427,6 +428,18 @@ dynamic _route(http.Request r) {
   return {};
 }
 
+/// The tappable cell of a bottom-bar destination.
+///
+/// Only the selected tab draws its own label; the rest keep theirs in the tree
+/// clipped to zero width, so tapping the [Text] itself lands on whatever sits
+/// at that offset instead. The enclosing [InkWell] is the real target.
+Finder _navTab(Finder bar, String label) => find
+    .ancestor(
+      of: find.descendant(of: bar, matching: find.text(label)),
+      matching: find.byType(InkWell),
+    )
+    .first;
+
 Future<void> _show(WidgetTester tester, Widget child) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -516,14 +529,16 @@ void main() {
 
       // Each destination, its own root, and the bar still whole underneath.
       // 'Sell' had no entry point anywhere in the app before this change.
+      // Account is deliberately not here: it came off the bar and lives in
+      // the Store header instead, which the next test covers.
       for (final (label, root) in [
         ('Store', 'Shop by category'),
         ('Market', 'Marketplace'),
         ('Repair', 'What needs fixing?'),
         ('Sell', 'Sell your phone'),
-        ('Account', 'Account'),
+        ('Account', 'My orders'),
       ]) {
-        await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+        await tester.tap(_navTab(bar, label));
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 50));
         }
@@ -548,6 +563,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the account is on the bar and also reachable from the header', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await _show(tester, const MainShell());
+      final bar = find.byType(IconBottomNavigation);
+
+      expect(
+        find.descendant(of: bar, matching: find.text('Account')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byTooltip('Account'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('My orders'), findsAtLeastNWidgets(1));
+    }, () => client);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('one bar keeps the service switcher on the three services', (
     tester,
   ) async {
@@ -557,7 +593,7 @@ void main() {
       final switcher = find.byType(IconServiceSwitcher);
 
       Future<void> open(String label) async {
-        await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+        await tester.tap(_navTab(bar, label));
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 50));
         }
@@ -575,9 +611,9 @@ void main() {
         expect(bar, findsOneWidget, reason: '$service must keep the shell bar');
       }
 
-      // Sell and Account are not services, so a switcher there would have
-      // nothing selected.
-      for (final other in ['Sell', 'Account']) {
+      // Sell is not a service, so a switcher there would have nothing
+      // selected.
+      for (final other in ['Sell']) {
         await open(other);
         expect(
           switcher,
@@ -639,10 +675,27 @@ void main() {
     tester,
   ) async {
     await http.runWithClient(() async {
-      await _show(tester, const RepairStartScreen());
+      // The place selector sits on the booking step, not on the landing
+      // screen: step one only picks the fault and the phone.
+      await _show(
+        tester,
+        const RepairBookingScreen(
+          model: {'id': 1, 'name': 'iPhone 16', 'display_name': 'Apple iPhone 16'},
+          prices: [
+            {
+              'id': 1,
+              'price': 27999,
+              'issue': {'id': 1, 'name': 'Screen Replacement'},
+            },
+          ],
+        ),
+      );
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
+
+      // Doorstep is the default, so the address fields are what shows first.
+      expect(find.text('Where should we fix it?'), findsOneWidget);
 
       final store = find.text('At an iCON store');
       await tester.scrollUntilVisible(
@@ -731,11 +784,11 @@ void main() {
   ) async {
     await http.runWithClient(() async {
       await _show(tester, const MarketScreen(classicBar: true));
-      expect(find.text('Fresh listings'), findsOneWidget);
+      expect(find.text('Marketplace'), findsOneWidget);
       for (final (tab, heading) in [
         ('Chats', 'Your conversations about phones'),
         ('Saved', 'Phones you tapped the heart on'),
-        ('My ads', 'The phones you are selling'),
+        ('My ads', 'Seller hub'),
       ]) {
         await tester.tap(find.text(tab));
         for (var i = 0; i < 5; i++) {
@@ -759,8 +812,7 @@ void main() {
   ) async {
     await http.runWithClient(() async {
       await _show(tester, const MarketScreen());
-      expect(find.text('Fresh listings'), findsOneWidget);
-      expect(find.text('Selling your phone?'), findsOneWidget);
+      expect(find.text('Marketplace'), findsOneWidget);
       expect(find.text('All India'), findsOneWidget);
 
       // The five-slot bar with the lime (+) is gone.

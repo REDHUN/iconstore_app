@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_home_builder.SectionSketch">
+        <div class="o_isp_section" t-att-style="sectionStyle"
+             t-att-class="{ o_isp_section_off: !props.data.active }">
+
+            <!-- Heading, drawn only on the same terms the app draws it. -->
+            <div class="o_isp_header" t-if="headerVisible and family !== 'spacer' and !props.slim">
+                <div class="o_isp_header_text">
+                    <span class="o_isp_header_title" t-esc="props.data.title"/>
+                    <span class="o_isp_header_sub" t-if="props.data.subtitle"
+                          t-esc="props.data.subtitle"/>
+                </div>
+                <span class="o_isp_viewall" t-if="viewAllVisible" t-esc="viewAllLabel"/>
+            </div>
+
+            <!-- A one-line notice bar. -->
+            <t t-if="family === 'strip'">
+                <div class="o_isp_strip">
+                    <i class="fa fa-check-circle" role="img" aria-hidden="true"/>
+                    <span t-esc="props.data.title or 'Your announcement text'"/>
+                </div>
+            </t>
+
+            <!-- The search field at the top of the home page. -->
+            <t t-elif="family === 'search'">
+                <div class="o_isp_search">
+                    <i class="fa fa-search" role="img" aria-hidden="true"/>
+                    <span>Search phones, brands…</span>
+                </div>
+            </t>
+
+            <!-- A full-width image banner. -->
+            <t t-elif="family === 'banner'">
+                <div class="o_isp_banner" t-att-style="'aspect-ratio: ' + aspectRatio">
+                    <i class="fa fa-picture-o" role="img" aria-hidden="true"/>
+                    <span>Banner image</span>
+                </div>
+                <div class="o_isp_dots">
+                    <span class="o_isp_dot o_isp_dot_on"/><span class="o_isp_dot"/><span class="o_isp_dot"/>
+                </div>
+            </t>
+
+            <!-- A row that scrolls sideways. The last card is clipped on
+                 purpose: that is the cue that it scrolls. -->
+            <t t-elif="family === 'cards'">
+                <div class="o_isp_rail">
+                    <div class="o_isp_card" t-foreach="tiles" t-as="tile" t-key="tile_index">
+                        <div class="o_isp_card_img"/>
+                        <div class="o_isp_line o_isp_line_wide"/>
+                        <div class="o_isp_line o_isp_line_narrow"/>
+                    </div>
+                </div>
+            </t>
+
+            <!-- A grid, as many across as "Items per row" says. -->
+            <t t-elif="family === 'grid'">
+                <div class="o_isp_grid"
+                     t-att-style="'grid-template-columns: repeat(' + columns + ', 1fr)'">
+                    <div class="o_isp_tile" t-foreach="tiles" t-as="tile" t-key="tile_index">
+                        <div class="o_isp_tile_img" t-att-style="'aspect-ratio: ' + aspectRatio"/>
+                        <div class="o_isp_line o_isp_line_wide"/>
+                    </div>
+                </div>
+            </t>
+
+            <!-- One phone, given the whole width. -->
+            <t t-elif="family === 'featured'">
+                <div class="o_isp_featured">
+                    <div class="o_isp_featured_img"/>
+                    <div class="o_isp_featured_text">
+                        <div class="o_isp_line o_isp_line_wide"/>
+                        <div class="o_isp_line o_isp_line_narrow"/>
+                        <div class="o_isp_cta">Buy now</div>
+                    </div>
+                </div>
+            </t>
+
+            <!-- The row of reassurances: warranty, delivery, returns. -->
+            <t t-elif="family === 'trust'">
+                <div class="o_isp_trust">
+                    <div class="o_isp_trust_item" t-foreach="[0, 1, 2]" t-as="n" t-key="n">
+                        <i class="fa fa-shield" role="img" aria-hidden="true"/>
+                        <div class="o_isp_line o_isp_line_narrow"/>
+                    </div>
+                </div>
+            </t>
+
+            <!-- A numbered ranked list of products. -->
+            <t t-elif="family === 'ranked'">
+                <div class="o_isp_ranked">
+                    <div class="o_isp_ranked_row" t-foreach="[1, 2, 3]" t-as="rank" t-key="rank"
+                         style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #E8EBE8;">
+                        <span style="font-weight:700;font-size:11px;width:14px;" t-esc="rank"/>
+                        <div class="o_isp_card_img" style="width:28px;height:28px;flex:0 0 28px;"/>
+                        <div style="flex:1;">
+                            <div class="o_isp_line o_isp_line_wide"/>
+                            <div class="o_isp_line o_isp_line_narrow"/>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <!-- Editorial featured collection: 1 hero card + 2 smaller cards. -->
+            <t t-elif="family === 'editorial'">
+                <div class="o_isp_featured" style="margin-bottom:6px;">
+                    <div class="o_isp_featured_text">
+                        <div class="o_isp_line o_isp_line_narrow"/>
+                        <div class="o_isp_line o_isp_line_wide"/>
+                    </div>
+                    <div class="o_isp_featured_img"/>
+                </div>
+                <div class="o_isp_grid" style="grid-template-columns: repeat(2, 1fr);">
+                    <div class="o_isp_tile" t-foreach="[0, 1]" t-as="n" t-key="n">
+                        <div class="o_isp_tile_img" style="aspect-ratio: 1.3 / 1;"/>
+                        <div class="o_isp_line o_isp_line_wide"/>
+                    </div>
+                </div>
+            </t>
+
+            <!-- Empty space, optionally with a line through it. -->
+            <t t-elif="family === 'spacer'">
+                <div class="o_isp_spacer"
+                     t-att-style="'height: ' + (props.data.divider_height or 0) + 'px'">
+                    <div class="o_isp_divider_line" t-if="props.data.show_divider_line"/>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

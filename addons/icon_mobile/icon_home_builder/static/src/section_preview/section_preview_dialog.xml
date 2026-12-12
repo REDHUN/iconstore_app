@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!--
+        The button. Plain and small: it sits in a form header beside Duplicate
+        Section and on every row of a list of sections, and in neither place
+        should it compete with the record's own Save.
+    -->
+    <t t-name="icon_home_builder.SectionPreviewButton">
+        <button type="button" class="btn btn-link o_isp_btn p-0"
+                t-on-click.stop="() => this.open()">
+            <i class="fa fa-mobile" role="img" aria-hidden="true"/>
+            <span t-esc="label"/>
+        </button>
+    </t>
+
+    <!--
+        footer="false": the only button a footer could hold is Close, which the
+        header's X, Escape and a click outside already do three times over, and
+        the strip it takes comes out of the height of the phone.
+    -->
+    <t t-name="icon_home_builder.SectionPreviewDialog">
+        <Dialog title="title" size="'md'" footer="false" contentClass="'o_isp_dialog'">
+            <div class="o_icon_section_preview o_isp_in_dialog">
+                <t t-call="icon_home_builder.SectionPreviewBody"/>
+            </div>
+        </Dialog>
+    </t>
+
+</templates>

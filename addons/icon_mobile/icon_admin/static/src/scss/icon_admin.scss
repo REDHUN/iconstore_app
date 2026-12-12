@@ -184,4 +184,51 @@
         color: $icon-text;
         font-weight: 600;
     }
+
+    // ------------------------------------------------------------------
+    // In-form guidance
+    //
+    // Several screens explain themselves with an alert at the top -- what is
+    // live, what is only a draft, which box not to touch. Bootstrap's defaults
+    // are loud enough to compete with the form itself, so they are toned down
+    // to the same four meanings the badges already use: the message should be
+    // read once and then recede, not shout on every visit.
+    // ------------------------------------------------------------------
+    .o_form_view .alert {
+        padding: $icon-space-3 $icon-space-4;
+        border: 0;
+        border-left: 3px solid transparent;
+        border-radius: $icon-radius;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+
+        p:last-child { margin-bottom: 0; }
+
+        &.alert-info {
+            background-color: $icon-info-tint;
+            border-left-color: $icon-info;
+            color: $icon-text;
+        }
+        &.alert-success {
+            background-color: $icon-success-tint;
+            border-left-color: $icon-success;
+            color: $icon-text;
+        }
+        &.alert-warning {
+            background-color: $icon-warning-tint;
+            border-left-color: $icon-warning;
+            color: $icon-text;
+        }
+        &.alert-danger {
+            background-color: $icon-danger-tint;
+            border-left-color: $icon-danger;
+            color: $icon-text;
+        }
+    }
+
+    // A one-line note above an embedded list, saying how to work with it.
+    .o_form_view .o_notebook_content p.text-muted {
+        font-size: 0.8125rem;
+        line-height: 1.5;
+    }
 }

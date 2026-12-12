@@ -37,3 +37,32 @@ String monthYear(String? utc) {
       : DateTime.tryParse('${utc.replaceFirst(' ', 'T')}Z');
   return d == null ? '' : DateFormat('MMM yyyy').format(d.toLocal());
 }
+
+/// A product name with its condition stripped out, for display.
+///
+/// The catalogue stores condition inside the name — "Apple iPhone 12
+/// (Refurbished)", "Galaxy S24 - New" — because that is how it reads on an
+/// invoice. On a card the condition is already a chip beside the title, so
+/// leaving it in the name says the same thing twice and costs the second line
+/// of a title that is clamped to two.
+///
+/// Only the known condition words are removed, and only where they stand
+/// alone: a phone genuinely called "Nothing Phone (2)" keeps its brackets, and
+/// "Renewed Energy Powerbank" keeps its first word.
+String displayName(Object? raw) {
+  var name = '${raw ?? ''}'.trim();
+  if (name.isEmpty) return '';
+
+  const conditions =
+      r'new|used|refurbished|renewed|pre-?owned|second ?hand|open ?box';
+  final patterns = [
+    // "(Refurbished)" or "[New]", anywhere in the name.
+    RegExp(r'\s*[(\[](?:' + conditions + r')[)\]]', caseSensitive: false),
+    // A trailing " - Refurbished" or " · New".
+    RegExp(r'\s*[-–·|]\s*(?:' + conditions + r')\s*$', caseSensitive: false),
+  ];
+  for (final p in patterns) {
+    name = name.replaceAll(p, '');
+  }
+  return name.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+}

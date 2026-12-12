@@ -98,14 +98,21 @@ class _MainShellView extends StatelessWidget {
   }
 }
 
-/// Store · Market · Repair · Sell · Account, on one bar that never changes,
-/// with the service switcher back on top of the three services.
+/// Store · Market · Repair · Sell, on one bar that never changes, with the
+/// service switcher back on top of the three services.
 ///
 /// Both ways of switching service are live at once and share one piece of
 /// state, so they can never disagree: the switcher and the first three slots of
 /// the bottom bar both call [MainShellViewModel.setSection], and both read the
-/// same active index back. Sell and Account are not services, so they get no
-/// switcher rather than a switcher with nothing selected.
+/// same active index back. Sell is not a service, so it gets no switcher
+/// rather than a switcher with nothing selected.
+///
+/// Account is a destination of the shell but not a slot on the bar: the bar is
+/// for the four things the customer came to do, and the account lives behind
+/// the person button in the Store header, where it sits on every other screen
+/// in the app. It is still [ShellTab.account] in the stack, so anything
+/// calling [MainShell.goToShellTab] reaches it; the bar simply has no item
+/// pointing at it, and highlights nothing while it is open.
 ///
 /// Where the switcher sits is the classic layout's arrangement, kept so the two
 /// layouts look the same: Store carries it inside its collapsing header, so it
@@ -118,9 +125,6 @@ class _OneBar extends StatelessWidget {
   const _OneBar({required this.state, required this.vm});
 
   /// A service with the fixed switcher above it.
-  ///
-  /// [ServiceBar] draws itself under the status bar and pays for that inset
-  /// out of its own padding, so the screen below must not add it a second time.
   Widget _withServiceBar(BuildContext context, Widget child) => Column(
     children: [
       ServiceBar(index: state.section, onSelect: vm.setSection),
@@ -144,7 +148,6 @@ class _OneBar extends StatelessWidget {
         ShopScreen(
           activeSection: state.section,
           onSelectSection: vm.setSection,
-          showProfileAction: false,
         ),
         _withServiceBar(context, const MarketScreen()),
         _withServiceBar(context, const RepairStartScreen()),

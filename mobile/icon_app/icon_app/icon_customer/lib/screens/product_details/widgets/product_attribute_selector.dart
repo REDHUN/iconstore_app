@@ -5,7 +5,14 @@ import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
 import '../../../core/format.dart';
 
-/// Compact variant attribute selector supporting color pills and option chips.
+/// One attribute of the device — condition, storage, colour — as a heading
+/// with its options beneath.
+///
+/// The name sits above the chips rather than in a left column. A fixed label
+/// column lines the attributes up neatly but charges every row ~84 dp for
+/// the privilege, and on a 360 dp phone that was enough to break the colour
+/// swatches onto a second line while leaving the storage row half empty.
+/// Full width per attribute keeps each set of choices on one line.
 class ProductAttributeSelector extends StatelessWidget {
   final Map<String, dynamic> attribute;
   final int? chosenValueId;
@@ -27,6 +34,33 @@ class ProductAttributeSelector extends StatelessWidget {
         .map((v) => Map<String, dynamic>.from(v as Map))
         .toList();
     final isColor = values.any((v) => v['color'] is String);
+
+    final options = <Widget>[
+      for (final value in values)
+        if (isColor)
+          _ColorChip(
+            attrId: attrId,
+            value: value,
+            selected: chosenValueId == value['id'],
+            available:
+                chosenValueId == value['id'] ||
+                isAvailable(attrId, value['id'] as int),
+            onSelect: onSelect,
+          )
+        else
+          _OptionChip(
+            attrId: attrId,
+            value: value,
+            selected: chosenValueId == value['id'],
+            available:
+                chosenValueId == value['id'] ||
+                isAvailable(attrId, value['id'] as int),
+            onSelect: onSelect,
+          ),
+    ];
+
+    // The chosen colour is named in the heading, because a swatch alone does
+    // not say which of three greys you picked.
     final selected = values.firstWhere(
       (v) => v['id'] == chosenValueId,
       orElse: () => <String, dynamic>{},
@@ -41,7 +75,7 @@ class ProductAttributeSelector extends StatelessWidget {
             children: [
               if (isColor && selected['name'] != null)
                 TextSpan(
-                  text: ' · ${selected['name']}',
+                  text: '  ${selected['name']}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w400,
                     color: AppColors.textSecondary,
@@ -51,38 +85,13 @@ class ProductAttributeSelector extends StatelessWidget {
           ),
           style: const TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
+            height: 1.25,
             color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            for (final value in values)
-              if (isColor)
-                _ColorChip(
-                  attrId: attrId,
-                  value: value,
-                  selected: chosenValueId == value['id'],
-                  available:
-                      chosenValueId == value['id'] ||
-                      isAvailable(attrId, value['id'] as int),
-                  onSelect: onSelect,
-                )
-              else
-                _OptionChip(
-                  attrId: attrId,
-                  value: value,
-                  selected: chosenValueId == value['id'],
-                  available:
-                      chosenValueId == value['id'] ||
-                      isAvailable(attrId, value['id'] as int),
-                  onSelect: onSelect,
-                ),
-          ],
-        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: options),
       ],
     );
   }
@@ -107,15 +116,25 @@ class _OptionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
     final extra = (value['price_extra'] ?? 0) as num;
+
+    // Second line: what the option costs on top, or that it cannot be had.
+    final String? note = !available
+        ? 'Sold out'
+        : (extra > 0 ? '+${inr(extra)}' : null);
+
     final fg = selected ? AppColors.white : d.textPrimary;
+    final noteColor = selected
+        ? d.accent
+        : (available ? d.textSecondary : d.textSecondary);
+
     return Semantics(
       button: true,
       selected: selected,
       enabled: available,
       child: Opacity(
-        opacity: available ? 1 : 0.45,
+        opacity: available ? 1 : 0.55,
         child: Material(
-          color: selected ? d.primary : (available ? d.card : d.background),
+          color: selected ? d.primary : d.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(IconRadius.md),
             side: BorderSide(
@@ -129,32 +148,46 @@ class _OptionChip extends StatelessWidget {
               AppHaptics.tap();
               onSelect(attrId, value['id'] as int);
             },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              child: Text.rich(
-                TextSpan(
-                  text: '${value['name']}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                    decoration: available ? null : TextDecoration.lineThrough,
-                  ),
+            child: ConstrainedBox(
+              // Every chip clears the 44 dp target even when it is a single
+              // short line like "64 GB".
+              constraints: const BoxConstraints(minWidth: 62, minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 6,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (available && extra > 0)
-                      TextSpan(
-                        text: '  +${inr(extra)}',
+                    Text(
+                      '${value['name']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
+                        color: fg,
+                      ),
+                    ),
+                    if (note != null) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        note,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: selected ? d.accent : d.textSecondary,
-                          decoration: TextDecoration.none,
+                          height: 1.2,
+                          color: noteColor,
                         ),
                       ),
+                    ],
                   ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
@@ -191,9 +224,9 @@ class _ColorChip extends StatelessWidget {
       selected: selected,
       enabled: available,
       child: Opacity(
-        opacity: available ? 1 : 0.45,
+        opacity: available ? 1 : 0.55,
         child: Material(
-          color: available ? d.card : d.background,
+          color: d.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(IconRadius.pill),
             side: BorderSide(
@@ -207,33 +240,39 @@ class _ColorChip extends StatelessWidget {
               AppHaptics.tap();
               onSelect(attrId, value['id'] as int);
             },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 5, 11, 5),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.swatchOutline),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(7, 5, 13, 5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.swatchOutline),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${value['name']}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: d.textPrimary,
-                      decoration: available ? null : TextDecoration.lineThrough,
+                    const SizedBox(width: 7),
+                    Text(
+                      '${value['name']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        height: 1.2,
+                        color: d.textPrimary,
+                        decoration: available ? null : TextDecoration.lineThrough,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

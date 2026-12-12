@@ -11,9 +11,15 @@ from ..controllers import base, customer
 class TestPhoneStore(TransactionCase):
     def setUp(self):
         super().setUp()
+        # No customer tax on the fixtures. The checkout assertions below do
+        # arithmetic on the order total, and a company that has a default sale
+        # tax -- which an Indian company installed from localisation does --
+        # would add it to the line and make those sums depend on the fiscal
+        # setup of whichever database the suite runs against.
         self.products = self.env['product.template'].create([
             {'name': 'Phone type test ' + kind, 'phone_type': kind,
-             'list_price': 1000, 'is_published': True, 'sale_ok': True}
+             'list_price': 1000, 'is_published': True, 'sale_ok': True,
+             'taxes_id': [(5, 0, 0)]}
             for kind in ('new', 'used', 'refurbished')
         ])
         self.api = customer.IconMobileCustomerApi()
@@ -92,7 +98,7 @@ class TestPhoneStore(TransactionCase):
             'name': 'TestModelEx', 'brand_id': brand.id, 'device_type': 'phone', 'is_published': True,
         })
         variant = self.env['icon.device.variant'].create({
-            'model_id': model.id, 'name': '128GB', 'buyback_base_price': 400.0,
+            'model_id': model.id, 'storage': '128GB', 'buyback_base_price': 400.0,
         })
         questions = self.env['icon.buyback.question'].search([
             ('device_type', 'in', (False, 'phone')),

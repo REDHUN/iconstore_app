@@ -10,6 +10,8 @@ import '../chat_list/chat_list_screen.dart';
 import '../listing_details/listing_details_screen.dart';
 import '../login/login_screen.dart';
 import '../post_listing/post_listing_screen.dart';
+import '../saved_listings/saved_listings_screen.dart';
+import '../sell_start/sell_start_screen.dart';
 import 'my_listings_view_model.dart';
 import 'widgets/market_profile_dashboard.dart';
 import 'widgets/my_listing_row.dart';
@@ -40,17 +42,13 @@ class _MyListingsView extends StatelessWidget {
     final user = context.watch<AuthState>().user;
     return Consumer<MyListingsViewModel>(
       builder: (context, vm, _) {
-        final body = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader(
-              'Marketplace profile',
-              back: !embedded,
-              subtitle: embedded ? 'Overview, performance & your ads' : null,
-            ),
-            Expanded(
-              child: !vm.loggedIn
-                  ? AnimatedEmptyState(
+        final body = !vm.loggedIn
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PageHeader('Seller hub', back: !embedded),
+                  Expanded(
+                    child: AnimatedEmptyState(
                       kind: EmptyStateKind.listings,
                       title: 'Log in to post an ad',
                       message:
@@ -59,27 +57,60 @@ class _MyListingsView extends StatelessWidget {
                       onAction: () async {
                         if (await ensureLoggedIn(context)) vm.load();
                       },
-                    )
-                  : vm.loading && vm.items.isEmpty && vm.summary == null
-                  ? const ShimmerList(count: 6)
-                  : vm.error != null && vm.items.isEmpty && vm.summary == null
-                  ? ErrorView(vm.error!, onRetry: vm.load)
-                  : RefreshIndicator(
-                      onRefresh: vm.load,
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          8,
-                          16,
-                          embedded ? 24 : 100,
-                        ),
+                    ),
+                  ),
+                ],
+              )
+            : vm.loading && vm.items.isEmpty && vm.summary == null
+            ? const SafeArea(child: ShimmerList(count: 6))
+            : vm.error != null && vm.items.isEmpty && vm.summary == null
+            ? SafeArea(child: ErrorView(vm.error!, onRetry: vm.load))
+            : RefreshIndicator(
+                onRefresh: vm.load,
+                child: ListView(
+                  padding: EdgeInsets.only(bottom: embedded ? 24 : 36),
+                  children: [
+                    MarketProfileDashboard(
+                      user: user,
+                      summary: vm.summary,
+                      showBack: !embedded,
+                      onCreateListing: () async {
+                        if (await openPostListing(context)) vm.load();
+                      },
+                      onOpenChats: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ChatListScreen(),
+                          ),
+                        );
+                        vm.load();
+                      },
+                      onSellToIcon: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SellStartScreen(),
+                          ),
+                        );
+                      },
+                      onTapActiveListings: () => vm.setFilter('active'),
+                      onTapRenew: () => vm.setFilter('renew'),
+                    ),
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          MarketProfileDashboard(
-                            user: user,
-                            summary: vm.summary,
-                            onCreateListing: () async {
-                              if (await openPostListing(context)) vm.load();
-                            },
+                          _SellerHubTabs(
+                            listingsCount: vm.items.length,
+                            chatsCount: (vm.summary?['chats_to_answer'] as num?)
+                                    ?.toInt() ??
+                                0,
+                            savedCount: (vm.summary?['saved_count'] as num?)
+                                    ?.toInt() ??
+                                0,
                             onOpenChats: () async {
                               await Navigator.push(
                                 context,
@@ -89,83 +120,298 @@ class _MyListingsView extends StatelessWidget {
                               );
                               vm.load();
                             },
+                            onOpenSaved: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const SavedListingsScreen(),
+                                ),
+                              );
+                            },
                           ),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'Your listings',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                              letterSpacing: -0.3,
+                          const SizedBox(height: 14),
+                          if (vm.items.isNotEmpty) ...[
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final entry in const [
+                                    ('all', 'All'),
+                                    ('active', 'Active'),
+                                    ('sold', 'Sold'),
+                                    ('renew', 'Needs renewal'),
+                                  ]) ...[
+                                    if (entry.$1 != 'all')
+                                      const SizedBox(width: 8),
+                                    ChoiceChip(
+                                      label: Text(
+                                        '${entry.$2} (${vm.countFor(entry.$1)})',
+                                      ),
+                                      selected: vm.filter == entry.$1,
+                                      onSelected: (_) => vm.setFilter(entry.$1),
+                                      selectedColor: AppColors.primary,
+                                      backgroundColor: AppColors.white,
+                                      labelStyle: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: vm.filter == entry.$1
+                                            ? AppColors.white
+                                            : AppColors.textPrimary,
+                                      ),
+                                      side: BorderSide(
+                                        color: vm.filter == entry.$1
+                                            ? AppColors.primary
+                                            : AppColors.border,
+                                      ),
+                                      showCheckmark: false,
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
+                            const SizedBox(height: 12),
+                          ],
                           if (vm.items.isEmpty)
                             Container(
-                              padding: const EdgeInsets.all(20),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 52,
+                                    height: 52,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.fill,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: const Icon(
+                                      Icons.smartphone_rounded,
+                                      color: AppColors.textSecondary,
+                                      size: 26,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  const Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Your ads will live here',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                        SizedBox(height: 3),
+                                        Text(
+                                          'Post your first phone above. Views and chats show up on each ad.',
+                                          style: TextStyle(
+                                            color: AppColors.textSecondary,
+                                            fontSize: 12.5,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (vm.filteredItems.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
                                 color: AppColors.white,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(color: AppColors.border),
                               ),
-                              child: const Text(
-                                'No listings yet. Tap "Create listing" above to post your phone for free.',
-                                style: TextStyle(
+                              child: Text(
+                                vm.filter == 'renew'
+                                    ? 'No listings need renewal right now.'
+                                    : 'No listings in this category.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 13.5,
                                 ),
                               ),
                             )
                           else
-                            for (var i = 0; i < vm.items.length; i++) ...[
+                            for (
+                              var i = 0;
+                              i < vm.filteredItems.length;
+                              i++
+                            ) ...[
                               if (i > 0) const SizedBox(height: 10),
-                              MyListingRow(
-                                listing: Map<String, dynamic>.from(
-                                  vm.items[i] as Map,
-                                ),
-                                onTap: () async {
-                                  final id = (vm.items[i] as Map)['id'] as int;
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          ListingScreen(listingId: id),
-                                    ),
+                              Builder(
+                                builder: (context) {
+                                  final item = Map<String, dynamic>.from(
+                                    vm.filteredItems[i] as Map,
                                   );
-                                  vm.load();
+                                  final id = item['id'] as int;
+                                  return MyListingRow(
+                                    listing: item,
+                                    onTap: () async {
+                                      await Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              ListingScreen(listingId: id),
+                                        ),
+                                      );
+                                      vm.load();
+                                    },
+                                    onRenew: () async {
+                                      final err = await vm.renewListing(id);
+                                      if (!context.mounted) return;
+                                      showMessage(
+                                        context,
+                                        err ??
+                                            'Listing renewed and bumped to top.',
+                                      );
+                                    },
+                                    onMarkSold: () async {
+                                      final err = await vm.setListingState(
+                                        id,
+                                        'sold',
+                                      );
+                                      if (!context.mounted) return;
+                                      showMessage(
+                                        context,
+                                        err ?? 'Marked as sold.',
+                                      );
+                                    },
+                                    onRelist: () async {
+                                      final err = await vm.setListingState(
+                                        id,
+                                        'active',
+                                      );
+                                      if (!context.mounted) return;
+                                      showMessage(
+                                        context,
+                                        err ?? 'Listing is active again.',
+                                      );
+                                    },
+                                  );
                                 },
                               ),
                             ],
                         ],
                       ),
                     ),
-            ),
-          ],
-        );
+                  ],
+                ),
+              );
 
         if (embedded) return body;
         return Scaffold(
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: 'sell-fab-mine',
-            onPressed: () async {
-              if (await openPostListing(context)) vm.load();
-            },
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.primary,
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            icon: const Icon(Icons.add),
-            label: const Text(
-              'Post an ad',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
+          backgroundColor: AppColors.background,
           body: body,
         );
       },
+    );
+  }
+}
+
+class _SellerHubTabs extends StatelessWidget {
+  final int listingsCount;
+  final int chatsCount;
+  final int savedCount;
+  final VoidCallback onOpenChats;
+  final VoidCallback onOpenSaved;
+
+  const _SellerHubTabs({
+    required this.listingsCount,
+    required this.chatsCount,
+    required this.savedCount,
+    required this.onOpenChats,
+    required this.onOpenSaved,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.divider)),
+      ),
+      child: Row(
+        children: [
+          _tab(label: 'Listings', count: listingsCount, active: true),
+          const SizedBox(width: 20),
+          _tab(
+            label: 'Chats',
+            count: chatsCount,
+            active: false,
+            onTap: onOpenChats,
+          ),
+          const SizedBox(width: 20),
+          _tab(
+            label: 'Saved',
+            count: savedCount,
+            active: false,
+            onTap: onOpenSaved,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab({
+    required String label,
+    required int count,
+    required bool active,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 10, top: 4),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: active ? AppColors.primary : AppColors.transparent,
+              width: 2.2,
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: active ? AppColors.textPrimary : AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: active ? AppColors.primary : AppColors.fill,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: active ? AppColors.white : AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

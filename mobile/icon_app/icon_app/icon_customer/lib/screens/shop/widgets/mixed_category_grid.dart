@@ -162,12 +162,11 @@ class _CategoryTile extends StatelessWidget {
     return IconPressable(
       onTap: onTap,
       child: Container(
-        height: isLarge ? 102 : 108,
-        padding: EdgeInsets.all(isLarge ? IconSpace.md : IconSpace.sm),
+        height: isLarge ? 118 : 112,
+        padding: EdgeInsets.all(isLarge ? IconSpace.lg - 2 : IconSpace.sm),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(IconRadius.xl),
-          border: Border.all(color: d.border),
+          borderRadius: BorderRadius.circular(IconRadius.xxl),
         ),
         child: isLarge
             ? Row(
@@ -182,19 +181,34 @@ class _CategoryTile extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: IconType.title.copyWith(
-                            fontSize: 14.5,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            letterSpacing: -0.3,
                             color: fg,
                           ),
                         ),
                         if (subtitle.isNotEmpty) ...[
                           const SizedBox(height: 3),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: IconType.caption.copyWith(
-                              fontSize: 11.5,
-                              color: fg.withValues(alpha: 0.72),
+                          // One line, whole words, never an ellipsis: the
+                          // subtitle shrinks to fit the width the artwork
+                          // leaves it. Fading it instead cut "Certified &
+                          // tested" to "Certified & tes", which reads as a
+                          // rendering fault rather than as short copy.
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                subtitle,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: IconType.caption.copyWith(
+                                  fontSize: 11.5,
+                                  color: fg.withValues(alpha: 0.68),
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -203,10 +217,10 @@ class _CategoryTile extends StatelessWidget {
                   ),
                   const SizedBox(width: IconSpace.xs),
                   SizedBox(
-                    width: 62,
-                    height: 62,
+                    width: 60,
+                    height: 60,
                     child: hasImage
-                        ? NetImage(img, height: 62)
+                        ? NetImage(img, height: 60)
                         : Icon(
                             Icons.smartphone_outlined,
                             size: 32,
@@ -235,7 +249,11 @@ class _CategoryTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: IconType.badge.copyWith(fontSize: 12, color: fg),
+                    style: IconType.badge.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
                   ),
                 ],
               ),

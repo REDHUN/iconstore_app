@@ -1,0 +1,267 @@
+// ---------------------------------------------------------------------------
+// The sketch of one home-page section, at phone scale.
+//
+// These rules are deliberately NOT nested inside a wrapper class. The sketch
+// is drawn by one shared component in two different places -- floating on the
+// section form, and stacked inside the studio's phone -- and scoping it to
+// either one silently strips the styling from the other.
+//
+// Colour, rounding and spacing come from the record as an inline style, so
+// what is set here is only what the fields do not control.
+// ---------------------------------------------------------------------------
+
+
+// The urgency notes shown beside a sketch, in both places it appears.
+.o_isp_problem,
+.o_isp_notice {
+    display: flex;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    line-height: 1.45;
+
+    .fa { margin-top: 2px; flex: 0 0 auto; }
+}
+
+.o_isp_problem {
+    background-color: rgba(180, 83, 9, 0.10);
+    color: #8A4208;
+}
+
+.o_isp_notice {
+    background-color: rgba(37, 99, 235, 0.10);
+    color: #1D4ED8;
+}
+
+// The speaker slot at the top of a phone frame.
+.o_isp_notch {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 74px;
+    height: 5px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.35);
+    z-index: 1;
+}
+
+.o_isp_section {
+    padding: 10px;
+    overflow: hidden;
+    transition: background 120ms ease, border-radius 120ms ease, margin 120ms ease;
+}
+
+// A section switched off is shown faded rather than hidden: you need to
+// see what you are about to turn back on.
+.o_isp_section_off {
+    opacity: 0.4;
+    filter: grayscale(0.6);
+}
+
+.o_isp_header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.o_isp_header_text { display: flex; flex-direction: column; min-width: 0; }
+
+.o_isp_header_title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.o_isp_header_sub {
+    font-size: 0.6875rem;
+    opacity: 0.75;
+    line-height: 1.3;
+}
+
+.o_isp_viewall {
+    flex: 0 0 auto;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #F2621C;
+    white-space: nowrap;
+}
+
+// ------------------------------------------------------------------
+// Section bodies
+// ------------------------------------------------------------------
+.o_isp_strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid rgba(26, 26, 24, 0.10);
+    border-radius: inherit;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+
+    .fa { flex: 0 0 auto; }
+    span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+
+.o_isp_search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid #E6E4E1;
+    border-radius: 999px;
+    background-color: #FFFFFF;
+    color: #918D86;
+    font-size: 0.6875rem;
+}
+
+.o_isp_banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: inherit;
+    background-color: rgba(26, 26, 24, 0.07);
+    color: rgba(26, 26, 24, 0.45);
+    font-size: 0.6875rem;
+}
+
+.o_isp_dots {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 7px;
+}
+
+.o_isp_dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background-color: rgba(26, 26, 24, 0.22);
+
+    &.o_isp_dot_on { background-color: #F2621C; width: 12px; }
+}
+
+// The rail overflows on purpose: a clipped last card is how a sideways
+// scrolling row reads at a glance.
+.o_isp_rail {
+    display: flex;
+    gap: 8px;
+    overflow: hidden;
+}
+
+.o_isp_card {
+    flex: 0 0 82px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px;
+    border: 1px solid rgba(26, 26, 24, 0.09);
+    border-radius: 8px;
+    background-color: #FFFFFF;
+}
+
+.o_isp_card_img {
+    height: 54px;
+    border-radius: 5px;
+    background-color: rgba(26, 26, 24, 0.07);
+}
+
+.o_isp_grid {
+    display: grid;
+    gap: 8px;
+}
+
+.o_isp_tile {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px;
+    border: 1px solid rgba(26, 26, 24, 0.09);
+    border-radius: 8px;
+    background-color: #FFFFFF;
+}
+
+.o_isp_tile_img {
+    border-radius: 5px;
+    background-color: rgba(26, 26, 24, 0.07);
+}
+
+.o_isp_featured {
+    display: flex;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid rgba(26, 26, 24, 0.09);
+    border-radius: 8px;
+    background-color: #FFFFFF;
+}
+
+.o_isp_featured_img {
+    flex: 0 0 72px;
+    height: 72px;
+    border-radius: 6px;
+    background-color: rgba(26, 26, 24, 0.07);
+}
+
+.o_isp_featured_text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.o_isp_cta {
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background-color: #F2621C;
+    color: #FFFFFF;
+    font-size: 0.625rem;
+    font-weight: 600;
+}
+
+.o_isp_trust {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.o_isp_trust_item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    flex: 1 1 0;
+
+    .fa { opacity: 0.55; }
+}
+
+.o_isp_spacer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 2px;
+}
+
+.o_isp_divider_line {
+    width: 100%;
+    height: 1px;
+    background-color: #E6E4E1;
+}
+
+// Grey bars standing in for text the app fills from real data.
+.o_isp_line {
+    height: 5px;
+    border-radius: 999px;
+    background-color: rgba(26, 26, 24, 0.13);
+
+    &.o_isp_line_wide { width: 100%; }
+    &.o_isp_line_narrow { width: 58%; }
+}

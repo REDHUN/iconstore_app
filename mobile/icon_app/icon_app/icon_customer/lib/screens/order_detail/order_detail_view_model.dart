@@ -2,21 +2,31 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../repositories/account_repository.dart';
+import '../../repositories/payment_repository.dart';
 
 /// Loads and refreshes a single customer store order.
 class OrderDetailViewModel extends ChangeNotifier {
   final int id;
   final AccountRepository _repository;
+  final PaymentRepository _payments;
 
   bool _loading = true;
+  bool _paying = false;
   Object? _error;
   Map<String, dynamic>? _order;
   bool _disposed = false;
 
-  OrderDetailViewModel({required this.id, AccountRepository? repository})
-    : _repository = repository ?? resolve<AccountRepository>();
+  OrderDetailViewModel({
+    required this.id,
+    AccountRepository? repository,
+    PaymentRepository? payments,
+  }) : _repository = repository ?? resolve<AccountRepository>(),
+       _payments = payments ?? resolve<PaymentRepository>();
 
   bool get loading => _loading;
+
+  /// True while Razorpay's sheet is open, so the button cannot be pressed twice.
+  bool get paying => _paying;
   Object? get error => _error;
   Map<String, dynamic>? get order => _order;
 
@@ -34,6 +44,25 @@ class OrderDetailViewModel extends ChangeNotifier {
     } finally {
       if (!_disposed) {
         _loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Takes payment for this order in the app, and folds the server's verified
+  /// answer straight back into the screen so no refresh is needed.
+  Future<OrderPaymentResult> pay() async {
+    _paying = true;
+    notifyListeners();
+    try {
+      final result = await _payments.payForOrder(id);
+      if (result is OrderPaymentPaid && !_disposed) {
+        _order = result.order;
+      }
+      return result;
+    } finally {
+      if (!_disposed) {
+        _paying = false;
         notifyListeners();
       }
     }

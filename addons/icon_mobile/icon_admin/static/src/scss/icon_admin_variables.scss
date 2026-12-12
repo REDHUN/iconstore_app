@@ -8,16 +8,24 @@
 // ---------------------------------------------------------------------------
 
 // Brand
-$icon-brand:            #F2621C;       // iCON orange, from the mobile app
-$icon-brand-dark:       #C94E12;
-$icon-brand-tint:       rgba(242, 98, 28, 0.08);
-$icon-brand-tint-hover: rgba(242, 98, 28, 0.14);
+//
+// The deep green of the iCON storefront, with the lime the app uses as its
+// single accent. Green reads as the calm, "everything is in order" colour the
+// administration workspace wants; the lime is kept for one thing at a time --
+// a logo mark, the knob of a switch that is on -- so it never competes.
+$icon-brand:            #163B26;       // iCON deep green
+$icon-brand-dark:       #0E2719;
+$icon-brand-tint:       rgba(22, 59, 38, 0.06);
+$icon-brand-tint-hover: rgba(22, 59, 38, 0.11);
+$icon-brand-soft:       #E9F2E2;       // the pale wash behind the current page
+$icon-accent:           #C9EE6E;       // lime, for marks and switched-on states
 
 // Surfaces: a pure white content area, as asked, with a slightly recessed
 // sidebar so the two read as different planes without needing a shadow.
 $icon-surface:          #FFFFFF;
 $icon-surface-sunken:   #FAFAF9;
 $icon-sidebar-bg:       #FFFFFF;
+$icon-surface-raised:   #F6F7F4;
 
 // Lines. Subtle: a border should separate, not decorate.
 $icon-border:           #E6E4E1;
@@ -42,7 +50,8 @@ $icon-danger-tint:      rgba(185, 28, 28, 0.10);
 // Geometry
 $icon-radius:           6px;
 $icon-radius-lg:        10px;
-$icon-sidebar-width:    248px;
+$icon-radius-pill:      999px;
+$icon-sidebar-width:    290px;
 $icon-sidebar-collapsed: 56px;
 
 // Spacing scale, in multiples of 4px, so vertical rhythm stays consistent.

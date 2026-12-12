@@ -35,7 +35,15 @@ class BudgetGridSection extends StatelessWidget {
     final d = IconDesign.of(context);
     final cfg = section.config;
     final screenW = MediaQuery.sizeOf(context).width;
-    final cols = screenW >= 640 ? 6 : cfg.columns.clamp(2, 4);
+    final cols = screenW >= 640
+        ? 6
+        : (screenW < 340 ? 2 : cfg.columns.clamp(2, 4));
+    // A tile is sized by ratio, so scaled-up text would otherwise have to fit
+    // a box drawn for the default size: the tiles get taller instead.
+    final textScale = MediaQuery.textScalerOf(context).scale(13.5) / 13.5;
+    final aspect =
+        cfg.aspectRatio.clamp(0.9, 2.2) /
+        (1 + (textScale - 1).clamp(0.0, 1.0) * 0.6);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,7 +68,7 @@ class BudgetGridSection extends StatelessWidget {
               crossAxisCount: cols,
               mainAxisSpacing: IconSpace.sm + 2,
               crossAxisSpacing: IconSpace.sm + 2,
-              childAspectRatio: cfg.aspectRatio.clamp(0.9, 2.2),
+              childAspectRatio: aspect,
             ),
             itemBuilder: (_, i) {
               final item = items[i];
@@ -87,8 +95,7 @@ class BudgetGridSection extends StatelessWidget {
                   padding: const EdgeInsets.all(IconSpace.sm + 2),
                   decoration: BoxDecoration(
                     color: bg,
-                    borderRadius: BorderRadius.circular(IconRadius.lg),
-                    border: Border.all(color: d.border),
+                    borderRadius: BorderRadius.circular(IconRadius.md),
                   ),
                   child: Stack(
                     children: [
@@ -105,18 +112,25 @@ class BudgetGridSection extends StatelessWidget {
                         ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: IconType.label.copyWith(
-                              fontSize: 13,
-                              height: 1.2,
-                              color: fg,
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: IconType.label.copyWith(
+                                  fontSize: 13.5,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.2,
+                                  color: fg,
+                                ),
+                              ),
                             ),
                           ),
+                          const SizedBox(height: IconSpace.xs),
                           Row(
                             children: [
                               if (subtitle.isNotEmpty)
@@ -127,7 +141,7 @@ class BudgetGridSection extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: IconType.caption.copyWith(
                                       fontSize: 10.5,
-                                      color: fg.withValues(alpha: 0.72),
+                                      color: fg.withValues(alpha: 0.66),
                                     ),
                                   ),
                                 )
@@ -136,7 +150,7 @@ class BudgetGridSection extends StatelessWidget {
                               Icon(
                                 Icons.arrow_forward_rounded,
                                 size: 13,
-                                color: d.primary,
+                                color: fg.withValues(alpha: 0.7),
                               ),
                             ],
                           ),

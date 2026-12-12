@@ -3,6 +3,8 @@ from . import icon_home_media
 from . import icon_home_banner
 from . import icon_home_campaign
 from . import icon_product_collection
+from . import icon_home_section_type
 from . import icon_home_section
-from . import icon_home_layout
+# before the layout, which asks it whether a resolved section draws anything
 from . import home_serializer
+from . import icon_home_layout

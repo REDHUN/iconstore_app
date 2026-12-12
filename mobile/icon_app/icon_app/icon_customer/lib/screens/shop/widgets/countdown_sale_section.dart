@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../common/widgets/animations/animated_page_indicator.dart';
 import '../../../common/widgets/design/icon_merchandising.dart';
-import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/design/icon_product.dart';
 import '../../../common/widgets/store_product_widgets.dart';
 import '../../../core/colors/app_colors.dart';
@@ -38,17 +38,34 @@ class CountdownSaleSection extends StatefulWidget {
 }
 
 class _CountdownSaleSectionState extends State<CountdownSaleSection> {
+  final ScrollController _scroll = ScrollController();
   Timer? _ticker;
   Duration _remaining = Duration.zero;
   bool _expired = false;
+  double _page = 0;
 
   DateTime? get _endUtc => widget.section.campaign?.dateEnd;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _syncRemaining();
     _startTicker();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final max = _scroll.position.maxScrollExtent;
+    final count = widget.section.products.length.clamp(
+      0,
+      widget.section.config.limit,
+    );
+    final dots = (count / 2).ceil().clamp(1, 5);
+    final next = max <= 0 ? 0.0 : (_scroll.offset / max) * (dots - 1);
+    if ((next - _page).abs() > 0.02 && mounted) {
+      setState(() => _page = next);
+    }
   }
 
   @override
@@ -97,16 +114,24 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
     super.dispose();
   }
 
-  String _formatCountdown(Duration d) {
-    final days = d.inDays;
+  /// Countdown segments with their unit labels (`d`/`h`/`m` or `h`/`m`/`s`).
+  List<(String value, String unit)> _countdownSegments(Duration d) {
     final hours = d.inHours.remainder(24).toString().padLeft(2, '0');
     final mins = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final secs = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    if (days > 0) return '${days}d ${hours}h ${mins}m';
-    return '$hours:$mins:$secs';
+    if (d.inDays > 0) {
+      return [
+        (d.inDays.toString().padLeft(2, '0'), 'd'),
+        (hours, 'h'),
+        (mins, 'm'),
+      ];
+    }
+    return [(hours, 'h'), (mins, 'm'), (secs, 's')];
   }
 
   @override
@@ -119,164 +144,265 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
     }
 
     final products = widget.section.products;
-    if (products.isEmpty && camp?.banner == null)
+    if (products.isEmpty && camp?.banner == null) {
       return const SizedBox.shrink();
+    }
 
     final d = IconDesign.of(context);
     final cfg = widget.section.config;
     final bg = iconHexColor(camp?.bgColor ?? cfg.bgColor, d.primary);
     final fg = iconHexColor(camp?.textColor ?? cfg.textColor, AppColors.white);
-    final badge = camp?.badgeText ?? cfg.badgeText ?? 'FLASH SALE';
-    final title = widget.section.title ?? camp?.name ?? 'Flash Sale';
-    final subtitle = widget.section.subtitle ?? camp?.discountLabel;
-    final style = IconProductCardStyle.fromString(cfg.cardStyle);
+    final title = widget.section.title ?? camp?.name ?? 'Flash sale';
+    final subtitle =
+        widget.section.subtitle ??
+        camp?.discountLabel ??
+        'Prices go back up when time runs out';
     final scope = 'flash-${widget.section.id}';
     final productCount = products.length.clamp(0, cfg.limit);
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final cardHeight =
+        IconProductCard.heightForStyle(IconProductCardStyle.compact) +
+        (textScale - 1).clamp(0.0, 1.0) * 60.0;
+    final dotCount = (productCount / 2).ceil().clamp(1, 5);
+
+    final outerHPad = cfg.paddingHorizontal > 0
+        ? cfg.paddingHorizontal
+        : IconSpace.screen;
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: cfg.paddingHorizontal),
-      padding: const EdgeInsets.only(top: IconSpace.lg, bottom: IconSpace.sm),
+      margin: EdgeInsets.symmetric(horizontal: outerHPad),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(IconRadius.xxl),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
+          Positioned(
+            top: -50,
+            right: -36,
+            child: IgnorePointer(
+              child: Container(
+                width: 170,
+                height: 170,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.white.withValues(alpha: 0.045),
+                ),
+              ),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: IconSpace.lg),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            padding: const EdgeInsets.fromLTRB(
+              0,
+              IconSpace.lg,
+              0,
+              IconSpace.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: IconSpace.lg),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      IconBadge.accent(badge, icon: Icons.bolt_rounded),
-                      const SizedBox(height: IconSpace.xs + 2),
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: IconType.section.copyWith(color: fg),
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: IconPalette.accent,
+                          borderRadius: BorderRadius.circular(IconRadius.md),
+                        ),
+                        child: const Icon(
+                          Icons.bolt_rounded,
+                          color: IconPalette.onAccent,
+                          size: 22,
+                        ),
                       ),
-                      if (subtitle != null && subtitle.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: IconType.caption.copyWith(
-                            color: fg.withValues(alpha: 0.8),
+                      const SizedBox(width: IconSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: IconType.section.copyWith(
+                                color: fg,
+                                fontSize: 20,
+                              ),
+                            ),
+                            if (subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: IconType.caption.copyWith(
+                                  fontSize: 12,
+                                  color: fg.withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (cfg.showViewAll &&
+                          widget.section.action.type != 'none') ...[
+                        const SizedBox(width: IconSpace.sm),
+                        InkWell(
+                          onTap: () => widget.onAction(widget.section.action),
+                          borderRadius: BorderRadius.circular(IconRadius.sm),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  cfg.viewAllLabel,
+                                  style: IconType.viewAll.copyWith(
+                                    color: IconPalette.accent,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 14,
+                                  color: IconPalette.accent,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ],
                   ),
                 ),
-                if (_endUtc != null)
+                if (_endUtc != null) ...[
+                  const SizedBox(height: IconSpace.md),
                   Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: IconSpace.lg,
+                    ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: IconSpace.md + 2,
+                      vertical: IconSpace.sm + 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.black26,
-                      borderRadius: BorderRadius.circular(IconRadius.md),
-                      border: Border.all(
-                        color: AppColors.white.withValues(alpha: 0.2),
-                      ),
+                      color: AppColors.white.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(IconRadius.lg),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    child: Row(
                       children: [
                         Text(
                           'ENDS IN',
                           style: IconType.badge.copyWith(
-                            fontSize: 9,
+                            fontSize: 11.5,
+                            letterSpacing: 0.8,
+                            fontWeight: FontWeight.w700,
                             color: IconPalette.accent,
                           ),
                         ),
-                        const SizedBox(height: 1),
-                        Text(
-                          _formatCountdown(_remaining),
-                          style: IconType.label.copyWith(
-                            fontSize: 13.5,
-                            color: AppColors.white,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                        const Spacer(),
+                        for (final (i, seg) in _countdownSegments(
+                          _remaining,
+                        ).indexed) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(
+                                IconRadius.sm,
+                              ),
+                            ),
+                            child: Text(
+                              seg.$1,
+                              style: IconType.label.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: fg,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 4),
+                          Text(
+                            seg.$2,
+                            style: IconType.caption.copyWith(
+                              fontSize: 11,
+                              color: fg.withValues(alpha: 0.68),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
+                ],
+                if (products.isNotEmpty) ...[
+                  const SizedBox(height: IconSpace.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: IconSpace.lg,
+                    ),
+                    child: SizedBox(
+                      height: cardHeight,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cardWidth =
+                              (constraints.maxWidth - IconSpace.grid) / 2;
+                          return ListView.separated(
+                            controller: _scroll,
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.zero,
+                            itemCount: productCount,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: IconSpace.grid),
+                            itemBuilder: (_, i) {
+                              final p = products[i];
+                              final pid = p['id'] as int? ?? 0;
+                              return SizedBox(
+                                width: cardWidth,
+                                child: StoreProductCard(
+                                  product: p,
+                                  style: IconProductCardStyle.compact,
+                                  heroScope: scope,
+                                  wishlisted: widget.isWishlisted(pid),
+                                  onWishlist: (v) => widget.onWishlist(pid, v),
+                                  onTap: () => widget.onProductTap(p, scope),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+                if (dotCount > 1) ...[
+                  const SizedBox(height: IconSpace.md),
+                  Center(
+                    child: AnimatedPageIndicator(
+                      count: dotCount,
+                      page: _page,
+                      active: IconPalette.accent,
+                      inactive: AppColors.white.withValues(alpha: 0.28),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          if (products.isNotEmpty) ...[
-            const SizedBox(height: IconSpace.md),
-            SizedBox(
-              height:
-                  IconProductCard.heightForStyle(style) +
-                  (textScale - 1).clamp(0, 1) * 70,
-              child: PageView.builder(
-                itemCount: (productCount + 1) ~/ 2,
-                itemBuilder: (_, page) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: IconSpace.sm),
-                  child: Row(
-                    children: [
-                      for (var slot = 0; slot < 2; slot++) ...[
-                        if (slot > 0) const SizedBox(width: IconSpace.grid),
-                        Expanded(
-                          child: page * 2 + slot < productCount
-                              ? Builder(
-                                  builder: (context) {
-                                    final p = products[page * 2 + slot];
-                                    final pid = p['id'] as int? ?? 0;
-                                    return StoreProductCard(
-                                      product: p,
-                                      style: style,
-                                      heroScope: scope,
-                                      wishlisted: widget.isWishlisted(pid),
-                                      onWishlist: (v) =>
-                                          widget.onWishlist(pid, v),
-                                      onTap: () =>
-                                          widget.onProductTap(p, scope),
-                                    );
-                                  },
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-          if (cfg.showViewAll && widget.section.action.type != 'none') ...[
-            const SizedBox(height: IconSpace.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: IconSpace.lg),
-              child: TextButton(
-                onPressed: () => widget.onAction(widget.section.action),
-                style: TextButton.styleFrom(
-                  foregroundColor: IconPalette.accent,
-                  padding: const EdgeInsets.symmetric(horizontal: IconSpace.sm),
-                  minimumSize: const Size.fromHeight(40),
-                  alignment: Alignment.centerLeft,
-                ),
-                child: Row(
-                  children: [
-                    Text(cfg.viewAllLabel),
-                    const Spacer(),
-                    const Icon(Icons.arrow_forward_rounded, size: 18),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

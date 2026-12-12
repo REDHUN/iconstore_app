@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/colors/app_colors.dart';
 
 import '../../../core/design.dart';
+import '../../../theme/app_tokens.dart';
 import '../../../core/motion.dart';
 import '../common.dart' show AppHaptics, NetImage;
 import '../animations/animated_page_indicator.dart';
@@ -340,12 +341,16 @@ class IconTrustIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final d = IconDesign.of(context);
+    // Equal columns, icon above the words, and the words allowed two lines.
+    // The strip used to be one row of truncated labels, so "12-month
+    // warranty" arrived as "12-month warr…" — a reassurance nobody can read
+    // is worse than no strip at all. Nothing here ellipsises.
     return Padding(
-      padding: IconSpace.screenH,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.screenPadding),
       child: Container(
         decoration: BoxDecoration(
           color: d.card,
-          borderRadius: BorderRadius.circular(IconRadius.md),
+          borderRadius: BorderRadius.circular(IconRadius.xxl),
           border: Border.all(color: d.border),
         ),
         child: IntrinsicHeight(
@@ -354,12 +359,12 @@ class IconTrustIndicator extends StatelessWidget {
             children: [
               for (var i = 0; i < items.length; i++) ...[
                 if (i > 0)
-                  VerticalDivider(width: 1, thickness: 1, color: d.divider),
+                  VerticalDivider(width: 1, thickness: 1, color: d.border),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: IconSpace.xs,
-                      vertical: 10,
+                      horizontal: 6,
+                      vertical: 14,
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -367,17 +372,17 @@ class IconTrustIndicator extends StatelessWidget {
                         Icon(
                           _kTrustIcons['${(items[i] as Map)['icon']}'] ??
                               Icons.check_circle_outline,
-                          size: 17,
+                          size: 20,
                           color: d.primary,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 8),
                         Text(
-                          '${(items[i] as Map)['label']}',
+                          '${items[i]['label']}',
                           maxLines: 2,
                           textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: IconType.badge.copyWith(
-                            fontSize: 10.5,
+                          style: AppTokens.caption.copyWith(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
                             height: 1.25,
                             color: d.textPrimary,
                           ),
@@ -436,8 +441,7 @@ class IconCategoryItem extends StatelessWidget {
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: tileColor ?? d.imageBackground,
-                borderRadius: BorderRadius.circular(IconRadius.xl),
-                border: Border.all(color: d.border),
+                borderRadius: BorderRadius.circular(IconRadius.xxl),
               ),
               child: hasImage
                   ? NetImage(image, height: tileSize - 14)
@@ -452,8 +456,9 @@ class IconCategoryItem extends StatelessWidget {
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: IconType.badge.copyWith(
-                fontSize: 11,
+                fontSize: 11.5,
                 height: 1.2,
+                fontWeight: FontWeight.w600,
                 color: d.textPrimary,
               ),
             ),
@@ -590,14 +595,19 @@ class IconBrandChipRow extends StatelessWidget {
   }
 }
 
-/// Horizontal filter chips for store phone types (`All phones`, `New`,
-/// `Second-hand`, `Refurbished`).
+/// Horizontal filter chips for store phone types (`All phones`, `Brand New`,
+/// `Pre-Owned`, `iCON Renewed`).
+///
+/// These read the same as the badge the server puts on a product card and as
+/// the Shop by Condition tiles on the home page: filtering on `Pre-Owned` has
+/// to come back with phones badged `Pre-Owned`. The server side of the pairing
+/// is `STOREFRONT_PHONE_TYPE_LABELS` in `icon_refurb/models/product_template.py`.
 class IconPhoneTypeChipRow extends StatelessWidget {
   static const types = <MapEntry<String?, String>>[
     MapEntry(null, 'All phones'),
-    MapEntry('new', 'New'),
-    MapEntry('used', 'Second-hand'),
-    MapEntry('refurbished', 'Refurbished'),
+    MapEntry('new', 'Brand New'),
+    MapEntry('refurbished', 'iCON Renewed'),
+    MapEntry('used', 'Pre-Owned'),
   ];
 
   final String? selectedType;

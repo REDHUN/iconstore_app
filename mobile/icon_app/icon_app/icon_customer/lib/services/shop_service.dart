@@ -100,4 +100,41 @@ class ShopService {
       Map<String, dynamic>.from(
         await _api.post('/shop/orders', payload) as Map,
       );
+
+  /// Opens a Razorpay order on the server for [orderId] and returns what the
+  /// native sheet needs to show it.
+  Future<Map<String, dynamic>> createRazorpayOrder(int orderId) async =>
+      Map<String, dynamic>.from(
+        await _api.post('/shop/orders/$orderId/razorpay') as Map,
+      );
+
+  /// Hands the sheet's result to the server, which checks the signature
+  /// before it confirms anything. Returns the order as it now stands.
+  Future<Map<String, dynamic>> verifyRazorpayPayment(
+    int orderId, {
+    required String razorpayOrderId,
+    required String paymentId,
+    required String signature,
+  }) async => Map<String, dynamic>.from(
+    await _api.post('/shop/orders/$orderId/razorpay/verify', {
+          'razorpay_order_id': razorpayOrderId,
+          'razorpay_payment_id': paymentId,
+          'razorpay_signature': signature,
+        })
+        as Map,
+  );
+
+  /// Tells the server the sheet was closed without paying, so the pending
+  /// transaction is not left hanging.
+  Future<Map<String, dynamic>> cancelRazorpayPayment(
+    int orderId, {
+    required String razorpayOrderId,
+    String? reason,
+  }) async => Map<String, dynamic>.from(
+    await _api.post('/shop/orders/$orderId/razorpay/cancel', {
+          'razorpay_order_id': razorpayOrderId,
+          'reason': reason,
+        })
+        as Map,
+  );
 }

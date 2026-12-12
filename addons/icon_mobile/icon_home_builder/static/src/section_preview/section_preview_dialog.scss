@@ -1,0 +1,36 @@
+// The preview when it is a dialog rather than a panel.
+//
+// Only the differences from the panel live here: the panel is pinned beside a
+// form and sized to a 300px column, and neither of those is true once it is
+// centred in a dialog with room on both sides.
+
+.o_isp_dialog {
+
+    .o_isp_in_dialog {
+        position: static;      // nothing to stick to inside a dialog body
+        align-items: center;
+        padding: 4px 0 0;
+        text-align: center;
+
+        .o_isp_phone { width: 320px; }
+
+        // In the panel these are capped at the column's width. Here they can
+        // use the dialog, which is wider, so a warning reads as one line.
+        .o_isp_problems,
+        .o_isp_foot {
+            max-width: 420px;
+            text-align: left;
+        }
+
+        .o_isp_problems { align-self: stretch; }
+        .o_isp_foot { align-self: center; }
+    }
+}
+
+// The button that opens it.
+.o_isp_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}

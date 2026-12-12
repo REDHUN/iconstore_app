@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
+import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/shimmer.dart';
 import 'stores_view_model.dart';
 import 'widgets/store_card.dart';
@@ -34,6 +36,17 @@ class _StoresView extends StatelessWidget {
                 if (vm.loading) return const ShimmerList(count: 4);
                 if (vm.error != null) {
                   return ErrorView(vm.error!, onRetry: vm.load);
+                }
+                if (vm.stores.isEmpty) {
+                  return IconEmptyState(
+                    kind: EmptyStateKind.noNearby,
+                    title: 'No iCON stores listed yet',
+                    message:
+                        'There are no stores to show right now. Please check '
+                        'back soon, or reach us from Account > Help.',
+                    actionLabel: 'Retry',
+                    onAction: vm.load,
+                  );
                 }
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),

@@ -7,6 +7,7 @@ import '../../common/widgets/common.dart';
 import '../../core/format.dart';
 import '../../state/auth_state.dart';
 import '../repair_detail/repair_detail_screen.dart';
+import '../repair_landing/widgets/repair_place_selector.dart';
 import '../repair_landing/widgets/repair_step_progress.dart';
 import 'repair_booking_view_model.dart';
 
@@ -171,20 +172,17 @@ class _RepairBookingViewState extends State<_RepairBookingView> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(
-                          value: 'doorstep',
-                          label: Text('Doorstep'),
-                        ),
-                        ButtonSegment(
-                          value: 'pickup',
-                          label: Text('Pickup & drop'),
-                        ),
-                        ButtonSegment(value: 'store', label: Text('Store')),
-                      ],
-                      selected: {vm.mode},
-                      onSelectionChanged: (v) => vm.setMode(v.first),
+                    const Text(
+                      'Where should we fix it?',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    RepairPlaceSelector(
+                      mode: vm.mode,
+                      onSelectMode: vm.setMode,
                     ),
                     const SizedBox(height: 16),
                     if (vm.mode != 'store')

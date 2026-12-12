@@ -75,13 +75,27 @@
 
                 <!-- Money. Four tiles, each with the definition behind it. -->
                 <section class="o_icon_dash_section" t-if="state.data.money.length">
-                    <h2 class="o_icon_dash_heading">Money</h2>
+                    <div class="o_icon_dash_heading_row">
+                        <h2 class="o_icon_dash_heading">Money</h2>
+                        <span class="o_icon_dash_heading_note" t-if="comparisonLabel"
+                              t-esc="comparisonLabel"/>
+                    </div>
                     <div class="o_icon_dash_money">
                         <button t-foreach="state.data.money" t-as="tile" t-key="tile.key"
                                 class="o_icon_dash_tile"
+                                t-att-title="deltaTitle(tile)"
                                 t-on-click="() => this.openCard(tile)">
                             <span class="o_icon_dash_tile_label" t-esc="tile.label"/>
                             <span class="o_icon_dash_tile_value" t-esc="formatMoney(tile.value)"/>
+                            <!--
+                                The arrow is never the only cue: it sits next to
+                                the percentage as text, and the colour only
+                                reinforces what the words already say, so the
+                                tile reads the same without colour vision.
+                            -->
+                            <span class="o_icon_dash_tile_delta" t-if="deltaText(tile)"
+                                  t-att-class="'o_icon_dash_delta_' + deltaTone(tile)"
+                                  t-esc="deltaText(tile)"/>
                             <span class="o_icon_dash_tile_hint" t-esc="tile.hint"/>
                         </button>
                     </div>
@@ -94,10 +108,20 @@
                     list genuinely means there is nothing waiting.
                 -->
                 <section class="o_icon_dash_section">
-                    <h2 class="o_icon_dash_heading">Needs attention</h2>
+                    <div class="o_icon_dash_heading_row">
+                        <h2 class="o_icon_dash_heading">Needs attention</h2>
+                        <span class="o_icon_dash_heading_note" t-if="pendingSummary"
+                              t-esc="pendingSummary"/>
+                    </div>
+                    <p class="o_icon_dash_section_help" t-if="state.data.pending.length">
+                        This list ignores the date filter above: work left undone last month
+                        still needs doing today. Click a row to open exactly those records.
+                    </p>
                     <div class="o_icon_dash_pending" t-if="state.data.pending.length">
                         <button t-foreach="state.data.pending" t-as="item" t-key="item.key"
                                 class="o_icon_dash_pending_row"
+                                t-att-class="'o_icon_dash_pending_' + item.severity"
+                                t-att-title="item.hint"
                                 t-on-click="() => this.openCard(item, { withPeriod: false })">
                             <i class="o_icon_dash_pending_icon fa" t-att-class="item.icon"
                                role="img" aria-hidden="true"/>
@@ -105,6 +129,13 @@
                                 <span class="o_icon_dash_pending_label" t-esc="item.label"/>
                                 <span class="o_icon_dash_pending_hint" t-esc="item.hint"/>
                             </span>
+                            <!--
+                                The urgency is spelled out in words as well as
+                                colour, for the same reason the money deltas are.
+                            -->
+                            <span class="o_icon_dash_pending_flag"
+                                  t-att-class="'o_icon_dash_flag_' + item.severity"
+                                  t-esc="item.severity_label"/>
                             <span class="o_icon_dash_pending_count" t-esc="formatNumber(item.value)"/>
                             <i class="fa fa-angle-right o_icon_dash_pending_go" role="img" aria-hidden="true"/>
                         </button>

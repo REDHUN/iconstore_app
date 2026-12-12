@@ -72,6 +72,22 @@ export class IconHomePreview extends Component {
         });
     }
 
+    /**
+     * The saving the app prints on a card, or 0 for none.
+     *
+     * `new_price` is the list price and `price` is what the customer pays, so
+     * a saving exists only when the former is the larger. Rounded the way the
+     * app rounds it, with `IconBadge.accent('X% off')`.
+     */
+    discountPercent(product) {
+        const was = Number(product.new_price || 0);
+        const now = Number(product.price || 0);
+        if (!was || was <= now) {
+            return 0;
+        }
+        return Math.round(((was - now) / was) * 100);
+    }
+
     formatPrice(val) {
         if (val === null || val === undefined) return "";
         return "₹" + Number(val).toLocaleString("en-IN");

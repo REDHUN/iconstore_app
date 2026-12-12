@@ -4,17 +4,30 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import '../firebase_options.dart';
 import 'api_service.dart';
 import 'auth_service.dart';
+
+/// Initialise Firebase from the checked-in options rather than from the native
+/// config files.
+///
+/// Android has `google-services.json`, so a bare `initializeApp()` finds its
+/// project there. iOS has no `GoogleService-Info.plist` in this repository, so
+/// the same call has nothing to read and push quietly stays off on that
+/// platform. `firebase_options.dart` carries both platforms' values, including
+/// the iOS bundle id, so passing them explicitly is what makes iOS work and
+/// keeps the two platforms reading one source.
+Future<void> _ensureFirebase() async {
+  if (Firebase.apps.isNotEmpty) return;
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+}
 
 /// Top-level handler required by `firebase_messaging` for background/terminated
 /// messages.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp();
-    }
+    await _ensureFirebase();
   } catch (e) {
     debugPrint('FCM background init skipped: $e');
   }
@@ -63,9 +76,7 @@ class PushNotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
-      }
+      await _ensureFirebase();
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       final messaging = FirebaseMessaging.instance;

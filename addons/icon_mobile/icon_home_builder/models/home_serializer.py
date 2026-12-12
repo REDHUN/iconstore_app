@@ -5,9 +5,10 @@ from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.http import request
 
+from odoo.addons.icon_refurb.models.product_template import STOREFRONT_PHONE_TYPE_LABELS
 from odoo.addons.icon_mobile_api.controllers.base import (
     money,
-    selection_label,
+    phone_type_label,
     ser_brand,
     ser_product_card,
     ser_store_category,
@@ -24,8 +25,20 @@ def _safe_base_url():
 
 
 def safe_image_url(record, field='image_512'):
+    """A /web/image URL for one picture, or None.
+
+    The size asked for may not exist on the model -- not every record that
+    carries a picture inherits ``image.mixin``. Falling back to the original
+    rather than reading a field that is not there is what keeps a missing size
+    a smaller picture instead of a 500 on the published home page.
+    """
     if not record:
         return None
+    if field not in record._fields:
+        field = 'image_1920' if 'image_1920' in record._fields else None
+        if not field:
+            return None
+    # The smallest variant is the cheapest "is there a picture at all?" probe.
     check_field = field.replace('512', '128').replace('1024', '128') if ('512' in field or '1024' in field) else field
     if check_field not in record._fields:
         check_field = field
@@ -39,7 +52,27 @@ def safe_image_url(record, field='image_512'):
     return f'{base}/web/image/{record._name}/{record.id}/{field}{suffix}'
 
 
-def serialize_product(env, template, promo_label=None):
+def _batch_battery_health(env, templates):
+    """Pre-fetch max battery_health per product.template in one query to avoid N+1."""
+    variant_to_tmpl = {}
+    for tmpl in templates:
+        for v in tmpl.product_variant_ids:
+            variant_to_tmpl[v.id] = tmpl.id
+    if not variant_to_tmpl:
+        return {}
+    lots = env['stock.lot'].sudo().search([
+        ('product_id', 'in', list(variant_to_tmpl.keys())),
+        ('battery_health', '>', 0),
+    ], order='battery_health desc')
+    result = {}
+    for lot in lots:
+        tid = variant_to_tmpl.get(lot.product_id.id)
+        if tid and tid not in result:
+            result[tid] = lot.battery_health
+    return result
+
+
+def serialize_product(env, template, promo_label=None, battery_health_map=None):
     """Extend ser_product_card with real attributes, stock, battery health and savings."""
     base_url = _safe_base_url()
     data = ser_product_card(template) if base_url else {
@@ -49,7 +82,7 @@ def serialize_product(env, template, promo_label=None):
         'price': money(template.list_price),
         'new_price': money(template.new_price),
         'phone_type': template.phone_type,
-        'phone_type_label': selection_label(template, 'phone_type'),
+        'phone_type_label': phone_type_label(template),
         'saving_pct': template.refurb_saving_pct,
         'warranty_months': template.refurb_warranty_months,
         'brand': template.device_model_id.brand_id.name or None,
@@ -74,7 +107,9 @@ def serialize_product(env, template, promo_label=None):
 
     # Real battery health from available passed QC serial lots (only if genuinely recorded)
     battery_health = None
-    if template.product_variant_ids:
+    if battery_health_map is not None:
+        battery_health = battery_health_map.get(template.id)
+    elif template.product_variant_ids:
         lots = env['stock.lot'].sudo().search([
             ('product_id', 'in', template.product_variant_ids.ids),
             ('battery_health', '>', 0),
@@ -96,7 +131,7 @@ def serialize_product(env, template, promo_label=None):
     data.update({
         'storage': storage,
         'ram': ram,
-        'condition_label': condition or selection_label(template, 'phone_type'),
+        'condition_label': condition or phone_type_label(template),
         'battery_health': battery_health,
         'savings_amount': savings_amount,
         'in_stock': bool(template.qty_available > 0),
@@ -106,6 +141,47 @@ def serialize_product(env, template, promo_label=None):
         'promo_label': promo_label or None,
     })
     return data
+
+
+#: What each widget needs before it draws anything, read off
+#: ``home_section_renderer.dart`` and the widgets it calls.
+#:
+#: The serializer cannot simply drop these sections instead: ``recently_viewed``
+#: is filled from the phone's own history and ``search_bar`` is drawn by the app,
+#: so both must stay in the payload even while they are empty here. That is why
+#: "in the payload" is not the same claim as "a customer sees it", and why the
+#: builder needs this function to tell the difference.
+DRAWN_FROM_ITEMS = (
+    'banner_carousel', 'mixed_category_grid', 'budget_grid',
+    'brand_grid', 'condition_grid', 'video_carousel', 'trust_benefits', 'trust_indicators',
+    'promotional_strip', 'large_promo_banner',
+)
+DRAWN_FROM_PRODUCTS = (
+    'product_carousel', 'compact_product_carousel', 'recommended_products',
+    'product_grid', 'ranked_product_list', 'editorial_featured_collection',
+)
+#: Filled on the customer's own phone, so the server cannot tell.
+DRAWN_ON_THE_PHONE = ('recently_viewed', 'compact_recently_viewed', 'search_bar')
+
+
+def resolved_draws_something(sec):
+    """Whether a customer would see anything for this *resolved* payload section."""
+    sec_type = sec.get('type')
+    items = sec.get('items') or []
+    products = sec.get('products') or []
+    if sec_type in DRAWN_ON_THE_PHONE:
+        return True
+    if sec_type in DRAWN_FROM_ITEMS:
+        return bool(items)
+    if sec_type in DRAWN_FROM_PRODUCTS:
+        return bool(products)
+    if sec_type == 'announcement_strip':
+        return bool((sec.get('title') or '').strip() or items)
+    if sec_type == 'featured_product':
+        return bool(items or products)
+    if sec_type == 'countdown_sale':
+        return bool(products or (sec.get('campaign') or {}).get('banner'))
+    return True
 
 
 class IconHomeBuilderSerializer(models.AbstractModel):
@@ -196,6 +272,47 @@ class IconHomeBuilderSerializer(models.AbstractModel):
             'action': {'type': 'brand', 'target_id': brand.id, 'title': brand.name},
         }
 
+    #: The three conditions a shopper chooses between, in the order they are
+    #: shown. The keys are ``phone_type`` on product.template; the selection
+    #: labels there are what staff pick from in Odoo and are left alone. The
+    #: titles below are the storefront's own wording, taken from the
+    #: shared label table rather than spelled out again here, so a tile and
+    #: the badge on the cards behind it cannot disagree.
+    CONDITION_TILES = (
+        ('new', STOREFRONT_PHONE_TYPE_LABELS['new'], 'Factory sealed', '#EEF4FF'),
+        ('refurbished', STOREFRONT_PHONE_TYPE_LABELS['refurbished'],
+         'Quality tested & certified', '#EAF7F0'),
+        ('used', STOREFRONT_PHONE_TYPE_LABELS['used'],
+         'Budget-friendly used phones', '#FFF4E8'),
+    )
+
+    def _resolve_condition_tiles(self):
+        """The Shop by Condition tiles, built from ``phone_type``.
+
+        Always all three, whatever the catalog holds at the moment, so the row
+        reads as a complete choice and the section can never resolve to
+        nothing. ``count`` carries how many published phones are behind each
+        tile, which lets the app label or de-emphasise an empty one without
+        another request.
+        """
+        counts = {
+            row[0]: row[1]
+            for row in self.env['product.template']._read_group(
+                [('is_published', '=', True), ('sale_ok', '=', True),
+                 ('phone_type', 'in', [key for key, _t, _s, _c in self.CONDITION_TILES])],
+                groupby=['phone_type'], aggregates=['__count'])
+            if row[0]
+        }
+        return [{
+            'id': key,
+            'phone_type': key,
+            'title': title,
+            'subtitle': subtitle,
+            'bg_color': bg_color,
+            'count': counts.get(key, 0),
+            'action': {'type': 'condition', 'phone_type': key, 'title': title},
+        } for key, title, subtitle, bg_color in self.CONDITION_TILES]
+
     def _is_in_schedule(self, date_start_str, date_end_str, now):
         if date_start_str:
             dt_start = fields.Datetime.to_datetime(date_start_str)
@@ -215,7 +332,11 @@ class IconHomeBuilderSerializer(models.AbstractModel):
             collection = Collection.browse(col_id).exists()
             if collection and collection.active and collection.is_published:
                 prods, total, promo_map = collection.resolve_products(limit=limit)
-                return [serialize_product(self.env, p, promo_map.get(p.id)) for p in prods], total
+                bh_map = _batch_battery_health(self.env, prods)
+                return [
+                    serialize_product(self.env, p, promo_map.get(p.id), battery_health_map=bh_map)
+                    for p in prods
+                ], total
         product_ids = sec_snap.get('product_ids') or []
         if product_ids:
             website = self.env['website'].sudo().get_current_website()
@@ -230,7 +351,9 @@ class IconHomeBuilderSerializer(models.AbstractModel):
             prods = Product.search(domain)
             by_id = {p.id: p for p in prods}
             ordered = [by_id[pid] for pid in product_ids if pid in by_id]
-            return [serialize_product(self.env, p) for p in ordered[:limit]], len(ordered)
+            sliced = ordered[:limit]
+            bh_map = _batch_battery_health(self.env, sliced)
+            return [serialize_product(self.env, p, battery_health_map=bh_map) for p in sliced], len(ordered)
         return [], 0
 
     def _resolve_recommended_products(self, limit):
@@ -348,9 +471,31 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                 if not items_out:
                     continue
 
-            elif sec_type in ('product_carousel', 'product_grid', 'countdown_sale'):
+            elif sec_type in (
+                'product_carousel',
+                'compact_product_carousel',
+                'product_grid',
+                'ranked_product_list',
+                'countdown_sale',
+            ):
                 products_out, total_products = self._resolve_section_products(sec, limit)
+                if sec_type == 'ranked_product_list':
+                    for idx, prod in enumerate(products_out, start=1):
+                        prod['rank'] = idx
                 if not products_out and sec_type != 'countdown_sale':
+                    continue
+
+            elif sec_type == 'editorial_featured_collection':
+                featured_id = sec.get('featured_product_id')
+                products_out, total_products = self._resolve_section_products(sec, max(limit, 3))
+                if featured_id:
+                    feat_tmpl = Product.browse(featured_id).exists()
+                    if feat_tmpl and feat_tmpl.is_published and feat_tmpl.sale_ok:
+                        feat_data = serialize_product(self.env, feat_tmpl)
+                        products_out = [feat_data] + [p for p in products_out if p.get('id') != feat_tmpl.id]
+                        products_out = products_out[:max(limit, 3)]
+                        total_products = max(total_products, len(products_out))
+                if not products_out:
                     continue
 
             elif sec_type == 'recommended_products':
@@ -428,6 +573,9 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                 if not items_out:
                     continue
 
+            elif sec_type == 'condition_grid':
+                items_out.extend(self._resolve_condition_tiles())
+
             elif sec_type in ('promotional_strip', 'large_promo_banner'):
                 banner_ids = sec.get('banner_ids') or []
                 if banner_ids:
@@ -488,8 +636,13 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                         'product': serialize_product(self.env, tmpl, promo_label=item.get('badge_text')),
                         'action': {'type': 'product', 'target_id': tmpl.id, 'title': tmpl.name},
                     })
-                if not items_out and sec.get('product_ids'):
-                    prods, _t = self._resolve_section_products(sec, limit=1)
+                # A collection counts as well as a hand-picked list. Only the
+                # list was read here, so a featured section pointing at a
+                # collection resolved to nothing and was dropped without a word
+                # -- while the builder, which treats either as content, said it
+                # was fine.
+                if not items_out and (sec.get('product_ids') or sec.get('collection_id')):
+                    prods, _total = self._resolve_section_products(sec, limit=1)
                     for p in prods:
                         items_out.append({
                             'id': p['id'],
@@ -546,6 +699,9 @@ class IconHomeBuilderSerializer(models.AbstractModel):
 
             resolved_sections.append({
                 'id': sec.get('id'),
+                # The internal name: the studio's preview labels every section
+                # with it, and without it an untitled section had a blank label.
+                'name': sec.get('name'),
                 'type': sec_type,
                 'sequence': sec.get('sequence', 10),
                 'title': sec.get('title'),

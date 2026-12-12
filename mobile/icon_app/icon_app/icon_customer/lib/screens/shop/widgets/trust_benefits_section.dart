@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/design/icon_merchandising.dart';
-import '../../../core/design.dart';
 import '../models/home_layout_model.dart';
 
 /// Genuine iCON Store trust and service benefits strip.
@@ -22,13 +21,6 @@ class TrustBenefitsSection extends StatelessWidget {
 
     if (mapped.isEmpty) return const SizedBox.shrink();
 
-    final hPad = section.config.paddingHorizontal;
-    if (hPad == IconSpace.screen) {
-      return IconTrustIndicator(items: mapped);
-    }
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: hPad - IconSpace.screen),
-      child: IconTrustIndicator(items: mapped),
-    );
+    return IconTrustIndicator(items: mapped);
   }
 }

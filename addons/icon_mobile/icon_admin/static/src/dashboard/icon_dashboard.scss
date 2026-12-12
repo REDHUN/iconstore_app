@@ -140,6 +140,33 @@
         color: $icon-text-subtle;
     }
 
+    // A heading with a plain-language note beside it: the heading says what
+    // the block is, the note says what the numbers in it are measured against.
+    .o_icon_dash_heading_row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: $icon-space-2 $icon-space-3;
+        margin-bottom: $icon-space-3;
+
+        .o_icon_dash_heading { margin-bottom: 0; }
+    }
+
+    .o_icon_dash_heading_note {
+        font-size: 0.75rem;
+        color: $icon-text-muted;
+    }
+
+    // One sentence explaining a block, for the person who has not been told
+    // how the screen works. Kept short enough to be read, not skipped.
+    .o_icon_dash_section_help {
+        margin: 0 0 $icon-space-3;
+        max-width: 80ch;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        color: $icon-text-muted;
+    }
+
     // ------------------------------------------------------------------
     // Loading, error and empty states
     // ------------------------------------------------------------------
@@ -224,6 +251,24 @@
         color: $icon-text-muted;
     }
 
+    // Movement against the previous period of the same length. The arrow and
+    // the percentage are text, so the meaning survives without colour; the
+    // tint only reinforces it.
+    .o_icon_dash_tile_delta {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px $icon-space-2;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.5;
+
+        &.o_icon_dash_delta_good { background-color: $icon-success-tint; color: $icon-success; }
+        &.o_icon_dash_delta_bad { background-color: $icon-danger-tint; color: $icon-danger; }
+        &.o_icon_dash_delta_flat { background-color: $icon-surface-sunken; color: $icon-text-muted; }
+    }
+
     // ------------------------------------------------------------------
     // Pending actions
     // ------------------------------------------------------------------
@@ -247,6 +292,25 @@
         &:last-child { border-bottom: 0; }
         &:hover { background-color: $icon-brand-tint; }
         &:focus-visible { outline: 2px solid $icon-brand; outline-offset: -2px; }
+
+        // A coloured spine on the left says, at a glance and before any text
+        // is read, which band of the list you are looking at. The band is also
+        // named in words on every row, so this is reinforcement, never the
+        // only carrier of the meaning.
+        border-left: 3px solid transparent;
+
+        &.o_icon_dash_pending_urgent {
+            border-left-color: $icon-danger;
+            .o_icon_dash_pending_icon { color: $icon-danger; }
+        }
+        &.o_icon_dash_pending_soon {
+            border-left-color: $icon-warning;
+            .o_icon_dash_pending_icon { color: $icon-warning; }
+        }
+        &.o_icon_dash_pending_later {
+            border-left-color: $icon-border-strong;
+            .o_icon_dash_pending_icon { color: $icon-text-subtle; }
+        }
     }
 
     .o_icon_dash_pending_icon {
@@ -254,6 +318,26 @@
         width: 20px;
         text-align: center;
         color: $icon-warning;
+    }
+
+    // "Do this first" / "Soon" / "When you can", spelled out next to the count.
+    .o_icon_dash_pending_flag {
+        flex: 0 0 auto;
+        padding: 1px $icon-space-2;
+        border-radius: 999px;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+
+        &.o_icon_dash_flag_urgent { background-color: $icon-danger-tint; color: $icon-danger; }
+        &.o_icon_dash_flag_soon { background-color: $icon-warning-tint; color: $icon-warning; }
+        &.o_icon_dash_flag_later { background-color: $icon-surface-sunken; color: $icon-text-muted; }
+    }
+
+    // On a narrow screen the row needs its width for the label and the count.
+    @media (max-width: 767.98px) {
+        .o_icon_dash_pending_flag { display: none; }
     }
 
     .o_icon_dash_pending_text {
