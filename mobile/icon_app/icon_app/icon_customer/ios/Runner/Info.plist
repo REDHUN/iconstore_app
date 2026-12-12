@@ -30,6 +30,10 @@
 	<string>$(MAPS_API_KEY)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>iCON needs location access to show phones and services near you.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>iCON needs access to your photo library so you can upload photos of your phone.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>iCON needs camera access so you can take photos of your phone.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
