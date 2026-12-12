@@ -65,15 +65,18 @@ def migrate(cr, version):
                     else matches[0]
                 )
                 write_vals = dict(vals)
-                if target_type and sec.section_type != target_type:
-                    dup = Section.search_count([
-                        ('id', '!=', sec.id),
-                        ('layout_id', '=', layout.id),
-                        ('section_type', '=', target_type),
-                        ('name', '=ilike', (sec.name or '').strip()),
-                    ])
-                    if dup:
+                if target_type:
+                    if sec.section_type == target_type:
                         write_vals.pop('section_type', None)
+                    else:
+                        dup = Section.search_count([
+                            ('id', '!=', sec.id),
+                            ('layout_id', '=', layout.id),
+                            ('section_type', '=', target_type),
+                            ('name', '=ilike', (sec.name or '').strip()),
+                        ])
+                        if dup:
+                            write_vals.pop('section_type', None)
                 sec.write(write_vals)
                 return sec
             return None
