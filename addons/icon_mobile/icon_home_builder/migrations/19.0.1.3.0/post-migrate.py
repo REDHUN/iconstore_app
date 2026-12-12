@@ -49,14 +49,33 @@ def migrate(cr, version):
 
     for layout in layouts:
         sections = Section.search([('layout_id', '=', layout.id)])
-        by_name = {(s.name or '').strip().lower(): s for s in sections}
 
         def _update(names, vals):
             for n in names:
-                sec = by_name.get(n.lower())
-                if sec:
-                    sec.write(vals)
-                    return sec
+                matches = [
+                    s for s in sections
+                    if (s.name or '').strip().lower() == n.lower()
+                ]
+                if not matches:
+                    continue
+                target_type = vals.get('section_type')
+                sec = (
+                    next((s for s in matches if s.section_type == target_type), matches[0])
+                    if target_type
+                    else matches[0]
+                )
+                write_vals = dict(vals)
+                if target_type and sec.section_type != target_type:
+                    dup = Section.search_count([
+                        ('id', '!=', sec.id),
+                        ('layout_id', '=', layout.id),
+                        ('section_type', '=', target_type),
+                        ('name', '=ilike', (sec.name or '').strip()),
+                    ])
+                    if dup:
+                        write_vals.pop('section_type', None)
+                sec.write(write_vals)
+                return sec
             return None
 
         _update(['Top Announcement'], {'sequence': 5})
