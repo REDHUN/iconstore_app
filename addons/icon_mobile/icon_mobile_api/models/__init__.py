@@ -7,6 +7,9 @@ from . import res_users
 from . import icon_geo
 from . import icon_marketplace_listing
 from . import icon_marketplace_favourite
+from . import icon_marketplace_saved_search
 from . import icon_marketplace_chat
 from . import icon_store_content
 from . import icon_exchange
+from . import icon_razorpay
+from . import payment_transaction

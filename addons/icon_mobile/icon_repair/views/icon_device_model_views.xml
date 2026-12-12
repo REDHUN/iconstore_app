@@ -5,21 +5,27 @@
         <field name="model">icon.device.model</field>
         <field name="inherit_id" ref="icon_base.view_icon_device_model_form"/>
         <field name="arch" type="xml">
-            <page name="specs" position="before">
-                <page string="Repair Prices" name="repair_prices">
-                    <field name="repair_price_ids" context="{'default_model_id': id}">
-                        <list editable="bottom">
-                            <field name="issue_id"/>
-                            <field name="part_quality"/>
-                            <field name="price"/>
-                            <field name="compare_price"/>
-                            <field name="warranty_months"/>
-                            <field name="duration"/>
-                            <field name="currency_id" column_invisible="1"/>
-                        </list>
-                    </field>
-                </page>
-            </page>
+            <!--
+                A count and a way through to the price list, rather than a
+                second editor for it.
+
+                Repair prices are kept the way the Repair Price List screen
+                keeps them: one row per model, issue and part quality, which
+                for a single phone is eleven rows of seven columns. That is a
+                screen's worth of table folded inside a tab on a form about the
+                device itself, and the same rows were already editable on their
+                own menu. What the model form owes the reader is whether this
+                phone can be booked for a repair at all, since a model with no
+                prices can be booked for nothing, and the count says that.
+            -->
+            <div name="button_box" position="inside">
+                <button type="action" class="oe_stat_button" icon="fa-wrench"
+                        name="%(icon_repair.action_icon_repair_price)d"
+                        context="{'search_default_model_id': id, 'default_model_id': id,
+                                  'search_default_group_model': 0}">
+                    <field name="repair_price_count" widget="statinfo" string="Repair Prices"/>
+                </button>
+            </div>
         </field>
     </record>
 </odoo>

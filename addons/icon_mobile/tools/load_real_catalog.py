@@ -49,7 +49,31 @@ def load(env, tools_dir, sample_stock=True):
     category = env.ref('icon_refurb.public_category_refurbished')
     warehouse = env['stock.warehouse'].search([('company_id', '=', env.company.id)], limit=1)
     rnd = random.Random(42)
-    stats = dict(models=0, variants=0, images=0, repair=0, refurb=0, units=0)
+    stats = dict(models=0, variants=0, images=0, repair=0, refurb=0, units=0, stores=0)
+
+    # ---- service locations ----
+    # Without these the app's store locator is empty and the store drop-off
+    # options on sell and repair have nothing to offer, because /stores filters
+    # on is_published. The demo records in icon_base cover this only on a
+    # database installed with demo data, which a seeded environment is not, and
+    # load_demo_activity.py already expects a store to exist.
+    Store = env['icon.store']
+    kerala = env.ref('base.state_in_kl', raise_if_not_found=False)
+    for store_name, street, city, pin, phone_number in (
+        ('iCON Alappuzha', 'Mullakkal Road', 'Alappuzha', '688011', '+91 90000 00001'),
+        ('iCON Kochi', 'MG Road', 'Kochi', '682016', '+91 90000 00002'),
+    ):
+        if Store.search_count([('name', '=', store_name)]):
+            continue
+        Store.create({
+            'name': store_name,
+            'street': street,
+            'city': city,
+            'zip': pin,
+            'state_id': kerala.id if kerala else False,
+            'phone': phone_number,
+        })
+        stats['stores'] += 1
 
     for seq, phone in enumerate(PHONES):
         (key, brand_name, name, _wiki, year, launch, specs, variants, refurb_price, colours, tier) = phone

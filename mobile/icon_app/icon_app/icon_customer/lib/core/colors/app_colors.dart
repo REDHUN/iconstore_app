@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_tokens.dart';
+
 /// Single source of truth for every colour, scrim, shadow, and gradient helper
 /// used across the iCON customer application.
 class AppColors {
@@ -7,7 +9,7 @@ class AppColors {
 
   // ── Brand ──────────────────────────────────────────────────────────────────
   /// Dark forest green: primary buttons, headers, selected states, active icons.
-  static const Color primary = Color(0xFF0D3225);
+  static const Color primary = AppTokens.primary;
 
   /// Pressed / deep variant of [primary].
   static const Color primaryDeep = Color(0xFF082018);
@@ -21,24 +23,24 @@ class AppColors {
   /// Light green tint for soft branded containers.
   static const Color primarySoft = Color(0xFFEDF3F0);
 
-  /// Bright lime accent. Used on dark green or as highlight badges.
-  static const Color accent = Color(0xFFC8F531);
+  /// Soft premium lime accent. Used on dark green or as highlight badges.
+  static const Color accent = AppTokens.accent;
 
   /// Quiet lime wash for soft accent surfaces on white.
   static const Color accentSoft = Color(0xFFF2FBD6);
 
   // ── Backgrounds & Surfaces ─────────────────────────────────────────────────
   /// Pure white page ground in light mode.
-  static const Color background = Color(0xFFFFFFFF);
+  static const Color background = AppTokens.background;
 
   /// Pure white card, sheet, app bar, search field and nav bar surface.
-  static const Color card = Color(0xFFFFFFFF);
+  static const Color card = AppTokens.background;
 
   /// Subtle off-white ground used behind the splash mark.
   static const Color splashBackground = Color(0xFFFCFCFC);
 
   /// Neutral light panel behind product photos.
-  static const Color imageBackground = Color(0xFFF7F7F7);
+  static const Color imageBackground = AppTokens.surface;
 
   /// Faintly tinted fill for unselected chips and inert tracks.
   static const Color fill = Color(0xFFF4F5F4);
@@ -71,10 +73,10 @@ class AppColors {
 
   // ── Text & Icons ───────────────────────────────────────────────────────────
   /// Primary text, titles, prices.
-  static const Color textPrimary = Color(0xFF111111);
+  static const Color textPrimary = AppTokens.text;
 
   /// Captions, metadata, hints, inactive labels.
-  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color textSecondary = AppTokens.textMuted;
 
   /// Disabled text and placeholder glyphs.
   static const Color textDisabled = Color(0xFF9CA3AF);
@@ -83,14 +85,14 @@ class AppColors {
   static const Color onPrimary = Color(0xFFFFFFFF);
 
   /// Content rendered on top of [accent].
-  static const Color onAccent = Color(0xFF0D3225);
+  static const Color onAccent = Color(0xFF0D382B);
 
   /// Secondary text rendered on dark green brand surfaces.
   static const Color mutedOnDark = Color(0xFFA7BDB2);
 
   // ── Borders & Dividers ─────────────────────────────────────────────────────
   /// Card borders, input borders, nav bar top divider.
-  static const Color border = Color(0xFFEAEAEA);
+  static const Color border = AppTokens.border;
 
   /// Subtle outline around color swatches.
   static const Color swatchOutline = Color(0x26000000);
@@ -102,7 +104,7 @@ class AppColors {
   static const Color divider = Color(0xFFF1F1F1);
 
   // ── Status & Semantic ──────────────────────────────────────────────────────
-  static const Color success = Color(0xFF16803C);
+  static const Color success = AppTokens.success;
   static const Color successSoft = Color(0xFFE8F5EC);
   static const Color error = Color(0xFFDC2626);
   static const Color errorSoft = Color(0xFFFDECEC);

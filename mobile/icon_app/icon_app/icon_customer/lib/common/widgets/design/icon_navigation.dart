@@ -274,7 +274,7 @@ class IconAppHeader extends StatelessWidget {
               children: [
                 Image.asset(
                   'assets/branding/icon_logo.png',
-                  height: 23,
+                  height: 22,
                   filterQuality: FilterQuality.high,
                   color: d.textPrimary,
                   semanticLabel: 'iCON',
@@ -285,7 +285,7 @@ class IconAppHeader extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 5),
                       child: Text(
-                        label,
+                        label.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: IconType.page.copyWith(
@@ -571,9 +571,9 @@ class IconNavItem {
   }) : activeIcon = activeIcon ?? icon;
 }
 
-/// The bottom bar: pure white, a hairline top divider, dark green when active.
+/// The floating pill bottom bar: pure white, soft shadow, dark green pill when active.
 ///
-/// Padded by the system gesture inset so it never sits under the Android
+/// Floats above the system gesture inset so it never sits under the Android
 /// navigation bar or the iOS home indicator.
 class IconBottomNavigation extends StatelessWidget {
   final int currentIndex;
@@ -587,32 +587,50 @@ class IconBottomNavigation extends StatelessWidget {
     required this.items,
   });
 
-  static const barHeight = 58.0;
+  static const barHeight = 56.0;
+  static const bottomGap = 10.0;
 
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: d.card,
-        border: Border(top: BorderSide(color: d.border)),
-      ),
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
-      child: SizedBox(
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 4, 12, bottomInset + bottomGap),
+      child: Container(
         height: barHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: d.card,
+          borderRadius: BorderRadius.circular(IconRadius.pill),
+          border: Border.all(color: d.border.withValues(alpha: 0.7)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.black.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
         child: Row(
           children: [
             for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: _NavTab(
+              if (i == currentIndex)
+                _NavTab(
                   item: items[i],
-                  selected: i == currentIndex,
-                  onTap: () {
-                    if (i != currentIndex) AppHaptics.tap();
-                    onSelect(i);
-                  },
+                  selected: true,
+                  onTap: () => onSelect(i),
+                )
+              else
+                Expanded(
+                  child: _NavTab(
+                    item: items[i],
+                    selected: false,
+                    onTap: () {
+                      AppHaptics.tap();
+                      onSelect(i);
+                    },
+                  ),
                 ),
-              ),
           ],
         ),
       ),
@@ -634,62 +652,100 @@ class _NavTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
-    final color = selected ? d.primary : d.textSecondary;
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              AnimatedScale(
-                scale: selected ? 1.06 : 1,
-                duration: motionOf(context, Motion.micro),
-                curve: Motion.pop,
-                child: Icon(
-                  selected ? item.activeIcon : item.icon,
-                  size: 23,
-                  color: color,
+    // The chosen destination is a filled pill carrying its own name; the rest
+    // are glyphs. One label on the bar at a time keeps the row quiet and makes
+    // where-you-are readable at a glance rather than by colour alone. The name
+    // is still on every tab for a screen reader, via [Semantics] below.
+    final color = selected ? d.onPrimary : d.textSecondary;
+    final icon = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(
+          selected ? item.activeIcon : item.icon,
+          size: selected ? 20 : 23,
+          color: color,
+        ),
+        if (item.badge > 0)
+          Positioned(
+            top: -3,
+            right: -7,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 16),
+              height: 16,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? IconPalette.accent : d.primary,
+                borderRadius: BorderRadius.circular(IconRadius.pill),
+                border: Border.all(
+                  color: selected ? d.primary : d.card,
+                  width: 1.5,
                 ),
               ),
-              if (item.badge > 0)
-                Positioned(
-                  top: -3,
-                  right: -7,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 16),
-                    height: 16,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: d.primary,
-                      borderRadius: BorderRadius.circular(IconRadius.pill),
-                      border: Border.all(color: d.card, width: 1.5),
-                    ),
-                    child: Text(
-                      item.badge > 99 ? '99+' : '${item.badge}',
-                      style: IconType.badge.copyWith(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.white,
+              child: Text(
+                item.badge > 99 ? '99+' : '${item.badge}',
+                style: IconType.badge.copyWith(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? IconPalette.onAccent : AppColors.white,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      value: item.badge > 0 ? '${item.badge}' : null,
+      child: InkWell(
+        onTap: onTap,
+        child: Center(
+          child: AnimatedContainer(
+            duration: motionOf(context, Motion.micro),
+            curve: Motion.enter,
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 6),
+            decoration: ShapeDecoration(
+              color: selected ? d.primary : AppColors.transparent,
+              shape: const StadiumBorder(),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  icon,
+                  // The label animates its own width away rather than vanishing,
+                  // so the pill grows and shrinks instead of popping.
+                  ClipRect(
+                    child: AnimatedAlign(
+                      duration: motionOf(context, Motion.micro),
+                      curve: Motion.enter,
+                      alignment: Alignment.centerLeft,
+                      widthFactor: selected ? 1 : 0,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 7),
+                        child: Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IconType.label.copyWith(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: d.onPrimary,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          AnimatedDefaultTextStyle(
-            duration: motionOf(context, Motion.micro),
-            style: IconType.badge.copyWith(
-              fontSize: 11,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: color,
+                ],
+              ),
             ),
-            child: Text(item.label, maxLines: 1),
           ),
-        ],
+        ),
       ),
     );
   }

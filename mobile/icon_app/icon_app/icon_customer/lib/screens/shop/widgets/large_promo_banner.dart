@@ -44,7 +44,9 @@ class LargePromoBannerSection extends StatelessWidget {
 
     final d = IconDesign.of(context);
     final cfg = section.config;
-    final radius = BorderRadius.circular(cfg.borderRadius);
+    final radius = BorderRadius.circular(
+      cfg.borderRadius < IconRadius.xxl ? IconRadius.hero : cfg.borderRadius,
+    );
     final action = item != null && item['action'] is Map
         ? NavActionModel.fromJson(item['action'])
         : section.action;
@@ -87,10 +89,16 @@ class LargePromoBannerSection extends StatelessWidget {
 
     final start = iconHexColor(item?['bg_color'] ?? cfg.bgColor, d.primary);
     final end = iconHexColor(item?['bg_color_end'] ?? cfg.bgColorEnd, start);
+    // As on the hero carousel, the panel's colour comes from the campaign, so
+    // the copy and the button pick their own contrast against it.
+    final onLight = start.computeLuminance() > 0.55;
     final fg = iconHexColor(
       item?['text_color'] ?? cfg.textColor,
-      AppColors.white,
+      onLight ? IconPalette.textPrimary : AppColors.white,
     );
+    final ctaBg = onLight ? IconPalette.primary : IconPalette.accent;
+    final ctaFg = onLight ? IconPalette.onPrimary : IconPalette.onAccent;
+    final priceColor = onLight ? IconPalette.primary : IconPalette.accent;
     final hasImage = img != null && img.isNotEmpty;
 
     return Padding(
@@ -148,8 +156,10 @@ class LargePromoBannerSection extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: IconType.page.copyWith(
                                 color: fg,
-                                fontSize: 20,
-                                height: 1.18,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.6,
+                                height: 1.14,
                               ),
                             ),
                           if (subtitle.isNotEmpty) ...[
@@ -171,7 +181,7 @@ class LargePromoBannerSection extends StatelessWidget {
                                 Text(
                                   priceText,
                                   style: IconType.title.copyWith(
-                                    color: IconPalette.accent,
+                                    color: priceColor,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -179,13 +189,13 @@ class LargePromoBannerSection extends StatelessWidget {
                               ],
                               Container(
                                 padding: const EdgeInsets.fromLTRB(
-                                  14,
-                                  7,
+                                  18,
                                   11,
-                                  7,
+                                  15,
+                                  11,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: IconPalette.accent,
+                                  color: ctaBg,
                                   borderRadius: BorderRadius.circular(
                                     IconRadius.pill,
                                   ),
@@ -196,15 +206,16 @@ class LargePromoBannerSection extends StatelessWidget {
                                     Text(
                                       cta.isEmpty ? 'Shop now' : cta,
                                       style: IconType.button.copyWith(
+                                        fontSize: 14.5,
                                         fontWeight: FontWeight.w600,
-                                        color: IconPalette.onAccent,
+                                        color: ctaFg,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
-                                    const Icon(
+                                    const SizedBox(width: 6),
+                                    Icon(
                                       Icons.arrow_forward_rounded,
-                                      size: 14,
-                                      color: IconPalette.onAccent,
+                                      size: 15,
+                                      color: ctaFg,
                                     ),
                                   ],
                                 ),

@@ -24,3 +24,6 @@ access_icon_home_section_item_employee,icon.home.section.item employee,model_ico
 access_icon_home_section_public,icon.home.section public,model_icon_home_section,base.group_public,1,0,0,0
 access_icon_home_section_portal,icon.home.section portal,model_icon_home_section,base.group_portal,1,0,0,0
 access_icon_home_section_employee,icon.home.section employee,model_icon_home_section,base.group_user,1,0,0,0
+access_icon_home_section_type_user,icon.home.section.type user,model_icon_home_section_type,icon_base.group_icon_user,1,0,0,0
+access_icon_home_section_type_manager,icon.home.section.type manager,model_icon_home_section_type,icon_base.group_icon_manager,1,1,1,1
+access_icon_home_section_type_employee,icon.home.section.type employee,model_icon_home_section_type,base.group_user,1,0,0,0

@@ -17,6 +17,16 @@ from .common import R2BackendCase
 @tagged('post_install', '-at_install')
 class TestStorageBackend(TransactionCase, R2BackendCase):
 
+    def setUp(self):
+        super().setUp()
+        # The cleanup tests below read _cron_collect()'s database-wide return
+        # value, and a database that has already stored attachments carries
+        # queued entries of its own -- old enough to be past the grace period,
+        # so they are collected alongside this test's and shift the count.
+        # Clearing them is scoped to the test: this table rolls back with the
+        # transaction, unlike the filestore.
+        self.env['icon.storage.gc.entry'].sudo().search([]).unlink()
+
     def _bytes(self, tag='a'):
         return ('icon-storage/%s/%s' % (self._testMethodName, tag)).encode()
 
@@ -205,6 +215,11 @@ class TestStorageBackend(TransactionCase, R2BackendCase):
         self.assertEqual(keeper.raw, content)
 
     def _backdate_gc_entries(self):
+        """Age this test's queued entries past the grace period.
+
+        setUp cleared the entries this database already held, so every row left
+        belongs to the test that is running.
+        """
         self.env.cr.execute(
             "UPDATE icon_storage_gc_entry SET create_date = %s",
             [fields.Datetime.now() - timedelta(hours=48)])

@@ -1,19 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- App Management menus integrated into existing icon_admin.menu_icon_admin_app -->
+    <!--
+        Two entries, not four. The studio is where the home page is built, and
+        the layout list underneath is for the jobs it cannot do: creating a
+        layout, and the settings and version history of one.
+
+        "Home Sections" and "Layout History" used to sit here as well. Both were
+        another way into something the studio or the layout form already shows:
+        the sections in the order customers meet them, and the Publication
+        History tab with its Restore button. Four menus for one page invited the
+        question of which was the real one.
+    -->
+    <menuitem id="menu_icon_home_studio"
+              name="Home Page Studio"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_studio"
+              sequence="0"
+              groups="icon_base.group_icon_manager"/>
+
     <menuitem id="menu_icon_home_builder"
-              name="Home Page Builder"
+              name="Layouts &amp; history"
               parent="icon_admin.menu_icon_admin_app"
               action="action_icon_home_builder"
               sequence="1"
               groups="icon_base.group_icon_manager"/>
 
-    <menuitem id="menu_icon_home_banners"
-              name="Banners"
+    <menuitem id="menu_icon_home_section_types"
+              name="Kinds of Section"
               parent="icon_admin.menu_icon_admin_app"
-              action="icon_admin.action_icon_admin_store_banner"
-              sequence="4"
+              action="action_icon_home_section_type"
+              sequence="2"
               groups="icon_base.group_icon_manager"/>
+
+    <!--
+        No "Banners" here: icon_mobile_api already puts one under this same
+        parent (icon_admin re-parents and re-sequences it), and two entries on
+        one model is one entry too many. Banners are reached from that menu, and
+        from the Banners field of a section.
+    -->
 
     <menuitem id="menu_icon_home_collections"
               name="Product Collections"
@@ -34,12 +59,5 @@
               parent="icon_admin.menu_icon_admin_app"
               action="action_icon_home_media"
               sequence="7"
-              groups="icon_base.group_icon_manager"/>
-
-    <menuitem id="menu_icon_home_layout_history"
-              name="Layout History"
-              parent="icon_admin.menu_icon_admin_app"
-              action="action_icon_home_layout_version"
-              sequence="8"
               groups="icon_base.group_icon_manager"/>
 </odoo>

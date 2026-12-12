@@ -193,7 +193,7 @@ class ListingCard extends StatelessWidget {
 
   const ListingCard({super.key, required this.listing, this.onTap});
 
-  static const gridExtent = 288.0;
+  static const gridExtent = 308.0;
 
   @override
   Widget build(BuildContext context) {
@@ -203,10 +203,23 @@ class ListingCard extends StatelessWidget {
     final id = l['id'] as int;
     final photoCount = (l['image_count'] ?? 0) as num;
     final inspected = l['is_inspected'] == true;
-    final titleBoxHeight =
-        MediaQuery.textScalerOf(context).scale(IconType.product.fontSize!) *
-        IconType.product.height! *
-        2;
+    final hasBill = l['has_bill'] == true;
+    final hasBox = l['has_box'] == true;
+    final trustLabel = hasBill && hasBox
+        ? 'Bill + Box'
+        : hasBill
+        ? 'With bill'
+        : hasBox
+        ? 'With box'
+        : null;
+    final ram = l['ram'] != null && '${l['ram']}'.trim().isNotEmpty
+        ? '${l['ram']}'.trim()
+        : null;
+    final storage =
+        l['storage'] != null && '${l['storage']}'.trim().isNotEmpty
+        ? '${l['storage']}'.trim()
+        : null;
+    final specText = [ram, storage].whereType<String>().join(' · ');
 
     return IconCard(
       padding: const EdgeInsets.all(IconSpace.sm),
@@ -284,18 +297,64 @@ class ListingCard extends StatelessWidget {
           const SizedBox(height: IconSpace.sm),
           Text(
             inr(l['price'] as num?),
-            style: IconType.price.copyWith(fontSize: 17),
-          ),
-          const SizedBox(height: 3),
-          SizedBox(
-            height: titleBoxHeight,
-            child: Text(
-              '${l['title']}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: IconType.product.copyWith(fontWeight: FontWeight.w500),
+            style: IconType.price.copyWith(
+              fontSize: 17.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
           ),
+          const SizedBox(height: 2),
+          Text(
+            '${l['title']}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: IconType.product.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+            ),
+          ),
+          if (specText.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              specText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: IconType.caption.copyWith(
+                fontSize: 11.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+          if (trustLabel != null) ...[
+            const SizedBox(height: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft,
+                borderRadius: BorderRadius.circular(IconRadius.sm),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 11.5,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    trustLabel,
+                    style: IconType.badge.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           Row(
             children: [
@@ -305,18 +364,21 @@ class ListingCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
               const SizedBox(width: 3),
-              // Deliberately one Text and not three: a single ellipsising
-              // line cannot overflow a narrow grid card, where splitting the
-              // place from the age did. On a 2-column card the tail of this
-              // line can still be cut (FINDING-030); fixing that is a card
-              // layout question, not a string question.
               Expanded(
                 child: Text(
-                  '${l['city']}${marketplaceDistanceText(l['distance_km']) ?? ''}'
-                  ' · ${timeAgo(l['published_at'] as String?)}',
+                  '${l['city']}${marketplaceDistanceText(l['distance_km']) ?? ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: IconType.caption.copyWith(fontSize: 11, height: 1.25),
+                  style: IconType.caption.copyWith(fontSize: 11, height: 1.2),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                timeAgo(l['published_at'] as String?),
+                style: IconType.caption.copyWith(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                  height: 1.2,
                 ),
               ),
             ],

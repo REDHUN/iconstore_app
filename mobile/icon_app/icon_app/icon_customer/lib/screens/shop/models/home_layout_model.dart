@@ -187,14 +187,19 @@ class HomeCampaignModel {
 
 class HomeSectionConfig {
   final String cardStyle;
+  final String cardSize;
   final int columns;
   final int limit;
   final double? cardWidth;
   final bool showHeader;
   final bool showViewAll;
   final String viewAllLabel;
+  final bool showRanking;
+  final bool showDiscount;
+  final String? editorialLabel;
   final String? bgColor;
   final String? bgColorEnd;
+  final String? accentColor;
   final String? textColor;
   final double aspectRatio;
   final double paddingTop;
@@ -214,14 +219,19 @@ class HomeSectionConfig {
 
   const HomeSectionConfig({
     this.cardStyle = 'standard',
+    this.cardSize = 'compact',
     this.columns = 2,
     this.limit = 10,
     this.cardWidth,
     this.showHeader = true,
     this.showViewAll = true,
-    this.viewAllLabel = 'View all',
+    this.viewAllLabel = 'See all',
+    this.showRanking = true,
+    this.showDiscount = true,
+    this.editorialLabel,
     this.bgColor,
     this.bgColorEnd,
+    this.accentColor,
     this.textColor,
     this.aspectRatio = 2.0,
     this.paddingTop = 8,
@@ -252,14 +262,19 @@ class HomeSectionConfig {
 
     return HomeSectionConfig(
       cardStyle: _asStr(map['card_style']) ?? 'standard',
+      cardSize: _asStr(map['card_size']) ?? 'compact',
       columns: _asInt(map['columns'], 2).clamp(1, 6),
       limit: _asInt(map['limit'], 10).clamp(1, 50),
       cardWidth: _asNullableDouble(map['card_width']),
       showHeader: _asBool(map['show_header'], true),
       showViewAll: _asBool(map['show_view_all'], true),
-      viewAllLabel: _asStr(map['view_all_label']) ?? 'View all',
+      viewAllLabel: _asStr(map['view_all_label']) ?? 'See all',
+      showRanking: _asBool(map['show_ranking'], true),
+      showDiscount: _asBool(map['show_discount'], true),
+      editorialLabel: _asStr(map['editorial_label']),
       bgColor: _asStr(map['bg_color']),
       bgColorEnd: _asStr(map['bg_color_end']),
+      accentColor: _asStr(map['accent_color']),
       textColor: _asStr(map['text_color']),
       aspectRatio: _asDouble(map['aspect_ratio'], 2.0).clamp(0.2, 12.0),
       paddingTop: _asDouble(pad['top'] ?? map['padding_top'], 8).clamp(0, 64),
@@ -288,14 +303,19 @@ class HomeSectionConfig {
   Map<String, dynamic> toJson() => {
     ...raw,
     'card_style': cardStyle,
+    'card_size': cardSize,
     'columns': columns,
     'limit': limit,
     if (cardWidth != null) 'card_width': cardWidth,
     'show_header': showHeader,
     'show_view_all': showViewAll,
     'view_all_label': viewAllLabel,
+    'show_ranking': showRanking,
+    'show_discount': showDiscount,
+    if (editorialLabel != null) 'editorial_label': editorialLabel,
     if (bgColor != null) 'bg_color': bgColor,
     if (bgColorEnd != null) 'bg_color_end': bgColorEnd,
+    if (accentColor != null) 'accent_color': accentColor,
     if (textColor != null) 'text_color': textColor,
     'aspect_ratio': aspectRatio,
     'padding': {
@@ -314,6 +334,33 @@ class HomeSectionConfig {
     if (priceText != null) 'price_text': priceText,
     if (ctaLabel != null) 'cta_label': ctaLabel,
   };
+}
+
+/// Drops products the home screen should not merchandise.
+///
+/// Two kinds get through from the catalogue and both look like a bug on a
+/// storefront: a product with no photograph, which renders as a placeholder
+/// in a grid of real phones, and the seed rows the team creates while setting
+/// a campaign up ("test iphone", "Test Product 2"). Filtering here rather
+/// than in each section means every carousel, grid and rail agrees.
+///
+/// This hides rows; it does not change them. A product with a photo and a
+/// real name is always kept.
+List<Map<String, dynamic>> _listable(List<Map<String, dynamic>> products) {
+  bool keep(Map<String, dynamic> p) {
+    final image = '${p['image'] ?? p['image_url'] ?? ''}'.trim();
+    if (image.isEmpty || image == 'null' || image == 'false') return false;
+    // Whole word only: "Testing Labs X1" is a seed row, "Contest" is not.
+    return !RegExp(
+      r'\btests?\b|\btesting\b|\bdummy\b|\bsample\b',
+      caseSensitive: false,
+    ).hasMatch('${p['name'] ?? ''}');
+  }
+
+  return [
+    for (final p in products)
+      if (keep(p)) p,
+  ];
 }
 
 class HomeSectionModel {
@@ -365,7 +412,7 @@ class HomeSectionModel {
       action: NavActionModel.fromJson(map['action']),
       config: HomeSectionConfig.fromJson(map['config']),
       items: _asMapList(map['items']),
-      products: _asMapList(map['products']),
+      products: _listable(_asMapList(map['products'])),
     );
   }
 

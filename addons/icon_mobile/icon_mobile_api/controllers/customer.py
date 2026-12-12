@@ -1,4 +1,6 @@
 """Customer app endpoints."""
+import logging
+
 from odoo import _, fields, http
 from odoo.fields import Domain
 from odoo.http import request
@@ -8,7 +10,10 @@ from .base import (ApiError, api_route, ids_list, money, ser_banner, ser_brand, 
                    ser_staff_user, ser_product_card, ser_question, ser_repair, ser_repair_price, ser_sale_order,
                    ser_store, ser_store_category, to_int, image_url, selection_label)
 from ..models.icon_mobile_otp import normalize_phone
+from odoo.addons.icon_refurb.models.product_template import STOREFRONT_PHONE_TYPE_LABELS
 from .market import ser_listing
+
+_logger = logging.getLogger(__name__)
 
 PAGE_SIZE = 20
 
@@ -438,7 +443,12 @@ class IconMobileCustomerApi(http.Controller):
             if row[0]
         }
         phone_types = [
-            {'key': key, 'label': label, 'count': type_counts.get(key, 0)}
+            # The storefront's wording, not the back office's: this list is
+            # shown to shoppers, and it has to read the same as the badge on
+            # the cards it filters down to.
+            {'key': key,
+             'label': STOREFRONT_PHONE_TYPE_LABELS.get(key, label),
+             'count': type_counts.get(key, 0)}
             for key, label in Product._fields['phone_type'].selection
             if type_counts.get(key, 0) > 0
         ]
@@ -517,7 +527,43 @@ class IconMobileCustomerApi(http.Controller):
             raise ApiError(_('Product not found.'), 'not_found', 404)
         device = template.device_model_id
         data = ser_product_card(template)
+        images = []
+        if data.get('image'):
+            images.append(data['image'])
+        if 'product_template_image_ids' in template._fields:
+            for extra in template.product_template_image_ids.sorted('sequence'):
+                extra_url = image_url(extra)
+                if extra_url and extra_url not in images:
+                    images.append(extra_url)
+        color_value_ids = set()
+        for line in template.attribute_line_ids:
+            attr_name = (line.attribute_id.name or '').strip().lower()
+            if line.attribute_id.display_type == 'color' or 'color' in attr_name or 'colour' in attr_name:
+                color_value_ids.update(line.product_template_value_ids.ids)
+
+        # Build fallback images per color value so e.g. uploading a Purple photo
+        # on one Purple variant applies to all storage/condition Purple variants.
+        color_media = {}
+        serialized_raw = []
+        for p in template.product_variant_ids:
+            v_data = self._serialize_variant(p)
+            serialized_raw.append((p, v_data))
+            if v_data['images']:
+                for vid in p.product_template_attribute_value_ids.ids:
+                    if vid in color_value_ids and vid not in color_media:
+                        color_media[vid] = (v_data['image'], list(v_data['images']))
+
+        variants_out = []
+        for p, v_data in serialized_raw:
+            if not v_data['images']:
+                for vid in p.product_template_attribute_value_ids.ids:
+                    if vid in color_media:
+                        v_data['image'], v_data['images'] = color_media[vid][0], list(color_media[vid][1])
+                        break
+            variants_out.append(v_data)
+
         data.update({
+            'images': images,
             'description': template.description_ecommerce or '',
             'specs': {k: device[k] or None for k in
                       ('os', 'processor', 'display', 'rear_camera', 'front_camera', 'battery', 'network')} if device else {},
@@ -527,12 +573,29 @@ class IconMobileCustomerApi(http.Controller):
                 'values': [{'id': v.id, 'name': v.name, 'color': v.html_color or None,
                             'price_extra': money(v.price_extra)} for v in line.product_template_value_ids],
             } for line in template.attribute_line_ids],
-            'variants': [{
-                'product_id': p.id, 'value_ids': p.product_template_attribute_value_ids.ids,
-                'price': money(p.lst_price), 'in_stock': p.qty_available > 0, 'qty_available': int(p.qty_available),
-            } for p in template.product_variant_ids],
+            'variants': variants_out,
         })
         return data
+
+    def _serialize_variant(self, variant):
+        v_images = []
+        v_img = image_url(variant) if variant.image_variant_128 else None
+        if v_img:
+            v_images.append(v_img)
+        if 'product_variant_image_ids' in variant._fields:
+            for extra in variant.product_variant_image_ids.sorted('sequence'):
+                u = image_url(extra)
+                if u and u not in v_images:
+                    v_images.append(u)
+        return {
+            'product_id': variant.id,
+            'value_ids': variant.product_template_attribute_value_ids.ids,
+            'price': money(variant.lst_price),
+            'in_stock': variant.qty_available > 0,
+            'qty_available': int(variant.qty_available),
+            'image': v_img,
+            'images': v_images,
+        }
 
     @api_route('/shop/orders', methods=('POST',), login=True, app='customer')
     def shop_order(self, payload, session):
@@ -621,6 +684,99 @@ class IconMobileCustomerApi(http.Controller):
     @api_route('/shop/orders/<int:order_id>', login=True, app='customer')
     def shop_order_detail(self, payload, session, order_id):
         return ser_sale_order(self._my_sale_order(session, order_id), full=True)
+
+    # ------------------------------------------------------------------
+    # in-app payment (Razorpay)
+    # ------------------------------------------------------------------
+    # The app opens Razorpay's own sheet rather than the website's payment
+    # page: /razorpay hands it what it needs to open, /verify is the word of
+    # the server on what came back out of it, and /cancel closes the loop on a
+    # sheet the buyer dismissed. Nothing the sheet reports is trusted on its
+    # own — only a signature this server recomputes confirms an order.
+
+    def _razorpay_tx(self, order, rzp_order_id):
+        Tx = request.env['payment.transaction'].sudo()
+        if not rzp_order_id:
+            return Tx.browse()
+        tx = Tx.search([('icon_razorpay_order_id', '=', rzp_order_id)], limit=1)
+        if tx and tx.sale_order_ids and order not in tx.sale_order_ids:
+            raise ApiError(_('That payment belongs to another order.'), 'validation_error')
+        return tx
+
+    @api_route('/shop/orders/<int:order_id>/razorpay', methods=('POST',), login=True, app='customer')
+    def shop_order_razorpay(self, payload, session, order_id):
+        order = self._my_sale_order(session, order_id)
+        if order.state not in ('draft', 'sent'):
+            raise ApiError(_('This order has already been confirmed.'), 'validation_error')
+        if order.amount_total <= 0:
+            raise ApiError(_('This order has nothing left to pay.'), 'validation_error')
+        return request.env['icon.razorpay'].sudo().create_order(order)
+
+    @api_route('/shop/orders/<int:order_id>/razorpay/verify', methods=('POST',), login=True, app='customer')
+    def shop_order_razorpay_verify(self, payload, session, order_id):
+        order = self._my_sale_order(session, order_id)
+        rzp_order_id = str(payload.get('razorpay_order_id') or '').strip()
+        payment_id = str(payload.get('razorpay_payment_id') or '').strip()
+        signature = str(payload.get('razorpay_signature') or '').strip()
+        missing = [name for name, value in (
+            ('razorpay_order_id', rzp_order_id), ('razorpay_payment_id', payment_id),
+            ('razorpay_signature', signature)) if not value]
+        if missing:
+            # Naming the field turns an opaque refusal into something the app
+            # log, and the person reading it, can act on.
+            raise ApiError(_('Incomplete payment details: %s.', ', '.join(missing)), 'validation_error')
+        tx = self._razorpay_tx(order, rzp_order_id)
+        gateway = request.env['icon.razorpay'].sudo()
+        if not gateway.verify_signature(rzp_order_id, payment_id, signature):
+            _logger.warning('Razorpay signature mismatch on order %s for payment %s', order.name, payment_id)
+            if tx and tx.state not in ('done', 'cancel'):
+                tx._set_error(_('Razorpay signature mismatch for payment %s.', payment_id))
+            raise ApiError(
+                _('We could not verify that payment. If money has left your account it will be '
+                  'refunded, or reach out to us with the payment id %s.', payment_id),
+                'payment_unverified')
+        if tx and tx.state != 'done':
+            tx.write({'provider_reference': payment_id})
+            tx._set_done()
+        # Everything after the money is a side effect: reconciliation, the
+        # confirmation mail and its PDF, delivery orders. Each runs in its own
+        # savepoint, because a server without wkhtmltopdf, or a mail server
+        # that is down, must not roll back a payment the buyer has made. What
+        # fails here is logged and picked up by Odoo's own post-processing
+        # cron; what the buyer sees is that they have paid.
+        if tx:
+            # Post-processing reconciles the transaction; its name has moved
+            # between Odoo versions.
+            post_process = getattr(tx, '_post_process', None) or getattr(tx, '_finalize_post_processing', None)
+            if post_process:
+                self._quietly(post_process, 'post-processing transaction %s' % tx.reference)
+        if order.state in ('draft', 'sent'):
+            self._quietly(order.action_confirm, 'confirming order %s' % order.name)
+        self._quietly(
+            lambda: order.message_post(
+                body=_('Paid in the iCON app through Razorpay (payment %s).', payment_id)),
+            'logging payment %s' % payment_id)
+        return ser_sale_order(order, full=True)
+
+    def _quietly(self, action, what):
+        """Run a side effect of a settled payment; never let it undo one."""
+        try:
+            with request.env.cr.savepoint():
+                action()
+        except Exception:
+            _logger.exception('iCON Razorpay: %s failed after the payment settled', what)
+            return False
+        return True
+
+    @api_route('/shop/orders/<int:order_id>/razorpay/cancel', methods=('POST',), login=True, app='customer')
+    def shop_order_razorpay_cancel(self, payload, session, order_id):
+        """The buyer closed the sheet, or it failed. The order waits for payment."""
+        order = self._my_sale_order(session, order_id)
+        tx = self._razorpay_tx(order, str(payload.get('razorpay_order_id') or '').strip())
+        if tx and tx.state in ('draft', 'pending'):
+            reason = str(payload.get('reason') or '')[:200]
+            tx._set_canceled(_('Payment closed in the app.%s', f' {reason}' if reason else ''))
+        return ser_sale_order(order, full=True)
 
     # ------------------------------------------------------------------
     # notifications

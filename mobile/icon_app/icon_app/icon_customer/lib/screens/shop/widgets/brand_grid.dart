@@ -25,6 +25,8 @@ class BrandGridSection extends StatelessWidget {
     final d = IconDesign.of(context);
     final cfg = section.config;
     final screenW = MediaQuery.sizeOf(context).width;
+    // Four across on a phone: the design's 4x2 grid. A narrower column than
+    // the admin asked for is better than a logo scaled down to fit one.
     final cols = screenW >= 640 ? 6 : cfg.columns.clamp(2, 4);
     final count = items.length.clamp(0, cfg.limit);
 
@@ -55,7 +57,7 @@ class BrandGridSection extends StatelessWidget {
               crossAxisCount: cols,
               mainAxisSpacing: IconSpace.sm + 2,
               crossAxisSpacing: IconSpace.sm + 2,
-              childAspectRatio: 0.95,
+              childAspectRatio: 1.05,
             ),
             itemBuilder: (_, i) {
               final item = items[i];
@@ -75,8 +77,8 @@ class BrandGridSection extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(IconSpace.sm),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(IconRadius.lg),
+                    color: d.card,
+                    borderRadius: BorderRadius.circular(IconRadius.xl),
                     border: Border.all(color: d.border),
                   ),
                   child: Column(
@@ -84,19 +86,37 @@ class BrandGridSection extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Center(
+                          // Every logo is drawn into the same 28dp-high box,
+                          // centred. Left to their own sizes, a tall wordmark
+                          // and a square glyph gave the grid two weights of
+                          // brand and looked like a rendering fault.
                           child: hasLogo
-                              ? NetImage(logo, height: 34)
-                              : Text(
-                                  name.isNotEmpty
-                                      ? name.substring(0, 1).toUpperCase()
-                                      : '?',
-                                  style: IconType.section.copyWith(
-                                    color: d.primary,
+                              ? SizedBox(
+                                  height: 28,
+                                  child: NetImage(logo, height: 28),
+                                )
+                              : Container(
+                                  width: 36,
+                                  height: 36,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    name.isNotEmpty
+                                        ? name.substring(0, 1).toUpperCase()
+                                        : '?',
+                                    style: IconType.title.copyWith(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: d.primary,
+                                    ),
                                   ),
                                 ),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         name,
                         maxLines: 1,
@@ -104,6 +124,7 @@ class BrandGridSection extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: IconType.badge.copyWith(
                           fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                           color: d.textPrimary,
                         ),
                       ),

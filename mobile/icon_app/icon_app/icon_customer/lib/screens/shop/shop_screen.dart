@@ -25,12 +25,10 @@ import 'widgets/home_navigation.dart';
 import 'widgets/home_section_renderer.dart';
 import 'widgets/no_deals_banner.dart';
 
-const _kSearchHints = [
-  'Search iPhone',
-  'Search Samsung',
-  'Search OnePlus',
-  'Search under ₹15,000',
-];
+/// One static placeholder. The hint used to cycle through brand names, which
+/// put motion on the busiest control of the screen and meant the field read
+/// differently every time someone looked at it.
+const _kSearchHints = ['Search phones, brands, models'];
 
 enum _LegacyShopSection {
   banners,
@@ -356,7 +354,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
       add(
         IconSectionHeader(
           title,
-          actionLabel: 'View all',
+          actionLabel: 'See all',
           onAction: () =>
               _openList(context, phoneType: phoneType, title: title),
         ),
@@ -442,10 +440,10 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
           );
 
         case _LegacyShopSection.newPhones:
-          addPhoneTypeSection('New phones', 'new', state.newPhones);
+          addPhoneTypeSection('Brand New phones', 'new', state.newPhones);
 
         case _LegacyShopSection.usedPhones:
-          addPhoneTypeSection('Second-hand phones', 'used', state.usedPhones);
+          addPhoneTypeSection('Pre-Owned phones', 'used', state.usedPhones);
 
         case _LegacyShopSection.refurbishedPhones:
           addPhoneTypeSection(

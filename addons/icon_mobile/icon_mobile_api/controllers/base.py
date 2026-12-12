@@ -9,6 +9,8 @@ from odoo import fields, http
 from odoo.exceptions import AccessDenied, AccessError, MissingError, UserError, ValidationError
 from odoo.http import request
 
+from odoo.addons.icon_refurb.models.product_template import STOREFRONT_PHONE_TYPE_LABELS
+
 _logger = logging.getLogger(__name__)
 API_PREFIX = '/api/v1'
 
@@ -138,6 +140,18 @@ def selection_label(record, field):
     if not value:
         return None
     return dict(record._fields[field]._description_selection(record.env)).get(value, value)
+
+
+def phone_type_label(template):
+    """The phone's condition in the storefront's words, not the back office's.
+
+    Falls back to the field's own label for a value that has no storefront
+    wording yet, so a new phone type shows something rather than nothing.
+    """
+    if not template.phone_type:
+        return None
+    return STOREFRONT_PHONE_TYPE_LABELS.get(
+        template.phone_type, selection_label(template, 'phone_type'))
 
 
 # ----------------------------------------------------------------------
@@ -287,7 +301,7 @@ def ser_product_card(template):
         'id': template.id, 'name': template.name, 'image': image_url(template),
         'price': money(template.list_price), 'new_price': money(template.new_price),
         'phone_type': template.phone_type,
-        'phone_type_label': selection_label(template, 'phone_type'),
+        'phone_type_label': phone_type_label(template),
         'saving_pct': template.refurb_saving_pct, 'warranty_months': template.refurb_warranty_months,
         'brand': template.device_model_id.brand_id.name or None,
     }

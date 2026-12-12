@@ -8,8 +8,18 @@ import '../../../core/format.dart';
 class MyListingRow extends StatelessWidget {
   final Map<String, dynamic> listing;
   final VoidCallback onTap;
+  final VoidCallback? onRenew;
+  final VoidCallback? onMarkSold;
+  final VoidCallback? onRelist;
 
-  const MyListingRow({super.key, required this.listing, required this.onTap});
+  const MyListingRow({
+    super.key,
+    required this.listing,
+    required this.onTap,
+    this.onRenew,
+    this.onMarkSold,
+    this.onRelist,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +112,95 @@ class MyListingRow extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if ((state == 'active' &&
+                            (listing['needs_renewal'] == true &&
+                                    onRenew != null ||
+                                onMarkSold != null)) ||
+                        (state == 'sold' && onRelist != null)) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (state == 'active' &&
+                              listing['needs_renewal'] == true &&
+                              onRenew != null)
+                            _QuickActionPill(
+                              label: 'Renew',
+                              icon: Icons.autorenew_rounded,
+                              bg: AppColors.pastelPeach,
+                              fg: AppColors.warning,
+                              onTap: onRenew!,
+                            ),
+                          if (state == 'active' && onMarkSold != null)
+                            _QuickActionPill(
+                              label: 'Mark sold',
+                              icon: Icons.check_circle_outline_rounded,
+                              bg: AppColors.primarySoft,
+                              fg: AppColors.primary,
+                              onTap: onMarkSold!,
+                            ),
+                          if (state == 'sold' && onRelist != null)
+                            _QuickActionPill(
+                              label: 'Relist',
+                              icon: Icons.refresh_rounded,
+                              bg: AppColors.primarySoft,
+                              fg: AppColors.primary,
+                              onTap: onRelist!,
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
               const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color bg;
+  final Color fg;
+  final VoidCallback onTap;
+
+  const _QuickActionPill({
+    required this.label,
+    required this.icon,
+    required this.bg,
+    required this.fg,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(99),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: fg),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: fg,
+                ),
+              ),
             ],
           ),
         ),

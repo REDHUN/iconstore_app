@@ -52,6 +52,9 @@ class MarketRepository {
   Future<Map<String, dynamic>> markListingSold(int listingId) =>
       _service.markListingSold(listingId);
 
+  Future<Map<String, dynamic>> renewListing(int listingId) =>
+      _service.renewListing(listingId);
+
   Future<void> reportListing(int listingId, String reason) =>
       _service.reportListing(listingId, reason);
 
@@ -66,6 +69,14 @@ class MarketRepository {
     final res = await _service.toggleSaved(listingId, wantSaved);
     return res is Map && res['is_saved'] == true;
   }
+
+  Future<List<dynamic>> fetchSavedSearches() => _service.fetchSavedSearches();
+
+  Future<Map<String, dynamic>> createSavedSearch(Map<String, dynamic> body) =>
+      _service.createSavedSearch(body);
+
+  Future<void> deleteSavedSearch(int searchId) =>
+      _service.deleteSavedSearch(searchId);
 
   Future<Map<String, dynamic>> fetchThreads() => _service.fetchThreads();
 

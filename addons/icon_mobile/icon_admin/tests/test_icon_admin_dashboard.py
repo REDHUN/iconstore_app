@@ -51,7 +51,7 @@ class TestIconAdminDashboard(TransactionCase):
         data = self.dashboard.get_dashboard_data()
         for block in ('buyback', 'repair', 'store', 'marketplace', 'inventory', 'customers'):
             self.assertIn(block, data['groups'])
-        for key in ('money', 'charts', 'pending', 'currency', 'period', 'stores'):
+        for key in ('money', 'charts', 'pending', 'currency', 'period', 'stores', 'comparison'):
             self.assertIn(key, data)
         for chart in ('activity', 'buyback_states', 'repair_states', 'order_states', 'top_brands'):
             self.assertIn(chart, data['charts'])
@@ -260,6 +260,73 @@ class TestIconAdminDashboard(TransactionCase):
         for chart in ('buyback_states', 'repair_states', 'order_states', 'top_brands'):
             for slice_ in data['charts'][chart]['slices']:
                 self.assertGreater(slice_['value'], 0, chart)
+
+    # ------------------------------------------------------------------
+    # period-over-period comparison
+    # ------------------------------------------------------------------
+    def test_all_time_has_nothing_to_compare_against(self):
+        """There is no previous "all time", so no arrow is offered."""
+        data = self.dashboard.get_dashboard_data()
+        self.assertIsNone(data['comparison'])
+        for tile in data['money']:
+            self.assertNotIn('delta_pct', tile)
+
+    def test_the_previous_window_is_the_same_length_and_ends_the_day_before(self):
+        """An unequal comparison would make every part-month look like a crash."""
+        today = fields.Date.context_today(self.dashboard)
+        start = today - timedelta(days=6)
+        previous_from, previous_to = self.dashboard._previous_period(start, today)
+        self.assertEqual(previous_to, start - timedelta(days=1))
+        self.assertEqual((previous_to - previous_from).days, 6)
+
+    def test_a_period_reports_how_each_figure_moved(self):
+        data = self.dashboard.get_dashboard_data(
+            date_from=fields.Date.to_string(fields.Date.context_today(self.dashboard)),
+            date_to=fields.Date.to_string(fields.Date.context_today(self.dashboard)),
+        )
+        self.assertIsNotNone(data['comparison'])
+        tile = self._money(data, 'store_revenue')
+        self.assertIn('previous', tile)
+        self.assertEqual(tile['direction'], 'up_good')
+
+    def test_a_live_balance_is_not_compared_with_itself(self):
+        """"Awaiting payout" is what is owed now, not a total for a period.
+
+        Running the same query over last week returns the same answer, so a
+        percentage against it would always be a meaningless zero.
+        """
+        today = fields.Date.to_string(fields.Date.context_today(self.dashboard))
+        data = self.dashboard.get_dashboard_data(date_from=today, date_to=today)
+        self.assertNotIn('previous', self._money(data, 'buyback_awaiting'))
+
+    # ------------------------------------------------------------------
+    # urgency
+    # ------------------------------------------------------------------
+    def test_pending_work_is_ordered_most_urgent_first(self):
+        """Somebody is owed money before a phone is merely out of stock."""
+        self.env['icon.buyback.order'].create({
+            'partner_id': self.customer.id,
+            'variant_id': self.variant.id,
+            'service_mode': 'pickup',
+            'state': 'new',
+        })
+        data = self.dashboard.get_dashboard_data()
+        ranks = [self.dashboard.SEVERITY_ORDER[item['severity']] for item in data['pending']]
+        self.assertEqual(ranks, sorted(ranks))
+
+    def test_every_pending_row_names_its_urgency_in_words(self):
+        """Colour alone would leave the list unreadable without colour vision."""
+        self.env['icon.buyback.order'].create({
+            'partner_id': self.customer.id,
+            'variant_id': self.variant.id,
+            'service_mode': 'pickup',
+            'state': 'new',
+        })
+        data = self.dashboard.get_dashboard_data()
+        self.assertTrue(data['pending'])
+        for item in data['pending']:
+            self.assertIn(item['severity'], ('urgent', 'soon', 'later'))
+            self.assertTrue(item['severity_label'])
 
     # ------------------------------------------------------------------
     # efficiency

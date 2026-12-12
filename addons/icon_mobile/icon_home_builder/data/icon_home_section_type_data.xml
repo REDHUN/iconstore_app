@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!--
+        The kinds of section on offer, seeded once and then the shop’s to
+        edit: noupdate, so a rename, a reordering or a changed starting value
+        survives the next module upgrade. A kind added to the app later shows
+        up here on upgrade; one edited here is left alone.
+
+        The order and the starting values below are exactly what the builder
+        did before this list existed, so nothing moved on the day it arrived.
+    -->
+
+    <record id="section_type_announcement_strip" model="icon.home.section.type">
+        <field name="code">announcement_strip</field>
+        <field name="name">Announcement Strip</field>
+        <field name="sequence">10</field>
+        <field name="description">A thin coloured bar across the top of the page for one short message -- a delivery promise, a sale opening, a service notice.</field>
+        <field name="default_values">{"bg_color": "#0D3225", "padding_bottom": 8, "padding_top": 0, "show_header": false, "text_color": "#C8F531"}</field>
+    </record>
+
+    <record id="section_type_search_bar" model="icon.home.section.type">
+        <field name="code">search_bar</field>
+        <field name="name">Search Bar</field>
+        <field name="sequence">20</field>
+        <field name="description">The tap-to-search field. One per page is plenty, and it belongs near the top.</field>
+    </record>
+
+    <record id="section_type_banner_carousel" model="icon.home.section.type">
+        <field name="code">banner_carousel</field>
+        <field name="name">Banner Carousel</field>
+        <field name="sequence">30</field>
+        <field name="description">Full-width banners the shopper swipes through, or that scroll on their own. Draws from the Banners field.</field>
+        <field name="default_values">{"aspect_ratio": 2.0, "auto_scroll": true, "scroll_interval": 5, "show_header": false}</field>
+    </record>
+
+    <record id="section_type_product_carousel" model="icon.home.section.type">
+        <field name="code">product_carousel</field>
+        <field name="name">Product Carousel</field>
+        <field name="sequence">40</field>
+        <field name="description">A row of phone cards the shopper swipes sideways. The everyday workhorse: pair it with a collection.</field>
+        <field name="default_values">{"card_style": "standard", "product_limit": 10, "show_view_all": true}</field>
+    </record>
+
+    <record id="section_type_product_grid" model="icon.home.section.type">
+        <field name="code">product_grid</field>
+        <field name="name">Product Grid</field>
+        <field name="sequence">50</field>
+        <field name="description">Phone cards laid out in rows and columns, all visible at once. Better than a carousel when the list is the point.</field>
+        <field name="default_values">{"card_style": "standard", "column_count": 2, "product_limit": 6}</field>
+    </record>
+
+    <record id="section_type_mixed_category_grid" model="icon.home.section.type">
+        <field name="code">mixed_category_grid</field>
+        <field name="name">Mixed Category Grid</field>
+        <field name="sequence">60</field>
+        <field name="description">Category tiles in a grid -- iPhone, Android, Accessories -- each tapping through to its listing.</field>
+        <field name="default_values">{"aspect_ratio": 1.0, "column_count": 3, "show_view_all": true}</field>
+    </record>
+
+    <record id="section_type_promotional_strip" model="icon.home.section.type">
+        <field name="code">promotional_strip</field>
+        <field name="name">Promotional Strip</field>
+        <field name="sequence">70</field>
+        <field name="description">One wide, short picture used as a tappable advert between other sections.</field>
+        <field name="default_values">{"aspect_ratio": 5.5, "border_radius": 14, "show_header": false}</field>
+    </record>
+
+    <record id="section_type_large_promo_banner" model="icon.home.section.type">
+        <field name="code">large_promo_banner</field>
+        <field name="name">Large Promotional Banner</field>
+        <field name="sequence">80</field>
+        <field name="description">A tall feature banner with its own background colours and text, for the offer of the moment.</field>
+        <field name="default_values">{"aspect_ratio": 2.0, "bg_color": "#0D3225", "bg_color_end": "#1B4135", "show_header": false, "text_color": "#FFFFFF"}</field>
+    </record>
+
+    <record id="section_type_budget_grid" model="icon.home.section.type">
+        <field name="code">budget_grid</field>
+        <field name="name">Shop by Budget Grid</field>
+        <field name="sequence">90</field>
+        <field name="description">Price-bracket tiles: Under 10k, 10-20k, and so on. Each tile opens a price-filtered listing.</field>
+        <field name="default_values">{"aspect_ratio": 1.45, "column_count": 3, "show_view_all": false}</field>
+    </record>
+
+    <record id="section_type_featured_product" model="icon.home.section.type">
+        <field name="code">featured_product</field>
+        <field name="name">Featured Product Offer</field>
+        <field name="sequence">100</field>
+        <field name="description">One phone given the whole width, with its saving spelled out. Point it at a product or a collection.</field>
+        <field name="default_values">{"card_style": "featured", "show_view_all": false}</field>
+    </record>
+
+    <record id="section_type_brand_grid" model="icon.home.section.type">
+        <field name="code">brand_grid</field>
+        <field name="name">Shop by Brand Grid</field>
+        <field name="sequence">110</field>
+        <field name="description">Brand logos in a grid, each opening that brand’s phones.</field>
+        <field name="default_values">{"aspect_ratio": 1.0, "column_count": 4, "show_view_all": true}</field>
+    </record>
+
+    <record id="section_type_condition_grid" model="icon.home.section.type">
+        <field name="code">condition_grid</field>
+        <field name="name">Shop by Condition Grid</field>
+        <field name="sequence">115</field>
+        <field name="description">Brand New, iCON Renewed and Pre-Owned tiles. Built from the phone type on each product, so there is nothing to fill in: each tile opens that condition's phones.</field>
+        <field name="default_values">{"aspect_ratio": 1.1, "column_count": 3, "show_header": true, "show_view_all": false}</field>
+    </record>
+
+    <record id="section_type_video_carousel" model="icon.home.section.type">
+        <field name="code">video_carousel</field>
+        <field name="name">Video Product Carousel</field>
+        <field name="sequence">120</field>
+        <field name="description">Product cards that lead with a video rather than a photo. Needs products that have one.</field>
+        <field name="default_values">{"card_style": "video", "product_limit": 8}</field>
+    </record>
+
+    <record id="section_type_countdown_sale" model="icon.home.section.type">
+        <field name="code">countdown_sale</field>
+        <field name="name">Countdown Flash Sale</field>
+        <field name="sequence">130</field>
+        <field name="description">A product row under a running clock. Set Visible From and Visible Until, or the clock has nothing to count to.</field>
+        <field name="default_values">{"bg_color": "#0D3225", "card_style": "discount", "product_limit": 10, "text_color": "#FFFFFF"}</field>
+    </record>
+
+    <record id="section_type_recently_viewed" model="icon.home.section.type">
+        <field name="code">recently_viewed</field>
+        <field name="name">Recently Viewed Products</field>
+        <field name="sequence">140</field>
+        <field name="description">Filled in on the phone from what this shopper has looked at. Empty for a new shopper, and empty in the studio preview -- that is expected.</field>
+    </record>
+
+    <record id="section_type_recommended_products" model="icon.home.section.type">
+        <field name="code">recommended_products</field>
+        <field name="name">Recommended Products</field>
+        <field name="sequence">150</field>
+        <field name="description">Chosen on the phone for this shopper. Like Recently Viewed, it has nothing to show in the preview.</field>
+    </record>
+
+    <record id="section_type_trust_benefits" model="icon.home.section.type">
+        <field name="code">trust_benefits</field>
+        <field name="name">Trust &amp; Service Benefits</field>
+        <field name="sequence">160</field>
+        <field name="description">The reassurance row: warranty, free delivery, tested devices. Built from the section’s items.</field>
+        <field name="default_values">{"show_header": false}</field>
+    </record>
+
+    <record id="section_type_spacer_divider" model="icon.home.section.type">
+        <field name="code">spacer_divider</field>
+        <field name="name">Spacer &amp; Divider</field>
+        <field name="sequence">170</field>
+        <field name="description">Breathing room between two sections, with an optional hairline. Draws nothing of its own.</field>
+        <field name="default_values">{"divider_height": 16, "show_divider_line": true, "show_header": false}</field>
+    </record>
+
+    <record id="section_type_compact_product_carousel" model="icon.home.section.type">
+        <field name="code">compact_product_carousel</field>
+        <field name="name">Compact Product Carousel</field>
+        <field name="sequence">45</field>
+        <field name="description">A tighter horizontal row of compact phone cards with clear price and discount hierarchy.</field>
+        <field name="default_values">{"card_style": "compact", "card_size": "compact", "product_limit": 8, "show_discount": true, "show_view_all": true}</field>
+    </record>
+
+    <record id="section_type_ranked_product_list" model="icon.home.section.type">
+        <field name="code">ranked_product_list</field>
+        <field name="name">Ranked Product List</field>
+        <field name="sequence">55</field>
+        <field name="description">A compact numbered list of top devices with thumbnails, storage, condition, and right-aligned price.</field>
+        <field name="default_values">{"product_limit": 5, "show_ranking": true, "show_discount": true, "show_view_all": true}</field>
+    </record>
+
+    <record id="section_type_editorial_featured_collection" model="icon.home.section.type">
+        <field name="code">editorial_featured_collection</field>
+        <field name="name">Editorial Featured Collection</field>
+        <field name="sequence">105</field>
+        <field name="description">One large editorial hero phone card above two smaller curated collection cards.</field>
+        <field name="default_values">{"product_limit": 3, "editorial_label": "CUSTOMER FAVOURITE", "bg_color": "#EDF3F0", "text_color": "#121714", "show_view_all": true}</field>
+    </record>
+
+    <record id="section_type_compact_recently_viewed" model="icon.home.section.type">
+        <field name="code">compact_recently_viewed</field>
+        <field name="name">Compact Recently Viewed Carousel</field>
+        <field name="sequence">145</field>
+        <field name="description">Compact horizontal cards of phones the shopper recently viewed. Hidden when empty.</field>
+        <field name="default_values">{"card_size": "compact", "product_limit": 8, "show_view_all": false}</field>
+    </record>
+
+    <record id="section_type_trust_indicators" model="icon.home.section.type">
+        <field name="code">trust_indicators</field>
+        <field name="name">Trust Indicators Row</field>
+        <field name="sequence">165</field>
+        <field name="description">Compact trust bar showing verified warranty, quality checks, replacement, and delivery policies.</field>
+        <field name="default_values">{"show_header": false, "bg_color": "#F5F6F5", "text_color": "#121714"}</field>
+    </record>
+
+</odoo>

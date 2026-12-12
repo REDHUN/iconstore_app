@@ -172,8 +172,17 @@
         <field name="name">Staff Members</field>
         <field name="res_model">res.users</field>
         <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('share', '=', False),
-                              ('all_group_ids', 'in', [ref('icon_base.group_icon_user')])]</field>
+        <!--
+            eval, not a plain string: an action's domain is stored as text and
+            handed to the browser, which evaluates it with no ref() in scope.
+            Written literally it raised "Name 'ref' is not defined" the moment
+            anyone opened Staff Members. Evaluated here instead, ref resolves
+            while this file is loaded and the group's id is what gets stored,
+            which is also correct per database.
+        -->
+        <field name="domain"
+               eval="[('share', '=', False),
+                      ('all_group_ids', 'in', [ref('icon_base.group_icon_user')])]"/>
         <field name="search_view_id" ref="view_icon_admin_staff_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No staff members yet</p>

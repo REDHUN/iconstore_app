@@ -86,8 +86,11 @@ class ChatThreadViewModel extends ChangeNotifier {
     }
   }
 
-  Future<Object?> sendMessage() async {
-    final body = inputController.text.trim();
+  Future<Object?> sendMessage() =>
+      sendQuickText(inputController.text, clearInput: true);
+
+  Future<Object?> sendQuickText(String raw, {bool clearInput = false}) async {
+    final body = raw.trim();
     final id = threadId;
     if (body.isEmpty || id == null || _sending) return null;
     _sending = true;
@@ -95,7 +98,7 @@ class ChatThreadViewModel extends ChangeNotifier {
     try {
       final next = await _repository.sendMessage(id, body);
       if (_disposed) return null;
-      inputController.clear();
+      if (clearInput) inputController.clear();
       _thread = next;
       notifyListeners();
       _afterMessages();

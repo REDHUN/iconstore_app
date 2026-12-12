@@ -124,8 +124,11 @@ class _BannerCarouselSectionState extends State<BannerCarouselSection>
     final aspect = cfg.aspectRatio.clamp(1.2, 4.0);
     final hPad = cfg.paddingHorizontal;
     final width = MediaQuery.sizeOf(context).width - hPad * 2;
-    final height = (width / aspect).clamp(136.0, 260.0);
-    final radius = BorderRadius.circular(cfg.borderRadius);
+    final height = (width / aspect).clamp(150.0, 300.0);
+    // Keep banner corner radius within the premium 16–20dp range.
+    final radius = BorderRadius.circular(
+      cfg.borderRadius < 16 ? 18.0 : cfg.borderRadius.clamp(16.0, 20.0),
+    );
 
     return Column(
       children: [
@@ -148,6 +151,8 @@ class _BannerCarouselSectionState extends State<BannerCarouselSection>
                   child: _DynamicBannerCard(
                     banner: b,
                     radius: radius,
+                    index: i,
+                    total: _banners.length,
                     onTap: () => widget.onAction(action),
                   ),
                 );
@@ -182,13 +187,19 @@ class _BannerCarouselSectionState extends State<BannerCarouselSection>
 class _DynamicBannerCard extends StatelessWidget {
   final Map<String, dynamic> banner;
   final BorderRadius radius;
+  final int index;
+  final int total;
   final VoidCallback onTap;
 
   const _DynamicBannerCard({
     required this.banner,
     required this.radius,
+    required this.index,
+    required this.total,
     required this.onTap,
   });
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
 
   @override
   Widget build(BuildContext context) {
@@ -220,11 +231,22 @@ class _DynamicBannerCard extends StatelessWidget {
 
     final start = iconHexColor(banner['bg_color'], d.primary);
     final end = iconHexColor(banner['bg_color_end'], start);
-    final fg = iconHexColor(banner['text_color'], AppColors.white);
     final badge = '${banner['badge'] ?? ''}'.trim();
     final headline = '${banner['headline'] ?? ''}'.trim();
     final subtitle = '${banner['subtitle'] ?? ''}'.trim();
     final cta = '${banner['cta_label'] ?? 'Shop now'}'.trim();
+
+    // A banner's background is set per campaign and can be anything from dark
+    // forest green to a cream wash. Contrast is therefore decided here rather
+    // than assumed: white copy on a pale banner is the one failure mode the
+    // shop team cannot fix from the admin.
+    final onLight = start.computeLuminance() > 0.55;
+    final fg = iconHexColor(
+      banner['text_color'],
+      onLight ? IconPalette.textPrimary : AppColors.white,
+    );
+    final ctaBg = onLight ? IconPalette.primary : IconPalette.accent;
+    final ctaFg = onLight ? IconPalette.onPrimary : IconPalette.onAccent;
 
     return IconPressable(
       child: Material(
@@ -250,16 +272,34 @@ class _DynamicBannerCard extends StatelessWidget {
                     right: 4,
                     top: 8,
                     bottom: 8,
-                    width: 126,
+                    width: 138,
                     child: LayoutBuilder(
                       builder: (_, c) => NetImage(image, height: c.maxHeight),
                     ),
                   ),
+                if (total > 1)
+                  Positioned(
+                    right: IconSpace.lg,
+                    top: IconSpace.lg,
+                    child: Text(
+                      '${_two(index + 1)} / ${_two(total)}',
+                      style: IconType.badge.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.4,
+                        color: fg.withValues(alpha: 0.7),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
                 Padding(
+                  // The counter sits in the top-right corner, so the copy
+                  // column keeps clear of it when there is no artwork to push
+                  // it aside already.
                   padding: EdgeInsets.fromLTRB(
                     IconSpace.lg,
                     IconSpace.lg,
-                    hasImage ? 136 : IconSpace.lg,
+                    hasImage ? 148 : (total > 1 ? 68.0 : IconSpace.lg),
                     IconSpace.lg,
                   ),
                   child: Column(
@@ -283,8 +323,10 @@ class _DynamicBannerCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: IconType.page.copyWith(
                                     color: fg,
-                                    fontSize: 20,
-                                    height: 1.18,
+                                    fontSize: 25,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.8,
+                                    height: 1.1,
                                   ),
                                 ),
                               ),
@@ -295,8 +337,8 @@ class _DynamicBannerCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: IconType.caption.copyWith(
-                                  color: fg.withValues(alpha: 0.86),
-                                  fontSize: 12,
+                                  color: fg.withValues(alpha: 0.78),
+                                  fontSize: 12.5,
                                 ),
                               ),
                             ],
@@ -305,9 +347,9 @@ class _DynamicBannerCard extends StatelessWidget {
                       ),
                       const SizedBox(height: IconSpace.sm),
                       Container(
-                        padding: const EdgeInsets.fromLTRB(14, 7, 11, 7),
+                        padding: const EdgeInsets.fromLTRB(18, 11, 15, 11),
                         decoration: BoxDecoration(
-                          color: IconPalette.accent,
+                          color: ctaBg,
                           borderRadius: BorderRadius.circular(IconRadius.pill),
                         ),
                         child: Row(
@@ -319,16 +361,17 @@ class _DynamicBannerCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: IconType.button.copyWith(
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
-                                  color: IconPalette.onAccent,
+                                  color: ctaFg,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 5),
-                            const Icon(
+                            const SizedBox(width: 6),
+                            Icon(
                               Icons.arrow_forward_rounded,
-                              size: 14,
-                              color: IconPalette.onAccent,
+                              size: 15,
+                              color: ctaFg,
                             ),
                           ],
                         ),

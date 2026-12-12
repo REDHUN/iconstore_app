@@ -46,6 +46,11 @@ class MarketService {
   Future<Map<String, dynamic>> markListingSold(int listingId) =>
       updateListingStatus(listingId, 'sold');
 
+  Future<Map<String, dynamic>> renewListing(int listingId) async =>
+      Map<String, dynamic>.from(
+        await _api.post('/market/listings/$listingId/renew') as Map,
+      );
+
   Future<void> reportListing(int listingId, String reason) async {
     await _api.post('/market/listings/$listingId/report', {'reason': reason});
   }
@@ -64,6 +69,19 @@ class MarketService {
 
   Future<dynamic> toggleSaved(int listingId, bool wantSaved) =>
       _api.post('/market/listings/$listingId/save', {'saved': wantSaved});
+
+  Future<List<dynamic>> fetchSavedSearches() async =>
+      (await _api.get('/market/saved-searches') as List).toList();
+
+  Future<Map<String, dynamic>> createSavedSearch(
+    Map<String, dynamic> body,
+  ) async => Map<String, dynamic>.from(
+    await _api.post('/market/saved-searches', body) as Map,
+  );
+
+  Future<void> deleteSavedSearch(int searchId) async {
+    await _api.post('/market/saved-searches/$searchId/delete');
+  }
 
   Future<Map<String, dynamic>> fetchThreads() async =>
       Map<String, dynamic>.from(await _api.get('/market/threads') as Map);

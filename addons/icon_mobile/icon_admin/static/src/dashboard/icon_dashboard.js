@@ -90,7 +90,7 @@ export const DATE_RANGES = [
 
 /** Chart colours, taken from the SCSS tokens so the two never drift apart. */
 const CHART_COLORS = [
-    "#F2621C", "#2563EB", "#15803D", "#B45309",
+    "#2E7D53", "#2563EB", "#B45309", "#15803D",
     "#7C3AED", "#0E7490", "#BE185D", "#4D7C0F",
 ];
 
@@ -299,6 +299,103 @@ export class IconAdminDashboard extends Component {
             return from && to ? `${from} to ${to}` : _t("Pick a date range");
         }
         return range ? range.label : "";
+    }
+
+    /**
+     * The comparison caption, e.g. "vs the previous 7 days".
+     *
+     * Empty while the range is "All time": there is no previous all time, so
+     * the tiles show a figure and no arrow rather than an arrow that means
+     * nothing.
+     */
+    get comparisonLabel() {
+        const comparison = this.state.data && this.state.data.comparison;
+        return comparison ? _t("vs %s", comparison.label) : "";
+    }
+
+    /** The arrow and percentage printed on a money tile, or "" for none. */
+    deltaText(tile) {
+        if (tile.from_zero) {
+            return _t("new");
+        }
+        if (typeof tile.delta_pct !== "number") {
+            return "";
+        }
+        if (tile.delta_pct === 0) {
+            return _t("no change");
+        }
+        const arrow = tile.delta_pct > 0 ? "\u2191" : "\u2193";
+        return `${arrow} ${Math.abs(tile.delta_pct).toLocaleString()}%`;
+    }
+
+    /**
+     * Good news, bad news or neither.
+     *
+     * The sign alone cannot decide: revenue rising is good, the unpaid balance
+     * rising is not, and paying more out for devices is simply more trading.
+     * The server says which way is up for each tile.
+     */
+    deltaTone(tile) {
+        if (tile.from_zero) {
+            return tile.direction === "up_bad" ? "bad" : "good";
+        }
+        if (typeof tile.delta_pct !== "number" || tile.delta_pct === 0) {
+            return "flat";
+        }
+        if (tile.direction === "neutral" || !tile.direction) {
+            return "flat";
+        }
+        const rising = tile.delta_pct > 0;
+        const risingIsGood = tile.direction === "up_good";
+        return rising === risingIsGood ? "good" : "bad";
+    }
+
+    /** A full sentence for the tile's tooltip, so the badge is never cryptic. */
+    deltaTitle(tile) {
+        const comparison = this.state.data && this.state.data.comparison;
+        if (!comparison || typeof tile.previous !== "number") {
+            return tile.hint || "";
+        }
+        return _t(
+            "%(label)s was %(amount)s in %(period)s (%(from)s to %(to)s).",
+            {
+                label: tile.label,
+                amount: this.formatMoney(tile.previous),
+                period: comparison.label,
+                from: comparison.date_from,
+                to: comparison.date_to,
+            }
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // needs attention
+    // ------------------------------------------------------------------
+    /** How many records, in total, are waiting for somebody. */
+    get pendingTotal() {
+        const pending = (this.state.data && this.state.data.pending) || [];
+        return pending.reduce((total, item) => total + (item.value || 0), 0);
+    }
+
+    /** How many of those are in the "Do this first" band. */
+    get pendingUrgentTotal() {
+        const pending = (this.state.data && this.state.data.pending) || [];
+        return pending
+            .filter((item) => item.severity === "urgent")
+            .reduce((total, item) => total + (item.value || 0), 0);
+    }
+
+    /** One line summarising the queue, written for someone starting their day. */
+    get pendingSummary() {
+        const total = this.pendingTotal;
+        if (!total) {
+            return "";
+        }
+        const urgent = this.pendingUrgentTotal;
+        const items = _t("%s records are waiting", this.formatNumber(total));
+        return urgent
+            ? `${items} \u00b7 ${_t("%s need doing first", this.formatNumber(urgent))}`
+            : items;
     }
 
     get groupList() {

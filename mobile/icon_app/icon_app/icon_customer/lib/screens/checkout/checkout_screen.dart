@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/widgets/animations/animated_success_view.dart';
 import '../../common/widgets/booking_fields.dart';
 import '../../common/widgets/common.dart';
 import '../../core/design.dart';
 import '../../core/format.dart';
+import '../../repositories/payment_repository.dart';
 import '../../state/auth_state.dart';
 import '../../state/cart_state.dart';
 import '../order_detail/order_detail_screen.dart';
@@ -44,32 +44,75 @@ class _CheckoutViewState extends State<_CheckoutView> {
       return;
     }
     final order = res.order!;
-    if (vm.paymentMethod == 'online' && order['pay_url'] != null) {
-      await launchUrl(
-        Uri.parse('${order['pay_url']}'),
-        mode: LaunchMode.externalApplication,
-      );
+    final paymentMode = vm.paymentMethod;
+    // Online orders are paid here, in Razorpay's own sheet, before the buyer
+    // ever sees a confirmation. A sheet that is closed or that fails leaves
+    // the order placed and awaiting payment — it is never lost, and the
+    // order screen can take the payment later.
+    var paid = false;
+    String? paymentNote;
+    final orderId = order['id'] as int?;
+    if (paymentMode == 'online' && orderId != null) {
+      final outcome = await vm.payForOrder(orderId);
+      switch (outcome) {
+        case OrderPaymentPaid():
+          paid = true;
+        case OrderPaymentStopped(:final message):
+          paymentNote = message;
+        case OrderPaymentFailed(:final error):
+          // The reason is worth seeing — an unverified payment especially,
+          // since it names the payment id to quote us. It is carried into
+          // the single note shown on the order screen below rather than
+          // flashed here on a screen that is about to be torn down.
+          paymentNote = '$error';
+      }
     }
     if (!mounted) return;
-    final paymentMode = vm.paymentMethod;
+    // The messenger is read before the route stack is torn down, so the note
+    // can still be shown on whatever screen comes next.
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).popUntil((r) => r.isFirst);
+
+    // An online order that was not paid for has nothing to celebrate. A
+    // drawn tick and "Order placed" read as a receipt, and the buyer who
+    // closed the sheet walks away believing they have paid. They go to the
+    // order instead, where the banner says the payment is still pending and
+    // the button to pay is right there.
+    if (paymentMode == 'online' && !paid) {
+      if (orderId != null) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => OrderDetail(id: orderId)),
+        );
+      }
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              '${paymentNote ?? 'Payment not completed.'} '
+              'Your order is saved — pay for it here when you are ready.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (ctx) => AnimatedSuccessView(
           kind: SuccessKind.order,
-          title: 'Order placed',
-          message: paymentMode == 'online'
-              ? 'Thank you. We will confirm as soon as the payment settles.'
+          title: paid ? 'Payment received' : 'Order placed',
+          message: paid
+              ? 'Thank you. Your phone is reserved and on its way.'
               : 'Thank you. Pay on delivery when your phone arrives.',
           summary: [
             ('Order', '#${order['id']}'),
             ('Items', '${res.count}'),
             ('Total', inr(res.total)),
-            (
-              'Payment',
-              paymentMode == 'online' ? 'Online' : 'Cash on delivery',
-            ),
+            ('Payment', paid ? 'Paid online' : 'Cash on delivery'),
           ],
           primaryLabel: 'Track order',
           onPrimary: () => Navigator.pushReplacement(
@@ -89,10 +132,11 @@ class _CheckoutViewState extends State<_CheckoutView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.read<CheckoutViewModel>();
-    final cartSummary = context.select<
-      CartState,
-      (double, double, double, String?)
-    >((c) => (c.total, c.exchangeCredit, c.netTotal, c.exchange?.deviceName));
+    final cartSummary = context
+        .select<CartState, (double, double, double, String?)>(
+          (c) =>
+              (c.total, c.exchangeCredit, c.netTotal, c.exchange?.deviceName),
+        );
     final total = cartSummary.$1;
     final exchangeCredit = cartSummary.$2;
     final netTotal = cartSummary.$3;

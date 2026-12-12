@@ -82,9 +82,10 @@ class IconAdminDashboard(models.AbstractModel):
                 'inventory': self._inventory_block(),
                 'customers': self._customer_block(date_from, date_to),
             },
-            'money': self._money_block(date_from, date_to, store_id),
+            'money': self._money_with_comparison(date_from, date_to, store_id),
             'charts': self._charts(date_from, date_to, store_id),
             'pending': self._pending_actions(store_id),
+            'comparison': self._comparison_label(date_from, date_to),
             'stores': [
                 {'id': store.id, 'name': store.name}
                 for store in self.env['icon.store'].search([])
@@ -428,6 +429,88 @@ class IconAdminDashboard(models.AbstractModel):
         ]
 
     # ------------------------------------------------------------------
+    # period-over-period comparison
+    # ------------------------------------------------------------------
+    # Whether a figure going up is good news, neutral, or bad news. This is a
+    # business judgement, not something the number itself can say: more revenue
+    # is good, a bigger unpaid balance is not, and paying out more for devices
+    # is simply more trading.
+    MONEY_DIRECTION = {
+        'store_revenue': 'up_good',
+        'repair_revenue': 'up_good',
+        'buyback_expense': 'neutral',
+        'buyback_awaiting': 'up_bad',
+    }
+
+    @staticmethod
+    def _previous_period(date_from, date_to):
+        """The window of equal length immediately before ``date_from``.
+
+        "Last 7 days" is compared with the 7 days before those, "this month"
+        with the same number of days ending the day before it started. Equal
+        length is what makes the percentage honest; comparing a part-month
+        against a whole one would always look like a collapse.
+        """
+        if not date_from or not date_to:
+            return None, None
+        length = (date_to - date_from).days + 1
+        previous_to = date_from - timedelta(days=1)
+        return previous_to - timedelta(days=length - 1), previous_to
+
+    def _comparison_label(self, date_from, date_to):
+        """Plain words for what the percentages are measured against."""
+        previous_from, previous_to = self._previous_period(date_from, date_to)
+        if not previous_from:
+            return None
+        length = (date_to - date_from).days + 1
+        if length == 1:
+            phrase = _('the day before')
+        elif length == 7:
+            phrase = _('the previous 7 days')
+        else:
+            phrase = _('the previous %s days') % length
+        return {
+            'label': phrase,
+            'date_from': fields.Date.to_string(previous_from),
+            'date_to': fields.Date.to_string(previous_to),
+        }
+
+    def _money_with_comparison(self, date_from, date_to, store_id):
+        """Money tiles, each carrying how it moved against the period before.
+
+        Without a period there is nothing to compare against -- "all time" has
+        no previous all time -- so the tiles are returned plain and the
+        dashboard simply shows no arrow.
+        """
+        tiles = self._money_block(date_from, date_to, store_id)
+        previous_from, previous_to = self._previous_period(date_from, date_to)
+        if not previous_from:
+            return tiles
+
+        previous = {tile['key']: tile['value'] for tile
+                    in self._money_block(previous_from, previous_to, store_id)}
+        for tile in tiles:
+            tile['direction'] = self.MONEY_DIRECTION.get(tile['key'], 'neutral')
+            # A tile with no date field is a live balance, not a period total:
+            # "awaiting payout" is what is owed right now, and the same query
+            # run over last week would return the same answer. Comparing it
+            # with itself would print a meaningless 0%.
+            if tile.get('date_field') is False:
+                continue
+            before = previous.get(tile['key'], 0.0)
+            tile['previous'] = before
+            if before:
+                tile['delta_pct'] = round(((tile['value'] - before) / abs(before)) * 100.0, 1)
+            elif tile['value']:
+                # Growth from nothing has no percentage; the dashboard says
+                # "new" rather than dividing by zero.
+                tile['delta_pct'] = None
+                tile['from_zero'] = True
+            else:
+                tile['delta_pct'] = 0.0
+        return tiles
+
+    # ------------------------------------------------------------------
     # charts
     # ------------------------------------------------------------------
     def _charts(self, date_from, date_to, store_id):
@@ -532,8 +615,45 @@ class IconAdminDashboard(models.AbstractModel):
     # ------------------------------------------------------------------
     # pending actions
     # ------------------------------------------------------------------
+    # How much each kind of waiting work matters, so the list leads with what
+    # genuinely cannot wait rather than with whatever happens to have the
+    # biggest count. Someone is owed money, a customer is expecting a rider, or
+    # a reported ad is still on the marketplace: those come before a phone that
+    # is merely out of stock.
+    PENDING_SEVERITY = {
+        'unassigned_pickups': 'urgent',
+        'overdue_pickups': 'urgent',
+        'awaiting_payout': 'urgent',
+        'unassigned_repairs': 'urgent',
+        'reported_ads': 'urgent',
+        'awaiting_purchase': 'soon',
+        'orders_to_confirm': 'soon',
+        'qc_pending': 'soon',
+        'published_out_of_stock': 'soon',
+        'repairs_ready': 'later',
+    }
+    SEVERITY_ORDER = {'urgent': 0, 'soon': 1, 'later': 2}
+
+    def _severity_labels(self):
+        """The words printed on each band.
+
+        Built here rather than held as a class attribute so the strings are
+        literal arguments to ``_()``: that is what makes them findable by the
+        translation export, and a class attribute would be evaluated at import
+        time, before any language is known.
+
+        An ordinary method, not a static one: ``_()`` finds the language
+        through the ``self`` in the calling frame, so a static method would
+        silently fall back to English and log a warning for every string.
+        """
+        return {
+            'urgent': _('Do this first'),
+            'soon': _('Soon'),
+            'later': _('When you can'),
+        }
+
     def _pending_actions(self, store_id):
-        """Work waiting for someone, newest problems first.
+        """Work waiting for someone, most urgent first.
 
         Deliberately not filtered by the period: a pickup nobody was assigned to
         three weeks ago still needs an agent today.
@@ -644,10 +764,16 @@ class IconAdminDashboard(models.AbstractModel):
         # One count per row. search_count is a single COUNT(*) and the rows
         # answer different questions on different models, so there is nothing to
         # batch; the domains are all indexed.
+        labels = self._severity_labels()
         result = []
         for item in items:
             count = self.env[item.pop('model')].search_count(item['domain'])
             if count:
                 item['value'] = count
+                severity = self.PENDING_SEVERITY.get(item['key'], 'soon')
+                item['severity'] = severity
+                item['severity_label'] = labels[severity]
                 result.append(item)
+        # Urgent first; within one level, the longest queue first.
+        result.sort(key=lambda row: (self.SEVERITY_ORDER[row['severity']], -row['value']))
         return result

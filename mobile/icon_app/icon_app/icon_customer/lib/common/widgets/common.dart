@@ -1245,6 +1245,14 @@ class TotalBar extends StatelessWidget {
   final Color? background;
   final Color? borderColor;
 
+  /// A third line under the amount — the product page states the saving
+  /// here, so the bar carries the whole price story and not just the total.
+  final String? note;
+  final Color? noteColor;
+
+  /// Optional glyph inside the action button.
+  final IconData? actionIcon;
+
   const TotalBar({
     super.key,
     required this.label,
@@ -1257,6 +1265,9 @@ class TotalBar extends StatelessWidget {
     this.amountColor,
     this.background,
     this.borderColor,
+    this.note,
+    this.noteColor,
+    this.actionIcon,
   });
 
   @override
@@ -1267,27 +1278,48 @@ class TotalBar extends StatelessWidget {
       borderColor: borderColor,
       child: Row(
         children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: IconType.caption.copyWith(
-                  fontSize: 12,
-                  color: labelColor ?? d.textSecondary,
+          // Bounded, so a long total or a large text scale shortens the
+          // figure rather than pushing the button off the bar.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 164),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (label.isNotEmpty)
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.caption.copyWith(
+                      fontSize: 12,
+                      color: labelColor ?? d.textSecondary,
+                    ),
+                  ),
+                Text(
+                  amount,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: IconType.price.copyWith(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.4,
+                    color: amountColor ?? d.textPrimary,
+                  ),
                 ),
-              ),
-              Text(
-                amount,
-                style: IconType.price.copyWith(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.4,
-                  color: amountColor ?? d.textPrimary,
-                ),
-              ),
-            ],
+                if (note != null && note!.isNotEmpty)
+                  Text(
+                    note!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.caption.copyWith(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: noteColor ?? d.success,
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(width: IconSpace.lg - 2),
           Expanded(
@@ -1297,7 +1329,22 @@ class TotalBar extends StatelessWidget {
                 backgroundColor: accent ?? d.primary,
                 foregroundColor: onAccent ?? d.onPrimary,
               ),
-              child: Text(action),
+              child: actionIcon == null
+                  ? Text(action, maxLines: 1, overflow: TextOverflow.ellipsis)
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(actionIcon, size: 18),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            action,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ],

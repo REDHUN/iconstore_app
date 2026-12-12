@@ -165,12 +165,13 @@ class _PostListingViewState extends State<_PostListingView> {
       return;
     }
     final title = vm.titleController.text.trim();
-    final rawPrice = vm.priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final price =
+        int.tryParse(vm.priceController.text.replaceAll(RegExp(r'[^0-9]'), '')) ??
+        0;
     final placeName = vm.place?.name ?? '';
-    Navigator.pop(context, res.saved);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
+    final nav = Navigator.of(context);
+    nav.pushReplacement(
+      MaterialPageRoute<bool>(
         builder: (ctx) => AnimatedSuccessView(
           kind: SuccessKind.listing,
           title: 'Your ad is live',
@@ -178,13 +179,13 @@ class _PostListingViewState extends State<_PostListingView> {
               'Buyers near you can see it now and will contact you directly.',
           summary: [
             ('Listing', title),
-            ('Asking price', inr(int.parse(rawPrice))),
-            ('Location', placeName),
+            if (price > 0) ('Asking price', inr(price)),
+            if (placeName.isNotEmpty) ('Location', placeName),
           ],
           primaryLabel: 'View listing',
-          onPrimary: () => Navigator.pop(ctx),
+          onPrimary: () => Navigator.pop(ctx, true),
           secondaryLabel: 'Done',
-          onSecondary: () => Navigator.pop(ctx),
+          onSecondary: () => Navigator.pop(ctx, false),
         ),
       ),
     );

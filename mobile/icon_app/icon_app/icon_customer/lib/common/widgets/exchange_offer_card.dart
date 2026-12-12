@@ -39,10 +39,12 @@ class ExchangeOfferCard extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: d.fill,
+                    // Lime: the exchange offer is the one thing on the page
+                    // asking to be noticed rather than read in order.
+                    color: d.accent,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.swap_horiz_rounded, color: d.textPrimary),
+                  child: Icon(Icons.swap_horiz_rounded, color: d.primary),
                 ),
                 const SizedBox(width: IconSpace.md),
                 Expanded(
@@ -72,10 +74,10 @@ class ExchangeOfferCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: d.fill,
+                  color: d.accent,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.swap_horiz_rounded, color: d.textPrimary),
+                child: Icon(Icons.swap_horiz_rounded, color: d.primary),
               ),
               const SizedBox(width: IconSpace.md),
               Expanded(

@@ -482,6 +482,46 @@ void main() {
     });
 
     testWidgets(
+      'shows condition/phone-type chip and storage while hiding RAM and Save amount',
+      (tester) async {
+        Future<void> show(Map<String, dynamic> extra) => _pump(
+          tester,
+          Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 171,
+                height: IconProductCard.gridExtent,
+                child: IconProductCard(
+                  style: IconProductCardStyle.discount,
+                  product: {..._products.first, ...extra},
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await show({
+          'phone_type_label': 'Refurbished',
+          'condition_label': 'Like new',
+          'storage': '128 GB',
+          'ram': '8 GB',
+          'savings_amount': 46901,
+        });
+        expect(find.text('Refurbished'), findsOne);
+        expect(find.text('Like new'), findsNothing);
+        expect(find.textContaining('128 GB'), findsOne);
+        expect(find.text('8 GB'), findsNothing);
+        expect(find.textContaining('warranty'), findsNothing);
+        expect(find.textContaining('Save'), findsNothing);
+
+        await show({'condition_label': 'Second', 'storage': '64 GB'});
+        expect(find.text('Second'), findsOne);
+        expect(find.textContaining('64 GB'), findsOne);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
       'the card uses contain for catalogue photos and cover for sellers\' own',
       (tester) async {
         await _pump(
@@ -559,11 +599,14 @@ void main() {
           ),
         ),
       );
-      // The 58 dp bar, its hairline top border, and then the 34 dp of gesture
-      // inset — so the labels are never under the home indicator.
+      // The floating pill bar, its top/bottom margin, and the 34 dp of gesture
+      // inset — so the pill never sits under the home indicator.
       expect(
         tester.getSize(find.byType(IconBottomNavigation)).height,
-        IconBottomNavigation.barHeight + 1 + 34,
+        IconBottomNavigation.barHeight +
+            4 +
+            IconBottomNavigation.bottomGap +
+            34,
       );
     });
 

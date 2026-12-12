@@ -4,6 +4,7 @@ import '../../repositories/account_repository.dart';
 import '../../repositories/auth_repository.dart';
 import '../../repositories/catalog_repository.dart';
 import '../../repositories/market_repository.dart';
+import '../../repositories/payment_repository.dart';
 import '../../repositories/repair_repository.dart';
 import '../../repositories/sell_repository.dart';
 import '../../repositories/shop_repository.dart';
@@ -16,6 +17,7 @@ import '../../services/device_location_service.dart';
 import '../../services/market_service.dart';
 import '../../services/preferences_service.dart';
 import '../../services/push_notification_service.dart';
+import '../../services/razorpay_checkout.dart';
 import '../../services/repair_service.dart';
 import '../../services/sell_service.dart';
 import '../../services/shop_service.dart';
@@ -50,6 +52,7 @@ void setupDependencies() {
     () => AccountService(sl<ApiService>()),
   );
   sl.registerLazySingleton<ShopService>(() => ShopService(sl<ApiService>()));
+  sl.registerLazySingleton<RazorpayCheckout>(() => const RazorpayCheckout());
   sl.registerLazySingleton<MarketService>(
     () => MarketService(sl<ApiService>()),
   );
@@ -76,6 +79,9 @@ void setupDependencies() {
   );
   sl.registerLazySingleton<ShopRepository>(
     () => ShopRepository(sl<ShopService>(), sl<PreferencesService>()),
+  );
+  sl.registerLazySingleton<PaymentRepository>(
+    () => PaymentRepository(sl<ShopService>(), sl<RazorpayCheckout>()),
   );
   sl.registerLazySingleton<MarketRepository>(
     () => MarketRepository(

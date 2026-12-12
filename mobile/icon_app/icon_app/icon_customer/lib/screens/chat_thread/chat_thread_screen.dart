@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../core/colors/app_colors.dart';
+import '../../core/format.dart';
 import '../../state/market_state.dart';
 import '../login/login_screen.dart';
 import 'chat_thread_view_model.dart';
@@ -61,6 +62,25 @@ class _ChatThreadView extends StatelessWidget {
     if (err != null && context.mounted) {
       showMessage(context, err);
     }
+  }
+
+  Future<void> _sendQuick(BuildContext context, String text) async {
+    final err = await context.read<ChatThreadViewModel>().sendQuickText(text);
+    if (err != null && context.mounted) {
+      showMessage(context, err);
+    }
+  }
+
+  Future<void> _openCustomOffer(BuildContext context, num askingPrice) async {
+    final amount = await showDialog<int>(
+      context: context,
+      builder: (_) => _CustomOfferDialog(askingPrice: askingPrice),
+    );
+    if (amount == null || !context.mounted) return;
+    await _sendQuick(
+      context,
+      'Hi, would you consider ${inr(amount)} for this phone?',
+    );
   }
 
   @override
@@ -148,15 +168,190 @@ class _ChatThreadView extends StatelessWidget {
                           ),
                         ),
                       )
-                    : ChatComposer(
-                        controller: vm.inputController,
-                        sending: vm.sending,
-                        onSend: () => _send(context),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (vm.role == 'buyer' &&
+                              listing != null &&
+                              listing['state'] == 'active' &&
+                              listing['price'] is num)
+                            _QuickOfferBar(
+                              askingPrice: listing['price'] as num,
+                              disabled: vm.sending,
+                              onQuickTap: (text) => _sendQuick(context, text),
+                              onCustomOffer: () => _openCustomOffer(
+                                context,
+                                listing['price'] as num,
+                              ),
+                            ),
+                          ChatComposer(
+                            controller: vm.inputController,
+                            sending: vm.sending,
+                            onSend: () => _send(context),
+                          ),
+                        ],
                       ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _QuickOfferBar extends StatelessWidget {
+  final num askingPrice;
+  final bool disabled;
+  final ValueChanged<String> onQuickTap;
+  final VoidCallback onCustomOffer;
+
+  const _QuickOfferBar({
+    required this.askingPrice,
+    required this.disabled,
+    required this.onQuickTap,
+    required this.onCustomOffer,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final offer5 = ((askingPrice * 0.95) / 100).round() * 100;
+    final offer10 = ((askingPrice * 0.90) / 100).round() * 100;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _OfferChip(
+              label: 'Still available?',
+              onTap: disabled
+                  ? null
+                  : () => onQuickTap('Hi, is this phone still available?'),
+            ),
+            if (offer5 > 0) ...[
+              const SizedBox(width: 8),
+              _OfferChip(
+                label: 'Offer ${inr(offer5)}',
+                highlight: true,
+                onTap: disabled
+                    ? null
+                    : () =>
+                          onQuickTap('Hi, would you consider ${inr(offer5)}?'),
+              ),
+            ],
+            if (offer10 > 0 && offer10 != offer5) ...[
+              const SizedBox(width: 8),
+              _OfferChip(
+                label: 'Offer ${inr(offer10)}',
+                highlight: true,
+                onTap: disabled
+                    ? null
+                    : () =>
+                          onQuickTap('Hi, would you consider ${inr(offer10)}?'),
+              ),
+            ],
+            const SizedBox(width: 8),
+            _OfferChip(
+              label: 'Make an offer',
+              onTap: disabled ? null : onCustomOffer,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OfferChip extends StatelessWidget {
+  final String label;
+  final bool highlight;
+  final VoidCallback? onTap;
+
+  const _OfferChip({required this.label, this.highlight = false, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: highlight ? AppColors.primarySoft : AppColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(99),
+        side: BorderSide(
+          color: highlight
+              ? AppColors.primary.withValues(alpha: 0.25)
+              : AppColors.border,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: highlight ? AppColors.primary : AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CustomOfferDialog extends StatefulWidget {
+  final num askingPrice;
+
+  const _CustomOfferDialog({required this.askingPrice});
+
+  @override
+  State<_CustomOfferDialog> createState() => _CustomOfferDialogState();
+}
+
+class _CustomOfferDialogState extends State<_CustomOfferDialog> {
+  late final TextEditingController _ctrl = TextEditingController(
+    text: '${(widget.askingPrice * 0.9).round()}',
+  );
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Make an offer'),
+      content: TextField(
+        controller: _ctrl,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        decoration: const InputDecoration(
+          prefixText: '₹ ',
+          labelText: 'Your offer amount',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final v = int.tryParse(_ctrl.text.trim());
+            if (v != null && v > 0) Navigator.pop(context, v);
+          },
+          child: const Text('Send offer'),
+        ),
+      ],
     );
   }
 }

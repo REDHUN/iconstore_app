@@ -5,6 +5,11 @@
 // pushed aside by the margin rule in scss/icon_admin.scss, which only applies
 // while the body carries .o_icon_admin_active -- so when the sidebar is not
 // rendered, nothing is shifted.
+//
+// The current entry is a filled pill rather than a coloured edge: the rows are
+// flat and unboxed, so the only way to mark one is to give it a shape of its
+// own. Everything else in here is deliberately quiet -- a navigation that
+// competes with the screen it leads to is a navigation people stop reading.
 // ---------------------------------------------------------------------------
 
 .o_icon_sidebar {
@@ -26,30 +31,56 @@
     }
 
     // ------------------------------------------------------------------
-    // Head
+    // Brand
     // ------------------------------------------------------------------
     .o_icon_sidebar_head {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: $icon-space-2;
-        height: 48px;
-        padding: 0 $icon-space-2 0 $icon-space-4;
-        border-bottom: 1px solid $icon-border;
+        gap: $icon-space-3;
         flex: 0 0 auto;
+        padding: $icon-space-4 $icon-space-3 $icon-space-3 $icon-space-4;
+    }
+
+    // The mark stays at every width: in icon-only mode it is the only thing
+    // left that says which workspace this is.
+    .o_icon_sidebar_mark {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: $icon-radius-lg;
+        background-color: $icon-brand;
+        color: $icon-accent;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
     }
 
     .o_icon_sidebar_brand {
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: $icon-text-subtle;
-        white-space: nowrap;
-        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-width: 0;
+        line-height: 1.25;
+
+        strong {
+            font-size: 0.9375rem;
+            font-weight: 700;
+            color: $icon-text;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        small {
+            font-size: 0.6875rem;
+            color: $icon-text-subtle;
+        }
     }
 
     .o_icon_sidebar_collapse {
+        flex: 0 0 auto;
         padding: $icon-space-1 $icon-space-2;
         border: 0;
         border-radius: $icon-radius;
@@ -68,17 +99,145 @@
     }
 
     &.o_icon_sidebar_collapsed .o_icon_sidebar_head {
-        justify-content: center;
-        padding: 0;
+        flex-direction: column;
+        gap: $icon-space-2;
+        padding: $icon-space-3 0;
     }
 
     // ------------------------------------------------------------------
-    // Items
+    // Section switcher
+    //
+    // One row, the width of the rail, naming the section on show. It reads as
+    // a control rather than a menu entry -- bordered, on the raised surface --
+    // because it is the one thing here that changes what the list below
+    // contains rather than navigating within it.
+    // ------------------------------------------------------------------
+    .o_icon_sidebar_section_toggle {
+        display: flex;
+        align-items: center;
+        gap: $icon-space-3;
+        width: calc(100% - #{$icon-space-3 * 2});
+        margin: 0 $icon-space-3 $icon-space-3;
+        padding: $icon-space-2 $icon-space-3;
+        border: 1px solid $icon-border;
+        border-radius: $icon-radius-lg;
+        background-color: $icon-surface-raised;
+        color: $icon-text;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.4;
+        text-align: left;
+
+        &:hover {
+            border-color: $icon-border-strong;
+            background-color: $icon-surface;
+        }
+        &:focus-visible {
+            outline: 2px solid $icon-brand;
+            outline-offset: 1px;
+        }
+
+        // Odoo's Dropdown appends the caret itself; it is pushed to the far
+        // edge so the label and the caret are not glued together.
+        .fa-caret-down,
+        &::after {
+            margin-left: auto;
+        }
+    }
+
+    .o_icon_sidebar_section_glyph {
+        flex: 0 0 18px;
+        width: 18px;
+        text-align: center;
+        color: $icon-brand;
+    }
+
+    .o_icon_sidebar_section_current {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // ------------------------------------------------------------------
+    // Search
+    // ------------------------------------------------------------------
+    .o_icon_sidebar_search {
+        position: relative;
+        flex: 0 0 auto;
+        padding: 0 $icon-space-3 $icon-space-2;
+    }
+
+    .o_icon_sidebar_search_icon {
+        position: absolute;
+        top: 50%;
+        left: $icon-space-3 + 12px;
+        transform: translateY(-60%);
+        color: $icon-text-subtle;
+        font-size: 0.8125rem;
+        pointer-events: none;
+    }
+
+    .o_icon_sidebar_search_input {
+        width: 100%;
+        padding: 8px $icon-space-5 8px 34px;
+        border: 1px solid transparent;
+        border-radius: $icon-radius-lg;
+        background-color: $icon-surface-raised;
+        color: $icon-text;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+
+        &::placeholder { color: $icon-text-subtle; }
+        &:focus {
+            outline: none;
+            border-color: $icon-brand;
+            background-color: $icon-surface;
+            box-shadow: 0 0 0 2px $icon-brand-tint;
+        }
+    }
+
+    .o_icon_sidebar_search_clear {
+        position: absolute;
+        top: 50%;
+        right: $icon-space-3 + 6px;
+        transform: translateY(-55%);
+        padding: 0 4px;
+        border: 0;
+        background: transparent;
+        color: $icon-text-subtle;
+        font-size: 0.75rem;
+        line-height: 1;
+
+        &:hover { color: $icon-brand; }
+        &:focus-visible { outline: 2px solid $icon-brand; outline-offset: 1px; }
+    }
+
+    .o_icon_sidebar_no_result {
+        margin: 0;
+        padding: $icon-space-2 $icon-space-4 $icon-space-3;
+        font-size: 0.8125rem;
+        color: $icon-text-muted;
+    }
+
+    // Quieter still than the no-result line: it explains the results below
+    // rather than replacing them.
+    .o_icon_sidebar_scope {
+        margin: 0;
+        padding: 0 $icon-space-4 $icon-space-2;
+        font-size: 0.75rem;
+        line-height: 1.35;
+        color: $icon-text-subtle;
+    }
+
+    // ------------------------------------------------------------------
+    // Menu
     // ------------------------------------------------------------------
     .o_icon_sidebar_items {
         flex: 1 1 auto;
         margin: 0;
-        padding: $icon-space-2 0 $icon-space-5;
+        padding: $icon-space-1 0 $icon-space-4;
         list-style: none;
         overflow-y: auto;
         overflow-x: hidden;
@@ -88,19 +247,34 @@
         &::-webkit-scrollbar { width: 8px; }
         &::-webkit-scrollbar-thumb {
             background-color: $icon-border-strong;
-            border-radius: 999px;
+            border-radius: $icon-radius-pill;
         }
         &::-webkit-scrollbar-track { background: transparent; }
     }
+
+    // A caption, not a control: it names the group and nothing more, so it is
+    // not focusable and cannot be clicked to no effect.
+    .o_icon_sidebar_caption {
+        margin: $icon-space-4 0 $icon-space-1;
+        padding: 0 $icon-space-4;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: $icon-text-subtle;
+    }
+
+    .o_icon_sidebar_group:first-child .o_icon_sidebar_caption { margin-top: $icon-space-2; }
 
     .o_icon_sidebar_item {
         display: flex;
         align-items: center;
         gap: $icon-space-3;
-        width: 100%;
-        padding: $icon-space-2 $icon-space-4;
+        width: auto;
+        margin: 1px $icon-space-3;
+        padding: $icon-space-2 $icon-space-3;
         border: 0;
-        border-left: 3px solid transparent;
+        border-radius: $icon-radius-lg;
         background: transparent;
         color: $icon-text;
         font-size: 0.875rem;
@@ -108,9 +282,13 @@
         line-height: 1.4;
         transition: background-color $icon-transition, color $icon-transition;
 
+        // The rows sit inside the rail's own padding, so each has to claim the
+        // remaining width itself.
+        width: calc(100% - #{$icon-space-3 * 2});
+
         &:hover {
-            background-color: $icon-brand-tint;
-            color: $icon-brand-dark;
+            background-color: $icon-surface-raised;
+            color: $icon-text;
         }
 
         &:focus-visible {
@@ -118,19 +296,16 @@
             outline-offset: -2px;
         }
 
-        // The current screen. The left bar is what the eye finds first when
-        // scanning a long sidebar, so it carries the state, not the text colour
-        // alone -- which also keeps it legible without relying on colour.
+        // The current screen.
         &.o_icon_sidebar_active {
-            background-color: $icon-brand-tint-hover;
-            border-left-color: $icon-brand;
-            color: $icon-brand-dark;
+            background-color: $icon-brand-soft;
+            color: $icon-brand;
             font-weight: 600;
         }
 
-        // A closed group that contains the current screen: a hint, not a claim.
+        // A folded group that contains the current screen: a hint, not a claim.
         &.o_icon_sidebar_has_active {
-            border-left-color: $icon-border-strong;
+            color: $icon-brand;
             font-weight: 600;
         }
     }
@@ -144,7 +319,8 @@
     }
 
     .o_icon_sidebar_item:hover .o_icon_sidebar_icon,
-    .o_icon_sidebar_item.o_icon_sidebar_active .o_icon_sidebar_icon {
+    .o_icon_sidebar_item.o_icon_sidebar_active .o_icon_sidebar_icon,
+    .o_icon_sidebar_item.o_icon_sidebar_has_active .o_icon_sidebar_icon {
         color: inherit;
     }
 
@@ -154,54 +330,126 @@
         overflow-wrap: break-word;
     }
 
-    .o_icon_sidebar_caret {
-        flex: 0 0 auto;
-        color: $icon-text-subtle;
-        font-size: 0.875rem;
-        transition: transform $icon-transition;
-    }
-
-    .o_icon_sidebar_group_open > .o_icon_sidebar_group_head .o_icon_sidebar_caret {
-        transform: rotate(180deg);
-    }
-
-    .o_icon_sidebar_group_head {
-        font-weight: 500;
-    }
-
-    // ------------------------------------------------------------------
-    // Submenus
-    // ------------------------------------------------------------------
     .o_icon_sidebar_children {
-        margin: 0 0 $icon-space-2;
+        margin: 0;
         padding: 0;
         list-style: none;
-
-        .o_icon_sidebar_child {
-            // Indented to the depth of the parent's label, so the hierarchy is
-            // readable without a connector line.
-            padding-left: $icon-space-4 + 18px + $icon-space-3;
-            font-size: 0.8125rem;
-            color: $icon-text-muted;
-
-            &:hover { color: $icon-brand-dark; }
-            &.o_icon_sidebar_active { color: $icon-brand-dark; }
-        }
     }
 
+    // ------------------------------------------------------------------
+    // Pinned foot
+    // ------------------------------------------------------------------
+    .o_icon_sidebar_foot {
+        flex: 0 0 auto;
+        padding: $icon-space-2 0 $icon-space-3;
+        border-top: 1px solid $icon-border;
+    }
+
+    .o_icon_sidebar_user {
+        display: flex;
+        align-items: center;
+        gap: $icon-space-3;
+        margin: $icon-space-2 $icon-space-3 0;
+        padding: $icon-space-2 $icon-space-3;
+        border-radius: $icon-radius-lg;
+        min-width: 0;
+    }
+
+    .o_icon_sidebar_avatar {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: $icon-radius-pill;
+        background-color: $icon-brand-soft;
+        color: $icon-brand;
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    .o_icon_sidebar_who {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.25;
+
+        strong {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: $icon-text;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        small { font-size: 0.6875rem; color: $icon-text-subtle; }
+    }
+
+    // ------------------------------------------------------------------
+    // Icon-only mode
+    // ------------------------------------------------------------------
     &.o_icon_sidebar_collapsed {
         .o_icon_sidebar_item {
             justify-content: center;
+            width: calc(100% - #{$icon-space-2 * 2});
+            margin-left: $icon-space-2;
+            margin-right: $icon-space-2;
             padding-left: 0;
             padding-right: 0;
-            border-left-width: 0;
-            border-right: 3px solid transparent;
-
-            &.o_icon_sidebar_active,
-            &.o_icon_sidebar_has_active {
-                border-right-color: $icon-brand;
-            }
         }
+        .o_icon_sidebar_caption { display: none; }
+
+        // No room for a label or a caret: the glyph alone says which section
+        // is on show, and the menu still opens beside it.
+        .o_icon_sidebar_section_toggle {
+            justify-content: center;
+            width: calc(100% - #{$icon-space-2 * 2});
+            margin-left: $icon-space-2;
+            margin-right: $icon-space-2;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        .o_icon_sidebar_user { justify-content: center; margin: $icon-space-2 0 0; padding: 0; }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The switcher's menu.
+//
+// At the root, not nested inside .o_icon_sidebar: Odoo renders a dropdown into
+// the popover container at the end of <body>, so a nested rule would never
+// match it.
+// ---------------------------------------------------------------------------
+.o_icon_sidebar_section_menu {
+    min-width: 200px;
+    padding: $icon-space-1;
+
+    .o_icon_sidebar_section_item {
+        display: flex;
+        align-items: center;
+        gap: $icon-space-3;
+        border-radius: $icon-radius;
+        padding: $icon-space-2 $icon-space-3;
+        font-size: 0.8125rem;
+
+        .fa:first-child { color: $icon-text-subtle; }
+
+        // The current section is named, not hidden: a switcher that drops the
+        // option you are on leaves you guessing what you just left.
+        &[aria-current="true"] {
+            color: $icon-brand;
+            font-weight: 600;
+
+            .fa { color: inherit; }
+        }
+    }
+
+    .o_icon_sidebar_section_name { flex: 1 1 auto; }
+
+    .o_icon_sidebar_section_tick {
+        flex: 0 0 auto;
+        font-size: 0.75rem;
     }
 }
 

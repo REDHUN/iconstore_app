@@ -178,12 +178,6 @@
     <record id="icon_base.menu_icon_catalog" model="ir.ui.menu">
         <field name="sequence">60</field>
     </record>
-    <menuitem id="menu_icon_admin_buyback_price"
-              name="Buyback Prices"
-              parent="icon_base.menu_icon_catalog"
-              action="action_icon_admin_buyback_price"
-              sequence="50"
-              groups="icon_base.group_icon_manager"/>
 
     <!-- ===================== Customers ===================== -->
     <menuitem id="menu_icon_admin_customers"

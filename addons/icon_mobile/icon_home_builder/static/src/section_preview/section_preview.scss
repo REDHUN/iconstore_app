@@ -1,0 +1,110 @@
+// The column the preview sits in. It floats so the form's own groups flow
+// around it on a wide screen, and drops below the fields on a narrow one,
+// where 300px beside a form would leave neither readable.
+.o_isp_wrap {
+    float: right;
+    width: 300px;
+    margin: 0 0 16px 24px;
+
+    @media (max-width: 991.98px) {
+        float: none;
+        width: 100%;
+        max-width: 340px;
+        margin: 0 0 16px;
+
+        .o_icon_section_preview { position: static; }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Live phone preview of one home-page section.
+//
+// Everything is scoped under .o_icon_section_preview, which exists only inside
+// the section form, so no other view is affected. Sizes are deliberately
+// absolute rather than inherited: the point of the frame is to show the
+// section at something close to phone proportions, which a fluid container
+// would not do.
+// ---------------------------------------------------------------------------
+
+.o_icon_section_preview {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0 16px;
+
+    // ------------------------------------------------------------------
+    // Caption
+    // ------------------------------------------------------------------
+    .o_isp_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 10px;
+    }
+
+    .o_isp_title {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #918D86;
+    }
+
+    .o_isp_note,
+    .o_isp_foot {
+        margin: 0;
+        font-size: 0.75rem;
+        line-height: 1.45;
+        color: #6B6862;
+    }
+
+    .o_isp_foot { max-width: 300px; }
+
+    // ------------------------------------------------------------------
+    // Why it would not appear. Deliberately louder than the sketch itself:
+    // a section missing from the app is the expensive problem, and a pretty
+    // preview of something that will never render is worse than no preview.
+    // ------------------------------------------------------------------
+    .o_isp_problems {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-width: 300px;
+    }
+
+
+    // ------------------------------------------------------------------
+    // The phone
+    // ------------------------------------------------------------------
+    .o_isp_phone {
+        position: relative;
+        width: 300px;
+        max-width: 100%;
+        padding: 10px;
+        border: 1px solid #D6D3CE;
+        border-radius: 28px;
+        background-color: #1A1A18;
+        box-shadow: 0 6px 20px rgba(26, 26, 24, 0.14);
+    }
+
+    .o_isp_screen {
+        overflow: hidden;
+        padding: 26px 0 14px;
+        border-radius: 20px;
+        background-color: #FFFFFF;
+    }
+
+    // Stand-ins for the sections above and below, so the spacing fields have
+    // something visible to push against.
+    .o_isp_ghost {
+        height: 26px;
+        margin: 0 12px;
+        border-radius: 6px;
+        background: repeating-linear-gradient(
+            -45deg, #F4F2EF, #F4F2EF 6px, #EDEAE6 6px, #EDEAE6 12px
+        );
+    }
+
+}

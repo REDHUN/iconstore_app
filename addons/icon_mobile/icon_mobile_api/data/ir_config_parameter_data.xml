@@ -10,4 +10,16 @@
         <field name="key">icon_mobile_api.sms_provider</field>
         <field name="value">test</field>
     </record>
+    <!-- Razorpay keys for the in-app checkout. Left blank on purpose: the keys
+         come from the Razorpay payment provider when payment_razorpay is
+         installed, and these are the fallback for a database without it.
+         Set them in Settings > Technical > System Parameters. -->
+    <record id="param_razorpay_key_id" model="ir.config_parameter">
+        <field name="key">icon_mobile_api.razorpay_key_id</field>
+        <field name="value"></field>
+    </record>
+    <record id="param_razorpay_key_secret" model="ir.config_parameter">
+        <field name="key">icon_mobile_api.razorpay_key_secret</field>
+        <field name="value"></field>
+    </record>
 </odoo>

@@ -11,12 +11,26 @@
                     <label for="phone_type"/>
                     <field name="phone_type"/>
                 </span>
+                <!--
+                    The device model sits beside the phone type rather than on
+                    the Phone Details page, because choosing it is what fills
+                    the product name. A required name that writes itself only
+                    once you have found a field on the last notebook tab (and
+                    that tab is the first to be clipped on a narrow window)
+                    reads as a form that refuses to save.
+
+                    It appears only once a phone type is set, so an ordinary
+                    product is not asked which handset it is.
+                -->
+                <span class="d-inline-flex" invisible="not phone_type">
+                    <label for="device_model_id"/>
+                    <field name="device_model_id" options="{'no_create': True}"/>
+                </span>
             </div>
             <xpath expr="//notebook" position="inside">
                 <page string="Phone Details" name="icon_refurbished" invisible="not phone_type">
                     <group>
                         <group>
-                            <field name="device_model_id" options="{'no_create': True}"/>
                             <field name="refurb_warranty_months"/>
                         </group>
                         <group>
@@ -51,12 +65,22 @@
         <field name="res_model">product.template</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
-        <field name="context">{'default_phone_type': 'refurbished', 'default_type': 'consu', 'default_is_storable': True,
-                               'default_tracking': 'serial'}</field>
+        <!--
+            The combined list of all three phone types, so it is the one screen
+            that cannot know which type a new product should be. It used to
+            default every new record to Refurbished, which quietly mistyped any
+            brand-new phone created here: the wrong website category, and a
+            "saving vs new" figure measured against itself. Creation belongs on
+            the New / Second-hand / Refurbished screens, each of which knows the
+            answer, so this one reports and does not create.
+        -->
+        <field name="context">{'create': False}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Create a new, second-hand or refurbished phone listing</p>
-            <p>One product per model (e.g. "iPhone 13 (Refurbished)") with Condition / Storage / Colour variants.
-               Each physical unit is received with its IMEI as serial number.</p>
+            <p class="o_view_nocontent_smiling_face">No phones in the store yet</p>
+            <p>Add one from <b>New Phones</b>, <b>Second-hand Phones</b> or <b>Refurbished Phones</b>, so it is
+               filed as the right kind. One product per model and type (e.g. "iPhone 13 (Refurbished)") with
+               Condition / Storage / Colour variants; each physical unit is received with its IMEI as serial
+               number.</p>
         </field>
     </record>
 </odoo>

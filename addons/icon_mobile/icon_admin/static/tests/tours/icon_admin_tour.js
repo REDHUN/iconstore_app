@@ -37,6 +37,34 @@ function assertNotTruncated(selector, what, { required = true } = {}) {
 }
 
 /**
+ * Every name the sidebar is currently showing -- group captions and entry
+ * labels alike -- lowercased, so a section can be checked for what it holds
+ * and, just as importantly, for what it does not.
+ */
+function sidebarNames() {
+    return [
+        ...document.querySelectorAll(".o_icon_sidebar_caption, .o_icon_sidebar_label"),
+    ].map((node) => node.textContent.trim().toLowerCase());
+}
+
+/** Assert the sidebar lists these names, and lists none of those. */
+function assertSection(section, { shows, hides }) {
+    const names = sidebarNames();
+    for (const name of shows) {
+        assert(
+            names.includes(name),
+            `the ${section} section does not list "${name}" (it lists: ${names.join(", ")})`
+        );
+    }
+    for (const name of hides) {
+        assert(
+            !names.includes(name),
+            `the ${section} section still lists "${name}", which belongs elsewhere`
+        );
+    }
+}
+
+/**
  * The sidebar animates its width, so a measurement taken the instant the class
  * flips reads a half-finished value. Wait until the width stops moving.
  */
@@ -135,39 +163,218 @@ registry.category("web_tour.tours").add("icon_admin_workspace", {
 
         // ----------------------------------------------- sidebar navigation
         {
-            content: "open the Buyback group",
-            trigger: ".o_icon_sidebar_group_head:contains(Buyback)",
-            run: "click",
-        },
-        {
-            content: "its submenu is now in the DOM and the group reports itself open",
-            trigger: ".o_icon_sidebar_group_open .o_icon_sidebar_children .o_icon_sidebar_child",
+            content: "the groups are listed open, each caption over its entries",
+            trigger: ".o_icon_sidebar_caption",
             run() {
-                const head = [...document.querySelectorAll(".o_icon_sidebar_group_head")].find(
-                    (node) => node.textContent.includes("Buyback")
-                );
+                const captions = [...document.querySelectorAll(".o_icon_sidebar_caption")];
+                assert(captions.length >= 1, "the sidebar drew no group captions");
+                // Nothing has to be unfolded: every entry is reachable in one
+                // click, which is the whole point of captions over drawers.
                 assert(
-                    head.getAttribute("aria-expanded") === "true",
-                    `the open group reports aria-expanded="${head.getAttribute(
-                        "aria-expanded"
-                    )}" instead of "true"`
+                    document.querySelectorAll(".o_icon_sidebar_children .o_icon_sidebar_child")
+                        .length >= 1,
+                    "no menu entry is visible without opening a group first"
                 );
-                const shut = [...document.querySelectorAll(".o_icon_sidebar_group")].find(
-                    (node) =>
-                        !node.classList.contains("o_icon_sidebar_group_open") &&
-                        node.querySelector(".o_icon_sidebar_group_head[aria-expanded]")
-                );
-                if (shut) {
-                    const shutHead = shut.querySelector(".o_icon_sidebar_group_head");
-                    assert(
-                        shutHead.getAttribute("aria-expanded") === "false",
-                        `a closed group reports aria-expanded="${shutHead.getAttribute(
-                            "aria-expanded"
-                        )}" instead of "false"`
-                    );
+                for (const caption of captions) {
+                    const list = document.getElementById(caption.id)
+                        ? caption.parentElement.querySelector(
+                              `[aria-labelledby="${caption.id}"]`
+                          )
+                        : null;
+                    assert(list, `the caption "${caption.textContent}" labels no list`);
                 }
             },
         },
+
+        // ----------------------------------------------- the three sections
+        {
+            content: "the switcher names the section on show",
+            trigger: ".o_icon_sidebar_section_toggle",
+            run() {
+                const toggle = document.querySelector(".o_icon_sidebar_section_toggle");
+                assert(
+                    toggle.textContent.trim() === "Store",
+                    `the switcher reads "${toggle.textContent.trim()}" instead of Store`
+                );
+                // Odoo's Dropdown owns this attribute; an absent one would mean
+                // the component never attached to the button.
+                assert(
+                    toggle.getAttribute("aria-expanded") === "false",
+                    `the closed switcher reports aria-expanded="${toggle.getAttribute(
+                        "aria-expanded"
+                    )}"`
+                );
+                assertNotTruncated(".o_icon_sidebar_section_current", "section name");
+                // Store opens by default and lists its own trade only.
+                assertSection("Store", {
+                    shows: [
+                        "online store",
+                        "buyback",
+                        "inventory",
+                        "app management",
+                        "pickup agents",
+                        "buyback prices",
+                        "sales report",
+                    ],
+                    hides: [
+                        "repairs",
+                        "marketplace",
+                        "technicians",
+                        "repair price list",
+                        "repair report",
+                        "marketplace report",
+                    ],
+                });
+            },
+        },
+        {
+            content: "open the switcher",
+            trigger: ".o_icon_sidebar_section_toggle",
+            run: "click",
+        },
+        {
+            content: "it offers all three, with the current one marked",
+            trigger: ".o_icon_sidebar_section_menu .o_icon_sidebar_section_item",
+            run() {
+                const items = [
+                    ...document.querySelectorAll(
+                        ".o_icon_sidebar_section_menu .o_icon_sidebar_section_item"
+                    ),
+                ];
+                assert(items.length === 3, `the menu offers ${items.length} sections, not three`);
+                const labels = items.map((item) => item.textContent.trim());
+                for (const expected of ["Store", "Marketplace", "Repair"]) {
+                    assert(labels.includes(expected), `the menu is missing "${expected}"`);
+                }
+                const current = items.filter(
+                    (item) => item.getAttribute("aria-current") === "true"
+                );
+                assert(
+                    current.length === 1 && current[0].textContent.trim() === "Store",
+                    "the menu does not mark exactly Store as the current section"
+                );
+            },
+        },
+        {
+            content: "choose Repair",
+            trigger: ".o_icon_sidebar_section_item:contains(Repair)",
+            run: "click",
+        },
+        {
+            content: "Repair lists the repair counter and nothing from the shop",
+            trigger: ".o_icon_sidebar_section_toggle:contains(Repair)",
+            run() {
+                assert(
+                    !document.querySelector(".o_icon_sidebar_section_menu"),
+                    "the switcher menu stayed open after a section was chosen"
+                );
+                assertSection("Repair", {
+                    shows: [
+                        "repairs",
+                        "technicians",
+                        "repair price list",
+                        "repair report",
+                        "technician performance",
+                    ],
+                    hides: [
+                        "online store",
+                        "buyback",
+                        "inventory",
+                        "marketplace",
+                        "app management",
+                        "pickup agents",
+                        "buyback prices",
+                        "sales report",
+                        "marketplace report",
+                    ],
+                });
+                // Switching section is not navigation: the screen stays put.
+                assert(
+                    document.querySelector(".o_icon_dashboard"),
+                    "switching section navigated away from the dashboard"
+                );
+                // The few groups that genuinely serve all three are still here.
+                const names = sidebarNames();
+                for (const shared of ["dashboard", "customers", "catalog", "staff", "reports"]) {
+                    assert(names.includes(shared), `the shared group "${shared}" was hidden`);
+                }
+            },
+        },
+        {
+            content: "a search with no match in this section falls back to the others",
+            trigger: ".o_icon_sidebar_search_input",
+            run: "edit marketplace",
+        },
+        {
+            content: "the fallback says where the results came from",
+            trigger: ".o_icon_sidebar_scope",
+            run() {
+                assert(
+                    !document.querySelector(".o_icon_sidebar_no_result"),
+                    'searching Repair for "marketplace" reported the menu has no such screen'
+                );
+                assert(
+                    sidebarNames().includes("marketplace"),
+                    "the fallback search found no Marketplace group"
+                );
+            },
+        },
+        {
+            content: "clear the search",
+            trigger: ".o_icon_sidebar_search_clear",
+            run: "click",
+        },
+        {
+            content: "open the switcher again",
+            trigger: ".o_icon_sidebar_section_toggle",
+            run: "click",
+        },
+        {
+            content: "choose Marketplace",
+            trigger: ".o_icon_sidebar_section_item:contains(Marketplace)",
+            run: "click",
+        },
+        {
+            content: "Marketplace is the classifieds board and nothing else",
+            trigger: ".o_icon_sidebar_section_toggle:contains(Marketplace)",
+            run() {
+                assertSection("Marketplace", {
+                    shows: ["marketplace", "dashboard", "reports", "marketplace report"],
+                    hides: [
+                        // The shop's and the counter's own work.
+                        "online store",
+                        "buyback",
+                        "inventory",
+                        "repairs",
+                        // And the four groups moderating ads has no use for.
+                        "catalog",
+                        "device models",
+                        "customers",
+                        "customer list",
+                        "staff",
+                        "staff members",
+                        "app management",
+                        "pickup agents",
+                        "technicians",
+                    ],
+                });
+            },
+        },
+        {
+            content: "back to the switcher",
+            trigger: ".o_icon_sidebar_section_toggle",
+            run: "click",
+        },
+        {
+            content: "choose Store again",
+            trigger: ".o_icon_sidebar_section_item:contains(Store)",
+            run: "click",
+        },
+        {
+            content: "Store is on show again",
+            trigger: ".o_icon_sidebar_section_toggle:contains(Store)",
+        },
+
         {
             content: "open Sell Requests from the sidebar",
             trigger: ".o_icon_sidebar_child:contains(Sell Requests)",
@@ -232,7 +439,7 @@ registry.category("web_tour.tours").add("icon_admin_workspace", {
                     "labels are still rendered in collapsed mode"
                 );
                 const width = await settledWidth(".o_icon_sidebar");
-                const expanded = 248;
+                const expanded = 290;
                 assert(
                     width > 0 && width < expanded / 2,
                     `the collapsed sidebar settled at ${width}px, which is not a narrow rail`

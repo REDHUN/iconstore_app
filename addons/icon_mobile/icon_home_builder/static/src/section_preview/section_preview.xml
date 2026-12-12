@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!--
+        The preview itself, shared by the panel on the form and the dialog
+        behind the Preview button. Both components expose the same four
+        getters, so the one template serves both and the two can never drift
+        into showing different things about the same section.
+    -->
+    <t t-name="icon_home_builder.SectionPreviewBody">
+
+        <div class="o_isp_head" t-if="showHead">
+            <span class="o_isp_title">
+                <i class="fa fa-mobile" role="img" aria-hidden="true"/> In the app
+            </span>
+            <span class="o_isp_note">Updates as you type. Nothing is saved.</span>
+        </div>
+
+        <!-- Why it would not appear. First, because it outranks any sketch. -->
+        <div class="o_isp_problems" t-if="problems.length" role="status">
+            <t t-foreach="problems" t-as="problem" t-key="problem_index">
+                <div class="o_isp_problem">
+                    <i class="fa fa-exclamation-triangle" role="img" aria-hidden="true"/>
+                    <span t-esc="problem"/>
+                </div>
+            </t>
+        </div>
+
+        <div class="o_isp_notice" t-if="schedule" role="status">
+            <i class="fa fa-clock-o" role="img" aria-hidden="true"/> <span t-esc="schedule"/>
+        </div>
+        <div class="o_isp_notice" t-if="personalNote" role="status">
+            <i class="fa fa-user" role="img" aria-hidden="true"/> <span t-esc="personalNote"/>
+        </div>
+
+        <div class="o_isp_phone">
+            <div class="o_isp_notch"/>
+            <div class="o_isp_screen">
+
+                <!-- A neighbouring section, so spacing has something to push against. -->
+                <div class="o_isp_ghost"/>
+
+                <IconSectionSketch data="data"/>
+
+                <div class="o_isp_ghost"/>
+            </div>
+        </div>
+
+        <p class="o_isp_foot">
+            A sketch of the layout, colours and spacing — not a screenshot. Real
+            images, fonts and prices come from the app.
+        </p>
+    </t>
+
+    <!--
+        The phone frame exists to set expectations: everything inside it is a
+        sketch at phone width, so nobody reads the preview as a screenshot. The
+        greyed bars above and below stand for the neighbouring sections, which
+        is what makes the spacing fields legible — "Space above: 8" means
+        nothing without something to be spaced away from.
+    -->
+    <t t-name="icon_home_builder.SectionPreview">
+        <div class="o_icon_section_preview">
+            <t t-call="icon_home_builder.SectionPreviewBody"/>
+        </div>
+    </t>
+
+</templates>

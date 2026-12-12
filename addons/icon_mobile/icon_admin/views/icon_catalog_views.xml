@@ -117,15 +117,14 @@
     </record>
 
     <!--
-        Buyback Prices is the variant list with the price filters in front: the
-        same records as the catalog's Variants screen, opened for the job of
-        pricing rather than the job of describing a device.
+        The catalog's own Variants screen is the one place buyback prices are
+        set. icon_admin used to add a second menu onto the same model with the
+        same context, named "Buyback Prices"; two menus opening one list is a
+        question for whoever reads the sidebar, not a convenience, so only its
+        guidance survives here. The price filters above are a search-view
+        extension, so they are already in front of that screen.
     -->
-    <record id="action_icon_admin_buyback_price" model="ir.actions.act_window">
-        <field name="name">Buyback Prices</field>
-        <field name="res_model">icon.device.variant</field>
-        <field name="view_mode">list</field>
-        <field name="context">{'search_default_group_brand': 1}</field>
+    <record id="icon_base.action_icon_device_variant" model="ir.actions.act_window">
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No variants to price</p>
             <p>The maximum buyback price of a variant is what the app's instant quote starts from;
@@ -134,12 +133,13 @@
         </field>
     </record>
 
-    <!-- Repair prices: one line per model, issue and part quality. -->
-    <record id="action_icon_admin_repair_price" model="ir.actions.act_window">
-        <field name="name">Repair Price List</field>
-        <field name="res_model">icon.repair.price</field>
-        <field name="view_mode">list</field>
-        <field name="context">{'search_default_group_model': 1}</field>
+    <!--
+        Repair prices: one line per model, issue and part quality. icon_repair
+        owns the screen, and the Repairs menu and the Device Model's stat button
+        both open its action; icon_admin used to declare a second action onto
+        the same model that nothing ever opened, so only its guidance is kept.
+    -->
+    <record id="icon_repair.action_icon_repair_price" model="ir.actions.act_window">
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No repair prices yet</p>
             <p>A repair can only be booked for a model and issue that has a price here.</p>

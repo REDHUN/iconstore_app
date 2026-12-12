@@ -98,9 +98,13 @@ class IconRadius {
   static const lg = 14.0;
   static const xl = 16.0;
   static const xxl = 20.0;
+
+  /// Hero surfaces: the banner carousel, the flash-sale card, promo panels.
+  static const hero = 24.0;
   static const pill = 999.0;
 
   static final card = BorderRadius.circular(xl);
+  static final heroCard = BorderRadius.circular(hero);
   static final panel = BorderRadius.circular(md);
   static final field = BorderRadius.circular(lg);
   static final stadium = BorderRadius.circular(pill);
@@ -136,7 +140,7 @@ class IconSize {
   static const productImage = 136.0;
 
   /// A product card's total height in the two-column grid.
-  static const productCard = 286.0;
+  static const productCard = 262.0;
 }
 
 /// The type scale. One family, six roles, no ad-hoc sizes.
@@ -159,12 +163,12 @@ class IconType {
     color: IconPalette.textPrimary,
   );
 
-  /// 18–20 sp semibold. "Best deals today".
+  /// 20–22 sp bold. "Best deals today".
   static const section = TextStyle(
-    fontSize: 18,
-    fontWeight: FontWeight.w600,
-    height: 1.28,
-    letterSpacing: -0.3,
+    fontSize: 20.5,
+    fontWeight: FontWeight.w700,
+    height: 1.24,
+    letterSpacing: -0.45,
     color: IconPalette.textPrimary,
   );
 
@@ -179,7 +183,7 @@ class IconType {
 
   /// 14–15 sp semibold, two lines max. Product names.
   static const product = TextStyle(
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: FontWeight.w600,
     height: 1.3,
     letterSpacing: -0.1,
@@ -188,7 +192,7 @@ class IconType {
 
   /// 18–20 sp bold. The selling price.
   static const price = TextStyle(
-    fontSize: 18,
+    fontSize: 18.5,
     fontWeight: FontWeight.w700,
     height: 1.2,
     letterSpacing: -0.4,
@@ -197,7 +201,7 @@ class IconType {
 
   /// The struck-through original price.
   static const priceWas = TextStyle(
-    fontSize: 12.5,
+    fontSize: 12.0,
     fontWeight: FontWeight.w400,
     height: 1.2,
     color: IconPalette.textSecondary,
@@ -235,6 +239,15 @@ class IconType {
     fontWeight: FontWeight.w500,
     height: 1.2,
     letterSpacing: -0.1,
+  );
+
+  /// 13 sp semibold. "View all" section action links.
+  static const viewAll = TextStyle(
+    fontSize: 13.0,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: -0.1,
+    color: IconPalette.primary,
   );
 
   /// 14 sp semibold. Emphasised labels inside controls.

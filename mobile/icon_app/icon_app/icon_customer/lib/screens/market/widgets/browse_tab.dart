@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common/widgets/animations/animated_empty_state.dart';
+import '../../../common/widgets/common.dart';
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_navigation.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
@@ -13,12 +15,15 @@ import '../../../state/market_state.dart';
 import '../../account/account_screen.dart';
 import '../../listing_details/listing_details_screen.dart';
 import '../../location_picker/location_picker_screen.dart';
+import '../../login/login_screen.dart';
 import '../../post_listing/post_listing_screen.dart';
 import '../market_view_model.dart';
+import 'browse_map_view.dart';
 import 'market_filters_sheet.dart';
+import 'saved_searches_sheet.dart';
 
-/// Browse tab of [MarketScreen]: location header, search/filter bar, quick chips, and grid.
-class BrowseTab extends StatelessWidget {
+/// Browse tab of [MarketScreen]: location header, search/filter bar, quick chips, and grid/map.
+class BrowseTab extends StatefulWidget {
   final VoidCallback onOpenChats;
   final VoidCallback onPostAd;
 
@@ -33,6 +38,13 @@ class BrowseTab extends StatelessWidget {
     required this.onPostAd,
     this.showAccountAction = false,
   });
+
+  @override
+  State<BrowseTab> createState() => _BrowseTabState();
+}
+
+class _BrowseTabState extends State<BrowseTab> {
+  bool _mapMode = false;
 
   Future<void> _pickArea(BuildContext context) async {
     final market = context.read<MarketState>();
@@ -80,84 +92,242 @@ class BrowseTab extends StatelessWidget {
     }
   }
 
+  Future<void> _openListing(
+    BuildContext context,
+    BrowseListingsViewModel state,
+    int listingId,
+  ) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ListingScreen(listingId: listingId)),
+    );
+    state.load(reset: true);
+  }
+
+  Future<void> _searchMapArea(BuildContext context, LatLng center) async {
+    final market = context.read<MarketState>();
+    await market.setPlace(
+      MarketPlace(
+        lat: center.latitude,
+        lng: center.longitude,
+        name: 'Map area',
+      ),
+    );
+  }
+
+  Future<void> _saveAlert(
+    BuildContext context,
+    BrowseListingsViewModel state,
+  ) async {
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    try {
+      final created = await state.saveCurrentSearch();
+      if (!context.mounted) return;
+      showMessage(context, 'Alert saved: ${created['name']}');
+    } catch (e) {
+      if (!context.mounted) return;
+      showMessage(context, e);
+    }
+  }
+
+  Future<void> _openSavedAlerts(
+    BuildContext context,
+    BrowseListingsViewModel state,
+  ) async {
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    await showSavedSearchesSheet(context, state);
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.read<BrowseListingsViewModel>();
+    final market = context.watch<MarketState>();
     return SafeArea(
+      top: !_mapMode,
       bottom: false,
-      child: RefreshIndicator(
-        onRefresh: () => vm.load(reset: true),
-        child: Consumer<BrowseListingsViewModel>(
-          builder: (context, state, _) => CustomScrollView(
-            controller: state.scrollController,
-            slivers: [
-              SliverToBoxAdapter(child: _header(context, state)),
-              SliverToBoxAdapter(child: _chips(state)),
-              SliverToBoxAdapter(child: _sellBanner(context)),
-              SliverToBoxAdapter(child: _listHeader(context, state)),
-              if (state.error != null && state.items.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: AnimatedEmptyState(
-                    kind: EmptyStateKind.serverError,
-                    message: '${state.error}',
-                    onAction: () => state.load(reset: true),
-                  ),
-                )
-              else if (state.loading && state.items.isEmpty)
-                const SliverToBoxAdapter(child: ShimmerMarketGrid())
-              else if (!state.loading && state.items.isEmpty)
-                SliverToBoxAdapter(
-                  child: SizedBox(height: 320, child: _empty(context, state)),
-                )
-              else ...[
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: IconSpace.grid,
-                          crossAxisSpacing: IconSpace.grid,
-                          mainAxisExtent: ListingCard.gridExtent,
-                        ),
-                    delegate: SliverChildBuilderDelegate((_, i) {
-                      final item = Map<String, dynamic>.from(
-                        state.items[i] as Map,
-                      );
-                      return ListingCard(
-                        listing: item,
-                        onTap: () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  ListingScreen(listingId: item['id'] as int),
-                            ),
-                          );
-                          state.load(reset: true);
-                        },
-                      );
-                    }, childCount: state.items.length),
+      child: Consumer<BrowseListingsViewModel>(
+        builder: (context, state, _) {
+          if (_mapMode) {
+            final topPad = MediaQuery.paddingOf(context).top;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: BrowseMapView(
+                    items: state.items,
+                    market: market,
+                    loading: state.loading,
+                    topOverlayPadding: topPad + 58,
+                    onOpenListing: (item) =>
+                        _openListing(context, state, item['id'] as int),
+                    onSearchArea: (center) => _searchMapArea(context, center),
                   ),
                 ),
-                if (state.loading)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: ShimmerProductGrid(
-                        count: 2,
-                        cardHeight: 288,
-                        padding: EdgeInsets.zero,
+                Positioned(
+                  top: topPad + 10,
+                  left: 14,
+                  right: 14,
+                  child: Row(
+                    children: [
+                      _ViewModeToggle(
+                        mapMode: true,
+                        elevated: true,
+                        onChanged: (map) => setState(() => _mapMode = map),
                       ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Material(
+                          color: AppColors.white,
+                          elevation: 3,
+                          shadowColor: AppColors.shadowSubtle,
+                          borderRadius: BorderRadius.circular(IconRadius.pill),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(
+                              IconRadius.pill,
+                            ),
+                            onTap: () => _pickArea(context),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.search_rounded,
+                                    size: 17,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      market.hasPlace
+                                          ? 'Search in ${market.placeLabel}'
+                                          : 'Search in All India',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Material(
+                        color: AppColors.white,
+                        elevation: 3,
+                        shadowColor: AppColors.shadowSubtle,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _openFilters(context),
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.tune_rounded,
+                                  size: 19,
+                                  color: AppColors.primary,
+                                ),
+                                if (state.filterCount > 0)
+                                  Positioned(
+                                    top: 7,
+                                    right: 7,
+                                    child: Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () => vm.load(reset: true),
+            child: CustomScrollView(
+              controller: state.scrollController,
+              slivers: [
+                SliverToBoxAdapter(child: _header(context, state)),
+                SliverToBoxAdapter(child: _chips(context, state)),
+                SliverToBoxAdapter(child: _activeFiltersBar(context, state)),
+                SliverToBoxAdapter(child: _listHeader(context, state)),
+                if (state.error != null && state.items.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: AnimatedEmptyState(
+                      kind: EmptyStateKind.serverError,
+                      message: '${state.error}',
+                      onAction: () => state.load(reset: true),
+                    ),
+                  )
+                else if (state.loading && state.items.isEmpty)
+                  const SliverToBoxAdapter(child: ShimmerMarketGrid())
+                else if (!state.loading && state.items.isEmpty)
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: 320, child: _empty(context, state)),
+                  )
+                else ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverGrid(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: IconSpace.grid,
+                            crossAxisSpacing: IconSpace.grid,
+                            mainAxisExtent: ListingCard.gridExtent,
+                          ),
+                      delegate: SliverChildBuilderDelegate((_, i) {
+                        final item = Map<String, dynamic>.from(
+                          state.items[i] as Map,
+                        );
+                        return ListingCard(
+                          listing: item,
+                          onTap: () =>
+                              _openListing(context, state, item['id'] as int),
+                        );
+                      }, childCount: state.items.length),
                     ),
                   ),
-                SliverToBoxAdapter(child: _safetyNote()),
+                  if (state.loading)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: ShimmerProductGrid(
+                          count: 2,
+                          cardHeight: 288,
+                          padding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                  SliverToBoxAdapter(child: _safetyNote()),
+                ],
+                const SliverToBoxAdapter(child: SizedBox(height: 20)),
               ],
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -179,18 +349,84 @@ class BrowseTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Text(
-                  'Marketplace',
-                  style: IconType.page.copyWith(color: d.textPrimary),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(IconRadius.sm),
+                      onTap: () => _pickArea(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (market.locating)
+                              SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: d.primary,
+                                ),
+                              )
+                            else
+                              Icon(
+                                Icons.place_outlined,
+                                size: 14,
+                                color: d.textPrimary,
+                              ),
+                            const SizedBox(width: 4),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 160),
+                              child: Text(
+                                market.placeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: IconType.label.copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: d.textPrimary,
+                                ),
+                              ),
+                            ),
+                            if (market.hasPlace)
+                              Text(
+                                ' · ${MarketState.radiusText(market.radiusKm)}',
+                                style: IconType.caption.copyWith(
+                                  fontSize: 12,
+                                  color: d.textSecondary,
+                                ),
+                              ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 16,
+                              color: d.textSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Marketplace',
+                      style: IconType.page.copyWith(color: d.textPrimary),
+                    ),
+                  ],
                 ),
+              ),
+              IconActionButton(
+                Icons.notifications_none_rounded,
+                tooltip: 'Saved alerts',
+                onTap: () => _openSavedAlerts(context, state),
               ),
               IconActionButton(
                 Icons.chat_bubble_outline_rounded,
                 tooltip: 'Chats',
                 badge: market.unread,
-                onTap: onOpenChats,
+                onTap: widget.onOpenChats,
               ),
-              if (showAccountAction)
+              if (widget.showAccountAction)
                 IconActionButton(
                   Icons.person_outline_rounded,
                   tooltip: 'Account',
@@ -205,113 +441,254 @@ class BrowseTab extends StatelessWidget {
                 IconActionButton(
                   Icons.add_circle_outline_rounded,
                   tooltip: 'Post an ad',
-                  onTap: onPostAd,
+                  onTap: widget.onPostAd,
                 ),
             ],
           ),
-          InkWell(
-            borderRadius: BorderRadius.circular(IconRadius.sm),
-            onTap: () => _pickArea(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (market.locating)
-                    SizedBox(
-                      width: 13,
-                      height: 13,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: d.primary,
-                      ),
-                    )
-                  else
-                    Icon(Icons.place_outlined, size: 15, color: d.primary),
-                  const SizedBox(width: 4),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 160),
-                    child: Text(
-                      market.placeLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: IconType.label.copyWith(
-                        fontSize: 13,
-                        color: d.textPrimary,
-                      ),
-                    ),
-                  ),
-                  if (market.hasPlace)
-                    Text(
-                      ' · ${MarketState.radiusText(market.radiusKm)}',
-                      style: IconType.caption.copyWith(
-                        fontSize: 12.5,
-                        color: d.textSecondary,
-                      ),
-                    ),
-                  const SizedBox(width: 2),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16,
-                    color: d.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: IconSpace.lg),
+          const SizedBox(height: IconSpace.md),
           IconSearchBar(
             controller: state.searchController,
-            suggestions: const ['Search used phones in your city'],
+            suggestions: const ['Search iPhone 15, Galaxy S24...'],
             onSubmitted: (_) => state.load(reset: true),
-            onFilter: () => _openFilters(context),
-            filterCount: state.filterCount,
           ),
         ],
       ),
     );
   }
 
-  Widget _chips(BrowseListingsViewModel state) {
-    final chips = <Widget>[
-      IconBrandChip(
-        label: 'All',
-        selected: !state.hasChipNarrowing,
-        onTap: state.clearChipNarrowing,
+  String _priceChipLabel(BrowseListingsViewModel state) {
+    final min = state.minPrice;
+    final max = state.maxPrice;
+    if (min == null && max == null) return 'Price';
+    if (min == null && max == 15000) return 'Under ₹15k';
+    if (min == 15000 && max == 30000) return '₹15k–₹30k';
+    if (min == 30000 && max == null) return '₹30k+';
+    if (min != null && max != null) return '₹${min ~/ 1000}k–₹${max ~/ 1000}k';
+    if (min != null) return '₹${min ~/ 1000}k+';
+    return 'Under ₹${max! ~/ 1000}k';
+  }
+
+  String _brandChipLabel(BrowseListingsViewModel state) {
+    if (state.brandId == null) return 'Brand';
+    final brand = state.brands.cast<Map?>().firstWhere(
+      (b) => b?['id'] == state.brandId,
+      orElse: () => null,
+    );
+    return brand != null ? '${brand['name']}' : 'Brand';
+  }
+
+  Future<void> _pickPrice(
+    BuildContext context,
+    BrowseListingsViewModel state,
+  ) async {
+    final options = <(String, int?, int?)>[
+      ('All prices', null, null),
+      ('Under ₹15,000', null, 15000),
+      ('₹15,000 – ₹30,000', 15000, 30000),
+      ('₹30,000+', 30000, null),
+    ];
+    final choice = await showModalBottomSheet<(int?, int?)>(
+      context: context,
+      backgroundColor: AppColors.white,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      for (final b in state.brands)
-        IconBrandChip(
-          label: '${b['name']}',
-          selected: state.brandId == b['id'],
-          onTap: () => state.toggleBrand(b['id'] as int),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+                child: Text(
+                  'Price range',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              for (final opt in options)
+                ListTile(
+                  title: Text(
+                    opt.$1,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing:
+                      state.minPrice == opt.$2 && state.maxPrice == opt.$3
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.primary,
+                        )
+                      : null,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () => Navigator.pop(c, (opt.$2, opt.$3)),
+                ),
+            ],
+          ),
         ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    if (choice.$1 == null && choice.$2 == null) {
+      state.clearPriceRange();
+    } else {
+      state.toggleBudget(choice.$1, choice.$2);
+    }
+  }
+
+  Future<void> _pickBrand(
+    BuildContext context,
+    BrowseListingsViewModel state,
+  ) async {
+    if (state.brands.isEmpty) {
+      await _openFilters(context);
+      return;
+    }
+    final choice = await showModalBottomSheet<int?>(
+      context: context,
+      backgroundColor: AppColors.white,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+                child: Text(
+                  'Select brand',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    ListTile(
+                      title: const Text(
+                        'All brands',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      trailing: state.brandId == null
+                          ? const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.primary,
+                            )
+                          : null,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      onTap: () => Navigator.pop(c, -1),
+                    ),
+                    for (final b in state.brands)
+                      ListTile(
+                        title: Text(
+                          '${b['name']}',
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: state.brandId == b['id']
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.primary,
+                              )
+                            : null,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        onTap: () => Navigator.pop(c, b['id'] as int),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    if (choice == -1) {
+      if (state.brandId != null) state.toggleBrand(state.brandId!);
+    } else if (state.brandId != choice) {
+      state.toggleBrand(choice);
+    }
+  }
+
+  Widget _chips(BuildContext context, BrowseListingsViewModel state) {
+    final priceActive = state.minPrice != null || state.maxPrice != null;
+    final brandActive = state.brandId != null;
+    final billBoxActive = state.hasBill && state.hasBox;
+
+    final chips = <Widget>[
+      _FilterIconPill(
+        count: state.filterCount,
+        onTap: () => _openFilters(context),
+      ),
+      _DropdownFilterChip(
+        label: _priceChipLabel(state),
+        selected: priceActive,
+        onTap: () => _pickPrice(context, state),
+      ),
+      _DropdownFilterChip(
+        label: _brandChipLabel(state),
+        selected: brandActive,
+        onTap: () => _pickBrand(context, state),
+      ),
+      _IconToggleChip(
+        icon: Icons.inventory_2_outlined,
+        label: 'Bill + Box',
+        selected: billBoxActive,
+        onTap: () {
+          if (billBoxActive) {
+            state.toggleHasBill();
+            state.toggleHasBox();
+          } else {
+            if (!state.hasBill) state.toggleHasBill();
+            if (!state.hasBox) state.toggleHasBox();
+          }
+        },
+      ),
+      IconBrandChip(
+        label: 'iCON inspected',
+        selected: state.inspectedOnly,
+        onTap: state.toggleInspected,
+      ),
       for (final e in kMarketplaceConditions.entries)
         IconBrandChip(
           label: e.value.$1,
           selected: state.condition == e.key,
           onTap: () => state.toggleCondition(e.key),
         ),
-      IconBrandChip(
-        label: 'iCON inspected',
-        selected: state.inspectedOnly,
-        onTap: state.toggleInspected,
-      ),
-      IconBrandChip(
-        label: 'With bill',
-        selected: state.hasBill,
-        onTap: state.toggleHasBill,
-      ),
-      IconBrandChip(
-        label: 'With box',
-        selected: state.hasBox,
-        onTap: state.toggleHasBox,
-      ),
     ];
 
     return Padding(
-      padding: const EdgeInsets.only(top: IconSpace.lg),
+      padding: const EdgeInsets.only(top: IconSpace.md),
       child: SizedBox(
-        height: IconBrandChip.height,
+        height: 36,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: IconSpace.screenH,
@@ -324,128 +701,198 @@ class BrowseTab extends StatelessWidget {
     );
   }
 
-  Widget _sellBanner(BuildContext context) {
+  Widget _activeFiltersBar(
+    BuildContext context,
+    BrowseListingsViewModel state,
+  ) {
+    final hasQuery = state.searchController.text.trim().isNotEmpty;
+    if (state.filterCount == 0 && !hasQuery) return const SizedBox.shrink();
     final d = IconDesign.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        IconSpace.screen,
-        IconSpace.xl,
-        IconSpace.screen,
-        0,
-      ),
-      child: IconPressable(
-        child: Material(
-          color: AppColors.transparent,
-          borderRadius: BorderRadius.circular(IconRadius.xl),
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [d.primary, AppColors.primaryDeep],
-              ),
-              borderRadius: BorderRadius.circular(IconRadius.xl),
-              border: Border.all(color: AppColors.primarySoftDark),
-            ),
-            child: InkWell(
-              onTap: () => _sell(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 15,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoftDark,
-                        borderRadius: BorderRadius.circular(IconRadius.md),
-                      ),
-                      child: Icon(
-                        Icons.sell_outlined,
-                        size: 18,
-                        color: d.accent,
-                      ),
+    final pills = <Widget>[];
+
+    void addPill(String label, VoidCallback onRemove) {
+      pills.add(
+        Material(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(IconRadius.pill),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(IconRadius.pill),
+            onTap: onRemove,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: d.primary,
                     ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Selling your phone?',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'List free & chat with buyers',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.mutedOnDark,
-                              fontSize: 12,
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: d.accent,
-                        borderRadius: BorderRadius.circular(IconRadius.pill),
-                      ),
-                      child: Text(
-                        'Post ad',
-                        style: TextStyle(
-                          color: d.primary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.close_rounded, size: 14, color: d.primary),
+                ],
               ),
             ),
           ),
         ),
+      );
+    }
+
+    if (state.minPrice != null || state.maxPrice != null) {
+      final min = state.minPrice;
+      final max = state.maxPrice;
+      final label = min != null && max != null
+          ? '₹$min – ₹$max'
+          : min != null
+          ? '₹$min+'
+          : 'Under ₹$max';
+      addPill(label, state.clearPriceRange);
+    }
+    if (state.brandId != null) {
+      final brand = state.brands.cast<Map?>().firstWhere(
+        (b) => b?['id'] == state.brandId,
+        orElse: () => null,
+      );
+      if (brand != null) {
+        addPill('${brand['name']}', () => state.toggleBrand(state.brandId!));
+      }
+    }
+    if (state.condition != null) {
+      final cond = kMarketplaceConditions[state.condition];
+      addPill(
+        cond?.$1 ?? state.condition!,
+        () => state.toggleCondition(state.condition!),
+      );
+    }
+    if (state.storage != null) {
+      addPill(state.storage!, state.clearStorage);
+    }
+    if (state.inspectedOnly) {
+      addPill('iCON inspected', state.toggleInspected);
+    }
+    if (state.hasBill) {
+      addPill('With bill', state.toggleHasBill);
+    }
+    if (state.hasBox) {
+      addPill('With box', state.toggleHasBox);
+    }
+    if (state.sort != 'newest') {
+      addPill(state.sortLabel, () => state.setSort('newest'));
+    }
+
+    if (pills.isEmpty && !hasQuery) return const SizedBox.shrink();
+
+    pills.add(
+      Material(
+        color: AppColors.accentSoft,
+        borderRadius: BorderRadius.circular(IconRadius.pill),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(IconRadius.pill),
+          onTap: () => _saveAlert(context, state),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.notifications_active_outlined,
+                  size: 14,
+                  color: d.primary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Save alert',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: d.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    pills.add(
+      TextButton(
+        onPressed: state.clearAllFilters,
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(
+          'Clear all',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: d.textSecondary,
+          ),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        IconSpace.screen,
+        IconSpace.md,
+        IconSpace.screen,
+        0,
+      ),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: pills,
       ),
     );
   }
 
   Widget _listHeader(BuildContext context, BrowseListingsViewModel state) {
     final d = IconDesign.of(context);
+    final market = context.watch<MarketState>();
+    final count = state.items.length;
+    final countText = state.loading && count == 0
+        ? 'Finding phones'
+        : '$count ${count == 1 ? 'phone' : 'phones'}';
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         IconSpace.screen,
-        IconSpace.section,
+        IconSpace.lg,
         IconSpace.screen,
         IconSpace.md,
       ),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              'Fresh listings',
-              style: IconType.section.copyWith(color: d.textPrimary),
+            child: RichText(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              text: TextSpan(
+                style: IconType.body.copyWith(
+                  fontSize: 13.5,
+                  color: d.textSecondary,
+                ),
+                children: [
+                  TextSpan(
+                    text: countText,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: d.textPrimary,
+                    ),
+                  ),
+                  TextSpan(text: ' in ${market.placeLabel}'),
+                ],
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           PopupMenuButton<String>(
             initialValue: state.sort,
             tooltip: 'Sort',
@@ -458,34 +905,29 @@ class BrowseTab extends StatelessWidget {
               for (final e in BrowseListingsViewModel.baseSorts.entries)
                 PopupMenuItem(value: e.key, child: Text(e.value)),
             ],
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              decoration: BoxDecoration(
-                color: d.card,
-                borderRadius: BorderRadius.circular(IconRadius.pill),
-                border: Border.all(color: d.border),
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.swap_vert_rounded, size: 15, color: d.primary),
-                  const SizedBox(width: 5),
+                  Icon(Icons.swap_vert_rounded, size: 16, color: d.textPrimary),
+                  const SizedBox(width: 4),
                   Text(
-                    state.sortLabel,
+                    state.sort == 'newest' ? 'Newest' : state.sortLabel,
                     style: IconType.badge.copyWith(
                       fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                       color: d.textPrimary,
                     ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16,
-                    color: d.textSecondary,
                   ),
                 ],
               ),
             ),
+          ),
+          const SizedBox(width: 6),
+          _ViewModeToggle(
+            mapMode: _mapMode,
+            onChanged: (map) => setState(() => _mapMode = map),
           ),
         ],
       ),
@@ -551,5 +993,250 @@ class BrowseTab extends StatelessWidget {
             actionLabel: 'Post an ad',
             onAction: () => _sell(context),
           );
+  }
+}
+
+class _FilterIconPill extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+
+  const _FilterIconPill({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(IconRadius.pill),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(IconRadius.pill),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.filter_list_rounded,
+                size: 18,
+                color: AppColors.white,
+              ),
+              if (count > 0) ...[
+                const SizedBox(width: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.onAccent,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DropdownFilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DropdownFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.primarySoft : AppColors.white,
+      borderRadius: BorderRadius.circular(IconRadius.pill),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(IconRadius.pill),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(IconRadius.pill),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? AppColors.primary : AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 16,
+                color: selected ? AppColors.primary : AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IconToggleChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _IconToggleChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.primary : AppColors.white,
+      borderRadius: BorderRadius.circular(IconRadius.pill),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(IconRadius.pill),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(IconRadius.pill),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? AppColors.white : AppColors.textPrimary,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? AppColors.white : AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewModeToggle extends StatelessWidget {
+  final bool mapMode;
+  final bool elevated;
+  final ValueChanged<bool> onChanged;
+
+  const _ViewModeToggle({
+    required this.mapMode,
+    this.elevated = false,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: elevated ? AppColors.white : AppColors.fill,
+        borderRadius: BorderRadius.circular(IconRadius.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _segment(
+            icon: Icons.grid_view_rounded,
+            selected: !mapMode,
+            activeFill: AppColors.white,
+            activeIconColor: AppColors.textPrimary,
+            onTap: () => onChanged(false),
+          ),
+          const SizedBox(width: 2),
+          _segment(
+            icon: Icons.map_outlined,
+            selected: mapMode,
+            activeFill: AppColors.primary,
+            activeIconColor: AppColors.white,
+            onTap: () => onChanged(true),
+          ),
+        ],
+      ),
+    );
+    if (!elevated) return content;
+    return Material(
+      color: AppColors.transparent,
+      elevation: 3,
+      shadowColor: AppColors.shadowSubtle,
+      borderRadius: BorderRadius.circular(IconRadius.md),
+      child: content,
+    );
+  }
+
+  Widget _segment({
+    required IconData icon,
+    required bool selected,
+    required Color activeFill,
+    required Color activeIconColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(IconRadius.sm),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? activeFill : AppColors.transparent,
+          borderRadius: BorderRadius.circular(IconRadius.sm),
+          boxShadow: selected && activeFill == AppColors.white
+              ? const [
+                  BoxShadow(
+                    color: AppColors.shadowSubtle,
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Icon(
+          icon,
+          size: 16,
+          color: selected ? activeIconColor : AppColors.textSecondary,
+        ),
+      ),
+    );
   }
 }

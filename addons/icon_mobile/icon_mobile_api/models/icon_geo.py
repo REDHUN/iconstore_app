@@ -16,6 +16,8 @@ import json
 import logging
 from datetime import timedelta
 
+import psycopg2
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -41,8 +43,18 @@ KEY_PARAM = 'icon_mobile_api.google_maps_server_key'
 # matching a Kochi half a world away, and cuts the suggestion list to the useful ones.
 REGION_PARAM = 'icon_mobile_api.places_region'
 DEFAULT_REGION = 'in'
+# Cache key under which a Places API (New) refusal is remembered. A denial is a
+# setup problem, not a transient one: every call is refused until someone enables
+# the API on the Google Cloud project. Remembering it keeps the picker from paying
+# a doomed round trip on every keystroke, and keeps the log to one line instead of
+# one per request. It is held in the geo cache rather than a system parameter so
+# that every worker sees the same answer -- get_param is cached per process and
+# would not notice the row going away -- and so the ordinary cache TTL expires it.
+PLACES_DENIED_KEY = 'places_denied'
 TTL = {'autocomplete': timedelta(days=7), 'details': timedelta(days=180),
-       'reverse': timedelta(days=180), 'geocode': timedelta(days=180)}
+       'reverse': timedelta(days=180), 'geocode': timedelta(days=180),
+       # Short, so that enabling the API takes effect on its own.
+       'service': timedelta(hours=1)}
 TIMEOUT = 8
 # Address components Google returns, best-to-worst for "what would a seller call this place".
 CITY_TYPES = ('locality', 'postal_town', 'administrative_area_level_3',
@@ -55,7 +67,8 @@ class IconGeoCache(models.Model):
     _order = 'id desc'
 
     kind = fields.Selection([('autocomplete', 'Search suggestions'), ('details', 'Place details'),
-                             ('reverse', 'Reverse geocode'), ('geocode', 'Geocode')], required=True, index=True)
+                             ('reverse', 'Reverse geocode'), ('geocode', 'Geocode'),
+                             ('service', 'Service status')], required=True, index=True)
     key = fields.Char(required=True, index=True)
     payload = fields.Text(required=True)
     fetched_at = fields.Datetime(required=True, default=fields.Datetime.now)
@@ -70,6 +83,22 @@ class IconGeoCache(models.Model):
     @api.model
     def _region(self):
         return (self.env['ir.config_parameter'].sudo().get_param(REGION_PARAM) or DEFAULT_REGION).strip().lower()
+
+    @api.model
+    def _places_denied(self):
+        """Is Places API (New) known to be refusing us right now?"""
+        return self._get('service', PLACES_DENIED_KEY) is not None
+
+    @api.model
+    def _mark_places_denied(self):
+        """Remember the refusal, so the fallback is taken directly from here on."""
+        if self._places_denied():
+            return
+        _logger.warning(
+            'Places API (New) is refusing this project, so place search falls back to the '
+            'Geocoding API. Enable "Places API (New)" on the Google Cloud project that owns '
+            '%s to restore full suggestions. Retrying in %s.', KEY_PARAM, TTL['service'])
+        self._put('service', PLACES_DENIED_KEY, True)
 
     @api.model
     def _get(self, kind, key):
@@ -87,9 +116,30 @@ class IconGeoCache(models.Model):
 
     @api.model
     def _put(self, kind, key, value):
-        existing = self.sudo().search([('kind', '=', kind), ('key', '=', key)], limit=1)
+        """Cache an answer, tolerating another request caching the same key.
+
+        The place picker searches on every keystroke, so several requests
+        routinely resolve one key at the same moment. Two of them racing to
+        store it used to fail the user's request two different ways: the second
+        insert hit the ``(kind, key)`` unique index, and two updates of one row
+        hit Postgres' concurrent-update check. The cache only saves a call to
+        Google -- if another request got there first, its answer is as good as
+        this one's -- so a write that loses the race is dropped, not raised.
+
+        The write goes inside a savepoint because either failure would
+        otherwise poison the whole request's transaction.
+        """
         vals = {'payload': json.dumps(value), 'fetched_at': fields.Datetime.now()}
-        existing.write(vals) if existing else self.sudo().create({'kind': kind, 'key': key, **vals})
+        try:
+            with self.env.cr.savepoint():
+                existing = self.sudo().search(
+                    [('kind', '=', kind), ('key', '=', key)], limit=1)
+                if existing:
+                    existing.write(vals)
+                else:
+                    self.sudo().create({'kind': kind, 'key': key, **vals})
+        except (psycopg2.IntegrityError, psycopg2.errors.SerializationFailure):
+            _logger.debug('geo cache: another request stored %s/%s first', kind, key)
         return value
 
     @api.model
@@ -144,6 +194,10 @@ class IconGeoCache(models.Model):
         hit = self._get('autocomplete', cache_key)
         if hit is not None:
             return hit
+        # Known-denied: skip straight to the fallback rather than spend a round
+        # trip finding out again.
+        if self._places_denied():
+            return self._put('autocomplete', cache_key, self._geocode_suggestions(text))
         body = {'input': text, 'includedRegionCodes': [self._region()]}
         if lat is not None and lng is not None:
             # Bias, not restrict: a seller in Kochi searching "Delhi" should still find Delhi.
@@ -163,6 +217,7 @@ class IconGeoCache(models.Model):
             # resolve a place name, so the picker keeps working: the user types a little
             # more of the name and gets fewer, less fuzzy matches. Enabling Places (New)
             # upgrades this silently.
+            self._mark_places_denied()
             return self._put('autocomplete', cache_key, self._geocode_suggestions(text))
         out = []
         for suggestion in (data.get('suggestions') or [])[:8]:
@@ -226,12 +281,17 @@ class IconGeoCache(models.Model):
             # Came from the Geocoding fallback and its cache entry has expired; the
             # suggestion list has to be rebuilt rather than resolved.
             return None
+        if self._places_denied():
+            return self._geocode_place_id(place_id)
         try:
             data = self._request('GET', f'{PLACES_BASE}/places/{place_id}', headers={
                 'X-Goog-FieldMask': 'id,displayName,formattedAddress,location,addressComponents',
             })
         except GeoServiceError as exc:
-            raise self._unavailable(exc) from exc
+            if exc.kind != 'denied':
+                raise self._unavailable(exc) from exc
+            self._mark_places_denied()
+            return self._geocode_place_id(place_id)
         location = data.get('location') or {}
         if 'latitude' not in location:
             return None
@@ -242,6 +302,34 @@ class IconGeoCache(models.Model):
             'lat': location['latitude'],
             'lng': location['longitude'],
             'city': self._city_from(data.get('addressComponents') or [], 'longText', 'types'),
+        }
+        return self._put('details', place_id, place)
+
+    @api.model
+    def _geocode_place_id(self, place_id):
+        """Stand-in for details when Places API (New) is not enabled, using Geocoding API."""
+        try:
+            data = self._request('GET', GEOCODE_URL, params={
+                'place_id': place_id, 'region': self._region(), 'key': self._api_key(),
+            })
+        except GeoServiceError as exc:
+            raise self._unavailable(exc) from exc
+        results = data.get('results') or []
+        if not results:
+            return None
+        best = results[0]
+        location = (best.get('geometry') or {}).get('location') or {}
+        if 'lat' not in location:
+            return None
+        components = best.get('address_components') or []
+        city = self._city_from(components, 'long_name', 'types')
+        place = {
+            'place_id': best.get('place_id') or place_id,
+            'name': city or (best.get('formatted_address') or '').split(',')[0],
+            'label': best.get('formatted_address') or '',
+            'lat': location['lat'],
+            'lng': location['lng'],
+            'city': city,
         }
         return self._put('details', place_id, place)
 

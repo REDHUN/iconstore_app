@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_icon_home_section_type_list" model="ir.ui.view">
+        <field name="name">icon.home.section.type.list</field>
+        <field name="model">icon.home.section.type</field>
+        <field name="arch" type="xml">
+            <list string="Kinds of Section" editable="bottom" multi_edit="1"
+                  create="false" delete="false">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code" readonly="1" optional="show"
+                       decoration-muted="1"/>
+                <field name="description" optional="show"/>
+                <field name="section_count" string="In use" readonly="1" optional="show"/>
+                <field name="default_values" string="Starting values" optional="hide"/>
+                <field name="active" string="Offered" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_home_section_type_form" model="ir.ui.view">
+        <field name="name">icon.home.section.type.form</field>
+        <field name="model">icon.home.section.type</field>
+        <field name="arch" type="xml">
+            <form string="Kind of Section" create="false" delete="false">
+                <sheet>
+                    <widget name="web_ribbon" title="Withdrawn" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_sections" type="object"
+                                class="oe_stat_button" icon="fa-th-large">
+                            <field name="section_count" widget="statinfo" string="Sections"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Kind of section"/>
+                        <h1><field name="name" placeholder="e.g. Product Carousel"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code" readonly="1"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="active" string="Offered in the picker"/>
+                        </group>
+                    </group>
+                    <group string="What it is for">
+                        <field name="description" nolabel="1"
+                               placeholder="Tell whoever builds the page next what this kind is good for."/>
+                    </group>
+                    <group string="Starting values for a new section">
+                        <field name="default_values" nolabel="1" class="font-monospace"
+                               placeholder='{"column_count": 3, "aspect_ratio": 1.0, "show_header": false}'/>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        <p class="mb-1"><strong>The technical key is fixed.</strong>
+                           The app, the studio preview and the published payload all
+                           recognise that exact word, so a key invented here would
+                           publish a section that never appears on a phone.</p>
+                        <p class="mb-0">The name, the note, the order and the starting
+                           values are yours. They change what the studio offers and
+                           what a new section begins with -- never a section already built.</p>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_icon_home_section_type_search" model="ir.ui.view">
+        <field name="name">icon.home.section.type.search</field>
+        <field name="model">icon.home.section.type</field>
+        <field name="arch" type="xml">
+            <search string="Kinds of Section">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"
+                       string="Kind"/>
+                <field name="description"/>
+                <filter name="filter_in_use" string="In use" domain="[('section_count', '>', 0)]"/>
+                <filter name="filter_unused" string="Never used" domain="[('section_count', '=', 0)]"/>
+                <separator/>
+                <filter name="filter_withdrawn" string="Withdrawn" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_home_section_type" model="ir.actions.act_window">
+        <field name="name">Kinds of Section</field>
+        <field name="res_model">icon.home.section.type</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_icon_home_section_type_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Rename, reorder and explain the kinds of section</p>
+            <p>These are the building blocks the Home Page Studio offers. Drag to
+               change the order they are offered in, rename one to suit the shop,
+               write a note so the next person knows what it is for, and set what
+               a brand new section of that kind starts with.</p>
+            <p>New kinds cannot be invented here: the mobile app has to learn how
+               to draw one first.</p>
+        </field>
+    </record>
+
+</odoo>

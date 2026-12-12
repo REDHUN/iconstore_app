@@ -1,5 +1,19 @@
 from odoo import api, fields, models
 
+#: What a shopper is shown for each phone type.
+#:
+#: The selection labels on the field below are what staff pick from in Odoo and
+#: what the dashboard groups by, and they stay as they are. These are the
+#: storefront's own words for the same three values, and they are kept here,
+#: next to the field, so the filter chips, the badge on a product card and the
+#: Shop by Condition tiles cannot drift apart: a shopper who filters on
+#: "Pre-Owned" has to see "Pre-Owned" on the cards that come back.
+STOREFRONT_PHONE_TYPE_LABELS = {
+    'new': 'Brand New',
+    'refurbished': 'iCON Renewed',
+    'used': 'Pre-Owned',
+}
+
 
 class ProductTemplate(models.Model):
     _inherit = 'product.template'

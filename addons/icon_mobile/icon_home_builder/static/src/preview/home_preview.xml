@@ -49,119 +49,7 @@
                     <div class="o_icon_phone_body">
                         <t t-foreach="state.payload.sections" t-as="sec" t-key="sec.id">
                             <div class="o_icon_sec_block">
-                                <div t-if="sec.type === 'announcement_strip'"
-                                     class="o_icon_announcement"
-                                     t-attf-style="background:{{sec.config.bg_color || '#0D3225'}};color:{{sec.config.text_color || '#C8F531'}};">
-                                    <i class="fa fa-bolt me-2"/>
-                                    <t t-esc="sec.title || (sec.items[0] &amp;&amp; sec.items[0].title) || 'Announcement'"/>
-                                </div>
-
-                                <div t-elif="sec.type === 'banner_carousel'" class="o_icon_banner_row">
-                                    <t t-foreach="sec.items" t-as="b" t-key="b_index">
-                                        <div class="o_icon_banner_card"
-                                             t-attf-style="background:{{b.bg_color || '#0D3225'}};color:{{b.text_color || '#FFFFFF'}};">
-                                            <img t-if="b.image_url and b.type === 'image'" t-att-src="b.image_url" class="w-100 h-100 object-fit-cover rounded"/>
-                                            <t t-else="">
-                                                <div class="small fw-bold opacity-75" t-if="b.badge" t-esc="b.badge"/>
-                                                <div class="fw-bold mt-1" t-esc="b.headline || sec.title"/>
-                                                <div class="small mt-2">
-                                                    <span class="badge bg-light text-dark" t-esc="b.cta_label || 'Shop now'"/>
-                                                </div>
-                                            </t>
-                                        </div>
-                                    </t>
-                                </div>
-
-                                <div t-elif="sec.type === 'mixed_category_grid'">
-                                    <div class="o_icon_sec_head" t-if="sec.title">
-                                        <span class="fw-bold" t-esc="sec.title"/>
-                                        <span class="text-success small" t-if="sec.config.show_view_all">View all</span>
-                                    </div>
-                                    <div class="o_icon_cat_grid">
-                                        <t t-foreach="sec.items" t-as="cat" t-key="cat_index">
-                                            <div class="o_icon_cat_tile" t-attf-style="background:{{cat.bg_color || '#F4F4F2'}};">
-                                                <img t-if="cat.image_url" t-att-src="cat.image_url" class="o_icon_cat_img"/>
-                                                <div class="small fw-semibold mt-1 text-truncate" t-esc="cat.title || cat.name"/>
-                                            </div>
-                                        </t>
-                                    </div>
-                                </div>
-
-                                <div t-elif="sec.type === 'budget_grid'">
-                                    <div class="o_icon_sec_head" t-if="sec.title">
-                                        <span class="fw-bold" t-esc="sec.title"/>
-                                    </div>
-                                    <div class="o_icon_budget_grid">
-                                        <t t-foreach="sec.items" t-as="b" t-key="b_index">
-                                            <div class="o_icon_budget_tile" t-attf-style="background:{{b.bg_color || '#EDF3F0'}};">
-                                                <div class="fw-bold small" t-esc="b.title"/>
-                                                <div class="text-muted" style="font-size:10px;" t-esc="b.subtitle || ''"/>
-                                            </div>
-                                        </t>
-                                    </div>
-                                </div>
-
-                                <div t-elif="sec.type === 'brand_grid'">
-                                    <div class="o_icon_sec_head" t-if="sec.title">
-                                        <span class="fw-bold" t-esc="sec.title"/>
-                                    </div>
-                                    <div class="o_icon_brand_grid">
-                                        <t t-foreach="sec.items" t-as="br" t-key="br_index">
-                                            <div class="o_icon_brand_tile" t-attf-style="background:{{br.bg_color || '#F7F7F7'}};">
-                                                <img t-if="br.image_url" t-att-src="br.image_url" style="height:22px;object-fit:contain;"/>
-                                                <div class="small mt-1 text-truncate" t-esc="br.title || br.name"/>
-                                            </div>
-                                        </t>
-                                    </div>
-                                </div>
-
-                                <div t-elif="sec.type === 'promotional_strip' or sec.type === 'large_promo_banner'">
-                                    <t t-foreach="sec.items" t-as="p" t-key="p_index">
-                                        <div class="o_icon_large_promo"
-                                             t-attf-style="background:{{p.bg_color || '#0D3225'}};color:{{p.text_color || '#FFFFFF'}};">
-                                            <div class="small fw-bold" t-if="p.badge_text" t-esc="p.badge_text"/>
-                                            <div class="fw-bold" t-esc="p.title"/>
-                                            <div class="small opacity-75" t-if="p.subtitle" t-esc="p.subtitle"/>
-                                            <div class="fw-bold mt-1" t-if="p.price_text" t-esc="p.price_text"/>
-                                        </div>
-                                    </t>
-                                </div>
-
-                                <div t-elif="sec.type === 'product_carousel' or sec.type === 'product_grid' or sec.type === 'countdown_sale' or sec.type === 'recommended_products' or sec.type === 'featured_product'">
-                                    <div class="o_icon_sec_head" t-if="sec.title">
-                                        <span class="fw-bold" t-esc="sec.title"/>
-                                        <span class="badge bg-danger" t-if="sec.type === 'countdown_sale'">LIVE TIMER</span>
-                                        <span class="text-success small" t-elif="sec.config.show_view_all">View all</span>
-                                    </div>
-                                    <div class="o_icon_prod_grid">
-                                        <t t-foreach="sec.products.slice(0, 4)" t-as="prod" t-key="prod.id">
-                                            <div class="o_icon_prod_card">
-                                                <img t-if="prod.image" t-att-src="prod.image" class="o_icon_prod_img"/>
-                                                <div class="small fw-semibold text-truncate mt-1" t-esc="prod.name"/>
-                                                <div class="fw-bold small" t-esc="formatPrice(prod.price)"/>
-                                                <div class="text-muted text-decoration-line-through" style="font-size:10px;"
-                                                     t-if="prod.new_price &gt; prod.price" t-esc="formatPrice(prod.new_price)"/>
-                                            </div>
-                                        </t>
-                                    </div>
-                                </div>
-
-                                <div t-elif="sec.type === 'trust_benefits'" class="o_icon_trust_strip">
-                                    <t t-foreach="sec.items" t-as="t" t-key="t_index">
-                                        <div class="text-center flex-fill px-1">
-                                            <i class="fa fa-check-circle text-success"/>
-                                            <div style="font-size:10px;font-weight:600;" t-esc="t.title"/>
-                                        </div>
-                                    </t>
-                                </div>
-
-                                <div t-elif="sec.type === 'spacer_divider'" class="py-1">
-                                    <hr t-if="sec.config.show_divider_line" class="my-1"/>
-                                </div>
-
-                                <div t-else="" class="p-2 border rounded small text-muted bg-light">
-                                    Section: <strong t-esc="sec.title || sec.type"/>
-                                </div>
+                                <t t-call="icon_home_builder.PreviewSection"/>
                             </div>
                         </t>
                     </div>
@@ -169,4 +57,218 @@
             </div>
         </div>
     </t>
+
+    <!--
+        One section of the resolved payload, drawn with the real data the app
+        would receive: real banner images, real product names and prices.
+
+        It is its own template so the full-screen preview and the studio draw
+        from the same markup. It expects `sec` in scope (a section of the
+        payload) and a `formatPrice` method on the calling component, which
+        t-call takes from the caller's context.
+    -->
+    <t t-name="icon_home_builder.PreviewSection">
+                        <div t-if="sec.type === 'announcement_strip'"
+                             class="o_icon_announcement"
+                             t-attf-style="background:{{sec.config.bg_color || '#0D3225'}};color:{{sec.config.text_color || '#C8F531'}};">
+                            <i class="fa fa-bolt me-2"/>
+                            <t t-esc="sec.title || (sec.items[0] &amp;&amp; sec.items[0].title) || 'Announcement'"/>
+                        </div>
+
+                        <div t-elif="sec.type === 'banner_carousel'" class="o_icon_banner_row">
+                            <t t-foreach="sec.items" t-as="b" t-key="b_index">
+                                <div class="o_icon_banner_card"
+                                     t-attf-style="background:{{b.bg_color || '#0D3225'}};color:{{b.text_color || '#FFFFFF'}};">
+                                    <img t-if="b.image_url and b.type === 'image'" t-att-src="b.image_url" class="w-100 h-100 object-fit-cover rounded"/>
+                                    <t t-else="">
+                                        <div class="small fw-bold opacity-75" t-if="b.badge" t-esc="b.badge"/>
+                                        <div class="fw-bold mt-1" t-esc="b.headline || sec.title"/>
+                                        <div class="small mt-2">
+                                            <span class="badge bg-light text-dark" t-esc="b.cta_label || 'Shop now'"/>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div t-elif="sec.type === 'mixed_category_grid'">
+                            <div class="o_icon_sec_head" t-if="sec.title">
+                                <span class="fw-bold" t-esc="sec.title"/>
+                                <span class="text-success small" t-if="sec.config.show_view_all">View all</span>
+                            </div>
+                            <div class="o_icon_cat_grid">
+                                <t t-foreach="sec.items" t-as="cat" t-key="cat_index">
+                                    <div class="o_icon_cat_tile" t-attf-style="background:{{cat.bg_color || '#F4F4F2'}};">
+                                        <img t-if="cat.image_url" t-att-src="cat.image_url" class="o_icon_cat_img"/>
+                                        <div class="small fw-semibold mt-1 text-truncate" t-esc="cat.title || cat.name"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div t-elif="sec.type === 'budget_grid'">
+                            <div class="o_icon_sec_head" t-if="sec.title">
+                                <span class="fw-bold" t-esc="sec.title"/>
+                            </div>
+                            <div class="o_icon_budget_grid">
+                                <t t-foreach="sec.items" t-as="b" t-key="b_index">
+                                    <div class="o_icon_budget_tile" t-attf-style="background:{{b.bg_color || '#EDF3F0'}};">
+                                        <div class="fw-bold small" t-esc="b.title"/>
+                                        <div class="text-muted" style="font-size:10px;" t-esc="b.subtitle || ''"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div t-elif="sec.type === 'brand_grid'">
+                            <div class="o_icon_sec_head" t-if="sec.title">
+                                <span class="fw-bold" t-esc="sec.title"/>
+                            </div>
+                            <div class="o_icon_brand_grid">
+                                <t t-foreach="sec.items" t-as="br" t-key="br_index">
+                                    <div class="o_icon_brand_tile" t-attf-style="background:{{br.bg_color || '#F7F7F7'}};">
+                                        <img t-if="br.image_url" t-att-src="br.image_url" style="height:22px;object-fit:contain;"/>
+                                        <div class="small mt-1 text-truncate" t-esc="br.title || br.name"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div t-elif="sec.type === 'promotional_strip' or sec.type === 'large_promo_banner'">
+                            <t t-foreach="sec.items" t-as="p" t-key="p_index">
+                                <div class="o_icon_large_promo"
+                                     t-attf-style="background:{{p.bg_color || '#0D3225'}};color:{{p.text_color || '#FFFFFF'}};">
+                                    <div class="small fw-bold" t-if="p.badge_text" t-esc="p.badge_text"/>
+                                    <div class="fw-bold" t-esc="p.title"/>
+                                    <div class="small opacity-75" t-if="p.subtitle" t-esc="p.subtitle"/>
+                                    <div class="fw-bold mt-1" t-if="p.price_text" t-esc="p.price_text"/>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div t-elif="sec.type === 'product_carousel' or sec.type === 'compact_product_carousel' or sec.type === 'product_grid' or sec.type === 'countdown_sale' or sec.type === 'recommended_products' or sec.type === 'featured_product'">
+                            <!--
+                                The heading as the app builds it: title, a quiet subtitle under it,
+                                and "View all" only when the link has somewhere to go.
+                            -->
+                            <div class="o_icon_sec_head" t-if="sec.title">
+                                <div class="o_icon_sec_head_text">
+                                    <div class="o_icon_sec_title" t-esc="sec.title"/>
+                                    <div class="o_icon_sec_sub" t-if="sec.subtitle" t-esc="sec.subtitle"/>
+                                </div>
+                                <span class="o_icon_live_badge" t-if="sec.type === 'countdown_sale'">Countdown in app</span>
+                                <span class="o_icon_view_all" t-elif="sec.config.show_view_all">
+                                    <t t-esc="sec.config.view_all_label or 'View all'"/>
+                                    <i class="fa fa-arrow-right ms-1" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <!-- A grid stays a grid; every other kind is a rail that scrolls. -->
+                            <div t-att-class="sec.type === 'product_grid' ? 'o_icon_prod_grid' : 'o_icon_prod_rail'">
+                                <t t-foreach="sec.products.slice(0, 6)" t-as="prod" t-key="prod.id">
+                                    <div class="o_icon_prod_card">
+                                        <div class="o_icon_prod_well">
+                                            <img t-if="prod.image" t-att-src="prod.image" class="o_icon_prod_img"/>
+                                            <span class="o_icon_off_badge" t-if="discountPercent(prod)">
+                                                <t t-esc="discountPercent(prod)"/>% off
+                                            </span>
+                                            <i class="fa fa-heart-o o_icon_wish" role="img" aria-hidden="true"/>
+                                        </div>
+                                        <div class="o_icon_prod_name" t-esc="prod.name"/>
+                                        <div class="o_icon_prod_prices">
+                                            <span class="o_icon_prod_price" t-esc="formatPrice(prod.price)"/>
+                                            <span class="o_icon_prod_mrp"
+                                                  t-if="prod.new_price &gt; prod.price" t-esc="formatPrice(prod.new_price)"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div t-elif="sec.type === 'ranked_product_list'">
+                            <div class="o_icon_sec_head" t-if="sec.title">
+                                <div class="o_icon_sec_head_text">
+                                    <div class="o_icon_sec_title" t-esc="sec.title"/>
+                                    <div class="o_icon_sec_sub" t-if="sec.subtitle" t-esc="sec.subtitle"/>
+                                </div>
+                                <span class="o_icon_view_all" t-if="sec.config.show_view_all">
+                                    <t t-esc="sec.config.view_all_label or 'View all'"/>
+                                    <i class="fa fa-arrow-right ms-1" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-column gap-1">
+                                <t t-foreach="sec.products.slice(0, 5)" t-as="prod" t-key="prod.id">
+                                    <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+                                        <span class="fw-bold text-muted" style="width:16px;font-size:12px;" t-if="sec.config.show_ranking !== false" t-esc="prod.rank || (prod_index + 1)"/>
+                                        <img t-if="prod.image" t-att-src="prod.image" style="width:36px;height:36px;object-fit:contain;border-radius:6px;background:#F5F6F5;"/>
+                                        <div class="flex-fill overflow-hidden">
+                                            <div class="fw-semibold text-truncate" style="font-size:12px;" t-esc="prod.name"/>
+                                            <div class="text-muted text-truncate" style="font-size:10px;" t-esc="[prod.storage, prod.condition_label].filter(Boolean).join(' · ')"/>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="fw-bold" style="font-size:12px;" t-esc="formatPrice(prod.price)"/>
+                                            <div class="text-success fw-semibold" style="font-size:10px;" t-if="sec.config.show_discount !== false and discountPercent(prod)">
+                                                <t t-esc="discountPercent(prod)"/>% off
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div t-elif="sec.type === 'editorial_featured_collection'">
+                            <div class="o_icon_sec_head" t-if="sec.title">
+                                <div class="o_icon_sec_head_text">
+                                    <div class="o_icon_sec_title" t-esc="sec.title"/>
+                                    <div class="o_icon_sec_sub" t-if="sec.subtitle" t-esc="sec.subtitle"/>
+                                </div>
+                                <span class="o_icon_view_all" t-if="sec.config.show_view_all">
+                                    <t t-esc="sec.config.view_all_label or 'View all'"/>
+                                    <i class="fa fa-arrow-right ms-1" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <t t-if="sec.products.length">
+                                <div class="p-2 rounded-3 mb-2 d-flex align-items-center justify-content-between"
+                                     t-attf-style="background:{{sec.config.bg_color || '#EDF3F0'}};color:{{sec.config.text_color || '#121714'}};">
+                                    <div class="pe-2">
+                                        <div class="fw-bold text-uppercase" style="font-size:9px;letter-spacing:0.5px;" t-if="sec.config.editorial_label" t-esc="sec.config.editorial_label"/>
+                                        <div class="fw-bold" style="font-size:14px;" t-esc="sec.products[0].name"/>
+                                        <div class="fw-semibold" style="font-size:12px;">From <t t-esc="formatPrice(sec.products[0].price)"/></div>
+                                    </div>
+                                    <img t-if="sec.products[0].image" t-att-src="sec.products[0].image" style="width:56px;height:56px;object-fit:contain;"/>
+                                </div>
+                                <div class="o_icon_prod_grid" t-if="sec.products.length &gt; 1">
+                                    <t t-foreach="sec.products.slice(1, 3)" t-as="prod" t-key="prod.id">
+                                        <div class="o_icon_prod_card">
+                                            <div class="o_icon_prod_well">
+                                                <img t-if="prod.image" t-att-src="prod.image" class="o_icon_prod_img"/>
+                                            </div>
+                                            <div class="o_icon_prod_name" t-esc="prod.name"/>
+                                            <div class="o_icon_prod_prices">
+                                                <span class="o_icon_prod_price" t-esc="formatPrice(prod.price)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div t-elif="sec.type === 'trust_benefits' or sec.type === 'trust_indicators'" class="o_icon_trust_strip">
+                            <t t-foreach="sec.items" t-as="t" t-key="t_index">
+                                <div class="text-center flex-fill px-1">
+                                    <i class="fa fa-check-circle text-success"/>
+                                    <div style="font-size:10px;font-weight:600;" t-esc="t.title"/>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div t-elif="sec.type === 'spacer_divider'" class="py-1">
+                            <hr t-if="sec.config.show_divider_line" class="my-1"/>
+                        </div>
+
+                        <div t-elif="sec.type === 'recently_viewed' or sec.type === 'compact_recently_viewed'" class="p-2 small text-muted">Recently viewed phones appear here after a customer opens a product.</div>
+                        <div t-else="" class="p-2 border rounded small text-muted bg-light">
+                            Section: <strong t-esc="sec.title || sec.type"/>
+                        </div>
+    </t>
+
 </templates>

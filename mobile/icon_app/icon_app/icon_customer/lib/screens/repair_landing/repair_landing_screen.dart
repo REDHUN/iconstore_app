@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../common/widgets/booking_fields.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
 import '../../core/colors/app_colors.dart';
@@ -45,19 +44,6 @@ class _RepairLandingView extends StatefulWidget {
 class _RepairLandingViewState extends State<_RepairLandingView> {
   final _step1Key = GlobalKey();
   final _step2Key = GlobalKey();
-  final _step3Key = GlobalKey();
-
-  void _scrollToKey(GlobalKey key) {
-    final target = key.currentContext;
-    if (target == null) return;
-    AppHaptics.tap();
-    Scrollable.ensureVisible(
-      target,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-      alignment: 0.1,
-    );
-  }
 
   Future<void> _openMyRepairs(BuildContext context) async {
     if (!await ensureLoggedIn(context) || !context.mounted) return;
@@ -75,10 +61,6 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
 
   void _openAllBrands({int? issueId}) {
     final vm = context.read<RepairLandingViewModel>();
-    if (!vm.hasPlace) {
-      _scrollToKey(_step3Key);
-      return;
-    }
     AppHaptics.tap();
     Navigator.push(
       context,
@@ -97,10 +79,6 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
 
   void _openBrandModels(Map<String, dynamic> brand) {
     final vm = context.read<RepairLandingViewModel>();
-    if (!vm.hasPlace) {
-      _scrollToKey(_step3Key);
-      return;
-    }
     AppHaptics.tap();
     Navigator.push(
       context,
@@ -206,26 +184,6 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
                       onViewMore: _openAllBrands,
                       onRetry: vm.loadBrands,
                     ),
-                    const SizedBox(height: 28),
-                    RepairStepHeader(
-                      stepKey: _step3Key,
-                      number: 3,
-                      title: 'Where should we fix it?',
-                      done: vm.hasPlace,
-                    ),
-                    const SizedBox(height: 14),
-                    RepairPlaceSelector(
-                      mode: vm.mode,
-                      onSelectMode: vm.setMode,
-                    ),
-                    if (vm.mode == 'store') ...[
-                      const SizedBox(height: 14),
-                      StorePicker(
-                        service: 'repair',
-                        selected: vm.storeId,
-                        onChanged: vm.setStoreId,
-                      ),
-                    ],
                     const SizedBox(height: 22),
                     const HowRepairWorksCard(),
                   ],

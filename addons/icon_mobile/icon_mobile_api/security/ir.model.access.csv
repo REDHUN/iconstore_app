@@ -11,6 +11,8 @@ access_icon_marketplace_image_manager,icon.marketplace.image manager,model_icon_
 access_icon_geo_cache_manager,icon.geo.cache manager,model_icon_geo_cache,icon_base.group_icon_manager,1,1,1,1
 access_icon_marketplace_favourite_user,icon.marketplace.favourite user,model_icon_marketplace_favourite,icon_base.group_icon_user,1,0,0,0
 access_icon_marketplace_favourite_manager,icon.marketplace.favourite manager,model_icon_marketplace_favourite,icon_base.group_icon_manager,1,1,1,1
+access_icon_marketplace_saved_search_user,icon.marketplace.saved.search user,model_icon_marketplace_saved_search,icon_base.group_icon_user,1,0,0,0
+access_icon_marketplace_saved_search_manager,icon.marketplace.saved.search manager,model_icon_marketplace_saved_search,icon_base.group_icon_manager,1,1,1,1
 access_icon_marketplace_thread_user,icon.marketplace.thread user,model_icon_marketplace_thread,icon_base.group_icon_user,1,0,0,0
 access_icon_marketplace_thread_manager,icon.marketplace.thread manager,model_icon_marketplace_thread,icon_base.group_icon_manager,1,1,0,1
 access_icon_marketplace_message_user,icon.marketplace.message user,model_icon_marketplace_message,icon_base.group_icon_user,1,0,0,0

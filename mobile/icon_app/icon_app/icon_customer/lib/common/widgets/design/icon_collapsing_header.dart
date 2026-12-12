@@ -48,11 +48,10 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
     this.showBorder = true,
   });
 
-  static const _gap = IconSpace.md;
+  static const _gap = 10.0;
 
-  /// Breathing room between the status bar and the first row, so the switcher
-  /// does not sit hard against the clock. Matches the shell's own service bar.
-  static const _topPad = IconSpace.sm;
+  /// Breathing room between the status bar and the first row.
+  static const _topPad = 4.0;
 
   /// Top pad + switcher + gap + header + gap, when there is a switcher.
   double get _collapsibleHeight =>

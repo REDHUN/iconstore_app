@@ -53,6 +53,10 @@ def ser_listing(listing, viewer=None, full=False, saved_ids=None, distance_km=No
     mine = bool(viewer) and listing.partner_id.commercial_partner_id == viewer.commercial_partner_id
     if saved_ids is None:
         saved_ids = listing.is_saved_by(viewer) if viewer else set()
+    renew_cutoff = fields.Datetime.now() - timedelta(days=14)
+    needs_renewal = bool(
+        mine and listing.state == 'active' and listing.published_at and listing.published_at <= renew_cutoff
+    )
     data = {
         'id': listing.id, 'title': listing.name, 'price': money(listing.price),
         'condition': listing.condition, 'condition_label': selection_label(listing, 'condition'),
@@ -64,6 +68,8 @@ def ser_listing(listing, viewer=None, full=False, saved_ids=None, distance_km=No
         'state_label': selection_label(listing, 'state'),
         'published_at': datetime_str(listing.published_at), 'is_mine': mine,
         'is_inspected': listing.is_inspected, 'is_saved': listing.id in saved_ids,
+        'has_bill': listing.has_bill, 'has_box': listing.has_box,
+        'needs_renewal': needs_renewal,
         'lat': listing.latitude if listing.has_location else None,
         'lng': listing.longitude if listing.has_location else None,
         'distance_km': round(distance_km, 1) if distance_km is not None else None,
@@ -120,6 +126,29 @@ def ser_thread(thread, viewer, with_messages=False):
     if with_messages:
         data['messages'] = [ser_message(m, viewer) for m in thread.message_ids]
     return data
+
+
+def ser_saved_search(search):
+    return {
+        'id': search.id,
+        'name': search.name,
+        'q': search.query or None,
+        'brand_id': search.brand_id.id or None,
+        'brand': search.brand_id.name or None,
+        'condition': search.condition or None,
+        'storage': search.storage or None,
+        'min_price': search.min_price or None,
+        'max_price': search.max_price or None,
+        'inspected': bool(search.inspected_only),
+        'has_bill': bool(search.has_bill),
+        'has_box': bool(search.has_box),
+        'lat': search.latitude or None,
+        'lng': search.longitude or None,
+        'radius_km': search.radius_km or None,
+        'place_name': search.place_name or None,
+        'city': search.city or None,
+        'created_at': datetime_str(search.create_date),
+    }
 
 
 class IconMobileMarketApi(http.Controller):
@@ -370,18 +399,24 @@ class IconMobileMarketApi(http.Controller):
         """
         Geo = request.env['icon.geo.cache'].sudo()
         place = None
+        lat, lng = to_float(payload.get('lat')), to_float(payload.get('lng'))
+        has_coords = lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180
         if payload.get('place_id'):
-            place = Geo.details(payload['place_id'])
-            if not place:
-                raise ApiError(_('We could not find that place. Please pick it again.'), 'validation_error')
-        else:
-            lat, lng = to_float(payload.get('lat')), to_float(payload.get('lng'))
-            if lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180:
-                try:
-                    place = Geo.reverse(lat, lng)
-                except UserError:
-                    place = None
-                place = place or {'lat': lat, 'lng': lng, 'label': '', 'city': '', 'place_id': ''}
+            try:
+                place = Geo.details(payload['place_id'])
+            except UserError:
+                if not has_coords:
+                    raise
+                place = None
+            else:
+                if not place:
+                    raise ApiError(_('We could not find that place. Please pick it again.'), 'validation_error')
+        if not place and has_coords:
+            try:
+                place = Geo.reverse(lat, lng)
+            except UserError:
+                place = None
+            place = place or {'lat': lat, 'lng': lng, 'label': '', 'city': '', 'place_id': ''}
         if not place:
             if creating:
                 raise ApiError(_('Pick where the phone is, so buyers nearby can find it.'), 'validation_error')
@@ -451,6 +486,14 @@ class IconMobileMarketApi(http.Controller):
         if images is not None:
             vals['image_ids'] = images
         listing.write(vals)
+        return ser_listing(listing, session.user_id.partner_id, full=True)
+
+    @api_route('/market/listings/<int:listing_id>/renew', methods=('POST',), login=True, app='customer')
+    def listing_renew(self, payload, session, listing_id):
+        listing = self._my_listing(listing_id, session)
+        if listing.state != 'active':
+            raise ApiError(_('Only active ads can be renewed.'), 'validation_error')
+        listing.write({'published_at': fields.Datetime.now()})
         return ser_listing(listing, session.user_id.partner_id, full=True)
 
     @api_route('/market/listings/<int:listing_id>/status', methods=('POST',), login=True, app='customer')
@@ -538,6 +581,104 @@ class IconMobileMarketApi(http.Controller):
         listings = favourites.listing_id.filtered(lambda l: l.state in PUBLIC_STATES)
         saved_ids = set(listings.ids)
         return [ser_listing(l, partner, saved_ids=saved_ids) for l in listings]
+
+    # ------------------------------------------------------------------
+    # saved searches (alerts)
+    # ------------------------------------------------------------------
+    @api_route('/market/saved-searches', login=True, app='customer')
+    def saved_searches(self, payload, session):
+        partner = session.user_id.partner_id
+        searches = request.env['icon.marketplace.saved.search'].sudo().search([
+            ('partner_id', 'child_of', partner.commercial_partner_id.id),
+            ('active', '=', True),
+        ], limit=30)
+        return [ser_saved_search(s) for s in searches]
+
+    @api_route('/market/saved-searches', methods=('POST',), login=True, app='customer')
+    def saved_search_create(self, payload, session):
+        partner = session.user_id.partner_id
+        SavedSearch = request.env['icon.marketplace.saved.search'].sudo()
+        if SavedSearch.search_count([
+            ('partner_id', 'child_of', partner.commercial_partner_id.id),
+            ('active', '=', True),
+        ]) >= 20:
+            raise ApiError(_('You can save up to 20 search alerts. Delete one first.'), 'validation_error')
+
+        q = (payload.get('q') or '').strip()[:80]
+        brand_id = to_int(payload.get('brand_id'))
+        brand = request.env['icon.device.brand'].sudo().browse(brand_id).exists() if brand_id else None
+        Listing = request.env['icon.marketplace.listing']
+        cond = payload.get('condition')
+        if cond not in dict(Listing._fields['condition'].selection):
+            cond = False
+        storage = (payload.get('storage') or '').strip()[:40]
+        min_price = to_int(payload.get('min_price')) or 0
+        max_price = to_int(payload.get('max_price')) or 0
+        inspected = bool(payload.get('inspected'))
+        has_bill = bool(payload.get('has_bill'))
+        has_box = bool(payload.get('has_box'))
+        lat = to_float(payload.get('lat'))
+        lng = to_float(payload.get('lng'))
+        radius_km = to_float(payload.get('radius_km')) or DEFAULT_RADIUS_KM
+        place_name = (payload.get('place_name') or '').strip()[:80]
+        city = (payload.get('city') or '').strip()[:60]
+
+        parts = []
+        if q:
+            parts.append(q)
+        if brand:
+            parts.append(brand.name)
+        if storage:
+            parts.append(storage)
+        if min_price and max_price:
+            parts.append(f'₹{min_price:,}–₹{max_price:,}')
+        elif max_price:
+            parts.append(f'< ₹{max_price:,}')
+        elif min_price:
+            parts.append(f'₹{min_price:,}+')
+        if cond:
+            parts.append(dict(Listing._fields['condition'].selection)[cond])
+        if inspected:
+            parts.append('Inspected')
+        if has_bill:
+            parts.append('Bill')
+        if has_box:
+            parts.append('Box')
+        if place_name:
+            parts.append(place_name)
+
+        if not parts:
+            raise ApiError(_('Add a search keyword, filter, or location first.'), 'validation_error')
+
+        label = (payload.get('name') or '').strip()[:120] or ' · '.join(parts)
+        search = SavedSearch.create({
+            'partner_id': partner.id,
+            'name': label,
+            'query': q or False,
+            'brand_id': brand.id if brand else False,
+            'condition': cond or False,
+            'storage': storage or False,
+            'min_price': min_price,
+            'max_price': max_price,
+            'inspected_only': inspected,
+            'has_bill': has_bill,
+            'has_box': has_box,
+            'latitude': lat or 0.0,
+            'longitude': lng or 0.0,
+            'radius_km': radius_km if (lat is not None and lng is not None) else 0.0,
+            'place_name': place_name or False,
+            'city': city or False,
+        })
+        return ser_saved_search(search)
+
+    @api_route('/market/saved-searches/<int:search_id>/delete', methods=('POST', 'DELETE'), login=True, app='customer')
+    def saved_search_delete(self, payload, session, search_id):
+        partner = session.user_id.partner_id
+        search = request.env['icon.marketplace.saved.search'].sudo().browse(search_id).exists()
+        if not search or search.partner_id.commercial_partner_id != partner.commercial_partner_id:
+            raise ApiError(_('Not found.'), 'not_found', 404)
+        search.unlink()
+        return True
 
     # ------------------------------------------------------------------
     # chat

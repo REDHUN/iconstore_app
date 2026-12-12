@@ -84,7 +84,7 @@ All paths below are relative to /api/v1. Use Content-Type: application/json for 
 | Profile | GET /me and PUT /me |
 | Sell | GET /sell/questions, POST /sell/quote, GET/POST /sell/requests, GET /sell/requests/{id}, POST /sell/requests/{id}/cancel |
 | Repair | GET /repair/issues and /repair/prices, GET/POST /repair/bookings, GET /repair/bookings/{id}, POST /repair/bookings/{id}/cancel |
-| Shop | GET /shop/home (hero banners, categories, top deals, promises), GET /shop/banners, GET /shop/categories, GET /shop/products (filters: q, brand_id, category_id, min_price, max_price, sort, page) and /shop/products/{id}, GET/POST /shop/orders, GET /shop/orders/{id} |
+| Shop | GET /shop/home (hero banners, categories, top deals, promises), GET /shop/banners, GET /shop/categories, GET /shop/products (filters: q, brand_id, category_id, min_price, max_price, sort, page) and /shop/products/{id}, GET/POST /shop/orders, GET /shop/orders/{id}, POST /shop/orders/{id}/razorpay (opens a Razorpay order for the in-app sheet), POST /shop/orders/{id}/razorpay/verify (checks the signature, then confirms the order), POST /shop/orders/{id}/razorpay/cancel |
 | Notices | GET /notifications, POST /notifications/read and /devices |
 | Staff | POST /staff/login, GET /staff/me and /staff/jobs, pickup detail and assign/inspection/confirm/purchase/paid subroutes, repair detail and assign/status subroutes |
 
@@ -239,7 +239,7 @@ When extending an existing module on a source-based Odoo install, an example upg
 | Independent seller registration, shop onboarding and seller-owned listings | No complete flow identified. Current catalog and stock are store-managed. |
 | Classified browse, user ads, buyer-to-seller chat and listing moderation | No complete flow identified. Store locator and staff contact actions serve a different workflow. |
 | Multi-seller ecommerce | Current checkout creates a standard single-store sale order. Seller-specific inventory, order splitting, seller fulfilment and settlement would need design and implementation. |
-| Live online payments | Razorpay module dependency and online checkout hand-off exist. The local scope uses COD and the provider can remain unconfigured. Align the checkout options with the release scope before exposing this to users. |
+| Live online payments | The app pays through Razorpay's native sheet; the server opens the Razorpay order and verifies the signature before confirming the sale order. Keys come from the Razorpay payment provider, or from the icon_mobile_api.razorpay_key_id / _key_secret system parameters. Until keys are set, online payment reports itself as unavailable and COD still works. Test keys only until the account is live. |
 | Courier integration | No live courier workflow was verified. Store pickup/delivery booking describes an internal service mode. |
 | Live SMS and outgoing email | Deferred. Development OTP works via the test response. MSG91 and Odoo booking email hooks exist and need provider configuration and testing when enabled. |
 | Firebase push | Deferred. Backend sender exists. Flutter still needs device-side Firebase configuration, token registration and foreground/background notification handling. |
