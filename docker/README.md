@@ -156,3 +156,11 @@ docker compose up -d odoo
 
 Scenario D: Docker image or dependency changes
 docker compose up -d --build odoo
+
+
+
+$env:PGPASSWORD = (Get-Content -Raw .local-native\db-password).Trim(); & "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -h 127.0.0.1 -p 55440 -U icon_local -Fc -f icon_native_dev.dump icon_native_dev; tar -C .local-native\odoo-data\filestore\icon_native_dev -czf filestore.tar.gz .
+
+
+
+docker compose stop odoo; docker compose exec -T db dropdb -U icon_local --if-exists icon_native_dev; docker compose exec -T db createdb -U icon_local icon_native_dev; cmd /c "docker compose exec -T db pg_restore -U icon_local -d icon_native_dev --no-owner < icon_native_dev.dump"; docker compose run --rm --no-deps --user root -T -v "${PWD}:/backup:ro" --entrypoint sh odoo -c "rm -rf /var/lib/odoo/filestore/icon_native_dev && mkdir -p /var/lib/odoo/filestore/icon_native_dev && tar -xzf /backup/filestore.tar.gz -C /var/lib/odoo/filestore/icon_native_dev && chown -R odoo:odoo /var/lib/odoo/filestore"; docker compose up -d odoo

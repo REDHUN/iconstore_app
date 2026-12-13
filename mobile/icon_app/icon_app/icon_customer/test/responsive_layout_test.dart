@@ -194,4 +194,67 @@ void main() {
       );
     });
   });
+
+  group('the condition chip is not squeezed by the storage', () {
+    /// Lays a card out at a real grid width and returns the two widths.
+    Future<({double chip, double storage, double row})> widths(
+      WidgetTester tester, {
+      double cardWidth = 180,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(
+            body: Center(
+              child: Builder(
+                builder: (context) => SizedBox(
+                  width: cardWidth,
+                  height: IconProductCard.extentFor(
+                    context,
+                    IconProductCardStyle.standard,
+                  ),
+                  child: IconProductCard(
+                    product: _phone,
+                    onWishlist: (_) {},
+                    onTap: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return (
+        chip: tester.getSize(find.text('iCON Renewed')).width,
+        storage: tester.getSize(find.text('512 GB')).width,
+        row: cardWidth - 10 * 2,
+      );
+    }
+
+    testWidgets('the chip gets the room the storage does not need', (
+      tester,
+    ) async {
+      final w = await widths(tester);
+
+      // Two Flexibles split the row in half whatever the words came to, so
+      // "iCON Renewed" was cut to "iCON Renew..." next to a "512 GB" with
+      // space to spare. The storage is bounded; the chip takes the rest.
+      expect(w.storage, lessThanOrEqualTo(w.row * 0.4 + 0.5));
+      expect(
+        w.chip,
+        greaterThan(w.storage),
+        reason: 'the longer of the two must get the larger share',
+      );
+    });
+
+    testWidgets('a wider card gives the extra width to the chip', (
+      tester,
+    ) async {
+      final narrow = await widths(tester, cardWidth: 170);
+      final wide = await widths(tester, cardWidth: 220);
+
+      expect(wide.chip, greaterThan(narrow.chip));
+    });
+  });
 }

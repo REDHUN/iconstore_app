@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
@@ -31,6 +33,51 @@ String? marketplaceDistanceText(Object? km) {
 }
 
 String? distanceText(Object? km) => marketplaceDistanceText(km);
+
+/// A directions link to where a listing is, or null if the listing does not
+/// say where that is.
+///
+/// Coordinates when the listing carries them, the town name when it does not:
+/// a marketplace listing is pinned to a neighbourhood rather than to a door,
+/// and sending someone to the middle of the right town beats sending them
+/// nowhere. `dir/?api=1` is the documented cross-platform form — it opens the
+/// Google Maps app where it is installed, the browser where it is not, and
+/// lets the maps app pick the starting point, so the app never has to ask for
+/// the buyer's location to offer this.
+Uri? marketplaceDirectionsUri(Map<String, dynamic> listing) {
+  final lat = listing['lat'];
+  final lng = listing['lng'];
+  final destination = (lat is num && lng is num)
+      ? '$lat,$lng'
+      : '${listing['city'] ?? ''}'.trim();
+  if (destination.isEmpty) return null;
+  return Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'destination': destination,
+  });
+}
+
+/// Opens the maps app with directions to [listing], or says why it cannot.
+Future<void> openMarketplaceDirections(
+  BuildContext context,
+  Map<String, dynamic> listing,
+) async {
+  final uri = marketplaceDirectionsUri(listing);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  var opened = false;
+  if (uri != null) {
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      opened = false;
+    }
+  }
+  if (!opened) {
+    messenger?.showSnackBar(
+      const SnackBar(content: Text('Could not open directions')),
+    );
+  }
+}
 
 /// Cover photo that fills its container, with the phone silhouette as fallback.
 class ListingPhoto extends StatelessWidget {
@@ -215,8 +262,7 @@ class ListingCard extends StatelessWidget {
     final ram = l['ram'] != null && '${l['ram']}'.trim().isNotEmpty
         ? '${l['ram']}'.trim()
         : null;
-    final storage =
-        l['storage'] != null && '${l['storage']}'.trim().isNotEmpty
+    final storage = l['storage'] != null && '${l['storage']}'.trim().isNotEmpty
         ? '${l['storage']}'.trim()
         : null;
     final specText = [ram, storage].whereType<String>().join(' · ');
