@@ -170,10 +170,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
 
     textPainter.paint(
       canvas,
-      Offset(
-        2 * dpr + hPad,
-        1 * dpr + (pillH - textPainter.height) / 2,
-      ),
+      Offset(2 * dpr + hPad, 1 * dpr + (pillH - textPainter.height) / 2),
     );
 
     final picture = recorder.endRecording();
@@ -254,7 +251,10 @@ class _BrowseMapViewState extends State<BrowseMapView> {
       innerR + 1.0 * dpr,
       Paint()..color = AppColors.white,
     );
-    final innerRect = Rect.fromCircle(center: center, radius: innerR - 1.0 * dpr);
+    final innerRect = Rect.fromCircle(
+      center: center,
+      radius: innerR - 1.0 * dpr,
+    );
 
     canvas.save();
     canvas.clipPath(Path()..addOval(innerRect));
@@ -528,11 +528,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
                         ),
                       ),
                     ),
-                    Container(
-                      width: 24,
-                      height: 1,
-                      color: AppColors.divider,
-                    ),
+                    Container(width: 24, height: 1, color: AppColors.divider),
                     InkWell(
                       borderRadius: const BorderRadius.vertical(
                         bottom: Radius.circular(14),
@@ -668,7 +664,8 @@ class _MapListingPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = listing['id'] as int;
     final inspected = listing['is_inspected'] == true;
-    final storage = listing['storage'] != null && '${listing['storage']}'.isNotEmpty
+    final storage =
+        listing['storage'] != null && '${listing['storage']}'.isNotEmpty
         ? '${listing['storage']}'
         : null;
     final condition = listing['condition_label'] != null
@@ -676,6 +673,7 @@ class _MapListingPreview extends StatelessWidget {
         : null;
     final subSpecs = [storage, condition].whereType<String>().join(' · ');
     final published = timeAgo(listing['published_at'] as String?);
+    final directions = marketplaceDirectionsUri(listing);
 
     return Material(
       color: AppColors.white,
@@ -771,35 +769,46 @@ class _MapListingPreview extends StatelessWidget {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 34,
-                            child: FilledButton.icon(
-                              onPressed: onTap,
-                              icon: const Icon(
-                                Icons.chat_bubble_outline_rounded,
-                                size: 14,
-                              ),
-                              label: const Text(
-                                'Chat',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
+                        // Directions, not chat. The button used to say "Chat"
+                        // and open the listing like the one beside it, so the
+                        // card offered the same action twice under two names
+                        // and promised a messaging feature the app does not
+                        // have. Where the listing is, is the thing a buyer
+                        // standing on a map actually wants next.
+                        if (directions != null) ...[
+                          Expanded(
+                            child: SizedBox(
+                              height: 34,
+                              child: FilledButton.icon(
+                                onPressed: () =>
+                                    openMarketplaceDirections(context, listing),
+                                icon: const Icon(
+                                  Icons.directions_outlined,
+                                  size: 14,
                                 ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: AppColors.white,
-                                padding: EdgeInsets.zero,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
+                                label: const Text(
+                                  'Directions',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: AppColors.white,
+                                  padding: EdgeInsets.zero,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
+                          const SizedBox(width: 8),
+                        ],
+                        // A listing with no place on it gets one full-width
+                        // button rather than a dead one beside a live one.
                         Expanded(
                           child: SizedBox(
                             height: 34,

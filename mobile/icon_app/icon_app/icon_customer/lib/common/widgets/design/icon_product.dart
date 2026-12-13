@@ -19,6 +19,17 @@ const double _kHeartSize = 32.0;
 /// Half the difference between the heart's paint and its touch area.
 const double _kHeartTapInset = (IconSize.minTap - _kHeartSize) / 2;
 
+/// The strip along the top of the photo that the discount badge and the heart
+/// sit in.
+///
+/// The photo starts below it rather than behind it. Product shots are supplied
+/// by the catalogue and some of them fill their frame edge to edge, so an
+/// overlay laid straight on top landed on the phone itself — the badge reading
+/// over a screenshot of a home screen. Giving the overlays a lane of their own
+/// costs every card the same sliver of photo, which is the point: the photos
+/// stay the same size as each other.
+const double _kOverlayLane = 22.0;
+
 enum IconProductCardStyle {
   standard,
   compact,
@@ -210,6 +221,10 @@ class IconProductCard extends StatelessWidget {
     final isPremium = style == IconProductCardStyle.premium;
     final isVideo = style == IconProductCardStyle.video;
 
+    /// Whether anything sits in the lane along the top of the photo.
+    final hasTopOverlay =
+        saving > 0 || promoLabel != null || onWishlist != null;
+
     return IconCard(
       onTap: onTap,
       borderColor: isPremium ? d.primary.withValues(alpha: 0.25) : d.border,
@@ -226,7 +241,15 @@ class IconProductCard extends StatelessWidget {
               padding: EdgeInsets.all(isVideo ? 0 : 6),
               child: Stack(
                 children: [
-                  Positioned.fill(
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    // A full-bleed photo keeps the whole panel; a product shot
+                    // on white starts below the overlay lane.
+                    top: (coverImage || isVideo || !hasTopOverlay)
+                        ? 0
+                        : _kOverlayLane,
                     child: LayoutBuilder(
                       builder: (_, c) => _maybeHero(
                         NetImage(
@@ -337,24 +360,34 @@ class IconProductCard extends StatelessWidget {
             // card beside it, and the card's own height became unpredictable.
             // The storage gives way by ellipsising instead; the chip, which is
             // the more important of the two, always keeps its place.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (tag != null) Flexible(child: _conditionChip(d, tag)),
-                if (tag != null && storage != null) const SizedBox(width: 6),
-                if (storage != null)
-                  Flexible(
-                    child: Text(
-                      storage,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: IconType.caption.copyWith(
-                        fontSize: 11,
-                        color: d.textSecondary,
+            LayoutBuilder(
+              builder: (context, box) => Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (tag != null) Flexible(child: _conditionChip(d, tag)),
+                  if (tag != null && storage != null) const SizedBox(width: 6),
+                  if (storage != null)
+                    // Laid out before the chip and bounded, so the chip gets
+                    // everything the storage does not need. Two Flexibles
+                    // split the row down the middle instead, whatever each
+                    // one's words came to, which is what cut "iCON Renewed"
+                    // down to "iCON Renew..." beside a "128 GB" that had room
+                    // to spare. The chip is the one that must not be cut: it
+                    // is the condition the phone is sold in.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
+                      child: Text(
+                        storage,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: IconType.caption.copyWith(
+                          fontSize: 11,
+                          color: d.textSecondary,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
 

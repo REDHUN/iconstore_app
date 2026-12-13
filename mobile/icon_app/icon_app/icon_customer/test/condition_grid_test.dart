@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/state/wishlist_controller.dart';
+import 'package:icon_customer/common/widgets/design/icon_primitives.dart';
 import 'package:icon_customer/core/theme.dart';
 import 'package:icon_customer/screens/shop/models/home_layout_model.dart';
 import 'package:icon_customer/screens/shop/widgets/condition_grid_section.dart';
@@ -138,13 +139,18 @@ void main() {
     await _pumpSection(tester, _conditionSection(title: 'Shop by Condition'));
 
     expect(find.text('Shop by Condition'), findsOneWidget);
-    for (final pair in const [
-      ['Brand New', 'Factory sealed'],
-      ['iCON Renewed', 'Quality tested & certified'],
-      ['Pre-Owned', 'Budget-friendly used phones'],
+    for (final label in const ['Brand New', 'iCON Renewed', 'Pre-Owned']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    // The server still sends a subtitle per tile; the tile does not draw it.
+    // Three tiles across a phone have room for a label, not a sentence each.
+    for (final blurb in const [
+      'Factory sealed',
+      'Quality tested & certified',
+      'Budget-friendly used phones',
     ]) {
-      expect(find.text(pair[0]), findsOneWidget);
-      expect(find.text(pair[1]), findsOneWidget);
+      expect(find.text(blurb, skipOffstage: false), findsNothing);
     }
   });
 
@@ -273,16 +279,27 @@ void main() {
       expect(_rowCount(tester), 1, reason: 'the design is three across');
     });
 
-    testWidgets('still three across on a 320dp phone', (tester) async {
-      // The title wraps to two lines now, so a narrow phone no longer forces
-      // the break on its own — the three choices stay side by side, which is
-      // how the section reads as a set.
+    testWidgets('still three across on a 360dp phone', (tester) async {
+      // The common Android width. Three across is the design and it holds
+      // here, which is what the threshold is tuned to.
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 360,
+      );
+      expect(_rowCount(tester), 1);
+    });
+
+    testWidgets('two columns on a 320dp phone', (tester) async {
+      // The glyph shares the title's line, so a third of a 320dp row is no
+      // longer enough for the title beside it. Two roomy tiles and an orphan
+      // beat three that cut the name of the store's own programme.
       await _pumpAt(
         tester,
         _conditionSection(title: 'Shop by Condition'),
         width: 320,
       );
-      expect(_rowCount(tester), 1);
+      expect(_rowCount(tester), greaterThan(1));
     });
 
     testWidgets('two columns once the text is scaled up', (tester) async {
@@ -356,6 +373,42 @@ void main() {
       ];
       expect(tops[1], closeTo(tops[0], 0.5));
       expect(tops[2], closeTo(tops[0], 0.5));
+    });
+
+    testWidgets('a tile is as tall as what is in it', (tester) async {
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 390,
+      );
+
+      final tile = find
+          .ancestor(
+            of: find.text('Brand New'),
+            matching: find.byType(IconPressable),
+          )
+          .first;
+      final height = tester.getSize(tile).height;
+      // 1dp of border and 11dp of padding top and bottom, the two lines
+      // reserved for the name, 8dp, and the count. The section used to size its tiles from the
+      // admin's aspect ratio, which padded the bottom of every one of them
+      // with dead space once the tile became a label rather than a card.
+      final content =
+          (11 + 1) * 2 +
+          tester.getSize(find.text('Brand New')).height +
+          8 +
+          tester
+              .getSize(
+                find
+                    .ancestor(
+                      of: find.text('2 phones'),
+                      matching: find.byType(Row),
+                    )
+                    .first,
+              )
+              .height;
+
+      expect(height, closeTo(content, 1.0));
     });
 
     testWidgets('no overflow on the smallest phone at the largest text', (

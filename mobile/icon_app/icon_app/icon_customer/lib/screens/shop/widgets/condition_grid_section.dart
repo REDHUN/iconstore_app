@@ -17,8 +17,11 @@ import '../models/home_layout_model.dart';
 ///
 /// All three tiles are plain cards: the only colour is the pastel chip behind
 /// each glyph, so no one condition is sold harder than the others. Each tile
-/// ends with how many phones sit behind it, which is the one fact that helps a
-/// shopper choose.
+/// is its glyph, its name and how many phones sit behind it — the count being
+/// the one fact that helps a shopper choose. The server's `subtitle` is not
+/// drawn: three tiles side by side on a phone have room for a label, not for
+/// a sentence each, and the wording it carried ("Factory sealed", "Quality
+/// tested & certified") repeats what the condition page itself says.
 class ConditionGridSection extends StatelessWidget {
   final HomeSectionModel section;
   final ValueChanged<NavActionModel> onAction;
@@ -31,13 +34,14 @@ class ConditionGridSection extends StatelessWidget {
   /// How much width one tile needs for its own words before the row has to
   /// break.
   ///
-  /// The binding constraint is the subtitle — "Quality tested & certified" —
-  /// not the title, which now wraps to two lines and fits a third of even a
-  /// 320dp phone. 64dp holds that subtitle across two lines at normal text
-  /// size, and the figure is multiplied by the text scale below, so the row
-  /// stays three-up on every ordinary phone and breaks to two columns only
-  /// once someone has asked for larger type.
-  static const _minTileContentWidth = 64.0;
+  /// The binding constraint is the title, which shares its line with the
+  /// glyph chip: the chip and its gap, plus room for the longest single word
+  /// of a title ("Renewed") on one of its two lines.
+  ///
+  /// Multiplied by the text scale below, so the row stays three-up on an
+  /// ordinary phone and breaks to two columns on a 320dp one, or once someone
+  /// has asked for larger type.
+  static const _minTileContentWidth = 78.0;
 
   /// The tile's own horizontal padding, both sides.
   static const _tilePadding = 11.0 * 2;
@@ -76,13 +80,11 @@ class ConditionGridSection extends StatelessWidget {
       needed: needed,
     );
 
-    // The admin's aspect ratio is kept as a floor, not as the height: a wide
-    // ratio on a three-up row leaves a tile too short for its own text, and a
-    // tile that clips its subtitle is worse than one a few pixels taller.
-    final tileWidth = (available - _gap * (columns - 1)) / columns;
-    final minTileHeight = cfg.aspectRatio > 0
-        ? (tileWidth / cfg.aspectRatio).clamp(0.0, 240.0)
-        : 0.0;
+    // The admin's `aspect_ratio` is deliberately not applied here. A tile is
+    // a glyph, a name and a count — a label, not a picture — so a ratio
+    // computed from the tile's width just padded the bottom of every tile
+    // with dead space. Every other setting the section carries is honoured;
+    // this one has nothing left to size.
 
     final rows = <List<int>>[];
     for (var i = 0; i < items.length; i += columns) {
@@ -126,7 +128,6 @@ class ConditionGridSection extends StatelessWidget {
                         Expanded(
                           child: _ConditionTile(
                             item: items[rows[r][c]],
-                            minHeight: minTileHeight,
                             onAction: onAction,
                           ),
                         ),
@@ -163,18 +164,15 @@ int _columnsFor({
 
 class _ConditionTile extends StatelessWidget {
   final Map<String, dynamic> item;
-  final double minHeight;
   final ValueChanged<NavActionModel> onAction;
 
-  static const _titleSize = 13.5;
-  static const _titleHeight = 1.15;
-  static const _subtitleHeight = 1.25;
+  /// The glyph chip, which now shares the title's line.
+  static const _glyph = 24.0;
 
-  const _ConditionTile({
-    required this.item,
-    required this.minHeight,
-    required this.onAction,
-  });
+  static const _titleSize = 13.0;
+  static const _titleHeight = 1.15;
+
+  const _ConditionTile({required this.item, required this.onAction});
 
   /// The icon and accent for a condition.
   ///
@@ -208,7 +206,6 @@ class _ConditionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
     final title = '${item['title'] ?? ''}'.trim();
-    final subtitle = '${item['subtitle'] ?? ''}'.trim();
     final phoneType = '${item['phone_type'] ?? ''}'.trim();
     final count = _count(item['count']);
     final visual = _visual(phoneType, title, d);
@@ -222,97 +219,86 @@ class _ConditionTile extends StatelessWidget {
         ? NavActionModel.fromJson(item['action'])
         : NavActionModel(type: 'condition', phoneType: phoneType, title: title);
 
-    // Every tile's text block is the same height, whatever its own words come
-    // to: two lines of title and two of subtitle, reserved. Without this the
-    // one-line titles ("Brand New", "Pre-Owned") sat a line lower than the
-    // two-line one ("iCON Renewed") and the three footers never lined up.
-    final scaler = MediaQuery.textScalerOf(context);
-    final titleBlock = scaler.scale(_titleSize) * _titleHeight * 2;
-    final subtitleBlock = subtitle.isEmpty
-        ? 0.0
-        : scaler.scale(IconType.badge.fontSize ?? 11) * _subtitleHeight * 2;
+    // Every tile reserves the same two lines for its name, whatever its own
+    // name comes to. Without this the one-line titles ("Brand New",
+    // "Pre-Owned") sat a line lower than the two-line one ("iCON Renewed")
+    // and the three footers never lined up.
+    final titleBlock =
+        MediaQuery.textScalerOf(context).scale(_titleSize) * _titleHeight * 2;
 
     return IconPressable(
       onTap: () => onAction(action),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: minHeight),
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: d.card,
-            borderRadius: BorderRadius.circular(IconRadius.xl),
-            border: Border.all(color: d.border),
-          ),
-          padding: const EdgeInsets.all(11),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: chip,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(visual.icon, size: 17, color: visual.accent),
-              ),
-              const Spacer(),
-              SizedBox(
-                height: titleBlock,
-                child: Text(
-                  title,
-                  // Two lines: "iCON Renewed" wraps rather than ellipsising.
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: IconType.title.copyWith(
-                    fontSize: _titleSize,
-                    fontWeight: FontWeight.w700,
-                    height: _titleHeight,
-                    color: d.textPrimary,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: d.card,
+          borderRadius: BorderRadius.circular(IconRadius.xl),
+          border: Border.all(color: d.border),
+        ),
+        padding: const EdgeInsets.all(11),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Glyph and name on one line. The glyph used to sit on a row of
+            // its own above the name, which cost every tile a line of height
+            // and read as two separate things rather than as one label.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: _glyph,
+                  height: _glyph,
+                  decoration: BoxDecoration(
+                    color: chip,
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  child: Icon(visual.icon, size: 15, color: visual.accent),
                 ),
-              ),
-              if (subtitle.isNotEmpty) ...[
-                const SizedBox(height: 3),
-                SizedBox(
-                  height: subtitleBlock,
-                  child: Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: IconType.badge.copyWith(
-                      fontWeight: FontWeight.w500,
-                      height: _subtitleHeight,
-                      color: d.textSecondary,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: SizedBox(
+                    height: titleBlock,
+                    child: Text(
+                      title,
+                      // Two lines: "iCON Renewed" wraps rather than
+                      // ellipsising.
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: IconType.title.copyWith(
+                        fontSize: _titleSize,
+                        fontWeight: FontWeight.w700,
+                        height: _titleHeight,
+                        color: d.textPrimary,
+                      ),
                     ),
                   ),
                 ),
               ],
-              const SizedBox(height: IconSpace.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      count > 0
-                          ? '$count ${count == 1 ? 'phone' : 'phones'}'
-                          : 'Coming soon',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: IconType.badge.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: visual.accent,
-                      ),
+            ),
+            const SizedBox(height: IconSpace.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    count > 0
+                        ? '$count ${count == 1 ? 'phone' : 'phones'}'
+                        : 'Coming soon',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.badge.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: visual.accent,
                     ),
                   ),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 13,
-                    color: visual.accent,
-                  ),
-                ],
-              ),
-            ],
-          ),
+                ),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 13,
+                  color: visual.accent,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
