@@ -20,7 +20,12 @@ class Motion {
   static const screen = Duration(milliseconds: 300);
 
   /// A card or row arriving in a list.
-  static const card = Duration(milliseconds: 380);
+  ///
+  /// 300, not 380: both the iCON design system and the mobile-design guidance
+  /// put ordinary transitions at 150–300ms, and this one runs on every card on
+  /// the home page at once. With [stagger] capped at eight steps the last card
+  /// in a grid now settles around 860ms after the page paints rather than 940.
+  static const card = Duration(milliseconds: 300);
 
   /// A full illustration settling into place.
   static const illustration = Duration(milliseconds: 650);

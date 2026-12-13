@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
-import '../../../theme/app_tokens.dart';
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
+import '../../../core/product_condition.dart';
 import '../animations/animated_favourite_button.dart';
 import '../common.dart' show AppHaptics, NetImage;
 import 'icon_primitives.dart';
@@ -12,6 +12,12 @@ import 'icon_primitives.dart';
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Product presentation: reusable card styles, rail, and responsive grid.
 /// ─────────────────────────────────────────────────────────────────────────────
+
+/// The painted diameter of the wishlist heart on a product card.
+const double _kHeartSize = 32.0;
+
+/// Half the difference between the heart's paint and its touch area.
+const double _kHeartTapInset = (IconSize.minTap - _kHeartSize) / 2;
 
 enum IconProductCardStyle {
   standard,
@@ -66,16 +72,100 @@ class IconProductCard extends StatelessWidget {
     this.onPlayVideo,
   });
 
-  /// Consistent main-axis height per card style for grids and horizontal rails.
+  /// Consistent main-axis height per card style for grids and horizontal rails,
+  /// at normal text size. Use [extentFor] to lay a card out; this is its base.
   static double heightForStyle(IconProductCardStyle style) => switch (style) {
-    IconProductCardStyle.compact => 238.0,
+    IconProductCardStyle.compact => 242.0,
     IconProductCardStyle.horizontal => 128.0,
     IconProductCardStyle.featured => 142.0,
-    IconProductCardStyle.premium => 272.0,
-    IconProductCardStyle.discount => 262.0,
-    IconProductCardStyle.video => 262.0,
+    IconProductCardStyle.premium => 276.0,
+    IconProductCardStyle.discount => 266.0,
+    IconProductCardStyle.video => 266.0,
     IconProductCardStyle.standard => IconSize.productCard,
   };
+
+  /// The sizes [_buildVertical] actually sets, so the arithmetic below tracks
+  /// the layout rather than the type scale's defaults.
+  static double _nameSize(IconProductCardStyle s) =>
+      s == IconProductCardStyle.compact ? 13.5 : 15.0;
+  static double _priceSize(IconProductCardStyle s) =>
+      s == IconProductCardStyle.compact ? 16.5 : 18.0;
+
+  /// The height of everything under the photograph, at [scaler].
+  ///
+  /// Measured from the rows [_buildVertical] lays out — the name on two lines,
+  /// the condition chip, the storage, the rating, the footnote and the two
+  /// prices — rather than guessed as a fraction of the card, so the figure
+  /// follows the font and the platform text-size setting instead of drifting
+  /// from them. The fixed gaps and the rating glyph do not scale and are added
+  /// flat.
+  ///
+  /// Every optional row is counted. A card with no rating then carries a little
+  /// slack rather than a photo bigger than its neighbour's — the photo panel
+  /// being the one thing that has to stay the same size down a grid.
+  ///
+  /// It is a deliberate over-estimate: every optional row is counted even
+  /// though most cards carry only some of them, so the figure is a ceiling on
+  /// what the type can need. That is what makes the direction of the error
+  /// safe. The photo panel is an [Expanded], so an over-estimate leaves it a
+  /// little *more* room as the text grows, where an under-estimate would take
+  /// the difference out of the picture.
+  static double _typeBlock(TextScaler scaler, IconProductCardStyle style) {
+    double text(double size, double height, {double lines = 1}) =>
+        scaler.scale(size) * height * lines;
+
+    return IconSpace
+            .sm // gap under the photo
+            +
+        text(_nameSize(style), 1.3, lines: 2) // the phone's name
+        +
+        5 +
+        text(11, 1.2) +
+        5 // condition chip, and its padding
+        +
+        3 +
+        text(11, 1.35) // rating
+        +
+        2 +
+        text(11.5, 1.3) // footnote
+        +
+        IconSpace.xs +
+        text(_priceSize(style), 1.2) // the selling price
+        +
+        text(12, 1.2); // what it was
+  }
+
+  /// The height a card of [style] needs at the text scale in [context].
+  ///
+  /// The photo panel is an [Expanded] inside the card, so anything the type
+  /// needs and does not get comes out of the picture: at a large text setting
+  /// the product shots quietly shrank, by different amounts in different
+  /// sections, and the one thing a grid of phones needs is for the phones to
+  /// be the same size. The card now grows by at least what its type grew by,
+  /// so the photograph never shrinks as the text gets bigger. It can end up
+  /// slightly larger — see [_typeBlock] on why the estimate errs that way on
+  /// purpose.
+  ///
+  /// Making every photo *identical*, rather than merely stable, needs the panel
+  /// to be a fixed height instead of an [Expanded]. That is a change to how the
+  /// card is built rather than to how it is measured, and it is not made here.
+  ///
+  /// This replaces `baseHeight + (scale - 1).clamp(0, 1) * 70`, which was
+  /// written out by hand in four places, with two different constants, neither
+  /// of them derivable from anything.
+  static double extentFor(BuildContext context, IconProductCardStyle style) {
+    final base = heightForStyle(style);
+    if (style == IconProductCardStyle.horizontal ||
+        style == IconProductCardStyle.featured) {
+      return base;
+    }
+    final grown =
+        _typeBlock(MediaQuery.textScalerOf(context), style) -
+        _typeBlock(TextScaler.noScaling, style);
+    // Capped at the design height: past roughly 2x the card is mostly words,
+    // and a grid of them scrolls worse than it reads.
+    return base + grown.clamp(0.0, base);
+  }
 
   /// Backward-compatible alias for the default vertical grid extent.
   static const gridExtent = IconSize.productCard;
@@ -132,6 +222,7 @@ class IconProductCard extends StatelessWidget {
           Expanded(
             child: IconImagePanel(
               radius: IconRadius.lg,
+              color: AppColors.transparent,
               padding: EdgeInsets.all(isVideo ? 0 : 6),
               child: Stack(
                 children: [
@@ -190,11 +281,15 @@ class IconProductCard extends StatelessWidget {
                     ),
                   if (onWishlist != null)
                     Positioned(
-                      right: -2,
-                      top: -2,
+                      // The heart paints 32 and accepts a tap across
+                      // [IconSize.minTap]; the extra hit area overflows
+                      // symmetrically, so the anchor moves out by half of it
+                      // to leave the visible circle where it has always been.
+                      right: -2 - _kHeartTapInset,
+                      top: -2 - _kHeartTapInset,
                       child: AnimatedFavouriteButton(
                         value: wishlisted,
-                        size: 32,
+                        size: _kHeartSize,
                         onChanged: onWishlist,
                       ),
                     ),
@@ -214,7 +309,6 @@ class IconProductCard extends StatelessWidget {
                         child: Text(
                           'Out of stock',
                           style: IconType.badge.copyWith(
-                            fontSize: 10,
                             color: AppColors.error,
                           ),
                         ),
@@ -230,27 +324,34 @@ class IconProductCard extends StatelessWidget {
             displayName(p['name']),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTokens.cardTitle.copyWith(
+            style: IconType.title.copyWith(
               fontSize: style == IconProductCardStyle.compact ? 13.5 : 15,
             ),
           ),
 
           if (tag != null || storage != null) ...[
             const SizedBox(height: 5),
-            Wrap(
-              spacing: 6,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            // One row, never two. This used to be a [Wrap], which dropped the
+            // storage onto its own line at a large text setting — so the
+            // condition chip sat at a different height on one card than on the
+            // card beside it, and the card's own height became unpredictable.
+            // The storage gives way by ellipsising instead; the chip, which is
+            // the more important of the two, always keeps its place.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (tag != null) _conditionChip(d, tag),
+                if (tag != null) Flexible(child: _conditionChip(d, tag)),
+                if (tag != null && storage != null) const SizedBox(width: 6),
                 if (storage != null)
-                  Text(
-                    storage,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(
-                      fontSize: 11,
-                      color: d.textSecondary,
+                  Flexible(
+                    child: Text(
+                      storage,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: IconType.caption.copyWith(
+                        fontSize: 11,
+                        color: d.textSecondary,
+                      ),
                     ),
                   ),
               ],
@@ -263,16 +364,21 @@ class IconProductCard extends StatelessWidget {
               children: [
                 Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
                 const SizedBox(width: 2),
-                Text(
-                  ratingCount > 0
-                      ? '${rating.toStringAsFixed(1)} (${ratingCount.toInt()})'
-                      : rating.toStringAsFixed(1),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IconType.caption.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: d.textPrimary,
+                // Flexible, because "4.6 (1,248)" at a large text setting is
+                // wider than a card in a two-up grid. Without it the row
+                // overflowed its own card rather than ellipsising.
+                Flexible(
+                  child: Text(
+                    ratingCount > 0
+                        ? '${rating.toStringAsFixed(1)} (${ratingCount.toInt()})'
+                        : rating.toStringAsFixed(1),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IconType.caption.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: d.textPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -314,7 +420,7 @@ class IconProductCard extends StatelessWidget {
                           inr(price),
                           maxLines: 1,
                           softWrap: false,
-                          style: AppTokens.price.copyWith(
+                          style: IconType.price.copyWith(
                             fontSize: style == IconProductCardStyle.compact
                                 ? 16.5
                                 : 18,
@@ -329,8 +435,8 @@ class IconProductCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: IconType.priceWas.copyWith(
                           fontSize: 12,
-                          color: AppTokens.textMuted,
-                          decorationColor: AppTokens.textMuted,
+                          color: d.textSecondary,
+                          decorationColor: d.textSecondary,
                         ),
                       ),
                   ],
@@ -371,6 +477,7 @@ class IconProductCard extends StatelessWidget {
             width: isFeatured ? 108 : 94,
             height: isFeatured ? 116 : 98,
             child: IconImagePanel(
+              color: AppColors.transparent,
               padding: const EdgeInsets.all(6),
               child: Stack(
                 children: [
@@ -443,21 +550,21 @@ class IconProductCard extends StatelessWidget {
     );
   }
 
-  /// The condition chip. A phone sold as new is tinted green and a used one
-  /// grey: the two differ in lightness as well as hue, so they are still told
-  /// apart where colour is not.
+  /// The condition chip, in the one colour pair that condition owns.
+  ///
+  /// [ProductCondition] decides which, from `phone_type` where the payload has
+  /// it. The three pairs differ in lightness as well as in hue, so they are
+  /// still told apart where colour is not.
   Widget _conditionChip(
     IconDesign d,
     String tag, {
     double verticalPadding = 2.5,
   }) {
-    final isNew = tag.toLowerCase().contains('new');
+    final condition = ProductCondition.of(product);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 7, vertical: verticalPadding),
       decoration: BoxDecoration(
-        color: isNew
-            ? AppTokens.chipNewBackground
-            : AppTokens.chipUsedBackground,
+        color: condition.chipBackground,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -467,7 +574,7 @@ class IconProductCard extends StatelessWidget {
         style: IconType.badge.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: isNew ? AppTokens.chipNewText : AppTokens.chipUsedText,
+          color: condition.chipForeground,
         ),
       ),
     );
@@ -493,38 +600,44 @@ class IconAddToCartButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
-    return AnimatedContainer(
+    final painted = AnimatedContainer(
       duration: motionOf(context, Motion.micro),
       curve: Motion.enter,
+      width: size,
+      height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: inCart ? IconPalette.accent : d.primary,
-        borderRadius: BorderRadius.circular(AppTokens.radiusControl),
+        borderRadius: BorderRadius.circular(IconRadius.md),
       ),
-      child: Material(
-        color: AppColors.transparent,
-        borderRadius: BorderRadius.circular(AppTokens.radiusControl),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            AppHaptics.light();
-            onTap();
-          },
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: AnimatedSwitcher(
-              duration: motionOf(context, Motion.micro),
-              transitionBuilder: (child, anim) =>
-                  ScaleTransition(scale: anim, child: child),
-              child: Icon(
-                inCart ? Icons.check_rounded : Icons.shopping_cart_outlined,
-                key: ValueKey(inCart),
-                size: inCart ? 19 : 17,
-                color: inCart ? IconPalette.onAccent : d.onPrimary,
-              ),
-            ),
-          ),
+      child: AnimatedSwitcher(
+        duration: motionOf(context, Motion.micro),
+        transitionBuilder: (child, anim) =>
+            ScaleTransition(scale: anim, child: child),
+        child: Icon(
+          inCart ? Icons.check_rounded : Icons.shopping_cart_outlined,
+          key: ValueKey(inCart),
+          size: inCart ? 19 : 17,
+          color: inCart ? IconPalette.onAccent : d.onPrimary,
         ),
+      ),
+    );
+
+    // The button is painted at [size] but accepts a tap across
+    // [IconSize.minTap]: the ink response is the larger box and the decoration
+    // is its centred child, so the card's layout is unchanged and the finger
+    // still gets Android's minimum.
+    return Semantics(
+      button: true,
+      label: inCart ? 'In cart' : 'Add to cart',
+      child: IconMinTapTarget(
+        size: size,
+        borderRadius: BorderRadius.circular(IconRadius.md),
+        onTap: () {
+          AppHaptics.light();
+          onTap();
+        },
+        child: painted,
       ),
     );
   }
@@ -573,13 +686,11 @@ class IconProductGrid extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final defaultCols = width >= 700 ? 4 : (width >= 520 ? 3 : 2);
     final cols = columns != null ? columns.clamp(1, 4) : defaultCols;
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final baseHeight = IconProductCard.heightForStyle(cardStyle);
     return SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: cols,
       mainAxisSpacing: IconSpace.grid,
       crossAxisSpacing: IconSpace.grid,
-      mainAxisExtent: baseHeight + (scale - 1).clamp(0, 1) * 70,
+      mainAxisExtent: IconProductCard.extentFor(context, cardStyle),
     );
   }
 }
@@ -611,11 +722,8 @@ class IconProductRail extends StatelessWidget {
     final resolvedWidth = (cardWidth != null && cardWidth! > 0)
         ? cardWidth!.clamp(132.0, 320.0)
         : defaultWidth;
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final baseHeight = IconProductCard.heightForStyle(cardStyle);
-
     return SizedBox(
-      height: baseHeight + (scale - 1).clamp(0, 1) * 70,
+      height: IconProductCard.extentFor(context, cardStyle),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: IconSpace.screen),

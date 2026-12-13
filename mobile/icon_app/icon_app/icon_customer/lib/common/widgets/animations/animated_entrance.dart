@@ -52,15 +52,23 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
       ..forward();
   }
 
-  /// Eased progress of the visible part of the timeline, 0 during the stagger.
-  double get _progress {
+  /// The visible part of the timeline, eased, with the stagger held at 0.
+  ///
+  /// An [Interval] rather than arithmetic in a builder, so the fade below can
+  /// be a [FadeTransition]: that paints through a composited opacity layer,
+  /// where a plain [Opacity] widget calls `saveLayer` on every frame it is
+  /// partly transparent. One card is cheap either way; a grid of them arriving
+  /// at once was not.
+  late final CurvedAnimation _progress = CurvedAnimation(
+    parent: _c,
+    curve: Interval(_staggerFraction, 1.0, curve: Motion.enter),
+  );
+
+  /// Where in the controller's timeline the visible part starts.
+  double get _staggerFraction {
     final total = (_delay + widget.duration).inMicroseconds;
-    if (total == 0) return 1;
-    final start = _delay.inMicroseconds / total;
-    if (start >= 1) return 1;
-    return Motion.enter.transform(
-      ((_c.value - start) / (1 - start)).clamp(0.0, 1.0),
-    );
+    if (total == 0) return 0;
+    return (_delay.inMicroseconds / total).clamp(0.0, 0.99);
   }
 
   @override
@@ -71,6 +79,7 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
 
   @override
   void dispose() {
+    _progress.dispose();
     _c.dispose();
     super.dispose();
   }
@@ -78,19 +87,20 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
   @override
   Widget build(BuildContext context) {
     if (reducedMotion(context)) return widget.child;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) {
-        final t = _progress;
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, widget.offset * (1 - t)),
-            child: child,
-          ),
-        );
-      },
-      child: widget.child,
+    return FadeTransition(
+      opacity: _progress,
+      // The lift stays an AnimatedBuilder: a transform is cheap to animate,
+      // and expressing it as a SlideTransition would mean a *fractional*
+      // offset, which is a different distance for a tall card than for a short
+      // one. 18 logical pixels is the design, whatever the card.
+      child: AnimatedBuilder(
+        animation: _progress,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, widget.offset * (1 - _progress.value)),
+          child: child,
+        ),
+        child: widget.child,
+      ),
     );
   }
 }

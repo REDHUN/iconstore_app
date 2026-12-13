@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The Store design tokens, as the Store home v6 design specifies them.
+/// The one definition of every colour the iCON design names.
 ///
-/// This file is the single definition of every value the design names. It is
-/// deliberately *not* a second palette sitting beside the app's existing one:
-/// [AppColors] and [IconDesign] read their brand values from here, so there is
-/// one hex per colour in the codebase and a change lands everywhere at once.
-/// A widget may use either surface; they cannot disagree.
+/// `AppColors` reads its brand values from here, `IconPalette` aliases
+/// `AppColors`, and `IconColors` and `IconBrand` alias `IconPalette`, so there
+/// is exactly one hex per colour in the codebase however a widget spells its
+/// way to it, and a change lands everywhere at once.
+///
+/// This file used to carry a second scale as well — its own `screenPadding`,
+/// `sectionGap`, `radiusCard`, `minTap` and type styles, which disagreed with
+/// `IconSpace`, `IconRadius`, `IconSize` and `IconType` by 4dp here and 8dp
+/// there. Ten of those members had no references at all and the rest had one
+/// or two; the one that was live put the trust strip on a 20dp gutter while
+/// every other section on the home page sat on 16. They are gone. Space,
+/// radius, size and type live in `core/design.dart`, and only there.
+///
+/// Nothing but colour belongs in this file.
 /// ─────────────────────────────────────────────────────────────────────────────
 class AppTokens {
   const AppTokens._();
-
-  // ── Colour ─────────────────────────────────────────────────────────────────
 
   /// Dark green. Buttons, headers, active states, the flash-sale ground.
   static const primary = Color(0xFF0E3B2C);
@@ -20,6 +27,15 @@ class AppTokens {
   /// Lime. Badges, small highlights, and text or icons on [primary] only —
   /// never a fill behind body text, where it cannot carry contrast.
   static const accent = Color(0xFFD7F171);
+
+  /// A quiet lime wash, for soft accent surfaces on white. Unlike [accent] it
+  /// is pale enough to sit behind text, which is what the iCON Renewed chip
+  /// needs.
+  static const accentSoft = Color(0xFFF2FBD6);
+
+  /// Content rendered on top of [accent] or [accentSoft]. Dark green, not
+  /// white: lime cannot carry white text.
+  static const onAccent = Color(0xFF0D382B);
 
   /// The page ground.
   static const background = Color(0xFFFFFFFF);
@@ -39,82 +55,21 @@ class AppTokens {
   /// Confirmations and savings.
   static const success = Color(0xFF1E6B3A);
 
-  /// The condition chip on a product card: green tint for a new phone, grey
-  /// for a refurbished one, so the two are told apart by lightness as well as
-  /// by hue.
+  /// The condition chip on a product card. The store sells phones in three
+  /// conditions and each gets its own pair, so no two of them can be read as
+  /// the same thing:
+  ///
+  ///  * Brand New — a green tint, the colour of something factory sealed.
+  ///  * iCON Renewed — the brand's own lime wash, because it is the store's
+  ///    own programme rather than a generic grade.
+  ///  * Pre-Owned — grey.
+  ///
+  /// The three differ in hue *and* in lightness, so they are still told apart
+  /// where colour is not: green mid, lime light, grey dark-neutral.
   static const chipNewBackground = Color(0xFFE3F1EA);
   static const chipNewText = Color(0xFF1E5A40);
+  static const chipRenewedBackground = accentSoft;
+  static const chipRenewedText = onAccent;
   static const chipUsedBackground = Color(0xFFEEF0EC);
   static const chipUsedText = Color(0xFF3E4A43);
-
-  // ── Type ───────────────────────────────────────────────────────────────────
-
-  /// Screen titles.
-  static const screenTitle = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.5,
-    height: 1.2,
-    color: text,
-  );
-
-  /// Section headings.
-  static const sectionTitle = TextStyle(
-    fontSize: 20,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.4,
-    height: 1.25,
-    color: text,
-  );
-
-  /// Card and row titles.
-  static const cardTitle = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.15,
-    height: 1.3,
-    color: text,
-  );
-
-  static const body = TextStyle(fontSize: 14, height: 1.42, color: text);
-
-  static const caption = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    height: 1.35,
-    color: textMuted,
-  );
-
-  /// The selling price.
-  static const price = TextStyle(
-    fontSize: 18,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.5,
-    height: 1.15,
-    color: text,
-  );
-
-  // ── Space, on an 8-pt grid ─────────────────────────────────────────────────
-
-  /// The horizontal gutter of the screen.
-  static const screenPadding = 20.0;
-
-  /// The gap between two top-level sections.
-  static const sectionGap = 32.0;
-
-  /// The padding inside a card.
-  static const cardPadding = 8.0;
-  static const cardPaddingWide = 12.0;
-
-  // ── Radius ─────────────────────────────────────────────────────────────────
-
-  static const radiusCard = 20.0;
-  static const radiusTile = 14.0;
-  static const radiusControl = 12.0;
-  static const radiusPill = 999.0;
-
-  // ── Touch ──────────────────────────────────────────────────────────────────
-
-  /// The smallest a tappable area may be, whatever it looks like.
-  static const minTap = 44.0;
 }

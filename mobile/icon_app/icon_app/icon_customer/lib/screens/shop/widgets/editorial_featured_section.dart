@@ -161,12 +161,11 @@ class _EditorialHeroCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(IconRadius.sm),
                     ),
                     child: Text(
-                      label.toUpperCase(),
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: IconType.badge.copyWith(
-                        fontSize: 10.5,
-                        letterSpacing: 0.4,
+                        letterSpacing: 0.2,
                         color: AppColors.onAccent,
                       ),
                     ),
@@ -273,12 +272,11 @@ class _EditorialMiniCard extends StatelessWidget {
           children: [
             if (promo != null) ...[
               Text(
-                promo.toUpperCase(),
+                promo,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: IconType.badge.copyWith(
-                  fontSize: 10,
-                  letterSpacing: 0.4,
+                  letterSpacing: 0.2,
                   color: d.primary,
                 ),
               ),

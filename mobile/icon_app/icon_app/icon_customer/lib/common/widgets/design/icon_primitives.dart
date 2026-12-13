@@ -63,6 +63,80 @@ class IconCard extends StatelessWidget {
   }
 }
 
+/// A small square control painted at one size and tapped at another.
+///
+/// The add-to-cart button on a product card and the filter glyph inside a 48dp
+/// search bar are drawn small on purpose — the layout around them is tight —
+/// but a 40dp target is under both platforms' floor. This lays the control out
+/// at [minTap] and centres the painted [child] inside it, so the finger gets
+/// the whole box while the button still *looks* like [size].
+///
+/// Flutter will not hit-test a position outside a render box, so the touch
+/// area genuinely has to be the layout size: an [OverflowBox] grows the paint
+/// and nothing else. Where the extra space cannot be spared, pass a smaller
+/// [minTap] rather than pretending.
+///
+/// Use it for a bare [InkWell] or [GestureDetector]. Material's own buttons
+/// already pad themselves to 48 and need none of this.
+class IconMinTapTarget extends StatelessWidget {
+  /// What the control paints.
+  final double size;
+
+  /// What it occupies, and therefore what accepts a tap. Defaults to
+  /// [IconSize.minTap], which clears Android's 48dp and iOS's 44pt at once.
+  final double minTap;
+
+  final VoidCallback? onTap;
+
+  /// Shapes the ripple. Square controls want their own corner radius so the
+  /// ink does not spill far past the painted button's corners.
+  final BorderRadius? borderRadius;
+
+  final String? tooltip;
+
+  /// The painted control, centred inside the touch area.
+  final Widget child;
+
+  const IconMinTapTarget({
+    super.key,
+    required this.size,
+    required this.child,
+    this.onTap,
+    this.minTap = IconSize.minTap,
+    this.borderRadius,
+    this.tooltip,
+  });
+
+  /// The side of the box this control occupies.
+  double get extent => size > minTap ? size : minTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = borderRadius == null
+        ? const CircleBorder()
+        : RoundedRectangleBorder(borderRadius: borderRadius!);
+
+    Widget response = Material(
+      color: AppColors.transparent,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        customBorder: shape,
+        onTap: onTap,
+        child: SizedBox(
+          width: extent,
+          height: extent,
+          child: Center(child: child),
+        ),
+      ),
+    );
+    if (tooltip != null && tooltip!.isNotEmpty) {
+      response = Tooltip(message: tooltip!, child: response);
+    }
+    return response;
+  }
+}
+
 /// Scales its child down a touch while a finger is on it.
 ///
 /// Distinct from a ripple: the ripple says *where*, the scale says *this whole

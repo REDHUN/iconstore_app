@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../core/colors/app_colors.dart';
 
 import '../../../core/design.dart';
-import '../../../theme/app_tokens.dart';
 import '../../../core/motion.dart';
 import '../common.dart' show AppHaptics, NetImage;
 import '../animations/animated_page_indicator.dart';
@@ -92,7 +91,17 @@ class _IconBannerCarouselState extends State<IconBannerCarousel> {
     _auto?.cancel();
     // Someone who has asked the system to cut animation does not want a
     // carousel moving under them either; the banners stay swipeable.
-    if (_count < 2 || !mounted || reducedMotion(context)) return;
+    //
+    // TickerMode is false while the Store sits offstage behind another tab,
+    // where a carousel advancing costs a frame a few seconds for something
+    // nobody can see. Reading it here also subscribes us, so
+    // didChangeDependencies re-arms when the tab comes back.
+    if (_count < 2 ||
+        !mounted ||
+        !TickerMode.valuesOf(context).enabled ||
+        reducedMotion(context)) {
+      return;
+    }
     _auto = Timer.periodic(widget.hold, (_) {
       if (!mounted || !_page.hasClients) return;
       _page.animateToPage(
@@ -346,7 +355,7 @@ class IconTrustIndicator extends StatelessWidget {
     // warranty" arrived as "12-month warr…" — a reassurance nobody can read
     // is worse than no strip at all. Nothing here ellipsises.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.screenPadding),
+      padding: IconSpace.screenH,
       child: Container(
         decoration: BoxDecoration(
           color: d.card,
@@ -380,8 +389,7 @@ class IconTrustIndicator extends StatelessWidget {
                           '${items[i]['label']}',
                           maxLines: 2,
                           textAlign: TextAlign.center,
-                          style: AppTokens.caption.copyWith(
-                            fontSize: 11.5,
+                          style: IconType.captionSm.copyWith(
                             fontWeight: FontWeight.w500,
                             height: 1.25,
                             color: d.textPrimary,
@@ -456,7 +464,6 @@ class IconCategoryItem extends StatelessWidget {
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: IconType.badge.copyWith(
-                fontSize: 11.5,
                 height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: d.textPrimary,

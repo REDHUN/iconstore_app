@@ -4,21 +4,21 @@ import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/design/icon_product.dart';
 import '../../../common/widgets/store_product_widgets.dart';
 import '../../../core/design.dart';
+import '../../../state/wishlist_controller.dart';
+import 'wishlist_card.dart';
 import '../models/home_layout_model.dart';
 
 /// Horizontal promotional featured product card using real backend pricing and stock.
 class FeaturedProductSection extends StatelessWidget {
   final HomeSectionModel section;
-  final bool Function(int productId) isWishlisted;
-  final void Function(int productId, bool wishlisted) onWishlist;
+  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
 
   const FeaturedProductSection({
     super.key,
     required this.section,
-    required this.isWishlisted,
-    required this.onWishlist,
+    required this.wishlist,
     required this.onProductTap,
   });
 
@@ -62,13 +62,17 @@ class FeaturedProductSection extends StatelessWidget {
             children: [
               for (var i = 0; i < cards.length; i++) ...[
                 if (i > 0) const SizedBox(height: IconSpace.md),
-                StoreProductCard(
-                  product: cards[i],
-                  style: IconProductCardStyle.featured,
-                  heroScope: scope,
-                  wishlisted: isWishlisted(cards[i]['id'] as int? ?? 0),
-                  onWishlist: (v) => onWishlist(cards[i]['id'] as int? ?? 0, v),
-                  onTap: () => onProductTap(cards[i], scope),
+                WishlistCard(
+                  wishlist: wishlist,
+                  productId: cards[i]['id'] as int? ?? 0,
+                  builder: (favourited, toggle) => StoreProductCard(
+                    product: cards[i],
+                    style: IconProductCardStyle.featured,
+                    heroScope: scope,
+                    wishlisted: favourited,
+                    onWishlist: toggle,
+                    onTap: () => onProductTap(cards[i], scope),
+                  ),
                 ),
               ],
             ],

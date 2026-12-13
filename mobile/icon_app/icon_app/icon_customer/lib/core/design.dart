@@ -225,7 +225,24 @@ class IconType {
     color: IconPalette.textSecondary,
   );
 
-  /// 11–12 sp semibold uppercase-ish. Badges and pills.
+  /// 11.5 sp. Dense metadata, where [caption] at 12.5 would wrap: the footnote
+  /// under a product name, a tile's subtitle, a trust-strip label.
+  ///
+  /// This exists because six call sites were each writing
+  /// `caption.copyWith(fontSize: 11.5)`. A size used that often is a role, and
+  /// a role belongs here where it can be changed once.
+  static const captionSm = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+    color: IconPalette.textSecondary,
+  );
+
+  /// 11–12 sp semibold. Badges and pills.
+  ///
+  /// 11 is the floor for anything a shopper has to *read*. A count badge —
+  /// "3", "99+" inside a 17dp pill — is a numeral rather than a label and sets
+  /// its own smaller size at the call site.
   static const badge = TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w600,

@@ -27,7 +27,7 @@ class AppColors {
   static const Color accent = AppTokens.accent;
 
   /// Quiet lime wash for soft accent surfaces on white.
-  static const Color accentSoft = Color(0xFFF2FBD6);
+  static const Color accentSoft = AppTokens.accentSoft;
 
   // ── Backgrounds & Surfaces ─────────────────────────────────────────────────
   /// Pure white page ground in light mode.
@@ -85,7 +85,7 @@ class AppColors {
   static const Color onPrimary = Color(0xFFFFFFFF);
 
   /// Content rendered on top of [accent].
-  static const Color onAccent = Color(0xFF0D382B);
+  static const Color onAccent = AppTokens.onAccent;
 
   /// Secondary text rendered on dark green brand surfaces.
   static const Color mutedOnDark = Color(0xFFA7BDB2);

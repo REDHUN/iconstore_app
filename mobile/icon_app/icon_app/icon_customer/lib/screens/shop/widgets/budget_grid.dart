@@ -139,8 +139,7 @@ class BudgetGridSection extends StatelessWidget {
                                     subtitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: IconType.caption.copyWith(
-                                      fontSize: 10.5,
+                                    style: IconType.captionSm.copyWith(
                                       color: fg.withValues(alpha: 0.66),
                                     ),
                                   ),

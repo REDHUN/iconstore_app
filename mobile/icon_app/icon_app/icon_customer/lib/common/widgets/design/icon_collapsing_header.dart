@@ -30,6 +30,14 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
   /// The window's top inset, which the header reserves itself.
   final double topInset;
 
+  /// The text scale the header's rows are laid out at.
+  ///
+  /// The three row heights are constants, so without this the header reserved
+  /// 48dp for a search bar that wanted 72 and the sliver clipped the
+  /// difference. The owning screen reads it from the same [MediaQuery] the
+  /// rows will, and a change to it rebuilds the delegate.
+  final double textScale;
+
   /// Whether a border is drawn along the bottom edge. Off at the very top of
   /// the page, so the header reads as part of the page until it starts to
   /// overlap content.
@@ -44,9 +52,16 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
     required this.topInset,
     required this.background,
     required this.borderColor,
+    this.textScale = 1.0,
     this.switcher,
     this.showBorder = true,
   });
+
+  /// How much taller the header's rows are than their design size.
+  ///
+  /// Capped with the search bar's own cap, so the two cannot disagree about
+  /// how tall the pinned row is.
+  double get _scale => textScale.clamp(1.0, 1.6);
 
   static const _gap = 10.0;
 
@@ -56,12 +71,15 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
   /// Top pad + switcher + gap + header + gap, when there is a switcher.
   double get _collapsibleHeight =>
       _topPad +
-      (switcher == null ? 0 : IconServiceSwitcher.height + _gap) +
-      IconAppHeader.height +
+      (switcher == null ? 0 : IconServiceSwitcher.height * _scale + _gap) +
+      IconAppHeader.height * _scale +
       _gap;
 
   /// Search bar + the gap below it.
-  double get _pinnedHeight => IconSearchBar.height + _gap;
+  double get _pinnedHeight => IconSearchBar.height * _scale + _gap;
+
+  /// The pinned row's height, which the search bar is laid out at.
+  double get _searchHeight => IconSearchBar.height * _scale;
 
   @override
   double get maxExtent => topInset + _collapsibleHeight + _pinnedHeight;
@@ -141,7 +159,7 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
               left: IconSpace.screen,
               right: IconSpace.screen,
               bottom: _gap,
-              height: IconSearchBar.height,
+              height: _searchHeight,
               child: searchBar,
             ),
           ],
@@ -155,6 +173,7 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(IconCollapsingHeader old) =>
+      old.textScale != textScale ||
       old.switcher != switcher ||
       old.header != header ||
       old.searchBar != searchBar ||

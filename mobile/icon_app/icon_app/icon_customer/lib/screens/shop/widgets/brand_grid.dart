@@ -123,7 +123,6 @@ class BrandGridSection extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: IconType.badge.copyWith(
-                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: d.textPrimary,
                         ),

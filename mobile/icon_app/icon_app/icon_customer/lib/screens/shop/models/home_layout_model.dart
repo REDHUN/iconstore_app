@@ -234,8 +234,8 @@ class HomeSectionConfig {
     this.accentColor,
     this.textColor,
     this.aspectRatio = 2.0,
-    this.paddingTop = 8,
-    this.paddingBottom = 8,
+    this.paddingTop = defaultPaddingVertical,
+    this.paddingBottom = defaultPaddingVertical,
     this.paddingHorizontal = 16,
     this.borderRadius = 16,
     this.autoScroll = true,
@@ -249,6 +249,19 @@ class HomeSectionConfig {
     this.ctaLabel,
     this.raw = const {},
   });
+
+  /// Half the gap between two sections, when the layout does not say.
+  ///
+  /// Each section pads itself top and bottom, so two adjacent sections put
+  /// twice this between them: 12 gives the 24dp the design system asks for.
+  /// It used to be 8, which made the live server-driven home page sit on a
+  /// 16dp rhythm while the fallback layout — which uses `IconSpace.section`
+  /// directly — sat on 24. The same page had two rhythms depending on which
+  /// endpoint had answered.
+  ///
+  /// A section that *does* carry a padding keeps it. Admin layouts are not
+  /// overridden here; this is only what applies when nothing was set.
+  static const defaultPaddingVertical = 12.0;
 
   factory HomeSectionConfig.fromJson(Object? rawValue) {
     final map = _asMap(rawValue);
@@ -277,10 +290,13 @@ class HomeSectionConfig {
       accentColor: _asStr(map['accent_color']),
       textColor: _asStr(map['text_color']),
       aspectRatio: _asDouble(map['aspect_ratio'], 2.0).clamp(0.2, 12.0),
-      paddingTop: _asDouble(pad['top'] ?? map['padding_top'], 8).clamp(0, 64),
+      paddingTop: _asDouble(
+        pad['top'] ?? map['padding_top'],
+        defaultPaddingVertical,
+      ).clamp(0, 64),
       paddingBottom: _asDouble(
         pad['bottom'] ?? map['padding_bottom'],
-        8,
+        defaultPaddingVertical,
       ).clamp(0, 64),
       paddingHorizontal: _asDouble(
         pad['horizontal'] ?? map['padding_horizontal'],

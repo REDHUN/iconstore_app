@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/colors/app_colors.dart';
 import '../../../core/format.dart';
+import '../../../core/product_condition.dart';
 import '../../../theme/app_tokens.dart';
 
 /// Device name, active variant summary, and the pricing line.
@@ -32,8 +33,10 @@ class ProductSummary extends StatelessWidget {
     // Keyed off the phone type rather than the label, because the label is the
     // storefront's wording and it changes: "iCON Renewed" lowercases to a
     // string that contains "new", so matching on text would mis-colour it.
-    final isNew = product['phone_type'] == 'new' ||
-        (product['phone_type'] == null && type.toLowerCase() == 'brand new');
+    // [ProductCondition] is the one place that rule lives, and it is what the
+    // chips on the product cards use, so the colour a phone wears in a list and
+    // on its own page are the same colour.
+    final condition = ProductCondition.of(product);
 
     // The condition class, stated plainly and without any certification
     // claim the business has not made. It rides on the variant line rather
@@ -43,9 +46,7 @@ class ProductSummary extends StatelessWidget {
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: isNew
-            ? AppTokens.chipNewBackground
-            : AppTokens.chipUsedBackground,
+        color: condition.chipBackground,
         borderRadius: BorderRadius.circular(7),
       ),
       child: Text(
@@ -54,7 +55,7 @@ class ProductSummary extends StatelessWidget {
           fontSize: 11.5,
           fontWeight: FontWeight.w600,
           height: 1.2,
-          color: isNew ? AppTokens.chipNewText : AppTokens.chipUsedText,
+          color: condition.chipForeground,
         ),
       ),
     );
