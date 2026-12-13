@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/design/icon_navigation.dart';
 import '../../../common/widgets/design/icon_product.dart';
 import '../../../core/design.dart';
+import '../../../state/wishlist_controller.dart';
 import '../models/home_layout_model.dart';
 import 'announcement_strip.dart';
 import 'banner_carousel_section.dart';
@@ -31,8 +32,10 @@ class HomeSectionRenderer extends StatelessWidget {
   final HomeSectionModel section;
   final Duration serverClockOffset;
   final List<Map<String, dynamic>> recentlyViewed;
-  final bool Function(int productId) isWishlisted;
-  final void Function(int productId, bool wishlisted) onWishlist;
+
+  /// Which phones are hearted. Each card listens to its own product's flag, so
+  /// filling a heart in rebuilds that card and nothing else.
+  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -44,8 +47,7 @@ class HomeSectionRenderer extends StatelessWidget {
     required this.section,
     required this.serverClockOffset,
     required this.recentlyViewed,
-    required this.isWishlisted,
-    required this.onWishlist,
+    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
     this.onOpenSearch,
@@ -108,8 +110,7 @@ class HomeSectionRenderer extends StatelessWidget {
         if (section.products.isEmpty) return const SizedBox.shrink();
         body = ProductCarouselSection(
           section: section,
-          isWishlisted: isWishlisted,
-          onWishlist: onWishlist,
+          wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
         );
@@ -120,8 +121,7 @@ class HomeSectionRenderer extends StatelessWidget {
           section: section,
           overrideStyle: IconProductCardStyle.compact,
           heroPrefix: 'compact',
-          isWishlisted: isWishlisted,
-          onWishlist: onWishlist,
+          wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
         );
@@ -155,8 +155,7 @@ class HomeSectionRenderer extends StatelessWidget {
         if (section.products.isEmpty) return const SizedBox.shrink();
         body = ProductGridSection(
           section: section,
-          isWishlisted: isWishlisted,
-          onWishlist: onWishlist,
+          wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
         );
@@ -178,8 +177,7 @@ class HomeSectionRenderer extends StatelessWidget {
       case 'featured_product':
         body = FeaturedProductSection(
           section: section,
-          isWishlisted: isWishlisted,
-          onWishlist: onWishlist,
+          wishlist: wishlist,
           onProductTap: onProductTap,
         );
 
@@ -195,8 +193,7 @@ class HomeSectionRenderer extends StatelessWidget {
         if (section.items.isEmpty) return const SizedBox.shrink();
         body = VideoCarouselSection(
           section: section,
-          isWishlisted: isWishlisted,
-          onWishlist: onWishlist,
+          wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
         );
@@ -205,8 +202,7 @@ class HomeSectionRenderer extends StatelessWidget {
         body = CountdownSaleSection(
           section: section,
           serverClockOffset: serverClockOffset,
-          isWishlisted: isWishlisted,
-          onWishlist: onWishlist,
+          wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
         );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:icon_customer/state/wishlist_controller.dart';
 import 'package:icon_customer/core/colors/app_colors.dart';
 import 'package:icon_customer/core/design.dart';
 import 'package:icon_customer/screens/shop/models/home_layout_model.dart';
@@ -61,6 +62,10 @@ HomeSectionModel _section(
   );
 }
 
+/// The renderer needs somewhere to read wishlist state from; these cases
+/// never change it.
+final _wishlist = WishlistController();
+
 void main() {
   test('design tokens match pure-white forest-green soft-lime palette', () {
     // The hexes now live in AppTokens, which the Store home design specifies;
@@ -104,8 +109,7 @@ void main() {
           section: sec,
           serverClockOffset: Duration.zero,
           recentlyViewed: const [],
-          isWishlisted: (_) => false,
-          onWishlist: (_, _) {},
+          wishlist: _wishlist,
           onProductTap: (_, _) {},
           onAction: (_) {},
         ),
@@ -138,8 +142,7 @@ void main() {
           section: sec,
           serverClockOffset: Duration.zero,
           recentlyViewed: const [],
-          isWishlisted: (_) => false,
-          onWishlist: (_, _) {},
+          wishlist: _wishlist,
           onProductTap: (_, _) {},
           onAction: (_) {},
         ),
@@ -161,8 +164,7 @@ void main() {
           section: sec,
           serverClockOffset: Duration.zero,
           recentlyViewed: const [],
-          isWishlisted: (_) => false,
-          onWishlist: (_, _) {},
+          wishlist: _wishlist,
           onProductTap: (_, _) {},
           onAction: (_) {},
         ),
@@ -176,8 +178,7 @@ void main() {
           section: sec,
           serverClockOffset: Duration.zero,
           recentlyViewed: [_sampleProduct(10, 'iPhone 14', 44999)],
-          isWishlisted: (_) => false,
-          onWishlist: (_, _) {},
+          wishlist: _wishlist,
           onProductTap: (_, _) {},
           onAction: (_) {},
         ),
@@ -211,8 +212,7 @@ void main() {
               section: trust,
               serverClockOffset: Duration.zero,
               recentlyViewed: const [],
-              isWishlisted: (_) => false,
-              onWishlist: (_, _) {},
+              wishlist: _wishlist,
               onProductTap: (_, _) {},
               onAction: (_) {},
             ),
@@ -220,8 +220,7 @@ void main() {
               section: compact,
               serverClockOffset: Duration.zero,
               recentlyViewed: const [],
-              isWishlisted: (_) => false,
-              onWishlist: (_, _) {},
+              wishlist: _wishlist,
               onProductTap: (_, _) {},
               onAction: (_) {},
             ),
@@ -246,8 +245,7 @@ void main() {
           section: sec,
           serverClockOffset: Duration.zero,
           recentlyViewed: const [],
-          isWishlisted: (_) => false,
-          onWishlist: (_, _) {},
+          wishlist: _wishlist,
           onProductTap: (_, _) {},
           onAction: (_) {},
         ),

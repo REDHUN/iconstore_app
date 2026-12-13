@@ -204,8 +204,7 @@ class _CategoryTile extends StatelessWidget {
                                 subtitle,
                                 maxLines: 1,
                                 softWrap: false,
-                                style: IconType.caption.copyWith(
-                                  fontSize: 11.5,
+                                style: IconType.captionSm.copyWith(
                                   color: fg.withValues(alpha: 0.68),
                                 ),
                               ),

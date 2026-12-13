@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:icon_customer/state/wishlist_controller.dart';
 import 'package:icon_customer/common/widgets/design/icon_product.dart';
 import 'package:icon_customer/core/api.dart';
 import 'package:icon_customer/core/theme.dart';
@@ -388,6 +389,10 @@ class _MockHomeApi extends ApiService {
   }
 }
 
+/// The renderer needs somewhere to read wishlist state from; these cases
+/// never change it.
+final _wishlist = WishlistController();
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -530,8 +535,7 @@ void main() {
                         section: sec,
                         serverClockOffset: layout.serverClockOffset,
                         recentlyViewed: const [],
-                        isWishlisted: (_) => false,
-                        onWishlist: (_, _) {},
+                        wishlist: _wishlist,
                         onProductTap: (_, _) {},
                         onAction: (a) => tappedAction = a,
                       ),

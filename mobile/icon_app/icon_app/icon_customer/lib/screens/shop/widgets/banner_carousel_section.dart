@@ -91,6 +91,11 @@ class _BannerCarouselSectionState extends State<BannerCarouselSection>
         !widget.section.config.autoScroll ||
         _banners.length < 2 ||
         !mounted ||
+        // Offstage: the shopper has switched to another tab and the Store is
+        // still mounted behind it. Reading TickerMode here is also what
+        // subscribes us to it, so didChangeDependencies re-arms on the way
+        // back.
+        !TickerMode.valuesOf(context).enabled ||
         reducedMotion(context)) {
       return;
     }

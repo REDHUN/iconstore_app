@@ -4,6 +4,8 @@ import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/design/icon_product.dart';
 import '../../../common/widgets/store_product_widgets.dart';
 import '../../../core/design.dart';
+import '../../../state/wishlist_controller.dart';
+import 'wishlist_card.dart';
 import '../models/home_layout_model.dart';
 
 /// Reusable horizontal product carousel supporting all card styles, View All,
@@ -14,8 +16,7 @@ class ProductCarouselSection extends StatelessWidget {
   final IconProductCardStyle? overrideStyle;
   final bool showCartAction;
   final String heroPrefix;
-  final bool Function(int productId) isWishlisted;
-  final void Function(int productId, bool wishlisted) onWishlist;
+  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -23,8 +24,7 @@ class ProductCarouselSection extends StatelessWidget {
   const ProductCarouselSection({
     super.key,
     required this.section,
-    required this.isWishlisted,
-    required this.onWishlist,
+    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
     this.overrideProducts,
@@ -67,14 +67,18 @@ class ProductCarouselSection extends StatelessWidget {
           itemBuilder: (_, i) {
             final p = products[i];
             final pid = p['id'] as int? ?? 0;
-            return StoreProductCard(
-              product: p,
-              style: style,
-              showCartAction: showCartAction,
-              heroScope: scope,
-              wishlisted: isWishlisted(pid),
-              onWishlist: (v) => onWishlist(pid, v),
-              onTap: () => onProductTap(p, scope),
+            return WishlistCard(
+              wishlist: wishlist,
+              productId: pid,
+              builder: (favourited, toggle) => StoreProductCard(
+                product: p,
+                style: style,
+                showCartAction: showCartAction,
+                heroScope: scope,
+                wishlisted: favourited,
+                onWishlist: toggle,
+                onTap: () => onProductTap(p, scope),
+              ),
             );
           },
         ),

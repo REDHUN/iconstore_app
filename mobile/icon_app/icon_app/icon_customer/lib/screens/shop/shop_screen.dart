@@ -23,6 +23,7 @@ import 'models/home_layout_model.dart';
 import 'shop_view_model.dart';
 import 'widgets/home_navigation.dart';
 import 'widgets/home_section_renderer.dart';
+import 'widgets/wishlist_card.dart';
 import 'widgets/no_deals_banner.dart';
 
 /// One static placeholder. The hint used to cycle through brand names, which
@@ -252,6 +253,9 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
       floating: true,
       delegate: IconCollapsingHeader(
         topInset: MediaQuery.of(context).padding.top,
+        // The header's rows are sized from constants; this is what lets them
+        // grow with the platform text-size setting instead of being clipped.
+        textScale: chromeScale(context),
         background: d.background,
         borderColor: d.border,
         switcher: widget.onSelectSection == null
@@ -309,8 +313,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                 section: sec,
                 serverClockOffset: state.serverClockOffset,
                 recentlyViewed: state.recentlyViewed,
-                isWishlisted: state.isWishlisted,
-                onWishlist: state.toggleWishlist,
+                wishlist: state.wishlist,
                 onProductTap: (p, scope) => _openProduct(
                   context,
                   p['id'],
@@ -366,13 +369,17 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
             final p = Map<String, dynamic>.from(items[i] as Map);
             final pid = p['id'] as int;
             final scope = 'section-$phoneType';
-            return StoreProductCard(
-              product: p,
-              heroScope: scope,
-              wishlisted: state.isWishlisted(pid),
-              onWishlist: (v) => state.toggleWishlist(pid, v),
-              onTap: () =>
-                  _openProduct(context, pid, heroScope: scope, product: p),
+            return WishlistCard(
+              wishlist: state.wishlist,
+              productId: pid,
+              builder: (favourited, toggle) => StoreProductCard(
+                product: p,
+                heroScope: scope,
+                wishlisted: favourited,
+                onWishlist: toggle,
+                onTap: () =>
+                    _openProduct(context, pid, heroScope: scope, product: p),
+              ),
             );
           },
         ),
@@ -517,16 +524,20 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   index: i,
                   playKey:
                       '${state.entranceKey}-${state.selectedBrand ?? 'all'}',
-                  child: StoreProductCard(
-                    product: p,
-                    heroScope: 'deals',
-                    wishlisted: state.isWishlisted(pid),
-                    onWishlist: (v) => state.toggleWishlist(pid, v),
-                    onTap: () => _openProduct(
-                      context,
-                      pid,
-                      heroScope: 'deals',
+                  child: WishlistCard(
+                    wishlist: state.wishlist,
+                    productId: pid,
+                    builder: (favourited, toggle) => StoreProductCard(
                       product: p,
+                      heroScope: 'deals',
+                      wishlisted: favourited,
+                      onWishlist: toggle,
+                      onTap: () => _openProduct(
+                        context,
+                        pid,
+                        heroScope: 'deals',
+                        product: p,
+                      ),
                     ),
                   ),
                 );
@@ -551,13 +562,21 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   state.newArrivals[i] as Map,
                 );
                 final pid = p['id'] as int;
-                return StoreProductCard(
-                  product: p,
-                  heroScope: 'new',
-                  wishlisted: state.isWishlisted(pid),
-                  onWishlist: (v) => state.toggleWishlist(pid, v),
-                  onTap: () =>
-                      _openProduct(context, pid, heroScope: 'new', product: p),
+                return WishlistCard(
+                  wishlist: state.wishlist,
+                  productId: pid,
+                  builder: (favourited, toggle) => StoreProductCard(
+                    product: p,
+                    heroScope: 'new',
+                    wishlisted: favourited,
+                    onWishlist: toggle,
+                    onTap: () => _openProduct(
+                      context,
+                      pid,
+                      heroScope: 'new',
+                      product: p,
+                    ),
+                  ),
                 );
               },
             ),
@@ -579,17 +598,21 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
               itemBuilder: (_, i) {
                 final p = state.recentlyViewed[i];
                 final pid = p['id'] as int;
-                return StoreProductCard(
-                  product: p,
-                  showCartAction: false,
-                  heroScope: 'recent',
-                  wishlisted: state.isWishlisted(pid),
-                  onWishlist: (v) => state.toggleWishlist(pid, v),
-                  onTap: () => _openProduct(
-                    context,
-                    pid,
-                    heroScope: 'recent',
+                return WishlistCard(
+                  wishlist: state.wishlist,
+                  productId: pid,
+                  builder: (favourited, toggle) => StoreProductCard(
                     product: p,
+                    showCartAction: false,
+                    heroScope: 'recent',
+                    wishlisted: favourited,
+                    onWishlist: toggle,
+                    onTap: () => _openProduct(
+                      context,
+                      pid,
+                      heroScope: 'recent',
+                      product: p,
+                    ),
                   ),
                 );
               },

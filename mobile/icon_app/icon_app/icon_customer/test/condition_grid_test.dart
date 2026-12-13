@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:icon_customer/state/wishlist_controller.dart';
 import 'package:icon_customer/core/theme.dart';
 import 'package:icon_customer/screens/shop/models/home_layout_model.dart';
 import 'package:icon_customer/screens/shop/widgets/condition_grid_section.dart';
@@ -21,7 +22,11 @@ Map<String, dynamic> _conditionSection({String? title}) => {
       'subtitle': 'Factory sealed',
       'bg_color': '#EEF4FF',
       'count': 4,
-      'action': {'type': 'condition', 'phone_type': 'new', 'title': 'Brand New'},
+      'action': {
+        'type': 'condition',
+        'phone_type': 'new',
+        'title': 'Brand New',
+      },
     },
     {
       'id': 'refurbished',
@@ -66,8 +71,7 @@ Future<NavActionModel?> _pumpSection(
             section: HomeSectionModel.fromJson(json),
             serverClockOffset: Duration.zero,
             recentlyViewed: const [],
-            isWishlisted: (_) => false,
-            onWishlist: (_, _) {},
+            wishlist: _wishlist,
             onProductTap: (_, _) {},
             onAction: (a) => tapped = a,
           ),
@@ -78,6 +82,54 @@ Future<NavActionModel?> _pumpSection(
   await tester.pump();
   return tapped;
 }
+
+Future<void> _pumpAt(
+  WidgetTester tester,
+  Map<String, dynamic> json, {
+  required double width,
+  double textScale = 1.0,
+}) async {
+  tester.view.physicalSize = Size(width * 3, 900 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(),
+      home: MediaQuery(
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: Scaffold(
+          body: SingleChildScrollView(
+            child: HomeSectionRenderer(
+              section: HomeSectionModel.fromJson(json),
+              serverClockOffset: Duration.zero,
+              recentlyViewed: const [],
+              wishlist: _wishlist,
+              onProductTap: (_, _) {},
+              onAction: (_) {},
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+/// How many distinct rows the three tiles are laid out on.
+int _rowCount(WidgetTester tester) {
+  final tops = <double>{};
+  for (final label in const ['Brand New', 'iCON Renewed', 'Pre-Owned']) {
+    tops.add(tester.getRect(find.text(label)).top.roundToDouble());
+  }
+  return tops.length;
+}
+
+/// The renderer needs somewhere to read wishlist state from; these cases
+/// never change it.
+final _wishlist = WishlistController();
 
 void main() {
   testWidgets('the three conditions are shown with their own wording', (
@@ -111,8 +163,7 @@ void main() {
               ),
               serverClockOffset: Duration.zero,
               recentlyViewed: const [],
-              isWishlisted: (_) => false,
-              onWishlist: (_, _) {},
+              wishlist: _wishlist,
               onProductTap: (_, _) {},
               onAction: (a) => tapped = a,
             ),
@@ -148,9 +199,175 @@ void main() {
     expect(find.text('Shop by Condition'), findsNothing);
   });
 
+  testWidgets('each tile says how many phones are behind it', (tester) async {
+    await _pumpSection(tester, _conditionSection(title: 'Shop by Condition'));
+
+    expect(find.text('4 phones'), findsOneWidget);
+    expect(find.text('11 phones'), findsOneWidget);
+    expect(find.text('2 phones'), findsOneWidget);
+  });
+
+  testWidgets('an empty condition says so instead of showing "0 phones"', (
+    tester,
+  ) async {
+    final json = _conditionSection(title: 'Shop by Condition');
+    (json['items'] as List)[0]['count'] = 0;
+    await _pumpSection(tester, json);
+
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('0 phones'), findsNothing);
+  });
+
+  testWidgets('the tiles hold on a small phone with scaled-up text', (
+    tester,
+  ) async {
+    // The admin's aspect ratio is a floor, not the height: a wide ratio or a
+    // large text setting must grow the tiles rather than clip their subtitle.
+    tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final json = _conditionSection(title: 'Shop by Condition');
+    (json['config'] as Map)['aspect_ratio'] = 2.0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: MediaQuery(
+          data: MediaQueryData.fromView(
+            tester.view,
+          ).copyWith(textScaler: const TextScaler.linear(1.6)),
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: HomeSectionRenderer(
+                section: HomeSectionModel.fromJson(json),
+                serverClockOffset: Duration.zero,
+                recentlyViewed: const [],
+                wishlist: _wishlist,
+                onProductTap: (_, _) {},
+                onAction: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the renderer counts condition_grid as a type it can draw', (
     tester,
   ) async {
     expect(HomeSectionRenderer.supportedTypes, contains('condition_grid'));
+  });
+
+  group('the row breaks before it clips a title', () {
+    testWidgets('three across on a normal phone', (tester) async {
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 390,
+      );
+      expect(_rowCount(tester), 1, reason: 'the design is three across');
+    });
+
+    testWidgets('still three across on a 320dp phone', (tester) async {
+      // The title wraps to two lines now, so a narrow phone no longer forces
+      // the break on its own — the three choices stay side by side, which is
+      // how the section reads as a set.
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 320,
+      );
+      expect(_rowCount(tester), 1);
+    });
+
+    testWidgets('two columns once the text is scaled up', (tester) async {
+      // At 1.5x there is not room for three, and three cramped tiles that clip
+      // their subtitles are worse than two roomy ones and an orphan.
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 390,
+        textScale: 1.5,
+      );
+      expect(_rowCount(tester), greaterThan(1));
+    });
+
+    testWidgets('the break keeps the order the server sent', (tester) async {
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 360,
+        textScale: 1.5,
+      );
+      final tops = [
+        for (final label in const ['Brand New', 'iCON Renewed', 'Pre-Owned'])
+          tester.getRect(find.text(label)).top,
+      ];
+      // Reading order is preserved: nothing above something that came before
+      // it in the payload.
+      expect(tops[0], lessThanOrEqualTo(tops[1]));
+      expect(tops[1], lessThanOrEqualTo(tops[2]));
+    });
+
+    testWidgets('no tile is singled out: all three share one card colour', (
+      tester,
+    ) async {
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 390,
+      );
+
+      final colours = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(ConditionGridSection),
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .where((d) => d.borderRadius == BorderRadius.circular(IconRadius.xl))
+          .map((d) => d.color)
+          .toList();
+
+      expect(colours, hasLength(3));
+      expect(colours.toSet(), hasLength(1));
+    });
+
+    testWidgets('the three footers sit on one line', (tester) async {
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 390,
+      );
+
+      // A one-line title must not lift its tile's count above a two-line
+      // title's: the text block below the glyph is a fixed height.
+      final tops = [
+        tester.getTopLeft(find.text('4 phones')).dy,
+        tester.getTopLeft(find.text('11 phones')).dy,
+        tester.getTopLeft(find.text('2 phones')).dy,
+      ];
+      expect(tops[1], closeTo(tops[0], 0.5));
+      expect(tops[2], closeTo(tops[0], 0.5));
+    });
+
+    testWidgets('no overflow on the smallest phone at the largest text', (
+      tester,
+    ) async {
+      await _pumpAt(
+        tester,
+        _conditionSection(title: 'Shop by Condition'),
+        width: 320,
+        textScale: 2.0,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }

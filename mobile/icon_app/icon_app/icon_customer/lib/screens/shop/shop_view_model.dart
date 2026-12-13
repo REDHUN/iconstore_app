@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 
 import '../../core/di/service_locator.dart';
+import '../../state/wishlist_controller.dart';
 import '../../repositories/shop_repository.dart';
 import 'models/home_layout_model.dart';
 
@@ -21,8 +22,19 @@ class ShopViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> _recentlyViewed = const [];
   String? _selectedBrand;
   int _entranceKey = 0;
-  final Set<int> _wishlistedIds = {};
   bool _disposed = false;
+
+  /// Which phones are hearted, one flag per phone.
+  ///
+  /// Deliberately *not* notified through this model: the home page sits inside
+  /// one listener, so telling the model a heart changed rebuilt the entire
+  /// scroll view. The model still owns the data — [WishlistController.onChanged]
+  /// reports every change back here — but only the card that was tapped is told
+  /// to redraw.
+  late final WishlistController wishlist = WishlistController(
+    onChanged: _recordWishlist,
+  );
+  final Set<int> _wishlistedIds = {};
 
   ShopViewModel({ShopRepository? repository})
     : _repository = repository ?? resolve<ShopRepository>();
@@ -41,6 +53,16 @@ class ShopViewModel extends ChangeNotifier {
   int get entranceKey => _entranceKey;
 
   bool isWishlisted(int productId) => _wishlistedIds.contains(productId);
+
+  /// Records what the controller reports, so the model stays the thing that
+  /// knows the answer. No [notifyListeners]: see [wishlist].
+  void _recordWishlist(int productId, bool wishlisted) {
+    if (wishlisted) {
+      _wishlistedIds.add(productId);
+    } else {
+      _wishlistedIds.remove(productId);
+    }
+  }
 
   List<dynamic> get banners => (_home?['banners'] ?? const []) as List;
   List<dynamic> get brands => (_home?['brands'] ?? const []) as List;
@@ -230,18 +252,13 @@ class ShopViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleWishlist(int productId, bool wishlisted) {
-    if (wishlisted) {
-      _wishlistedIds.add(productId);
-    } else {
-      _wishlistedIds.remove(productId);
-    }
-    notifyListeners();
-  }
+  void toggleWishlist(int productId, bool wishlisted) =>
+      wishlist.set(productId, wishlisted);
 
   @override
   void dispose() {
     _disposed = true;
+    wishlist.dispose();
     super.dispose();
   }
 }

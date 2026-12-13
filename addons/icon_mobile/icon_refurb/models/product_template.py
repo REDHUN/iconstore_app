@@ -47,10 +47,41 @@ class ProductTemplate(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super().create([self._phone_type_values(vals) for vals in vals_list])
+        products = super().create([self._phone_type_values(vals) for vals in vals_list])
+        products._sync_device_model_image()
+        return products
 
     def write(self, vals):
-        return super().write(self._phone_type_values(vals))
+        result = super().write(self._phone_type_values(vals))
+        if 'image_1920' in vals or 'device_model_id' in vals:
+            self._sync_device_model_image()
+        return result
+
+    def _sync_device_model_image(self):
+        """Give a device model the photo uploaded on a product that links to it.
+
+        Device models arrive from the GSMArena catalogue import carrying a
+        generic silhouette render, so "fill it in only when empty" would never
+        fire. The store's own photo of a handset is the better picture, so it
+        replaces the catalogue render.
+
+        The source is the lowest-numbered linked product that has a photo, not
+        whichever product was saved last. Two products can share a device model
+        (a "new" and a "refurbished" listing of the same handset), and without a
+        fixed rule the catalogue image would flip between them on every save.
+
+        Note this means a photo set by hand on the device model is overwritten
+        the next time a linked product's photo is saved. The product is the one
+        source of truth for the picture.
+        """
+        Product = self.env['product.template'].sudo()
+        for model in self.device_model_id:
+            # image_1920 is attachment-backed and so cannot be searched on;
+            # order by id in SQL, then pick the first one carrying a photo.
+            linked = Product.search([('device_model_id', '=', model.id)], order='id')
+            source = next((product for product in linked if product.image_1920), None)
+            if source and source.image_1920 != model.image_1920:
+                model.sudo().image_1920 = source.image_1920
 
     def _default_phone_name(self, phone_type):
         if not self.device_model_id:

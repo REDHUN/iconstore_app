@@ -8,6 +8,8 @@ import '../../../common/widgets/design/icon_product.dart';
 import '../../../common/widgets/store_product_widgets.dart';
 import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
+import '../../../state/wishlist_controller.dart';
+import 'wishlist_card.dart';
 import '../models/home_layout_model.dart';
 
 /// Server-time-synchronized countdown flash sale section.
@@ -17,8 +19,7 @@ import '../models/home_layout_model.dart';
 class CountdownSaleSection extends StatefulWidget {
   final HomeSectionModel section;
   final Duration serverClockOffset;
-  final bool Function(int productId) isWishlisted;
-  final void Function(int productId, bool wishlisted) onWishlist;
+  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -27,8 +28,7 @@ class CountdownSaleSection extends StatefulWidget {
     super.key,
     required this.section,
     required this.serverClockOffset,
-    required this.isWishlisted,
-    required this.onWishlist,
+    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
   });
@@ -51,7 +51,10 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
     super.initState();
     _scroll.addListener(_onScroll);
     _syncRemaining();
-    _startTicker();
+    // The ticker is armed in didChangeDependencies, not here: it asks whether
+    // the section is offstage, and an inherited widget cannot be read during
+    // initState. didChangeDependencies runs immediately after, so the clock
+    // still starts on the first frame.
   }
 
   void _onScroll() {
@@ -96,9 +99,20 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Stops the once-a-second rebuild while the Store is offstage behind
+    // another tab, and starts it again on the way back. The clock is re-read
+    // from the server offset on every tick, so nothing drifts while it is
+    // stopped — the next tick shows the right time, not a resumed one.
+    _startTicker();
+  }
+
   void _startTicker() {
     _ticker?.cancel();
     if (_endUtc == null || _expired) return;
+    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       final prevExpired = _expired;
@@ -159,10 +173,10 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
         'Prices go back up when time runs out';
     final scope = 'flash-${widget.section.id}';
     final productCount = products.length.clamp(0, cfg.limit);
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final cardHeight =
-        IconProductCard.heightForStyle(IconProductCardStyle.compact) +
-        (textScale - 1).clamp(0.0, 1.0) * 60.0;
+    final cardHeight = IconProductCard.extentFor(
+      context,
+      IconProductCardStyle.compact,
+    );
     final dotCount = (productCount / 2).ceil().clamp(1, 5);
 
     final outerHPad = cfg.paddingHorizontal > 0
@@ -300,9 +314,8 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
                     child: Row(
                       children: [
                         Text(
-                          'ENDS IN',
+                          'Ends in',
                           style: IconType.badge.copyWith(
-                            fontSize: 11.5,
                             letterSpacing: 0.8,
                             fontWeight: FontWeight.w700,
                             color: IconPalette.accent,
@@ -373,13 +386,19 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
                               final pid = p['id'] as int? ?? 0;
                               return SizedBox(
                                 width: cardWidth,
-                                child: StoreProductCard(
-                                  product: p,
-                                  style: IconProductCardStyle.compact,
-                                  heroScope: scope,
-                                  wishlisted: widget.isWishlisted(pid),
-                                  onWishlist: (v) => widget.onWishlist(pid, v),
-                                  onTap: () => widget.onProductTap(p, scope),
+                                child: WishlistCard(
+                                  wishlist: widget.wishlist,
+                                  productId: pid,
+                                  builder: (favourited, toggle) =>
+                                      StoreProductCard(
+                                        product: p,
+                                        style: IconProductCardStyle.compact,
+                                        heroScope: scope,
+                                        wishlisted: favourited,
+                                        onWishlist: toggle,
+                                        onTap: () =>
+                                            widget.onProductTap(p, scope),
+                                      ),
                                 ),
                               );
                             },

@@ -131,6 +131,32 @@ dynamic _route(http.Request r) {
   return {};
 }
 
+void _ignore(int _) {}
+
+/// The shell bar with three destinations, for the bottom-bar tests.
+Widget _bar({required int currentIndex}) => Scaffold(
+  bottomNavigationBar: IconBottomNavigation(
+    currentIndex: currentIndex,
+    onSelect: (_) {},
+    items: const [
+      IconNavItem(label: 'Home', icon: Icons.home_outlined),
+      IconNavItem(label: 'Search', icon: Icons.search),
+      IconNavItem(label: 'Profile', icon: Icons.person_outline),
+    ],
+  ),
+);
+
+/// Where each tab's label sits, left to right.
+List<Offset> _tabCentres(WidgetTester tester) => [
+  for (final label in ['Home', 'Search', 'Profile'])
+    tester.getCenter(
+      find.descendant(
+        of: find.byType(IconBottomNavigation),
+        matching: find.text(label),
+      ),
+    ),
+];
+
 Future<void> _pump(
   WidgetTester tester,
   Widget child, {
@@ -430,6 +456,37 @@ void main() {
       expect(picked, 1);
     });
 
+    testWidgets('the switcher grows with the text setting rather than '
+        'shrinking its labels', (tester) async {
+      Future<Size> switcherAt(double scale) async {
+        await _pump(
+          tester,
+          const Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 358,
+                child: IconServiceSwitcher(activeIndex: 0, onSelect: _ignore),
+              ),
+            ),
+          ),
+          textScale: scale,
+        );
+        return tester.getSize(find.byType(IconServiceSwitcher));
+      }
+
+      final normal = await switcherAt(1.0);
+      final labelAtNormal = tester.getSize(find.text('Marketplace')).height;
+
+      final scaled = await switcherAt(1.5);
+      final labelAtScale = tester.getSize(find.text('Marketplace')).height;
+
+      // The old control was a fixed 48 dp with every label in a scale-down
+      // FittedBox, so turning the text up made the words *smaller*.
+      expect(scaled.height, greaterThan(normal.height));
+      expect(labelAtScale, greaterThan(labelAtNormal));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the banner carousel keeps a 2:1 ratio', (tester) async {
       await _pump(
         tester,
@@ -608,6 +665,60 @@ void main() {
             IconBottomNavigation.bottomGap +
             34,
       );
+    });
+
+    testWidgets('every destination on the bar is named, not just the one you '
+        'are on', (tester) async {
+      await _pump(tester, _bar(currentIndex: 0));
+      for (final label in ['Home', 'Search', 'Profile']) {
+        expect(
+          find.descendant(
+            of: find.byType(IconBottomNavigation),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets('the tabs do not move when the selection does', (tester) async {
+      await _pump(tester, _bar(currentIndex: 0));
+      await tester.pumpAndSettle();
+      final before = _tabCentres(tester);
+
+      await _pump(tester, _bar(currentIndex: 2));
+      await tester.pumpAndSettle();
+      final after = _tabCentres(tester);
+
+      // A tab that slides out from under the finger as the bar re-lays itself
+      // is the reason the slots are fixed.
+      for (var i = 0; i < before.length; i++) {
+        expect(after[i].dx, closeTo(before[i].dx, 0.5));
+        expect(after[i].dy, closeTo(before[i].dy, 0.5));
+      }
+      // Equal slots: the gaps between the three centres match.
+      expect(
+        before[1].dx - before[0].dx,
+        closeTo(before[2].dx - before[1].dx, 0.5),
+      );
+    });
+
+    testWidgets('the bar grows with the text setting instead of clipping', (
+      tester,
+    ) async {
+      await _pump(tester, _bar(currentIndex: 0));
+      final normal = tester.getSize(find.byType(IconBottomNavigation)).height;
+
+      await _pump(
+        tester,
+        _bar(currentIndex: 0),
+        size: const Size(320, 640),
+        textScale: 2.0,
+      );
+      final scaled = tester.getSize(find.byType(IconBottomNavigation)).height;
+
+      expect(scaled, greaterThan(normal));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the search bar is 48 dp and opens on tap', (tester) async {
