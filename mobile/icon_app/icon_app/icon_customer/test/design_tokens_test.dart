@@ -121,10 +121,12 @@ void main() {
   });
 
   group('brand typography', () {
-    testWidgets('the header title is set in sentence case', (tester) async {
+    testWidgets('the header title is set in caps, and still read as a word', (
+      tester,
+    ) async {
       // The logo image carries the "iCON" wordmark and the header drops that
-      // prefix from the text, so the word beside it was being rendered as
-      // "STORE". Uppercasing is the app raising its voice for no reason.
+      // prefix from the text, so what is left is set in caps as part of the
+      // lockup. A screen reader gets the word, not five letters.
       await tester.pumpWidget(
         MaterialApp(
           theme: buildTheme(),
@@ -133,8 +135,15 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Store'), findsOneWidget);
-      expect(find.text('STORE'), findsNothing);
+      expect(find.text('STORE'), findsOneWidget);
+
+      final handle = tester.ensureSemantics();
+      expect(
+        find.bySemanticsLabel('Store'),
+        findsOneWidget,
+        reason: 'the caps must not reach the screen reader',
+      );
+      handle.dispose();
     });
   });
 
