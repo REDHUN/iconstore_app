@@ -213,6 +213,21 @@ class IconHomeLayout(models.Model):
             },
         }
 
+    def reorder_sections(self, previous_ids, ordered_ids):
+        """Save the complete layout order, including hidden sections, in one transaction."""
+        self.ensure_one()
+        self.check_access('write')
+        sections = self.with_context(active_test=False).section_ids.sorted(
+            key=lambda section: (section.sequence, section.id))
+        if sections.ids != previous_ids or sorted(previous_ids) != sorted(ordered_ids):
+            raise UserError(_('The section list changed. Review the refreshed order and try again.'))
+        by_id = {section.id: section for section in sections}
+        for index, section_id in enumerate(ordered_ids, start=1):
+            section = by_id[section_id]
+            if section.sequence != index * 10:
+                section.sequence = index * 10
+        return True
+
     def action_publish(self, notes=None):
         """Atomically validate and publish a new immutable layout version."""
         for rec in self:

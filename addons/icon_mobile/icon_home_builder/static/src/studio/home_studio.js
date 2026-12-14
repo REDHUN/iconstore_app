@@ -62,6 +62,8 @@ export class IconHomeStudio extends Component {
              * sections are in it, because that is all the app ever gets.
              */
             payload: null,
+            previewError: null,
+            previewSectionId: null,
             selectedId: null,
             /** The section being dragged, while a drag is in flight. */
             draggingId: null,
@@ -123,15 +125,7 @@ export class IconHomeStudio extends Component {
             );
             // The same call the full-screen preview makes, so the studio and
             // that screen can never show different things.
-            try {
-                this.state.payload = await this.orm.call(
-                    "icon.home.layout", "get_preview_payload", [[this.state.layoutId]]);
-            } catch {
-                // A payload that cannot be resolved -- a broken collection, a
-                // missing image -- must not take the whole studio down. The
-                // sketches still draw, so the page stays editable.
-                this.state.payload = null;
-            }
+            await this.loadPreview();
             const stillThere = this.state.sections.some((s) => s.id === this.state.selectedId);
             if (!keepSelection || !stillThere) {
                 this.state.selectedId = this.state.sections.length ? this.state.sections[0].id : null;
@@ -235,6 +229,11 @@ export class IconHomeStudio extends Component {
         return this.hasDraftChanges && Boolean(this.state.layout?.active_version_id);
     }
 
+    get canPublish() {
+        return Boolean(this.state.layout && !this.state.loading && !this.state.busy &&
+            !this.state.error && (!this.state.layout.active_version_id || this.hasDraftChanges));
+    }
+
     get selected() {
         return this.state.sections.find((s) => s.id === this.state.selectedId) || null;
     }
@@ -282,9 +281,7 @@ export class IconHomeStudio extends Component {
     // ------------------------------------------------------------------
     // reordering
     //
-    // Sequence is written only when the order actually changed, and in one
-    // call per moved section, so a drag that ends where it started costs
-    // nothing.
+    // Save the complete order in one transaction when the order changes.
     // ------------------------------------------------------------------
     onDragStart(section, ev) {
         this.state.draggingId = section.id;
@@ -332,22 +329,29 @@ export class IconHomeStudio extends Component {
         if (!dragging || this.state.busy) {
             return;
         }
+        await this.saveOrder();
+    }
+
+    async moveSection(section, offset) {
+        this.closeRowMenu();
+        const rows = this.state.sections;
+        const from = rows.findIndex((row) => row.id === section.id);
+        const to = from + offset;
+        if (this.state.busy || from < 0 || to < 0 || to >= rows.length) return;
+        rows.splice(to, 0, ...rows.splice(from, 1));
+        await this.saveOrder();
+    }
+
+    async saveOrder() {
+        const rows = this.state.sections;
+        const previous = [...rows].sort((a, b) => a.sequence - b.sequence || a.id - b.id);
+        if (rows.every((row, i) => row.id === previous[i].id)) return;
         this.state.busy = true;
         try {
-            // Sequence numbers are rewritten in tens, the Odoo convention,
-            // which leaves room to insert without renumbering everything.
-            const writes = [];
-            this.state.sections.forEach((section, index) => {
-                const sequence = (index + 1) * 10;
-                if (section.sequence !== sequence) {
-                    section.sequence = sequence;
-                    writes.push(this.orm.write("icon.home.section", [section.id], { sequence }));
-                }
-            });
-            if (writes.length) {
-                await Promise.all(writes);
-                await this.load();
-            }
+            await this.orm.call("icon.home.layout", "reorder_sections", [
+                [this.state.layoutId], previous.map((row) => row.id), rows.map((row) => row.id),
+            ]);
+            await this.load();
         } catch (error) {
             this.notification.add(error?.data?.message || _t("The new order could not be saved."),
                 { type: "danger" });
@@ -539,7 +543,7 @@ export class IconHomeStudio extends Component {
     }
 
     async publish() {
-        if (this.state.busy || !this.state.layoutId) {
+        if (!this.canPublish) {
             return;
         }
         this.state.busy = true;
@@ -563,12 +567,31 @@ export class IconHomeStudio extends Component {
      * all the dialog would be an empty phone, which says nothing about why, so
      * that case is reported here instead of being drawn.
      */
-    openPreview() {
+    async loadPreview() {
+        try {
+            this.state.payload = await this.orm.call(
+                "icon.home.layout", "get_preview_payload", [[this.state.layoutId]]);
+            this.state.previewError = null;
+            this.state.previewSectionId = null;
+        } catch (error) {
+            this.state.payload = null;
+            this.state.previewError = error?.data?.message || error?.message ||
+                _t("Check the draft content and your connection, then retry.");
+            const id = error?.data?.context?.section_id;
+            this.state.previewSectionId = this.state.sections.some((row) => row.id === id) ? id : null;
+        }
+    }
+
+    async openPreview() {
+        if (this.state.loading || this.state.busy) return;
         if (!this.state.payload) {
-            this.notification.add(
-                _t("The preview could not be built. Reopen Studio to try again."),
-                { type: "warning" });
-            return;
+            this.state.busy = true;
+            try {
+                await this.loadPreview();
+            } finally {
+                this.state.busy = false;
+            }
+            if (!this.state.payload) return;
         }
         this.dialog.add(IconStudioPreviewDialog, {
             sections: this.liveSections,

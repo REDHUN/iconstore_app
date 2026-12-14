@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:dio/dio.dart';
+import 'support/mock_network.dart';
 import 'package:icon_customer/core/app_prefs.dart';
 import 'package:icon_customer/core/theme.dart';
 import 'package:icon_customer/main.dart';
@@ -85,8 +85,8 @@ final _listing = {
   'is_saved': false,
 };
 
-dynamic _route(http.Request r) {
-  final p = r.url.path.replaceFirst('/api/v1', '');
+dynamic _route(RequestOptions r) {
+  final p = r.uri.path.replaceFirst('/api/v1', '');
   if (p == '/market/listings')
     return {
       'items': [
@@ -192,24 +192,7 @@ dynamic _route(http.Request r) {
     };
   }
   if (p == '/home') {
-    return {
-      'sell_models': _models,
-      'deals': _products,
-      'market_listings': [_listing],
-      'repair_issues': [
-        for (final n in [
-          'Screen',
-          'Battery',
-          'Back panel',
-          'Charging port',
-          'Back camera',
-          'Front camera',
-          'Speaker',
-          'Microphone',
-        ])
-          {'id': n.length, 'name': n},
-      ],
-    };
+    return {'deals': _products};
   }
   if (p == '/stores') {
     return [
@@ -460,11 +443,13 @@ Future<void> _show(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  final client = MockClient(
-    (r) async => http.Response(
+  final client = MockAdapter(
+    (r) async => ResponseBody.fromString(
       jsonEncode({'ok': true, 'data': _route(r)}),
       200,
-      headers: {'content-type': 'application/json'},
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
     ),
   );
 
@@ -492,7 +477,7 @@ void main() {
   };
   for (final e in screens.entries) {
     testWidgets('renders ${e.key} without layout errors', (tester) async {
-      await http.runWithClient(() => _show(tester, e.value()), () => client);
+      await runWithClient(() => _show(tester, e.value()), () => client);
       expect(tester.takeException(), isNull);
     });
   }
@@ -510,7 +495,7 @@ void main() {
   };
   for (final e in pushedRoots.entries) {
     testWidgets('${e.key} brings its own Scaffold', (tester) async {
-      await http.runWithClient(() => _show(tester, e.value()), () => client);
+      await runWithClient(() => _show(tester, e.value()), () => client);
       expect(
         find.byType(Scaffold),
         findsAtLeastNWidgets(1),
@@ -522,7 +507,7 @@ void main() {
   testWidgets('one bar reaches every destination and is never swapped', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const MainShell());
       final bar = find.byType(IconBottomNavigation);
       expect(bar, findsOneWidget);
@@ -566,7 +551,7 @@ void main() {
   testWidgets('the account is on the bar and also reachable from the header', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const MainShell());
       final bar = find.byType(IconBottomNavigation);
 
@@ -587,7 +572,7 @@ void main() {
   testWidgets('one bar keeps the service switcher on the three services', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const MainShell());
       final bar = find.byType(IconBottomNavigation);
       final switcher = find.byType(IconServiceSwitcher);
@@ -641,7 +626,7 @@ void main() {
   testWidgets(
     'repair: tapping an issue navigates to Select Brand then Select Model',
     (tester) async {
-      await http.runWithClient(() async {
+      await runWithClient(() async {
         await _show(tester, const RepairStartScreen());
         for (var i = 0; i < 6; i++) {
           await tester.pump(const Duration(milliseconds: 50));
@@ -674,13 +659,17 @@ void main() {
   testWidgets('repair: the store option shows store branches when selected', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       // The place selector sits on the booking step, not on the landing
       // screen: step one only picks the fault and the phone.
       await _show(
         tester,
         const RepairBookingScreen(
-          model: {'id': 1, 'name': 'iPhone 16', 'display_name': 'Apple iPhone 16'},
+          model: {
+            'id': 1,
+            'name': 'iPhone 16',
+            'display_name': 'Apple iPhone 16',
+          },
           prices: [
             {
               'id': 1,
@@ -722,7 +711,7 @@ void main() {
   });
 
   testWidgets('post ad: validation asks for a photo first', (tester) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const PostListingScreen());
       await tester.tap(find.text('Post my ad'));
       await tester.pump();
@@ -734,7 +723,7 @@ void main() {
   testWidgets('owner sees edit / mark as sold, buyer sees call / WhatsApp', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const ListingScreen(listingId: 8));
       expect(find.text('Mark as sold'), findsOneWidget);
       await _show(tester, ListingScreen(key: UniqueKey(), listingId: 7));
@@ -749,7 +738,7 @@ void main() {
   testWidgets('the classic layout still has all three of its bars', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const MainShell(style: NavStyle.classic));
 
       // Layer one: Home / Search / Profile.
@@ -782,7 +771,7 @@ void main() {
   testWidgets('the classic market bar switches between its four tabs', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const MarketScreen(classicBar: true));
       expect(find.text('Marketplace'), findsOneWidget);
       for (final (tab, heading) in [
@@ -810,7 +799,7 @@ void main() {
   testWidgets('market is the feed; its bar became header actions', (
     tester,
   ) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const MarketScreen());
       expect(find.text('Marketplace'), findsOneWidget);
       expect(find.text('All India'), findsOneWidget);
@@ -831,7 +820,7 @@ void main() {
   });
 
   testWidgets('the per-user lists are gathered under Account', (tester) async {
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       await _show(tester, const AccountScreen());
       // Saved ads and my ads came off the market bar; sell requests had no
       // entry point at all.
@@ -850,7 +839,7 @@ void main() {
 
   testWidgets('the heart fills once the ad is saved', (tester) async {
     final market = MarketState();
-    await http.runWithClient(() async {
+    await runWithClient(() async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -881,13 +870,15 @@ void main() {
   testWidgets('loading states render shimmers without layout errors', (
     tester,
   ) async {
-    final slowClient = MockClient(
+    final slowClient = MockAdapter(
       (r) => Future.delayed(
         const Duration(milliseconds: 500),
-        () => http.Response(
+        () => ResponseBody.fromString(
           jsonEncode({'ok': true, 'data': _route(r)}),
           200,
-          headers: {'content-type': 'application/json'},
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
         ),
       ),
     );
@@ -903,7 +894,7 @@ void main() {
       () => const SellRequestDetail(id: 1),
     ];
     for (final build in loadingScreens) {
-      await http.runWithClient(() async {
+      await runWithClient(() async {
         await _show(tester, build());
         expect(find.byType(Shimmer), findsWidgets);
         expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -921,7 +912,7 @@ void main() {
       await AppPrefs.addRecentProduct(
         Map<String, dynamic>.from(_products.first),
       );
-      await http.runWithClient(() async {
+      await runWithClient(() async {
         await _show(tester, const ShopScreen());
         await tester.dragUntilVisible(
           find.text('Recently viewed'),

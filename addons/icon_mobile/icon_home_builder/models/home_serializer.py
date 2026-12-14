@@ -42,7 +42,7 @@ def safe_image_url(record, field='image_512'):
     check_field = field.replace('512', '128').replace('1024', '128') if ('512' in field or '1024' in field) else field
     if check_field not in record._fields:
         check_field = field
-    if not record[check_field]:
+    if not record.with_context(bin_size=True)[check_field]:
         return None
     unique = ''
     if record.write_date:

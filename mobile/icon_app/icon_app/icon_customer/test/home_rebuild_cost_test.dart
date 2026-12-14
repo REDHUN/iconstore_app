@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:dio/dio.dart';
+import 'support/mock_network.dart';
 import 'package:icon_customer/common/widgets/animations/animated_favourite_button.dart';
 import 'package:icon_customer/core/theme.dart';
 import 'package:icon_customer/screens/shop/shop_screen.dart';
@@ -45,19 +45,19 @@ Map<String, dynamic> _payload({int sections = 4}) {
   };
 }
 
-MockClient _clientWith(int sections) => MockClient((r) async {
-  final path = r.url.path.replaceFirst('/api/v1', '');
+MockAdapter _clientWith(int sections) => MockAdapter((r) async {
+  final path = r.uri.path.replaceFirst('/api/v1', '');
   if (path == '/home') {
-    return http.Response(
+    return ResponseBody.fromString(
       jsonEncode({'ok': true, 'data': _payload(sections: sections)}),
       200,
-      headers: {'content-type': 'application/json'},
+      headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
     );
   }
-  return http.Response(
+  return ResponseBody.fromString(
     jsonEncode({'ok': true, 'data': {}}),
     200,
-    headers: {'content-type': 'application/json'},
+    headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
   );
 });
 
@@ -74,7 +74,7 @@ Future<int> _rebuildsOnWishlistTap(
   var count = 0;
   final previousPrint = debugPrint;
 
-  await http.runWithClient(() async {
+  await runWithClient(() async {
     await tester.pumpWidget(
       MultiProvider(
         providers: [

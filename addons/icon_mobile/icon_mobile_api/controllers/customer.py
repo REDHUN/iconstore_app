@@ -173,18 +173,11 @@ class IconMobileCustomerApi(http.Controller):
     @api_route('/home')
     def home(self, payload, session):
         env = request.env
-        Model = env['icon.device.model'].sudo()
         products = env['product.template'].sudo().search(self._store_domain())
         return {
             'brands': [ser_brand(b) for b in env['icon.device.brand'].sudo().search(
                 [('is_published', '=', True), ('is_popular', '=', True)], limit=12)],
-            'sell_models': [ser_model(m) for m in Model.search(
-                self._sellable_models() & Domain('is_popular', '=', True), limit=10)],
             'deals': [ser_product_card(p) for p in products.sorted(lambda p: (-p.refurb_saving_pct, p.id))[:10]],
-            'repair_issues': [ser_issue(i) for i in env['icon.repair.issue'].sudo().search([], limit=8)],
-            'stores': [ser_store(s) for s in env['icon.store'].sudo().search([('is_published', '=', True)], limit=5)],
-            'market_listings': [ser_listing(l, session.user_id.partner_id if session and session.app == 'customer' else None)
-                                for l in env['icon.marketplace.listing'].sudo().search([('state', '=', 'active')], limit=10)],
             'store_categories': [ser_store_category(c, with_count=False) for c in self._store_categories()],
         }
 
@@ -223,6 +216,8 @@ class IconMobileCustomerApi(http.Controller):
             domain = self._sellable_models()
         if to_int(payload.get('brand_id')):
             domain &= Domain('brand_id', '=', to_int(payload['brand_id']))
+        if payload.get('popular') == '1':
+            domain &= Domain('is_popular', '=', True)
         if payload.get('series'):
             domain &= Domain('series', '=', payload['series'])
         if payload.get('q'):

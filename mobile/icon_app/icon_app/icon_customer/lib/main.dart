@@ -130,7 +130,7 @@ class _IconAppState extends State<IconApp> {
       darkTheme: buildDarkTheme(),
       themeMode: ThemeMode.light,
       home: ChangeNotifierProvider(
-        create: (c) => LauncherViewModel(c.read<MarketState>())..init(),
+        create: (_) => LauncherViewModel()..init(),
         child: const _LauncherView(),
       ),
     );

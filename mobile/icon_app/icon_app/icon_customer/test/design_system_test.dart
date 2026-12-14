@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:dio/dio.dart';
+import 'support/mock_network.dart';
 import 'package:icon_customer/core/theme.dart';
 import 'package:icon_customer/main.dart';
 import 'package:icon_customer/screens/product_list/product_list_screen.dart';
@@ -59,8 +59,8 @@ final _products = [
     },
 ];
 
-dynamic _route(http.Request r) {
-  final p = r.url.path.replaceFirst('/api/v1', '');
+dynamic _route(RequestOptions r) {
+  final p = r.uri.path.replaceFirst('/api/v1', '');
   if (p == '/shop/home') {
     return {
       'banners': [
@@ -194,11 +194,11 @@ Future<void> _pump(
 }
 
 void main() {
-  final client = MockClient(
-    (r) async => http.Response(
+  final client = MockAdapter(
+    (r) async => ResponseBody.fromString(
       jsonEncode({'ok': true, 'data': _route(r)}),
       200,
-      headers: {'content-type': 'application/json'},
+      headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
     ),
   );
 
@@ -274,7 +274,7 @@ void main() {
   group('layouts hold at every size', () {
     for (final entry in _sizes.entries) {
       testWidgets('store home on a ${entry.key}', (tester) async {
-        await http.runWithClient(
+        await runWithClient(
           () => _pump(tester, const ShopScreen(), size: entry.value),
           () => client,
         );
@@ -282,7 +282,7 @@ void main() {
       });
 
       testWidgets('the shell on a ${entry.key}', (tester) async {
-        await http.runWithClient(
+        await runWithClient(
           () => _pump(tester, const MainShell(), size: entry.value),
           () => client,
         );
@@ -291,7 +291,7 @@ void main() {
     }
 
     testWidgets('the product listing on a small phone', (tester) async {
-      await http.runWithClient(
+      await runWithClient(
         () => _pump(
           tester,
           const ProductListScreen(title: 'All phones'),
@@ -303,7 +303,7 @@ void main() {
     });
 
     testWidgets('search on a small phone', (tester) async {
-      await http.runWithClient(
+      await runWithClient(
         () => _pump(tester, const SearchScreen(), size: _sizes['small phone']!),
         () => client,
       );
@@ -316,7 +316,7 @@ void main() {
     // Android's font-size slider offers.
     for (final scale in [1.3, 1.6]) {
       testWidgets('store home at ${scale}x text', (tester) async {
-        await http.runWithClient(
+        await runWithClient(
           () => _pump(tester, const ShopScreen(), textScale: scale),
           () => client,
         );
@@ -326,7 +326,7 @@ void main() {
       testWidgets('the shell at ${scale}x text on a small phone', (
         tester,
       ) async {
-        await http.runWithClient(
+        await runWithClient(
           () => _pump(
             tester,
             const MainShell(),
@@ -344,7 +344,7 @@ void main() {
     testWidgets('a category named after a brand is not shown twice', (
       tester,
     ) async {
-      await http.runWithClient(
+      await runWithClient(
         () => _pump(tester, const ShopScreen()),
         () => client,
       );
@@ -368,7 +368,7 @@ void main() {
     testWidgets('the sections appear in the order the layout declares', (
       tester,
     ) async {
-      await http.runWithClient(
+      await runWithClient(
         () => _pump(tester, const ShopScreen()),
         () => client,
       );
@@ -394,7 +394,7 @@ void main() {
     testWidgets('the search bar stays pinned as the header collapses', (
       tester,
     ) async {
-      await http.runWithClient(
+      await runWithClient(
         () => _pump(tester, const MainShell()),
         () => client,
       );

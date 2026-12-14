@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:dio/dio.dart';
+import 'support/mock_network.dart';
 import 'package:icon_customer/common/widgets/common.dart';
 import 'package:icon_customer/core/theme.dart';
 import 'package:icon_customer/screens/account/account_screen.dart';
@@ -95,11 +95,11 @@ Future<void> _pump(
 }
 
 void main() {
-  final client = MockClient(
-    (r) async => http.Response(
+  final client = MockAdapter(
+    (r) async => ResponseBody.fromString(
       jsonEncode({'ok': true, 'data': const []}),
       200,
-      headers: {'content-type': 'application/json'},
+      headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
     ),
   );
 
@@ -180,7 +180,7 @@ void main() {
       });
 
       testWidgets('orders on a $key', (tester) async {
-        await http.runWithClient(
+        await runWithClient(
           () => _pump(
             tester,
             const OrdersScreen(),
@@ -196,7 +196,7 @@ void main() {
     testWidgets('orders shows the large title, not a Material AppBar', (
       tester,
     ) async {
-      await http.runWithClient(
+      await runWithClient(
         () => _pump(tester, const OrdersScreen(), signedIn: true),
         () => client,
       );
@@ -218,7 +218,7 @@ void main() {
 
     for (final entry in screens.entries) {
       testWidgets('${entry.key} shows the large title', (tester) async {
-        await http.runWithClient(
+        await runWithClient(
           () => _pump(tester, entry.value, signedIn: true),
           () => client,
         );
@@ -230,7 +230,7 @@ void main() {
       testWidgets('${entry.key} holds up on a small phone at 1.6x', (
         tester,
       ) async {
-        await http.runWithClient(
+        await runWithClient(
           () => _pump(
             tester,
             entry.value,

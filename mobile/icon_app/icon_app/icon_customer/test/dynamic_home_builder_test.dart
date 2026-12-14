@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:dio/dio.dart';
+import 'support/mock_network.dart';
 import 'package:icon_customer/state/wishlist_controller.dart';
 import 'package:icon_customer/common/widgets/design/icon_product.dart';
 import 'package:icon_customer/core/api.dart';
@@ -575,18 +575,18 @@ void main() {
   testWidgets(
     'HomeNavigator navigates to price-filtered ProductListScreen and blocks unsafe URLs',
     (tester) async {
-      final client = MockClient(
-        (r) async => http.Response(
+      final client = MockAdapter(
+        (r) async => ResponseBody.fromString(
           jsonEncode({
             'ok': true,
             'data': {'items': [], 'brands': [], 'has_more': false, 'total': 0},
           }),
           200,
-          headers: {'content-type': 'application/json'},
+          headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
         ),
       );
 
-      await http.runWithClient(() async {
+      await runWithClient(() async {
         await tester.pumpWidget(
           MultiProvider(
             providers: [
@@ -674,19 +674,19 @@ void main() {
   });
 
   group('Dynamic ShopScreen responsive layouts', () {
-    final client = MockClient((r) async {
-      final path = r.url.path.replaceFirst('/api/v1', '');
+    final client = MockAdapter((r) async {
+      final path = r.uri.path.replaceFirst('/api/v1', '');
       if (path == '/home') {
-        return http.Response(
+        return ResponseBody.fromString(
           jsonEncode({'ok': true, 'data': _fullDynamicHomePayload()}),
           200,
-          headers: {'content-type': 'application/json'},
+          headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
         );
       }
-      return http.Response(
+      return ResponseBody.fromString(
         jsonEncode({'ok': true, 'data': {}}),
         200,
-        headers: {'content-type': 'application/json'},
+        headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
       );
     });
 
@@ -701,7 +701,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
 
-        await http.runWithClient(() async {
+        await runWithClient(() async {
           await tester.pumpWidget(
             MultiProvider(
               providers: [

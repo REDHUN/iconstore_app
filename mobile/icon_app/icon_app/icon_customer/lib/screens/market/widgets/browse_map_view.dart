@@ -4,7 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
+import '../../../core/network_client.dart';
 
 import '../../../common/widgets/marketplace_widgets.dart';
 import '../../../core/colors/app_colors.dart';
@@ -193,12 +194,16 @@ class _BrowseMapViewState extends State<BrowseMapView> {
     ui.Image? photo;
     if (imageUrl != null && imageUrl.isNotEmpty) {
       try {
-        final resp = await http
-            .get(Uri.parse(imageUrl))
+        final resp = await networkClient
+            .get<List<int>>(
+              imageUrl,
+              options: Options(responseType: ResponseType.bytes),
+            )
             .timeout(const Duration(seconds: 6));
-        if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
+        final bytes = resp.data;
+        if (resp.statusCode == 200 && bytes != null && bytes.isNotEmpty) {
           final codec = await ui.instantiateImageCodec(
-            resp.bodyBytes,
+            Uint8List.fromList(bytes),
             targetWidth: (56 * dpr).round(),
             targetHeight: (56 * dpr).round(),
           );

@@ -117,7 +117,8 @@ def base_url():
 
 
 def image_url(record, field='image_512'):
-    if not record or not record[field.replace('512', '128') if '512' in field else field]:
+    check_field = field.replace('512', '128') if '512' in field else field
+    if not record or not record.with_context(bin_size=True)[check_field]:
         return None
     unique = fields.Datetime.to_string(record.write_date).replace(' ', '').replace(':', '').replace('-', '')
     return f'{base_url()}/web/image/{record._name}/{record.id}/{field}?unique={unique}'

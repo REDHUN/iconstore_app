@@ -12,6 +12,7 @@
                         <h1 class="o_studio_title">Home Page Studio</h1>
                         <select class="o_studio_layout_pick"
                                 aria-label="Choose a layout"
+                                t-att-disabled="state.loading or state.busy"
                                 t-on-change="(ev) => this.onLayoutChange(ev.target.value)">
                             <option t-foreach="state.layouts" t-as="layout" t-key="layout.id"
                                     t-att-value="layout.id"
@@ -64,7 +65,7 @@
                             t-on-click="() => this.openLayoutForm()">
                         <i class="fa fa-cog" role="img" aria-hidden="true"/> Layout settings
                     </button>
-                    <button class="o_studio_act o_studio_act_solid" t-att-disabled="state.busy"
+                    <button class="o_studio_act o_studio_act_solid" t-att-disabled="!canPublish"
                             t-on-click="() => this.publish()">
                         <i class="fa fa-rocket" role="img" aria-hidden="true"/> Publish to app
                     </button>
@@ -91,6 +92,13 @@
 
             <!-- ======================= Rail and canvas ======================= -->
             <div class="o_studio_workspace" t-else="">
+                <div t-if="state.previewError" class="alert alert-warning" role="alert">
+                    <strong>Draft preview unavailable.</strong> <span t-esc="state.previewError"/>
+                    <button class="btn btn-link" t-att-disabled="state.busy or state.loading"
+                            t-on-click="() => this.openPreview()">Retry preview</button>
+                    <button t-if="state.previewSectionId" class="btn btn-link"
+                            t-on-click="() => this.selectById(state.previewSectionId)">Open section</button>
+                </div>
                 <div class="o_studio_switch" role="group" aria-label="Studio panels">
                     <button t-foreach="['page', 'settings']" t-as="pane" t-key="pane"
                             class="o_studio_switch_btn"
@@ -150,7 +158,7 @@
                                     o_studio_row_hidden: !section.active,
                                     o_studio_row_dragging: section.id === state.draggingId,
                                 }"
-                                t-att-draggable="state.query.trim() or state.filter !== 'all' ? 'false' : 'true'"
+                                t-att-draggable="state.busy or state.query.trim() or state.filter !== 'all' ? 'false' : 'true'"
                                 t-on-click="() => this.select(section)"
                                 t-on-dragstart="(ev) => this.onDragStart(section, ev)"
                                 t-on-dragover="(ev) => this.onDragOver(section, ev)"
@@ -200,6 +208,12 @@
                                         <i class="fa fa-ellipsis-h" role="img" aria-hidden="true"/>
                                     </button>
                                     <div class="o_studio_menu" t-if="state.menuId === section.id">
+                                        <t t-if="!state.query.trim() and state.filter === 'all'">
+                                            <button class="o_studio_menu_item" t-att-disabled="state.busy or section_first"
+                                                    t-on-click.stop="() => this.moveSection(section, -1)">Move up</button>
+                                            <button class="o_studio_menu_item" t-att-disabled="state.busy or section_last"
+                                                    t-on-click.stop="() => this.moveSection(section, 1)">Move down</button>
+                                        </t>
                                         <button class="o_studio_menu_item"
                                                 t-on-click="(ev) => { this.closeRowMenu(); this.duplicateSection(section, ev); }">
                                             <i class="fa fa-clone" role="img" aria-hidden="true"/> Duplicate
