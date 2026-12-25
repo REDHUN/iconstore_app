@@ -139,6 +139,8 @@ what was tapped. It holds no data and calls no server.
 | Brand New / iCON Renewed | `UnderlineTabs` |
 | A soft light behind a phone | `SoftGlow` |
 | A phone card | `ProductCard` |
+| A phone card in the flash sale | `ProductCard(sale: ProductCardSale.of(…))` |
+| A phone's photo on its brand's colour | `TintedPhoto` |
 | A picture on a tile | `TilePicture` |
 | The bar at the foot of the product page | `StickyActionBar` |
 | Search on a sheet, on navy | `SearchField(filled: true)`, `MastheadSearch` |

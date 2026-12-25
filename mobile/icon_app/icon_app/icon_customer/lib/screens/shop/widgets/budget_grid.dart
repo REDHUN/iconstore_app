@@ -35,6 +35,39 @@ class BudgetGridSection extends StatelessWidget {
           title: '${item['title'] ?? ''}'.trim(),
         );
 
+  BudgetStep _step(Map<String, dynamic> item) {
+    final words = item['subtitle'] is String
+        ? (item['subtitle'] as String).trim()
+        : '';
+    final amount = '${item['title'] ?? ''}'.trim();
+    return (
+      words: words,
+      amount: amount,
+      ground: item['bg_color'],
+      ink: item['text_color'],
+      onTap: () => onAction(_stepAction(words, amount, item)),
+    );
+  }
+
+  /// A step's title is only its amount, and "₹35k" over a list does not say
+  /// whether that is the least or the most. The list is headed by both words.
+  static NavActionModel _stepAction(
+    String words,
+    String amount,
+    Map<String, dynamic> item,
+  ) {
+    final action = _actionOf(item);
+    if (action.type != 'price_range' || (action.title ?? amount) != amount) {
+      return action;
+    }
+    return NavActionModel(
+      type: action.type,
+      minPrice: action.minPrice,
+      maxPrice: action.maxPrice,
+      title: '$words $amount'.trim(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = section.items;
@@ -43,25 +76,18 @@ class BudgetGridSection extends StatelessWidget {
     final cfg = section.config;
 
     if (cfg.displayStyle == 'steps' && BudgetSteps.fits(items.length)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          HomeHeading(section: section, onAction: onAction),
-          BudgetSteps(
-            steps: [
-              for (final item in items)
-                (
-                  words: item['subtitle'] is String
-                      ? (item['subtitle'] as String).trim()
-                      : '',
-                  amount: '${item['title'] ?? ''}'.trim(),
-                  ground: item['bg_color'],
-                  ink: item['text_color'],
-                  onTap: () => onAction(_actionOf(item)),
-                ),
-            ],
-          ),
-        ],
+      final headed = HomeHeading.shownFor(section);
+      return BudgetSteps(
+        title: headed ? section.title : null,
+        subtitle: headed ? section.subtitle : null,
+        link: headed && cfg.showViewAll && section.action.type != 'none'
+            ? HeadingLink(
+                label: cfg.viewAllLabel,
+                title: section.title!,
+                onTap: () => onAction(section.action),
+              )
+            : null,
+        steps: [for (final item in items) _step(item)],
       );
     }
 

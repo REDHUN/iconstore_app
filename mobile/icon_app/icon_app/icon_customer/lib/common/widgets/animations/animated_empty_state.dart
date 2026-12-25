@@ -178,15 +178,18 @@ class AnimatedEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: IconType.section.copyWith(fontSize: 19),
             ),
-            const SizedBox(height: 8),
-            Text(
-              message ?? spec.message,
-              textAlign: TextAlign.center,
-              style: IconType.body.copyWith(
-                height: 1.5,
-                color: IconPalette.textSecondary,
+            // An empty message is a title that says it all, and leaves no gap.
+            if (message != '') ...[
+              const SizedBox(height: 8),
+              Text(
+                message ?? spec.message,
+                textAlign: TextAlign.center,
+                style: IconType.body.copyWith(
+                  height: 1.5,
+                  color: IconPalette.textSecondary,
+                ),
               ),
-            ),
+            ],
             if (onAction != null) ...[
               const SizedBox(height: 22),
               BrandButton(

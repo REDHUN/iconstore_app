@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../core/format.dart';
+import '../../../core/product_price.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
@@ -159,15 +160,11 @@ class _RankedProductRow extends StatelessWidget {
     final pid = product['id'];
     final name = displayName(product['name']);
     final image = RankedProductListSection.str(product['image']);
-    final price = RankedProductListSection.num_(
-      product['new_price'] ?? product['price'],
-    );
-    // `price` is the MRP the selling price is struck down from; it is only a
-    // saving when it is actually above what the phone costs today.
-    final mrp = RankedProductListSection.num_(product['price']);
-    final hasMrp = mrp > price && price > 0;
+    final price = sellingPriceOf(product);
     final saving = RankedProductListSection.num_(product['saving_pct']);
     final varies = ((product['variant_count'] ?? 1) as num) > 1;
+    // As on a card: a "From" price has no one MRP to strike through.
+    final mrp = varies ? null : mrpOf(product);
     final rating = RankedProductListSection.num_(product['rating']);
     final ratingCount = RankedProductListSection.num_(product['rating_count']);
     final inStock = product['in_stock'] != false;
@@ -253,7 +250,7 @@ class _RankedProductRow extends StatelessWidget {
                     style: text.caption.copyWith(color: colors.textTertiary),
                   ),
                 Text(inr(price), style: text.price),
-                if (hasMrp) ...[
+                if (mrp != null) ...[
                   const SizedBox(height: AppSpacing.s4 / 2),
                   Text(
                     inr(mrp),

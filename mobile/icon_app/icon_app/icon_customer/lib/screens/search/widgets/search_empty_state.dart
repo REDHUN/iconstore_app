@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../core/format.dart';
+import '../../../core/product_price.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 
@@ -133,11 +134,11 @@ class _PopularRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = context.text;
     final name = displayName(product['name']);
-    final price = product['new_price'] ?? product['price'] ?? 0;
+    final price = inr(sellingPriceOf(product));
 
     return AppPressable(
       onTap: onTap,
-      semanticLabel: '$name, ${inr(price is num ? price : 0)}',
+      semanticLabel: '$name, $price',
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s12),
         child: Row(
@@ -160,7 +161,7 @@ class _PopularRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.s8),
-            Text(inr(price is num ? price : 0), style: text.price),
+            Text(price, style: text.price),
           ],
         ),
       ),

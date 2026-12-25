@@ -281,12 +281,15 @@ Future<void> havePicture(
 ///
 /// Every field is overridable so a test can say what it is testing — a long
 /// name, no image, no stock — without restating the other nine.
+///
+/// [price] is what the phone sells for and [newPrice] is its MRP, the same way
+/// round as the server.
 Map<String, dynamic> productPayload({
   int id = 1,
   String name = 'Apple iPhone 15 (Renewed)',
   String? image = 'https://example.test/iphone-15.png',
-  num price = 79900,
-  num newPrice = 62999,
+  num price = 62999,
+  num newPrice = 79900,
   String phoneType = 'refurbished',
   String? phoneTypeLabel = 'iCON Renewed',
   int savingPct = 21,

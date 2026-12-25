@@ -89,6 +89,19 @@ class ProductListViewModel extends ChangeNotifier {
   Object? get error => _error;
   String get query => searchController.text.trim();
 
+  /// Whether the shopper has narrowed the list, by search or by a filter. What
+  /// the list was opened for, a collection or a category, is not a filter:
+  /// clearing the filters leaves it in place.
+  bool get isFiltered =>
+      query.isNotEmpty ||
+      _brandId != null ||
+      _phoneType != null ||
+      _minPrice != null ||
+      _maxPrice != null;
+
+  /// Whether the list shows only a part of the tab's phones even unfiltered.
+  bool get isPartOfStore => categoryId != null || collectionId != null;
+
   String get countText => _items.isEmpty
       ? ''
       : '${_items.length}${_hasMore ? '+' : ''} ${_items.length == 1 ? 'phone' : 'phones'}';

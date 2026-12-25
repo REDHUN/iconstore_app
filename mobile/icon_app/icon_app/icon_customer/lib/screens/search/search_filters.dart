@@ -1,4 +1,5 @@
 import '../../core/format.dart';
+import '../../core/product_price.dart';
 
 /// The facets a search result can be narrowed by.
 ///
@@ -117,10 +118,9 @@ class SearchFilters {
     return true;
   }
 
-  static num priceOf(Map<String, dynamic> p) {
-    final v = p['new_price'] ?? p['price'] ?? 0;
-    return v is num ? v : (num.tryParse('$v') ?? 0);
-  }
+  /// What the shopper pays, so that a budget picks the phones whose cards show
+  /// a price inside it.
+  static num priceOf(Map<String, dynamic> p) => sellingPriceOf(p);
 
   /// The value a product carries for a facet, or null when it carries none.
   static String? valueOf(Map<String, dynamic> p, SearchFacet facet) {

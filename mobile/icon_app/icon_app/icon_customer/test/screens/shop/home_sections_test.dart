@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/screens/shop/widgets/brand_rail.dart';
+import 'package:icon_customer/screens/shop/widgets/budget_phone.dart';
 import 'package:icon_customer/screens/shop/widgets/budget_steps.dart';
 import 'package:icon_customer/screens/shop/widgets/category_tiles.dart';
 import 'package:icon_customer/screens/shop/widgets/feature_tiles.dart';
+import 'package:icon_customer/screens/shop/widgets/home_heading.dart';
 import 'package:icon_customer/screens/shop/widgets/home_section_renderer.dart';
 import 'package:icon_customer/theme/theme.dart';
 import 'package:icon_customer/ui/components/components.dart';
@@ -166,21 +168,98 @@ void main() {
   });
 
   group('Shop by Budget', () {
-    testWidgets('four steps, each higher than the last', (tester) async {
+    Finder steps() => find.descendant(
+      of: find.byType(BudgetSteps),
+      matching: find.byType(AppPressable),
+    );
+
+    testWidgets('four steps with a phone on each, higher and higher', (
+      tester,
+    ) async {
       final opened = await pumpSection(tester, _section(5));
-      final steps = find.descendant(
-        of: find.byType(BudgetSteps),
-        matching: find.byType(AppPressable),
-      );
+      const phone = 104;
       expect(
-        [for (var i = 0; i < 4; i++) tester.getSize(steps.at(i)).height],
-        [92, 112, 132, 152],
+        [for (var i = 0; i < 4; i++) tester.getSize(steps().at(i)).height],
+        [phone + 72, phone + 96, phone + 120, phone + 144],
       );
-      expect({
-        for (var i = 0; i < 4; i++) tester.getBottomLeft(steps.at(i)).dy,
-      }, hasLength(1));
-      await tester.tap(steps.at(1));
+      // One floor, and no gaps: each step begins where the last one ends.
+      final rects = [for (var i = 0; i < 4; i++) tester.getRect(steps().at(i))];
+      expect({for (final r in rects) r.bottom}, hasLength(1));
+      for (var i = 1; i < 4; i++) {
+        expect(rects[i].left, moreOrLessEquals(rects[i - 1].right));
+      }
+      final phones = tester.widgetList<BudgetPhone>(find.byType(BudgetPhone));
+      expect([for (final p in phones) p.cameras], [1, 2, 2, 3]);
+      await tester.tap(steps().at(1));
       expect(opened.single.maxPrice, 20000);
+      expect(opened.single.title, '₹10k to ₹20k', reason: 'heads the list');
+    });
+
+    testWidgets('the heading is inside the panel, clear of the phones', (
+      tester,
+    ) async {
+      for (final (width, scale) in [
+        (412.0, 1.0),
+        (360.0, 1.0),
+        (412.0, 1.6),
+        (360.0, 1.6),
+        (360.0, 2.0),
+      ]) {
+        await pumpSection(
+          tester,
+          {..._section(5), 'subtitle': 'Tap a price'},
+          width: width,
+          textScale: scale,
+        );
+        final panel = tester.getRect(find.byType(ClipRRect).first);
+        final words = [
+          tester.getRect(find.text('Shop by Budget')),
+          tester.getRect(find.text('Tap a price')),
+        ];
+        for (final r in words) {
+          expect(panel.contains(r.topLeft), isTrue, reason: '$width $scale');
+        }
+        // The words themselves, not the empty rest of their line.
+        for (final phone in find.byType(BudgetPhone).evaluate()) {
+          final box = phone.renderObject! as RenderBox;
+          final rect = box.localToGlobal(Offset.zero) & box.size;
+          for (final r in words) {
+            expect(rect.overlaps(r), isFalse, reason: '$width $scale');
+          }
+        }
+        expectNoOverflow(tester);
+      }
+      // The size in the drawing.
+      await pumpSection(tester, {..._section(5), 'subtitle': 'Tap a price'});
+      expect(
+        tester.getSize(find.byType(ClipRRect).first),
+        const Size(372, 288),
+      );
+    });
+
+    testWidgets('a step is read as one button with its range', (tester) async {
+      await pumpSection(tester, _section(5));
+      expect(find.bySemanticsLabel('Under ₹10k'), findsOneWidget);
+      expect(find.bySemanticsLabel('Above ₹35k'), findsOneWidget);
+    });
+
+    testWidgets('"View all" in the panel can be pressed', (tester) async {
+      final opened = await pumpSection(tester, {
+        ..._section(5),
+        'config': {'display_style': 'steps', 'show_view_all': true},
+        'action': {'type': 'products'},
+      });
+      await tester.tap(find.byType(HeadingLink));
+      expect(opened.single.type, 'products');
+    });
+
+    testWidgets('no heading, no room kept for one', (tester) async {
+      await pumpSection(tester, {
+        ..._section(5),
+        'config': {'display_style': 'steps', 'show_header': false},
+      }, width: 360);
+      expect(find.text('Shop by Budget'), findsNothing);
+      expect(tester.getSize(find.byType(ClipRRect).first).height, 288);
     });
 
     testWidgets('large amounts are never cut short', (tester) async {
@@ -315,11 +394,11 @@ void main() {
         ...shelf,
         'products': [
           {
-            ...productPayload(price: 159900, newPrice: 129999),
+            ...productPayload(price: 129999, newPrice: 159900),
             'card_tint': null,
           },
           {
-            ...productPayload(id: 2, newPrice: 129999, variantCount: 3),
+            ...productPayload(id: 2, price: 129999, variantCount: 3),
             'card_tint': null,
           },
         ],

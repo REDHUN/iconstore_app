@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/product_condition.dart';
+import '../../core/product_price.dart';
 import '../../theme/theme.dart';
 import 'app_glyph.dart';
 import 'app_surface.dart';
@@ -12,6 +13,7 @@ import 'condition_line.dart';
 import 'fit_labels.dart';
 import 'heart_button.dart';
 import 'price_block.dart';
+import 'tinted_photo.dart';
 import 'soft_glow.dart';
 import 'tile_picture.dart';
 
@@ -88,6 +90,72 @@ class ProductCardTint {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
+/// The flash sale's dress for a [ProductCard]: a white card on the navy block,
+/// with the photo on a colour that runs to its edges, and the saving spelled
+/// out under the price.
+///
+/// Worked out from every phone in the sale, like [ProductCardTint], so that the
+/// prices of two cards beside each other are on one line.
+/// ─────────────────────────────────────────────────────────────────────────────
+@immutable
+class ProductCardSale {
+  final double width;
+  final int nameLines;
+
+  const ProductCardSale._({required this.width, required this.nameLines});
+
+  factory ProductCardSale.of(
+    BuildContext context,
+    Iterable<Map<String, dynamic>> products, {
+    required double width,
+  }) => ProductCardSale._(
+    width: width,
+    nameLines: products.fold(
+      1,
+      (most, p) => math.max(
+        most,
+        linesOf(
+          context,
+          displayName(p['name']),
+          AppHome.saleName(context.text),
+          width: width - AppSpacing.s12 * 2,
+          max: ProductCard.stacksPrice(context) ? 3 : 2,
+        ),
+      ),
+    ),
+  );
+
+  /// How tall the card is, photo and words, at the text size in [context].
+  double heightOf(BuildContext context) =>
+      width / AppHome.salePhotoAspect +
+      AppSpacing.s12 +
+      _nameHeightOf(context) +
+      AppSpacing.s8 +
+      _priceHeightOf(context) +
+      AppSpacing.s4 +
+      _lastRowHeightOf(context) +
+      AppSpacing.s12;
+
+  /// Rounded up line by line, because type is laid out on whole pixels.
+  double _nameHeightOf(BuildContext context) =>
+      ProductCardTint._lineOf(
+        context,
+        AppHome.saleName(context.text),
+      ).ceilToDouble() *
+      nameLines;
+
+  static double _priceHeightOf(BuildContext context) =>
+      ProductCardTint._lineOf(context, AppHome.salePrice(context.text)) +
+      (ProductCard.stacksPrice(context)
+          ? AppSpacing.s4 +
+                ProductCardTint._lineOf(context, context.text.priceWas)
+          : 0);
+
+  static double _lastRowHeightOf(BuildContext context) =>
+      ProductCardTint._lineOf(context, context.text.label).ceilToDouble();
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
 /// One phone, as every grid, rail and shelf in the app shows it.
 ///
 /// It answers the questions the design exists to answer, in the order a shopper
@@ -133,6 +201,9 @@ class ProductCard extends StatelessWidget {
   /// The home page's tinted look. Null, everywhere else, is the white card.
   final ProductCardTint? tint;
 
+  /// The look inside the flash sale's navy block.
+  final ProductCardSale? sale;
+
   const ProductCard({
     super.key,
     required this.product,
@@ -142,7 +213,8 @@ class ProductCard extends StatelessWidget {
     this.onNotifyMe,
     this.imageAspectRatio = 1,
     this.tint,
-  });
+    this.sale,
+  }) : assert(tint == null || sale == null, 'A card wears one look.');
 
   /// The height of everything below the photograph, at the text scale in
   /// [context].
@@ -202,15 +274,8 @@ class ProductCard extends StatelessWidget {
     return AppSpacing.s8 * 2 + photo + textBlockHeight(context);
   }
 
-  num get _price => (product['new_price'] ?? product['price'] ?? 0) as num;
-  num? get _mrp {
-    final was = product['price'];
-    final now = product['new_price'];
-    // The payload carries list_price and new_price; the MRP is only the list
-    // price when the two actually differ.
-    if (was is num && now is num && was > now) return was;
-    return product['was_price'] as num?;
-  }
+  num get _price => sellingPriceOf(product);
+  num? get _mrp => mrpOf(product);
 
   bool get _inStock => product['in_stock'] as bool? ?? true;
 
@@ -231,7 +296,7 @@ class ProductCard extends StatelessWidget {
     final sent = (product['saving_pct'] as num?)?.round() ?? 0;
     if (sent > 0) return sent;
     final mrp = _mrp;
-    if (mrp == null || mrp <= _price || _price <= 0) return 0;
+    if (mrp == null) return 0;
     return (((mrp - _price) / mrp) * 100).round();
   }
 
@@ -275,7 +340,10 @@ class ProductCard extends StatelessWidget {
     final rating = _rating;
 
     final tint = this.tint;
-    final card = tint != null
+    final sale = this.sale;
+    final card = sale != null
+        ? _onSale(context, sale, name)
+        : tint != null
         ? _tinted(context, tint, name)
         : AppCard(
             padding: const EdgeInsets.all(AppSpacing.s8),
@@ -412,7 +480,7 @@ class ProductCard extends StatelessWidget {
             child: HeartButton(
               saved: saved,
               itemName: name,
-              onPhoto: tint == null,
+              onPhoto: tint == null && sale == null,
               onChanged: onSavedChanged,
             ),
           ),
@@ -486,6 +554,119 @@ class ProductCard extends StatelessWidget {
     );
   }
 
+  Widget _onSale(BuildContext context, ProductCardSale sale, String name) {
+    final colors = context.colors;
+    final text = context.text;
+    final stacked = stacksPrice(context);
+
+    return AppCard(
+      radius: AppRadius.panel,
+      bordered: false,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: TintedPhoto(
+              product: product,
+              soldOut: !_inStock,
+              padding: AppHome.salePhoto,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.s12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: sale._nameHeightOf(context),
+                  child: Text(
+                    name.isEmpty ? 'Unnamed phone' : name,
+                    maxLines: sale.nameLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppHome.saleName(text),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                SizedBox(
+                  height: ProductCardSale._priceHeightOf(context),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topLeft,
+                    child: _inStock
+                        ? PriceBlock(
+                            price: _price,
+                            // As on the white card: a "From" price has no one
+                            // MRP.
+                            mrp: _priceVaries ? null : _mrp,
+                            savingPct: _savingPct,
+                            from: _priceVaries,
+                            size: PriceSize.sale,
+                            stacked: stacked,
+                            // It has the line below to itself.
+                            showPercentOff: false,
+                          )
+                        : Text(
+                            'Sold out',
+                            style: text.bodySmall.copyWith(
+                              color: colors.textTertiary,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                SizedBox(
+                  height: ProductCardSale._lastRowHeightOf(context),
+                  child: _inStock
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: _savingPct > 0
+                                  ? FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        '$_savingPct% off',
+                                        style: text.label.copyWith(
+                                          color: colors.accent,
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            const SizedBox(width: AppSpacing.s8),
+                            // In large type a long row of dots would squeeze
+                            // the saving until it was the smallest thing here.
+                            if (!stacked || _colours.length <= 2)
+                              ColourSwatchRow(
+                                colours: _colours,
+                                size: AppHome.saleDot,
+                              ),
+                          ],
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            children: [
+                              const AppIcon(
+                                AppGlyph.bell,
+                                size: AppSize.iconTab,
+                              ),
+                              const SizedBox(width: AppSpacing.s8),
+                              Text('Notify me', style: text.label),
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Everything the card says, in the order it says it, as one announcement —
   /// so a screen reader gets one card rather than seven fragments.
   String _semanticLabel(String name) {
@@ -497,8 +678,7 @@ class ProductCard extends StatelessWidget {
       '$label',
       if (!_inStock) 'sold out',
       if (_inStock) '${_priceVaries ? 'from ' : ''}${inr(_price)}',
-      if (_inStock && !_priceVaries && mrp != null && mrp > _price)
-        'was ${inr(mrp)}',
+      if (_inStock && !_priceVaries && mrp != null) 'was ${inr(mrp)}',
       if (_inStock && _savingPct > 0) '$_savingPct percent off',
       if (_rating case final r?) 'rated ${r.toStringAsFixed(1)} out of 5',
       if (_rating == null && _colours.length > 1)

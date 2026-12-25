@@ -35,6 +35,7 @@ export 'pill_button.dart';
 export 'pixel_mascot.dart';
 export 'price_block.dart';
 export 'product_card.dart';
+export 'tinted_photo.dart';
 export 'search_field.dart';
 export 'section_header.dart';
 export 'segmented_switcher.dart';

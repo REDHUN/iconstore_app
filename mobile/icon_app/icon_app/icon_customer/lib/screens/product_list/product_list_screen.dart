@@ -87,6 +87,18 @@ class _ProductListView extends StatelessWidget {
     );
   }
 
+  /// The whole tab, in place of this list: Back then leads to where the shopper
+  /// came from, not to a page with nothing on it. The new list reads the tab
+  /// for itself, as every listing does.
+  void _seeAllPhones(BuildContext context) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => const ProductListScreen(title: 'All phones'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
@@ -232,6 +244,21 @@ class _ProductListView extends StatelessWidget {
                           child: ShimmerProductGrid(
                             count: 6,
                             cardHeight: IconSize.productCard,
+                          ),
+                        )
+                      else if (state.items.isEmpty && !state.isFiltered)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: IconEmptyState(
+                            kind: EmptyStateKind.search,
+                            compact: true,
+                            title: 'No phones here yet.',
+                            message: '',
+                            actionLabel: 'See all phones',
+                            // Already the whole tab: there is no more to see.
+                            onAction: state.isPartOfStore
+                                ? () => _seeAllPhones(context)
+                                : null,
                           ),
                         )
                       else if (state.items.isEmpty)

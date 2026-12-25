@@ -2,6 +2,9 @@ import 'dart:ui' show Color;
 
 import 'app_colors.dart';
 
+/// A phone drawn by the app itself: its body from light to dark, and its frame.
+typedef DrawnPhone = ({Color light, Color dark, Color edge});
+
 /// ─────────────────────────────────────────────────────────────────────────────
 /// The only file in the app allowed to contain a raw colour value.
 ///
@@ -254,6 +257,55 @@ class AppPalette {
   static const tangerineSoft = Color(0xFFF4631E);
   static const tangerineWash = Color(0xFFFFF1E9);
   static const navyShimmerHigh = Color(0xFFF8FAFD);
+
+  /// Behind a phone in the flash sale whose brand has no colour of its own.
+  static const mintWash = Color(0xFFDDF0EE);
+
+  /// The phones drawn on the steps of Shop by Budget, cheapest first. They are
+  /// pictures, not roles, so no palette changes them.
+  static const budgetPhones = <({DrawnPhone colors, int cameras, bool island})>[
+    (
+      colors: (
+        light: Color(0xFFF3EBDD),
+        dark: Color(0xFFDCCAB0),
+        edge: Color(0xFFBCAB91),
+      ),
+      cameras: 1,
+      island: false,
+    ),
+    (
+      colors: (
+        light: Color(0xFFCDE8DC),
+        dark: Color(0xFF96C5B0),
+        edge: Color(0xFF75A391),
+      ),
+      cameras: 2,
+      island: false,
+    ),
+    (
+      colors: (
+        light: Color(0xFFFDCFAE),
+        dark: Color(0xFFEE9259),
+        edge: Color(0xFFC07341),
+      ),
+      cameras: 2,
+      island: true,
+    ),
+    (
+      colors: (
+        light: Color(0xFF4A639A),
+        dark: Color(0xFF1F305C),
+        edge: Color(0xFF1A2747),
+      ),
+      cameras: 3,
+      island: true,
+    ),
+  ];
+  static const phoneShine = Color(0x4DFFFFFF);
+  static const phoneRing = Color(0x59FFFFFF);
+  static const phoneLens = Color(0xFF0A0F22);
+  static const phoneLensLight = Color(0xFF2B3C78);
+  static const phoneFlash = Color(0xFFFFF6DC);
   static const navyWash12 = Color(0x1F111C36);
   static const navyWash26 = Color(0x42111C36);
   static const navyWash54 = Color(0x8A111C36);

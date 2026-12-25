@@ -11,7 +11,6 @@ import 'announcement_strip.dart';
 import 'banner_carousel_section.dart';
 import 'brand_grid.dart';
 import 'budget_grid.dart';
-import 'budget_steps.dart';
 import 'condition_grid_section.dart';
 import 'countdown_sale_section.dart';
 import 'editorial_featured_section.dart';
@@ -26,6 +25,7 @@ import 'quality_checks_section.dart';
 import 'renewed_panel_section.dart';
 import 'ranked_product_list_section.dart';
 import 'service_links_section.dart';
+import 'top_sellers.dart';
 import 'trust_benefits_section.dart';
 import 'video_carousel.dart';
 
@@ -158,11 +158,17 @@ class HomeSectionRenderer extends StatelessWidget {
 
       case 'ranked_product_list':
         if (section.products.isEmpty) return const SizedBox.shrink();
-        body = RankedProductListSection(
-          section: section,
-          onProductTap: onProductTap,
-          onAction: onAction,
-        );
+        body = onSheet != null
+            ? TopSellers(
+                section: section,
+                onProductTap: onProductTap,
+                onAction: onAction,
+              )
+            : RankedProductListSection(
+                section: section,
+                onProductTap: onProductTap,
+                onAction: onAction,
+              );
 
       case 'editorial_featured_collection':
         if (section.products.isEmpty) return const SizedBox.shrink();
@@ -296,13 +302,11 @@ class HomeSectionRenderer extends StatelessWidget {
     return switch (section.type) {
       'service_links' => true,
       'brand_grid' => section.config.displayStyle == 'rail',
-      'budget_grid' =>
-        section.config.displayStyle == 'steps' &&
-            BudgetSteps.fits(section.items.length),
       'mixed_category_grid' =>
         onSheet != null || section.config.displayStyle == 'feature',
       'product_carousel' ||
       'recommended_products' ||
+      'ranked_product_list' ||
       'compact_product_carousel' => onSheet != null,
       _ => false,
     };

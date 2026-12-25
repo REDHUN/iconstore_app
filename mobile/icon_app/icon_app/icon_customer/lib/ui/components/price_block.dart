@@ -8,6 +8,9 @@ enum PriceSize {
   /// 16 px. Under a tinted home card.
   small,
 
+  /// 17 px. A flash sale card.
+  sale,
+
   /// 19 px. A product card, a list row.
   card,
 
@@ -97,6 +100,7 @@ class PriceBlock extends StatelessWidget {
 
     final priceStyle = switch (size) {
       PriceSize.small => text.priceSmall,
+      PriceSize.sale => AppHome.salePrice(text),
       PriceSize.card => text.price,
       PriceSize.page => text.priceLarge,
       PriceSize.hero => text.displayHero,
@@ -195,7 +199,7 @@ class PriceBlock extends StatelessWidget {
               amount,
               const SizedBox(height: AppSpacing.s4),
               secondary,
-            ] else if (size == PriceSize.small)
+            ] else if (size == PriceSize.small || size == PriceSize.sale)
               // Both at their own width. The small card draws the line a touch
               // smaller when two long prices will not fit it, so that neither
               // figure is ever cut.

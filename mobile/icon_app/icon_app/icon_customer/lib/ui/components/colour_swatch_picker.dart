@@ -205,7 +205,7 @@ class _SlashPainter extends CustomPainter {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The small swatch dots on a product card: 20 px, up to three, then "+2".
+/// The small swatch dots on a product card: up to three, then "+2".
 ///
 /// Drawn only when there is more than one colour. A single dot tells a shopper
 /// nothing — the phone comes in the colour in the photograph — and it costs the
@@ -217,7 +217,15 @@ class ColourSwatchRow extends StatelessWidget {
   /// How many to draw before counting the rest.
   final int max;
 
-  const ColourSwatchRow({super.key, required this.colours, this.max = 3});
+  /// How wide a dot is.
+  final double size;
+
+  const ColourSwatchRow({
+    super.key,
+    required this.colours,
+    this.max = 3,
+    this.size = AppSize.swatchSm,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -231,11 +239,12 @@ class ColourSwatchRow extends StatelessWidget {
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.s4 + 2,
           children: [
-            for (final colour in shown) ...[
+            for (final colour in shown)
               Container(
-                height: AppSize.swatchSm,
-                width: AppSize.swatchSm,
+                height: size,
+                width: size,
                 decoration: BoxDecoration(
                   color: colour.fill(colors),
                   shape: BoxShape.circle,
@@ -245,8 +254,6 @@ class ColourSwatchRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.s4 + 2),
-            ],
             if (extra > 0)
               Text(
                 '+$extra',
