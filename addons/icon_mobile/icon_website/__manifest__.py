@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Website',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'summary': 'iCON homepage, navigation, store locator and branding',
     'description': """
 Website layer of the iCON store

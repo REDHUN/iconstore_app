@@ -26,6 +26,11 @@ cmd /c "docker compose exec -T -e ICON_GSTIN=<your GSTIN> odoo odoo shell -c /et
 ```
 
 This loads the Indian chart of accounts, charges 18% GST and treats shop prices as including it.
+No price changes: a phone at 10,000 stays 10,000, of which 1,525.42 is GST.
+
+Entering or saving the GSTIN again later makes Odoo choose 5% as the default tax for new products. Set it back
+to 18% under Accounting > Configuration > Settings > Taxes. Phones that are already in the shop keep theirs.
+
 **Ask your accountant first**: second-hand phones can fall under the GST margin scheme, which the
 script does not set up. An exchange also needs their advice: the trade-in credit is a line on the
 customer's invoice and no vendor bill is made for it.

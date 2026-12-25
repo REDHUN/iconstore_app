@@ -3,8 +3,8 @@
     ICON_GSTIN=32ABCDE1234F1Z5 odoo shell -c odoo.conf -d <database> --no-http < ops/setup_india_gst.py
 
 It sets the company to India and INR, loads the Indian chart of accounts with its GST taxes and
-fiscal positions, makes 18% GST the default and treats shop prices as including GST, which is what
-the app shows its customers. It stops if the company already has journal entries: Odoo cannot change
+fiscal positions, makes 18% GST the default for selling and buying and treats shop prices as including
+GST, which is what the app and the website show their customers. No price is changed. It stops if the company already has journal entries: Odoo cannot change
 the chart of accounts under existing books.
 
 Ask your accountant before using it: second-hand phones can fall under the GST margin scheme, which
@@ -35,17 +35,22 @@ def setup(env):
     company.write({'vat': gstin})
     if 'l10n_in_is_gst_registered' in company._fields:
         company.l10n_in_is_gst_registered = True
-    tax = env['account.tax'].search([
-        ('company_id', '=', company.id), ('type_tax_use', '=', 'sale'), ('amount_type', '=', 'group'),
-        ('name', 'ilike', '18%'), ('tax_group_id.name', 'not ilike', 'IGST')], order='sequence, id', limit=1)
-    if not tax:
-        raise SystemExit('The 18% GST sales tax was not found after loading the Indian chart of accounts.')
-    company.write({'account_sale_tax_id': tax.id, 'account_price_include': 'tax_included'})
+    # After the GSTIN, never before it: entering one makes Odoo choose 5% again.
+    chart = env['account.chart.template'].with_company(company)
+    tax = chart.ref('sgst_sale_18', raise_if_not_found=False)
+    purchase_tax = chart.ref('sgst_purchase_18', raise_if_not_found=False)
+    if not (tax and tax.active and purchase_tax and purchase_tax.active):
+        raise SystemExit('The 18% GST taxes are missing or switched off after loading the Indian chart of accounts.')
+    company.write({'account_sale_tax_id': tax.id, 'account_purchase_tax_id': purchase_tax.id,
+                   'account_price_include': 'tax_included'})
+    # Last, because a change of the company's country works this out again.
+    env['website'].search([('company_id', '=', company.id)]).write({
+        'show_line_subtotals_tax_selection': 'tax_included'})
     if not env['account.journal'].search_count([('type', '=', 'cash'), ('company_id', '=', company.id)]):
         # Cash payouts for bought phones are booked from here.
         env['account.journal'].create({'name': 'Cash', 'code': 'CSH1', 'type': 'cash', 'company_id': company.id})
-    phones = env['product.template'].search([('phone_type', '!=', False)])
-    phones.write({'taxes_id': [(6, 0, tax.ids)]})
+    phones = env['product.template'].with_context(active_test=False).search([('phone_type', '!=', False)])
+    phones.write({'taxes_id': [(6, 0, tax.ids)], 'supplier_taxes_id': [(6, 0, purchase_tax.ids)]})
     print(f'{company.name}: {state.name}, {gstin}, default sales tax {tax.name}, prices include tax, '
           f'{len(phones)} store phones updated.')
 
