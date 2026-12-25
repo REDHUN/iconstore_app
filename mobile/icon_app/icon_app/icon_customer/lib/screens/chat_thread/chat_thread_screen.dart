@@ -12,6 +12,7 @@ import 'widgets/chat_composer.dart';
 import 'widgets/chat_listing_strip.dart';
 import 'widgets/chat_message_bubble.dart';
 import 'widgets/chat_safety_note.dart';
+import '../../theme/app_spacing.dart';
 
 /// Opens the chat with the seller of [listing], asking to log in first.
 Future<void> openChatForListing(
@@ -142,7 +143,12 @@ class _ChatThreadView extends StatelessWidget {
                       )
                     : ListView.builder(
                         controller: vm.scrollController,
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          4,
+                          AppSpacing.page,
+                          16,
+                        ),
                         itemCount: messages.length + 1,
                         itemBuilder: (_, i) {
                           if (i == messages.length) {

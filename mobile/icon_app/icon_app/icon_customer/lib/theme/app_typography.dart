@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The type scale. Two families, seventeen roles, no ad-hoc sizes.
+/// The type scale. Two families, twenty-one roles, no ad-hoc sizes.
 ///
 /// A widget asks for `context.text.price`, never for a `fontSize`. Sizes are in
 /// logical pixels and scale with the platform text-size setting — nothing here
@@ -14,15 +14,16 @@ import 'app_colors.dart';
 /// ─────────────────────────────────────────────────────────────────────────────
 @immutable
 class AppTextStyles extends ThemeExtension<AppTextStyles> {
-  /// Headlines, titles and section headings. Inter Tight is the tighter,
-  /// display-weight cut of Inter; it is what gives a 32 px headline its
-  /// density.
+  /// Headlines, titles and section headings.
   ///
-  /// Until the Inter Tight faces are bundled in `assets/fonts`, [fallback]
-  /// keeps every one of these styles rendering in Inter rather than dropping to
-  /// the platform default — the metrics shift a little, the design does not
-  /// break.
-  static const displayFamily = 'Inter Tight';
+  /// **Never a price.** Instrument Sans has no ₹ sign: the symbol would fall
+  /// back to Inter beside digits that did not, and the one thing on the page
+  /// that has to look exact would be set in two typefaces. Every price role
+  /// below is in [textFamily].
+  ///
+  /// A ₹ inside a heading the server wrote ("Phones under ₹10,000") is the case
+  /// [fallback] is for: the sign comes from Inter and nothing goes missing.
+  static const displayFamily = 'Instrument Sans';
 
   /// Everything else: body, prices, labels, buttons.
   static const textFamily = 'Inter';
@@ -30,15 +31,18 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// Tried in order when a glyph or a family is missing.
   static const fallback = <String>[textFamily];
 
-  /// The onboarding headline and any number that is the whole point of the
-  /// screen.
+  /// The product name on its own page.
   final TextStyle display;
 
-  /// The exchange quote: one price, as big as the screen allows.
+  /// The exchange quote: one price, as big as the screen allows. Inter,
+  /// because it is a price.
   final TextStyle displayHero;
 
-  /// A screen title, and the product name on a product page.
+  /// A screen title, and the line under the home page's hero card.
   final TextStyle title;
+
+  /// The title of an exchange or sell step, over the four progress lines.
+  final TextStyle flowTitle;
 
   /// A screen title where the page also carries a stepper or a tab bar
   /// above it and 28 would crowd them.
@@ -46,6 +50,13 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
 
   /// A section heading: "Today's deals", "Best sellers".
   final TextStyle section;
+
+  /// A heading inside a page that already has a title: "Highlights" on a
+  /// product, "Popular right now" in the exchange flow.
+  final TextStyle sectionSmall;
+
+  /// The name on a category tile, and the Brand New / iCON Renewed tabs.
+  final TextStyle cardTitle;
 
   /// A small uppercase label above a heading, and the STORE mark. Bronze.
   /// Set [TextStyle.color] aside and the letter-spacing is what makes it read
@@ -96,8 +107,11 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.display,
     required this.displayHero,
     required this.title,
+    required this.flowTitle,
     required this.titleSmall,
     required this.section,
+    required this.sectionSmall,
+    required this.cardTitle,
     required this.eyebrow,
     required this.body,
     required this.bodySmall,
@@ -137,11 +151,14 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     }
 
     return AppTextStyles(
-      display: base(displayFamily, 32, 38, 700, -0.8, c.textPrimary),
-      displayHero: base(displayFamily, 44, 50, 700, -1.0, c.textPrimary),
-      title: base(displayFamily, 28, 34, 700, -0.6, c.textPrimary),
-      titleSmall: base(displayFamily, 22, 28, 700, -0.5, c.textPrimary),
-      section: base(displayFamily, 22, 28, 700, -0.5, c.textPrimary),
+      display: base(displayFamily, 32, 38, 600, -0.8, c.textPrimary),
+      displayHero: base(textFamily, 44, 50, 700, -1.0, c.textPrimary),
+      title: base(displayFamily, 28, 32, 600, -0.6, c.textPrimary),
+      flowTitle: base(displayFamily, 26, 32, 600, -0.5, c.textPrimary),
+      titleSmall: base(displayFamily, 22, 28, 600, -0.4, c.textPrimary),
+      section: base(displayFamily, 22, 28, 600, -0.4, c.textPrimary),
+      sectionSmall: base(displayFamily, 20, 26, 600, -0.4, c.textPrimary),
+      cardTitle: base(displayFamily, 17, 22, 600, -0.2, c.textPrimary),
       eyebrow: base(textFamily, 11, 16, 700, 1.4, c.accent),
       body: base(textFamily, 15, 22, 400, 0.0, c.textSecondary),
       bodySmall: base(textFamily, 14, 20, 400, 0.0, c.textSecondary),
@@ -172,8 +189,11 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     TextStyle? display,
     TextStyle? displayHero,
     TextStyle? title,
+    TextStyle? flowTitle,
     TextStyle? titleSmall,
     TextStyle? section,
+    TextStyle? sectionSmall,
+    TextStyle? cardTitle,
     TextStyle? eyebrow,
     TextStyle? body,
     TextStyle? bodySmall,
@@ -192,8 +212,11 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       display: display ?? this.display,
       displayHero: displayHero ?? this.displayHero,
       title: title ?? this.title,
+      flowTitle: flowTitle ?? this.flowTitle,
       titleSmall: titleSmall ?? this.titleSmall,
       section: section ?? this.section,
+      sectionSmall: sectionSmall ?? this.sectionSmall,
+      cardTitle: cardTitle ?? this.cardTitle,
       eyebrow: eyebrow ?? this.eyebrow,
       body: body ?? this.body,
       bodySmall: bodySmall ?? this.bodySmall,
@@ -218,8 +241,11 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       display: s(display, other.display),
       displayHero: s(displayHero, other.displayHero),
       title: s(title, other.title),
+      flowTitle: s(flowTitle, other.flowTitle),
       titleSmall: s(titleSmall, other.titleSmall),
       section: s(section, other.section),
+      sectionSmall: s(sectionSmall, other.sectionSmall),
+      cardTitle: s(cardTitle, other.cardTitle),
       eyebrow: s(eyebrow, other.eyebrow),
       body: s(body, other.body),
       bodySmall: s(bodySmall, other.bodySmall),

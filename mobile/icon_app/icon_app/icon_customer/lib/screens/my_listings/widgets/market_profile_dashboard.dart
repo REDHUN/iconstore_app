@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/app_spacing.dart';
 
 /// Seller hub header + overlapping quick-sell card shown at the top of
 /// [MyListingsScreen], with optional overview/performance strip when the
@@ -61,7 +62,12 @@ class MarketProfileDashboard extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              padding: EdgeInsets.fromLTRB(16, topPad + 10, 16, 62),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                topPad + 10,
+                AppSpacing.page,
+                62,
+              ),
               decoration: const BoxDecoration(
                 color: LegacyColors.accent,
                 borderRadius: BorderRadius.vertical(
@@ -211,7 +217,11 @@ class MarketProfileDashboard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.only(top: topPad + 132, left: 16, right: 16),
+              padding: EdgeInsets.only(
+                top: topPad + 132,
+                left: AppSpacing.page,
+                right: AppSpacing.page,
+              ),
               child: _QuickSellCard(
                 onCreateListing: onCreateListing,
                 onSellToIcon: onSellToIcon,
@@ -222,7 +232,7 @@ class MarketProfileDashboard extends StatelessWidget {
         if (hasActivity) ...[
           const SizedBox(height: 20),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

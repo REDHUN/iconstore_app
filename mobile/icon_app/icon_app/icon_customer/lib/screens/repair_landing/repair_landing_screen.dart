@@ -15,6 +15,7 @@ import 'widgets/repair_issue_grid.dart';
 import 'widgets/repair_phone_picker.dart';
 import 'widgets/repair_place_selector.dart';
 import 'widgets/repair_step_header.dart';
+import '../../theme/app_spacing.dart';
 
 class RepairStartScreen extends StatelessWidget {
   /// Classic navigation only: Account is a bottom-bar destination in the
@@ -148,7 +149,12 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
             children: [
               _buildHeader(context),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  12,
+                  AppSpacing.page,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

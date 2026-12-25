@@ -455,7 +455,7 @@ class IconSectionHeader extends StatelessWidget {
                     trailing!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(fontSize: 12.5),
+                    style: IconType.caption,
                   ),
                 ],
               ],

@@ -155,9 +155,7 @@ class SearchField extends StatelessWidget {
               enforceMinTap: false,
               semanticLabel: 'Search by voice',
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                 child: Icon(
                   Icons.mic_none_rounded,
                   size: AppSize.iconLg,

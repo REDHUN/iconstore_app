@@ -324,24 +324,9 @@ class IconCircleButton extends StatelessWidget {
                 ),
               ),
               if (n > 0)
-                Positioned(top: -2, right: -2, child: _CountBadge(count: n)),
+                Positioned(top: -2, right: -2, child: CountBadge(count: n)),
               if (n <= 0 && dot)
-                Positioned(
-                  top: 2,
-                  right: 2,
-                  child: Container(
-                    height: 8,
-                    width: 8,
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: colors.surface,
-                        width: AppSize.hairline,
-                      ),
-                    ),
-                  ),
-                ),
+                const Positioned(top: 2, right: 2, child: NewDot()),
             ],
           ),
         ),
@@ -350,11 +335,30 @@ class IconCircleButton extends StatelessWidget {
   }
 }
 
-/// The numeral on a cart or wishlist circle. It animates its own value change
+/// The unnumbered mark on a header icon: there is something new here.
+class NewDot extends StatelessWidget {
+  const NewDot({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      height: 8,
+      width: 8,
+      decoration: BoxDecoration(
+        color: colors.accent,
+        shape: BoxShape.circle,
+        border: Border.all(color: colors.surface, width: AppSize.hairline),
+      ),
+    );
+  }
+}
+
+/// The numeral on a cart or wishlist icon. It animates its own value change
 /// so a tap on "Add to cart" is visibly acknowledged up in the header.
-class _CountBadge extends StatelessWidget {
+class CountBadge extends StatelessWidget {
   final int count;
-  const _CountBadge({required this.count});
+  const CountBadge({super.key, required this.count});
 
   @override
   Widget build(BuildContext context) {

@@ -22,6 +22,7 @@ import 'browse_map_view.dart';
 import 'my_ads_rail.dart';
 import 'market_filters_sheet.dart';
 import 'saved_searches_sheet.dart';
+import '../../../theme/app_spacing.dart';
 
 /// Browse tab of [MarketScreen]: location header, search/filter bar, quick chips, and grid/map.
 class BrowseTab extends StatefulWidget {
@@ -293,7 +294,9 @@ class _BrowseTabState extends State<BrowseTab> {
                   )
                 else ...[
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
                     sliver: SliverGrid(
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
@@ -317,7 +320,12 @@ class _BrowseTabState extends State<BrowseTab> {
                   if (state.loading)
                     const SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          12,
+                          AppSpacing.page,
+                          0,
+                        ),
                         child: ShimmerProductGrid(
                           count: 2,
                           cardHeight: 288,
@@ -500,7 +508,12 @@ class _BrowseTabState extends State<BrowseTab> {
       ),
       builder: (c) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            0,
+            AppSpacing.page,
+            16,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -566,7 +579,12 @@ class _BrowseTabState extends State<BrowseTab> {
       ),
       builder: (c) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            0,
+            AppSpacing.page,
+            16,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -940,7 +958,7 @@ class _BrowseTabState extends State<BrowseTab> {
   }
 
   Widget _safetyNote() => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.page, 18, AppSpacing.page, 8),
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

@@ -59,6 +59,14 @@ class AppColors extends ThemeExtension<AppColors> {
   /// The Flash Sale strip, the exchange quote card, hero cards.
   final Color surfaceInverse;
 
+  /// The bottom of the gradient that starts at [surfaceInverse].
+  ///
+  /// A tall navy block — the home masthead, the product stage, the exchange
+  /// header — darkens towards the white sheet laid over it, which is what
+  /// stops 500 px of one flat colour reading as an unfinished page. A block a
+  /// few rows high stays flat and never asks for this.
+  final Color inverseGroundEnd;
+
   /// Card and divider lines. At 1 logical pixel this is the app's only
   /// means of separation — there are no drop shadows anywhere.
   final Color borderHairline;
@@ -139,9 +147,8 @@ class AppColors extends ThemeExtension<AppColors> {
   /// colour, so the only question is whether it is dark enough to take white.
   /// A palette that one day ships a pale accent gets its own ink back without
   /// a new field to fill in.
-  Color get onAccent => accent.computeLuminance() > 0.5
-      ? textPrimary
-      : const Color(0xFFFFFFFF);
+  Color get onAccent =>
+      accent.computeLuminance() > 0.5 ? textPrimary : const Color(0xFFFFFFFF);
 
   const AppColors({
     required this.brightness,
@@ -154,6 +161,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.surfaceMuted,
     required this.surfaceSelected,
     required this.surfaceInverse,
+    required this.inverseGroundEnd,
     required this.borderHairline,
     required this.border,
     required this.borderStrong,
@@ -190,6 +198,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? surfaceMuted,
     Color? surfaceSelected,
     Color? surfaceInverse,
+    Color? inverseGroundEnd,
     Color? borderHairline,
     Color? border,
     Color? borderStrong,
@@ -224,6 +233,7 @@ class AppColors extends ThemeExtension<AppColors> {
       surfaceMuted: surfaceMuted ?? this.surfaceMuted,
       surfaceSelected: surfaceSelected ?? this.surfaceSelected,
       surfaceInverse: surfaceInverse ?? this.surfaceInverse,
+      inverseGroundEnd: inverseGroundEnd ?? this.inverseGroundEnd,
       borderHairline: borderHairline ?? this.borderHairline,
       border: border ?? this.border,
       borderStrong: borderStrong ?? this.borderStrong,
@@ -264,6 +274,7 @@ class AppColors extends ThemeExtension<AppColors> {
       surfaceMuted: c(surfaceMuted, other.surfaceMuted),
       surfaceSelected: c(surfaceSelected, other.surfaceSelected),
       surfaceInverse: c(surfaceInverse, other.surfaceInverse),
+      inverseGroundEnd: c(inverseGroundEnd, other.inverseGroundEnd),
       borderHairline: c(borderHairline, other.borderHairline),
       border: c(border, other.border),
       borderStrong: c(borderStrong, other.borderStrong),

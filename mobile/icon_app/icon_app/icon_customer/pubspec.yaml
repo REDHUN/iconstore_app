@@ -48,6 +48,9 @@ dependencies:
   firebase_messaging: ^17.1.0
   razorpay_flutter: ^1.4.7
   dio: ^5.11.1
+  # The soft light behind a phone, and the bell, bag and microphone that move
+  # once when tapped. See SoftGlow and MotionGlyph in lib/ui/components/.
+  lottie: ^3.7.0
 
 dev_dependencies:
   flutter_test:
@@ -76,7 +79,7 @@ flutter:
 
   fonts:
     # Inter 4.1 (SIL Open Font License 1.1) — see assets/fonts/Inter-OFL.txt.
-    # The one family the whole app uses; see IconType.fontFamily.
+    # Everything that is not a heading, and every price.
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf
@@ -87,6 +90,14 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
+    # Instrument Sans (SIL Open Font License 1.1) — see
+    # assets/fonts/InstrumentSans-OFL.txt. Headings only: it has no ₹ sign.
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600
 
   assets:
     - assets/branding/
@@ -95,6 +106,9 @@ flutter:
     # from the 2.0x/ and 3.0x/ subfolders automatically.
     - assets/onboarding/
     - assets/gif/
+    # Lucide line icons (ISC) — see assets/icons/LUCIDE-LICENSE.txt.
+    - assets/icons/
+    - assets/lottie/
     - assets/illustrations/onboarding/
     - assets/illustrations/onboarding_scenes/
     - assets/illustrations/props/

@@ -11,6 +11,7 @@ import '../chat_thread/chat_thread_screen.dart';
 import '../login/login_screen.dart';
 import 'chat_list_view_model.dart';
 import 'widgets/chat_thread_tile.dart';
+import '../../theme/app_spacing.dart';
 
 /// Conversations about ads.
 ///
@@ -83,7 +84,12 @@ class _ChatListView extends StatelessWidget {
                   : RefreshIndicator(
                       onRefresh: vm.load,
                       child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          8,
+                          AppSpacing.page,
+                          24,
+                        ),
                         itemCount: items.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (_, i) {

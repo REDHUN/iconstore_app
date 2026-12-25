@@ -96,9 +96,7 @@ class ProductCard extends StatelessWidget {
         // and a line taller, once the type is too big for one line to hold
         // both. [stacksPrice] is the same question the card asks itself.
         lineOf(text.price) +
-        (stacksPrice(context)
-            ? AppSpacing.s4 + lineOf(text.priceWas)
-            : 0) +
+        (stacksPrice(context) ? AppSpacing.s4 + lineOf(text.priceWas) : 0) +
         AppSpacing.s8 +
         // The last row is a rating or the colour dots, whichever the payload
         // can fill. It is reserved either way, so a card with neither keeps
@@ -362,11 +360,7 @@ class _Lines extends StatelessWidget {
   /// How many lines of [style] to reserve.
   final int count;
 
-  const _Lines({
-    required this.child,
-    required this.style,
-    required this.count,
-  });
+  const _Lines({required this.child, required this.style, required this.count});
 
   @override
   Widget build(BuildContext context) {

@@ -412,16 +412,17 @@ class TrustRow extends StatelessWidget {
     // gives every label twice the width, which is enough at any setting the
     // platform offers. Four promises in two rows still read as four promises;
     // a truncated one does not read at all.
-    final scale = MediaQuery.textScalerOf(
-      context,
-    ).scale(TrustChip._labelSize);
+    final scale = MediaQuery.textScalerOf(context).scale(TrustChip._labelSize);
     final columns = items.length > 2 && scale > TrustChip._labelSize * 1.15
         ? 2
         : items.length;
 
     final rows = <List<({IconData icon, String label})>>[
       for (var i = 0; i < items.length; i += columns)
-        items.sublist(i, i + columns > items.length ? items.length : i + columns),
+        items.sublist(
+          i,
+          i + columns > items.length ? items.length : i + columns,
+        ),
     ];
 
     return Column(

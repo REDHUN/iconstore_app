@@ -184,12 +184,17 @@ class _BannerCarouselState extends State<BannerCarousel>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AspectRatio(
-          aspectRatio: widget.aspectRatio,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final controller = _controllerFor(constraints.maxWidth);
-              return NotificationListener<ScrollNotification>(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final controller = _controllerFor(constraints.maxWidth);
+            // The banner has the ratio, not the row it sits in. Measured off
+            // the full width, the row came out taller than its banners and
+            // `cover` made up the difference by cutting the sides off the
+            // artwork — more of them the wider the gutter.
+            final banner = constraints.maxWidth - widget.gutter * 2;
+            return SizedBox(
+              height: banner / widget.aspectRatio,
+              child: NotificationListener<ScrollNotification>(
                 onNotification: _onScroll,
                 child: PageView.builder(
                   controller: controller,
@@ -222,9 +227,9 @@ class _BannerCarouselState extends State<BannerCarousel>
                     );
                   },
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
         if (many)
           // No gap above: the dots pad themselves, which is what makes them

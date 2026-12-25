@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart';
 import '../../../core/colors/legacy_colors.dart';
 import '../market_view_model.dart';
+import '../../../theme/app_spacing.dart';
 
 Future<void> showSavedSearchesSheet(
   BuildContext context,
@@ -77,7 +78,12 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          12,
+          AppSpacing.page,
+          20,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

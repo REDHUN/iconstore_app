@@ -3,9 +3,10 @@ import 'package:flutter/widgets.dart';
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Corner radii, named by what they wrap.
 ///
-/// Four steps and no more: a chip is a pill, a button is softly rounded, a card
-/// is rounder, a hero surface is rounder still. Anything that needs a fifth
-/// value is really one of these four.
+/// A chip is a pill, a button is softly rounded, a card is rounder, a hero
+/// surface is rounder still, and the white sheet over a navy block is the
+/// roundest thing in the app. Anything that needs another value is really one of
+/// these.
 /// ─────────────────────────────────────────────────────────────────────────────
 class AppRadius {
   const AppRadius._();
@@ -24,6 +25,9 @@ class AppRadius {
 
   /// Hero surfaces: the quote card, the flagships tile.
   static const hero = 24.0;
+
+  /// The white sheet drawn up over a navy block.
+  static const sheet = 28.0;
 
   /// A small inner corner: a thumbnail inside a row, a badge.
   static const small = 10.0;

@@ -15,6 +15,7 @@ import '../sell_start/sell_start_screen.dart';
 import 'my_listings_view_model.dart';
 import 'widgets/market_profile_dashboard.dart';
 import 'widgets/my_listing_row.dart';
+import '../../theme/app_spacing.dart';
 
 /// [embedded] when shown as a tab in [MarketScreen]: hides back arrow & FAB.
 class MyListingsScreen extends StatelessWidget {
@@ -99,7 +100,9 @@ class _MyListingsView extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

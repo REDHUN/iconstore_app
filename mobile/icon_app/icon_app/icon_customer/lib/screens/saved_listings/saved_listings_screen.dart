@@ -11,6 +11,7 @@ import '../../state/market_state.dart';
 import '../listing_details/listing_details_screen.dart';
 import '../login/login_screen.dart';
 import '../market/market_view_model.dart';
+import '../../theme/app_spacing.dart';
 
 /// The shortlist of ads the user tapped the heart on.
 ///
@@ -83,7 +84,12 @@ class _SavedListingsView extends StatelessWidget {
                   : RefreshIndicator(
                       onRefresh: vm.load,
                       child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          8,
+                          AppSpacing.page,
+                          24,
+                        ),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,

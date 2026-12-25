@@ -8,6 +8,7 @@ library;
 export 'app_colors.dart';
 export 'app_illustration.dart';
 export 'app_inverse.dart';
+export 'app_masthead.dart';
 export 'app_motion.dart';
 export 'app_palette.dart' show AppPalette, AppPaletteOption;
 export 'app_radius.dart';

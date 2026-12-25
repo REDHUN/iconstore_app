@@ -90,6 +90,7 @@ class AppPalette {
     surfaceMuted: silver05,
     surfaceSelected: silver10,
     surfaceInverse: onyxSoft,
+    inverseGroundEnd: onyx,
     borderHairline: silver20,
     border: silver30,
     borderStrong: silver40,
@@ -145,6 +146,7 @@ class AppPalette {
     surfaceMuted: _cobaltTint05,
     surfaceSelected: _cobaltTint10,
     surfaceInverse: _cobaltInk,
+    inverseGroundEnd: Color(0xFF070D24),
     borderHairline: _cobaltTint20,
     border: _cobaltTint30,
     borderStrong: _cobaltTint40,
@@ -196,6 +198,7 @@ class AppPalette {
     surfaceMuted: _ceruleanTint05,
     surfaceSelected: _ceruleanTint10,
     surfaceInverse: _cerulean,
+    inverseGroundEnd: _ceruleanInk,
     borderHairline: _ceruleanTint20,
     border: _ceruleanTint30,
     borderStrong: _ceruleanTint40,
@@ -221,16 +224,16 @@ class AppPalette {
   );
 
   // ── Midnight Navy & Tangerine (Concept 06) ─────────────────────────────────
-  // A deep navy masthead over a pale blue-grey canvas, white cards floating on
-  // it, and one tangerine that marks: the filter button, the flash-sale strip,
-  // the discount, the rating star. Navy carries structure and authority;
-  // tangerine carries urgency and is never used for body text.
+  // A deep navy masthead over a white page, tiles on a pale navy tint, and one
+  // tangerine that marks: the ring round a choice, the line under a tab, the
+  // discount. Navy carries structure and authority; tangerine carries urgency
+  // and is never used for body text.
 
   static const navy = Color(0xFF1A3263);
   static const navyPressed = Color(0xFF13244A);
   static const navyDeep = Color(0xFF16284C);
   static const navyInk = Color(0xFF111C36);
-  static const navyGround = Color(0xFFF4F6FB);
+  static const navyNight = Color(0xFF0B1430);
   static const navyTint05 = Color(0xFFF5F7FC);
   static const navyTint10 = Color(0xFFEDF1F9);
   static const navyTint20 = Color(0xFFE4E9F3);
@@ -239,7 +242,7 @@ class AppPalette {
   static const navyGrey40 = Color(0xFF868FA8);
   static const navyGrey55 = Color(0xFF5F6B87);
   static const navyGrey65 = Color(0xFF4A5670);
-  static const navyOnInverse = Color(0xFFA9B7D6);
+  static const navyOnInverse = Color(0xFFC3CCDF);
   static const tangerine = Color(0xFFC2410C);
   static const tangerineSoft = Color(0xFFF4631E);
   static const tangerineWash = Color(0xFFFFF1E9);
@@ -254,11 +257,12 @@ class AppPalette {
     actionPrimaryPressed: navyPressed,
     onActionPrimary: white,
     surface: white,
-    pageGround: navyGround,
+    pageGround: white,
     headerGround: navyDeep,
     surfaceMuted: navyTint05,
     surfaceSelected: navyTint10,
     surfaceInverse: navyDeep,
+    inverseGroundEnd: navyNight,
     borderHairline: navyTint20,
     border: navyTint30,
     borderStrong: navyTint40,

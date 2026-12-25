@@ -18,12 +18,9 @@ import '../common.dart' show AppHaptics;
 /// How much taller the header's chrome is than its design size.
 ///
 /// One figure for the switcher, the search bar and the collapsing header that
-/// reserves room for both: measured off the same 14.5sp body size and capped
-/// at 1.6x, so the three can never disagree about how tall the header is and
-/// leave the sliver a pixel short. Past 1.6x an ever-taller header costs more
-/// of the page than it returns.
-double chromeScale(BuildContext context) =>
-    (MediaQuery.textScalerOf(context).scale(14.5) / 14.5).clamp(1.0, 1.6);
+/// reserves room for both. [AppMasthead.scaleOf] works it out, so the folder
+/// tabs in `lib/ui/components/` are measured with the same ruler.
+double chromeScale(BuildContext context) => AppMasthead.scaleOf(context);
 
 /// Whether the Buy / Sell / Repair service switcher is shown.
 ///

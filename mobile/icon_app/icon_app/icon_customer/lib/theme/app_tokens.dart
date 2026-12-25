@@ -33,9 +33,9 @@ class AppTokens {
   /// Content on [accent] or [accentSoft].
   static const onAccent = AppPalette.white;
 
-  /// The page canvas. Midnight navy floats white cards on a pale blue-grey
-  /// ground rather than drawing white on white.
-  static const background = AppPalette.navyGround;
+  /// The page canvas. White, like `pageGround`: these aliases cannot follow the
+  /// palette, so they have to be kept in step with it by hand.
+  static const background = AppPalette.white;
 
   /// The tint behind product photography.
   static const surface = AppPalette.navyTint05;

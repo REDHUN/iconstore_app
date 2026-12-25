@@ -23,16 +23,16 @@ const double narrowWidth = 360;
 
 var _fontsLoaded = false;
 
-/// Loads the bundled Inter faces into the test binding.
+/// Loads the bundled Inter and Instrument Sans faces into the test binding.
 ///
 /// Without this, flutter_test draws everything in Ahem — black boxes — and a
 /// golden tells you nothing about whether a name fits on two lines or a price
 /// clears its neighbour. The faces are the same files the app ships, so the
 /// metrics in a golden are the metrics on a device.
 ///
-/// Inter Tight is not bundled yet; [AppTextStyles.fallback] routes the display
-/// styles to Inter, so headings in a golden are Inter until the faces land —
-/// at which point every golden here has to be regenerated, deliberately.
+/// Each family gets its own files and nothing else. Instrument Sans has no ₹
+/// sign, so a price that wandered into the heading face shows up here the same
+/// way it would on a phone.
 ///
 /// **Call it from `setUpAll`, never from inside a `testWidgets` body.** A test
 /// body runs in a fake-async zone where real file I/O never completes, so
@@ -43,11 +43,23 @@ Future<void> loadAppFonts() async {
   _fontsLoaded = true;
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final family in ['Inter', AppTextStyles.displayFamily]) {
+  const faces = {
+    AppTextStyles.textFamily: [
+      'Inter-Regular',
+      'Inter-Medium',
+      'Inter-SemiBold',
+      'Inter-Bold',
+    ],
+    AppTextStyles.displayFamily: [
+      'InstrumentSans-Medium',
+      'InstrumentSans-SemiBold',
+    ],
+  };
+  for (final MapEntry(key: family, value: files) in faces.entries) {
     final loader = FontLoader(family);
-    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    for (final file in files) {
       loader.addFont(
-        File('assets/fonts/Inter-$weight.ttf').readAsBytes().then(
+        File('assets/fonts/$file.ttf').readAsBytes().then(
           (bytes) => ByteData.view(Uint8List.fromList(bytes).buffer),
         ),
       );

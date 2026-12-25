@@ -60,7 +60,7 @@ class SellQuoteSummaryCard extends StatelessWidget {
                   inr(price),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.display.copyWith(color: colors.textOnInverse),
+                  style: text.priceLarge.copyWith(color: colors.textOnInverse),
                 ),
               ],
             ),

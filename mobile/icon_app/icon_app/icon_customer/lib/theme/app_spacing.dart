@@ -22,7 +22,7 @@ class AppSpacing {
 
   /// The horizontal gutter of every screen. The service switcher, the logo row
   /// and the search field all share it, so their edges line up down the page.
-  static const page = s16;
+  static const page = s20;
 
   /// The vertical gap between two top-level home sections.
   static const section = s32;
@@ -76,6 +76,14 @@ class AppSize {
   static const iconSm = 16.0;
   static const icon = 20.0;
   static const iconLg = 24.0;
+
+  /// An icon beside a word inside a folder tab.
+  static const iconTab = 18.0;
+
+  /// The line weight the supplied line icons are drawn at, on their 24 grid.
+  /// The same 1.6 the bell, bag and microphone animations are drawn with, so
+  /// an icon does not change weight in the moment it starts to move.
+  static const glyphStroke = 1.6;
 
   /// A colour swatch on a product card, and the larger one on a product page.
   static const swatchSm = 20.0;

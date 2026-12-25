@@ -4,6 +4,7 @@ import '../../../common/widgets/common.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
 import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/app_spacing.dart';
 
 /// Compact listing strip pinned above messages in a chat thread.
 class ChatListingStrip extends StatelessWidget {
@@ -13,7 +14,7 @@ class ChatListingStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+    margin: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 10),
     padding: const EdgeInsets.all(8),
     decoration: BoxDecoration(
       color: LegacyColors.white,

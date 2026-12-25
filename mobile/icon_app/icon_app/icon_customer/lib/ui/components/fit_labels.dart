@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+
+/// The text size at which every one of [labels] fits in [room] on one line.
+///
+/// The phone's own setting, unless the longest label will not fit at it, and
+/// then the largest size at which it does — for all of them. Shrinking only the
+/// label that is too long puts tabs of two sizes side by side, and the small one
+/// reads as the least important rather than as the longest.
+TextScaler fitLabels(
+  BuildContext context, {
+  required Iterable<String> labels,
+  required TextStyle style,
+  required double room,
+}) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final widest = labels.fold(0.0, (widest, label) {
+    final width = labelWidth(context, label, style, scaler);
+    return width > widest ? width : widest;
+  });
+  if (widest <= room || room <= 0) return scaler;
+
+  final size = style.fontSize!;
+  // A whisker under, so that rounding cannot push the last letter over.
+  return TextScaler.linear(scaler.scale(size) / size * room / widest * 0.99);
+}
+
+/// How wide [label] comes out on one line.
+double labelWidth(
+  BuildContext context,
+  String label,
+  TextStyle style,
+  TextScaler scaler,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: label, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}

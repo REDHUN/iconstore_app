@@ -194,7 +194,12 @@ class ShimmerList extends StatelessWidget {
     super.key,
     this.count = 6,
     this.itemHeight = 76,
-    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    this.padding = const EdgeInsets.fromLTRB(
+      AppSpacing.page,
+      16,
+      AppSpacing.page,
+      24,
+    ),
     this.showAvatar = true,
     this.shrinkWrap = false,
   });
@@ -262,7 +267,7 @@ class ShimmerProductGrid extends StatelessWidget {
     super.key,
     this.count = 4,
     this.cardHeight = 286,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.page),
     this.shrinkWrap = true,
   });
 
@@ -329,16 +334,17 @@ class ShimmerShopHome extends StatelessWidget {
   Widget build(BuildContext context) {
     // Matches the banner's own 2:1 ratio, so the page does not resize when the
     // real artwork replaces the skeleton.
-    final bannerHeight = ((MediaQuery.sizeOf(context).width - 32) / 2).clamp(
-      140.0,
-      240.0,
-    );
+    final bannerHeight =
+        ((MediaQuery.sizeOf(context).width - AppSpacing.page * 2) / 2).clamp(
+          140.0,
+          240.0,
+        );
     return Shimmer(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(0, 4, 0, 28),
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerBox(
               height: bannerHeight,
               radius: const BorderRadius.all(Radius.circular(14)),
@@ -347,7 +353,7 @@ class ShimmerShopHome extends StatelessWidget {
           const SizedBox(height: 24),
           // Trust strip.
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerBox(
               height: 58,
               radius: BorderRadius.all(Radius.circular(12)),
@@ -355,7 +361,7 @@ class ShimmerShopHome extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerLine(width: 150, height: 18),
           ),
           const SizedBox(height: 12),
@@ -364,7 +370,7 @@ class ShimmerShopHome extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               itemCount: 5,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (_, _) => const SizedBox(
@@ -385,7 +391,7 @@ class ShimmerShopHome extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerLine(width: 120, height: 18),
           ),
           const SizedBox(height: 12),
@@ -394,7 +400,7 @@ class ShimmerShopHome extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               itemCount: 5,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, _) => const ShimmerBox(
@@ -406,7 +412,7 @@ class ShimmerShopHome extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerLine(width: 160, height: 18),
           ),
           const SizedBox(height: 12),

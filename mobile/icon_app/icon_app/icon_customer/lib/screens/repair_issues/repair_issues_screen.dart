@@ -11,6 +11,7 @@ import '../repair_landing/widgets/repair_step_progress.dart';
 import 'repair_issues_view_model.dart';
 import 'widgets/repair_device_banner.dart';
 import 'widgets/repair_price_tile.dart';
+import '../../theme/app_spacing.dart';
 
 class RepairIssuesScreen extends StatelessWidget {
   final int modelId;
@@ -145,7 +146,12 @@ class _RepairIssuesView extends StatelessWidget {
                   final unpricedIssues = vm.unpricedIssues;
 
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      14,
+                      AppSpacing.page,
+                      28,
+                    ),
                     children: [
                       SizedBox(
                         height: 60,

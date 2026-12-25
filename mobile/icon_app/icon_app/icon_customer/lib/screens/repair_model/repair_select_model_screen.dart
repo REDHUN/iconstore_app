@@ -11,6 +11,7 @@ import '../repair_brand/repair_select_brand_screen.dart';
 import '../repair_issues/repair_issues_screen.dart';
 import '../repair_landing/widgets/repair_issue_visual.dart';
 import '../repair_landing/widgets/repair_step_progress.dart';
+import '../../theme/app_spacing.dart';
 
 /// Step 1 screen displaying selected brand, series filter grid, and 3-column model grid.
 class RepairSelectModelScreen extends StatefulWidget {
@@ -201,7 +202,12 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                18,
+                AppSpacing.page,
+                28,
+              ),
               children: [
                 const Text(
                   'Which phone needs a repair?',

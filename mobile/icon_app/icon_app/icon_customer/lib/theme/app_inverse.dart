@@ -23,20 +23,27 @@ import 'app_typography.dart';
 class InverseColors extends StatelessWidget {
   final Widget child;
 
-  const InverseColors({super.key, required this.child});
+  /// The dark block this subtree is drawn on, when it is not the page's own
+  /// header.
+  ///
+  /// Left out, the ground is [AppColors.headerGround], and a palette with white
+  /// chrome is passed through untouched. The product stage and the exchange
+  /// header are dark in *every* palette, so they name their ground and are
+  /// always re-roled — otherwise their text would be black on black in Onyx.
+  final Color? ground;
+
+  const InverseColors({super.key, required this.child, this.ground});
 
   @override
   Widget build(BuildContext context) {
     final base = context.colors;
-    if (base.headerGround == base.surface) return child;
+    final ground = this.ground ?? base.headerGround;
+    if (ground == base.surface) return child;
 
-    final colors = base.onHeaderGround();
+    final colors = base.onInverseGround(ground);
     return Theme(
       data: Theme.of(context).copyWith(
-        extensions: <ThemeExtension<dynamic>>[
-          colors,
-          AppTextStyles.of(colors),
-        ],
+        extensions: <ThemeExtension<dynamic>>[colors, AppTextStyles.of(colors)],
       ),
       child: child,
     );
@@ -45,9 +52,11 @@ class InverseColors extends StatelessWidget {
 
 extension AppColorsInverse on AppColors {
   /// This palette as it reads on [headerGround].
-  AppColors onHeaderGround() {
+  AppColors onHeaderGround() => onInverseGround(headerGround);
+
+  /// This palette as it reads on [ground], one of its dark blocks.
+  AppColors onInverseGround(Color ground) {
     Color mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
-    final ground = headerGround;
     final ink = textOnInverse;
 
     return copyWith(
@@ -56,6 +65,7 @@ extension AppColorsInverse on AppColors {
       surfaceMuted: mix(ground, ink, 0.10),
       surfaceSelected: mix(ground, ink, 0.16),
       surfaceInverse: surface,
+      inverseGroundEnd: surface,
       borderHairline: AppPalette.transparent,
       // A faint lift of the ground, not a line: it is what gives the bell and
       // cart circles, and the switcher track, an edge on navy. Transparent

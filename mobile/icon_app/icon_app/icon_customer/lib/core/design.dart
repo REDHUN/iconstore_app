@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_spacing.dart';
+import '../theme/app_typography.dart';
 import 'colors/legacy_colors.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -64,7 +66,7 @@ class IconSpace {
   static const xxl = 24.0;
 
   /// Horizontal padding of every screen.
-  static const screen = 16.0;
+  static const screen = AppSpacing.page;
 
   /// Vertical gap between two top-level sections.
   static const section = 24.0;
@@ -154,19 +156,23 @@ class IconType {
   /// move the whole app to another family.
   static const fontFamily = 'Inter';
 
-  /// 22–24 sp bold. Screen titles.
+  /// 22–24 sp semibold. Screen titles, in the heading face.
   static const page = TextStyle(
+    fontFamily: AppTextStyles.displayFamily,
+    fontFamilyFallback: AppTextStyles.fallback,
     fontSize: 23,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.22,
     letterSpacing: -0.5,
     color: IconPalette.textPrimary,
   );
 
-  /// 20–22 sp bold. "Best deals today".
+  /// 20–22 sp semibold. "Best deals today", in the heading face.
   static const section = TextStyle(
+    fontFamily: AppTextStyles.displayFamily,
+    fontFamilyFallback: AppTextStyles.fallback,
     fontSize: 20.5,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.24,
     letterSpacing: -0.45,
     color: IconPalette.textPrimary,

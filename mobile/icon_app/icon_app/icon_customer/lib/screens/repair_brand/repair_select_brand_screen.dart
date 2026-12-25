@@ -8,6 +8,7 @@ import '../../repositories/repair_repository.dart';
 import '../repair_landing/widgets/repair_issue_visual.dart';
 import '../repair_landing/widgets/repair_step_progress.dart';
 import '../repair_model/repair_select_model_screen.dart';
+import '../../theme/app_spacing.dart';
 
 /// Step 1 screen showing all device brands in a 3-column grid (iCON styled).
 class RepairSelectBrandScreen extends StatefulWidget {
@@ -239,7 +240,12 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                18,
+                AppSpacing.page,
+                28,
+              ),
               children: [
                 const Text(
                   'Which phone needs a repair?',

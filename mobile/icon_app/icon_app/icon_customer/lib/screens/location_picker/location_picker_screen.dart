@@ -8,6 +8,7 @@ import '../../state/market_state.dart';
 import 'location_picker_view_model.dart';
 import 'widgets/centre_target.dart';
 import 'widgets/location_hint.dart';
+import '../../theme/app_spacing.dart';
 
 export '../../common/widgets/location_field.dart'
     show LocationChoice, LocationField;
@@ -186,7 +187,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
   );
 
   Widget _searchBox(LocationPickerViewModel vm) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.page, 4, AppSpacing.page, 10),
     child: TextField(
       controller: vm.searchController,
       focusNode: vm.searchFocus,
@@ -222,7 +223,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
   );
 
   Widget _errorNote(LocationPickerViewModel vm) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 10),
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
