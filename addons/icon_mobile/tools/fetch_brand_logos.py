@@ -7,6 +7,8 @@ import subprocess
 import time
 import urllib.request
 
+from _webp import to_webp
+
 TOOLS_DIR = Path(__file__).resolve().parent
 BRAND_LOGOS_DIR = TOOLS_DIR / "brand_logos"
 
@@ -109,7 +111,7 @@ def download_and_render_logos() -> dict[str, Path]:
     return results
 
 
-def load_brand_logos_into_odoo(env) -> int:
+def load_brand_logos_into_odoo(env, webp: bool = False) -> int:
     Brand = env["icon.device.brand"].with_context(active_test=False)
     updated = 0
     for brand_rec in Brand.search([]):
@@ -117,7 +119,8 @@ def load_brand_logos_into_odoo(env) -> int:
         if not png_path.exists():
             print(f"MISSING logo file for brand: {brand_rec.name}")
             continue
-        b64 = base64.b64encode(png_path.read_bytes()).decode("ascii")
+        data = png_path.read_bytes()
+        b64 = base64.b64encode(to_webp(data, lossless=True) if webp else data).decode("ascii")
         brand_rec.write({"logo": b64})
         updated += 1
         print(f"Updated Odoo brand logo: {brand_rec.name} (id={brand_rec.id})")

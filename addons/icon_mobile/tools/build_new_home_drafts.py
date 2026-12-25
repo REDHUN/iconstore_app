@@ -13,6 +13,20 @@ Print what would change (nothing is saved):
 Add ``--apply`` to save. Run again, it leaves alone whatever is already there,
 so edits made since in the studio are kept.
 
+Add ``--only-hero`` for the hero alone: it goes to the top, the ordinary banner
+it takes the place of is switched off, and the rest of the page stays as it is.
+Add ``--only-kinds`` for "Find Your Kind of Phone" alone: it goes after Shop by
+Budget and nothing is switched off. Its tiles open the three collections that
+``build_kind_collections.py`` makes, and a tile is left out on a tab where its
+collection has no phone.
+
+Add ``--only-budget`` for the new Shop by Budget alone: the four rising steps
+stand where the present Shop by Budget is, and that one is switched off.
+
+Leave the options out later and the other sections follow. A full run that adds
+at least one section switches the old ones off; one that adds nothing switches
+nothing off.
+
 The pictures come from ``docs/new_ui/assets-odoo``. Set ICON_NEW_UI_ASSETS if
 that folder is somewhere else.
 """
@@ -77,6 +91,20 @@ CHECKS = [
     ('Buttons', 'Every button, port and speaker is tested.', [0.88, 0.35]),
 ]
 
+#: title, text, text colour, ground, and the collection the tile opens. The shop
+#: fills those by hand. Not the "Gaming" category: it has no rules, so it would
+#: list every phone.
+KINDS = [
+    ('Camera', 'For photos and video', '#FFFFFF', '#17294D', 'kind_camera'),
+    ('Battery', 'To last all day', '#0E1730', '#FBE8DB', 'kind_battery'),
+    ('Gaming', 'Fast and smooth', '#0E1730', '#E4E7F6', 'kind_gaming'),
+]
+KINDS_NAME, BUDGET_NAME = 'Find Your Kind of Phone', 'Shop by Budget'
+#: What can come on its own, before the rest of the new page.
+PARTS = {PREFIX + name for name in ('Hero', KINDS_NAME, BUDGET_NAME)}
+#: One tile beside nothing is not a choice.
+KINDS_MIN = 2
+
 
 def _picture(path):
     return base64.b64encode((ASSETS / path).read_bytes())
@@ -87,6 +115,8 @@ class _Draft:
 
     def __init__(self, env, layout):
         self.env, self.layout, self.notes = env, layout, []
+        #: Tiles of "Find Your Kind of Phone" this tab has no phones for, and why.
+        self.left_out = []
         self.renewed = layout.layout_key == RENEWED
 
     def _find(self, model, domain, what):
@@ -126,6 +156,45 @@ class _Draft:
             })
         return rows
 
+    def hero(self):
+        """(name, type, values) for the hero, without its banners."""
+        return ('Hero', 'banner_carousel', {
+            'show_header': False, 'show_view_all': False, 'config_json': json.dumps({'display_style': 'hero_card'})})
+
+    def kinds(self):
+        """(name, type, values) for "Find Your Kind of Phone", with the tiles that open something."""
+        from odoo.addons.icon_home_builder.models.home_constants import phone_types_for_layout
+        phone_types = phone_types_for_layout(self.layout.layout_key)
+        tiles = []
+        for title, text, colour, ground, code in KINDS:
+            collection = self.env['icon.product.collection'].search([('code', '=', code)], limit=1)
+            if not collection:
+                self.left_out.append(f'{title}: there is no collection {code}. build_kind_collections.py makes it')
+            elif not collection.is_published:
+                self.left_out.append(f'{title}: the collection "{collection.name}" is not published')
+            elif not collection.resolve_products(limit=1, phone_types=phone_types)[1]:
+                self.left_out.append(f'{title}: the collection "{collection.name}" has no phone for this tab')
+            else:
+                tiles.append({'title': title, 'subtitle': text, 'text_color': colour, 'bg_color': ground,
+                              'image_1920': _picture(f'tiles/{code}.webp'), **self._to('collection', collection)})
+        return (KINDS_NAME, 'mixed_category_grid', {
+            'title': KINDS_NAME, 'show_view_all': False,
+            'config_json': json.dumps({'display_style': 'feature'}), 'item_ids': self._items(tiles)})
+
+    def budget(self):
+        """(name, type, values) for Shop by Budget: a small word over an amount, light to dark."""
+        steps = [
+            {'title': amount, 'subtitle': word, 'bg_color': colour, 'text_color': text, 'action_type': 'price_range',
+             'action_min_price': low, 'action_max_price': high}
+            for amount, word, low, high, colour, text in (
+                ('₹10k', 'Under', 0, 10000, '#E0E7F4', '#0E1730'),
+                ('₹10–20k', 'Between', 10000, 20000, '#C6D3EB', '#0E1730'),
+                ('₹20–35k', 'Between', 20000, 35000, '#3D578F', '#FFFFFF'),
+                ('₹35k', 'Above', 35000, 0, '#17294D', '#FFFFFF'))]
+        return (BUDGET_NAME, 'budget_grid', {
+            'title': BUDGET_NAME, 'subtitle': 'Tap a price', 'show_view_all': False,
+            'config_json': json.dumps({'display_style': 'steps'}), 'item_ids': self._items(steps)})
+
     def sections(self):
         """(name, type, values) for the nine sections, without the hero's banners."""
         ref = self._find
@@ -153,23 +222,6 @@ class _Draft:
                 if target:
                     tile[f'{kind}_id'] = target.id
             tiles.append(tile)
-        budgets = [
-            {'title': amount, 'subtitle': word, 'bg_color': colour, 'text_color': text, 'action_type': 'price_range',
-             'action_min_price': low, 'action_max_price': high}
-            for amount, word, low, high, colour, text in (
-                ('₹10k', 'Under', 0, 10000, '#EDF0F6', '#0E1730'),
-                ('₹20k', '₹10k to', 10000, 20000, '#D9E1F1', '#0E1730'),
-                ('₹35k', '₹20k to', 20000, 35000, '#3D578F', '#FFFFFF'),
-                ('₹35k', 'Above', 35000, 0, '#17294D', '#FFFFFF'))]
-        # No collection picks phones for their camera, battery or games. The
-        # "Gaming" category has no rules, so it would list every phone.
-        kinds = [
-            {'title': title, 'subtitle': text, 'text_color': colour, 'bg_color': ground,
-             'image_1920': _picture(f'tiles/kind_{title.lower()}.webp'), **self._nowhere(title)}
-            for title, text, colour, ground in (
-                ('Camera', 'For photos and video', '#FFFFFF', '#17294D'),
-                ('Battery', 'To last all day', '#0E1730', '#FBE8DB'),
-                ('Gaming', 'Fast and smooth', '#0E1730', '#E4E7F6'))]
         # The shop's present trust items, with the two claims it can stand behind.
         trust = [{'title': title, 'icon_name': icon} for title, icon in (
             ('Up to 12-month warranty', 'warranty'), ('15 quality checks', 'tested'),
@@ -178,8 +230,7 @@ class _Draft:
         everything = {'action_type': 'products'}
         plain = {'show_view_all': False}
         return [
-            ('Hero', 'banner_carousel', {
-                'show_header': False, **plain, 'config_json': json.dumps({'display_style': 'hero_card'})}),
+            self.hero(),
             ('Shop by Brand', 'brand_grid', {
                 # Every published brand. The usual limit of 10 leaves some out.
                 'title': 'Shop by Brand', **everything, 'product_limit': 50,
@@ -190,12 +241,8 @@ class _Draft:
             ('Shop by Category', 'mixed_category_grid', {
                 'title': 'Shop by Category', 'view_all_label': 'See all', **everything,
                 'config_json': json.dumps({'row_pattern': [2, 3]}), 'item_ids': self._items(tiles)}),
-            ('Shop by Budget', 'budget_grid', {
-                'title': 'Shop by Budget', **plain,
-                'config_json': json.dumps({'display_style': 'steps'}), 'item_ids': self._items(budgets)}),
-            ('Find Your Kind of Phone', 'mixed_category_grid', {
-                'title': 'Find Your Kind of Phone', **plain,
-                'config_json': json.dumps({'display_style': 'feature'}), 'item_ids': self._items(kinds)}),
+            self.budget(),
+            self.kinds(),
             ('Trust', 'trust_benefits', {'show_header': False, **plain, 'item_ids': self._items(trust)}),
             ('Checks', 'quality_checks', {
                 'title': "15 checks before it's yours", 'subtitle': 'Tap a point to see how we renew a phone.',
@@ -216,7 +263,27 @@ class _Draft:
         ]
 
 
-def run(env, apply=False, echo=print):
+def _style(section):
+    return json.loads(section.config_json or '{}').get('display_style')
+
+
+def _after_budget(present):
+    """Where "Find Your Kind of Phone" goes on a page that keeps its old sections.
+
+    Returns its place, the sections that have to move down to make room, and by
+    how much. They move together, so their order stays what it was.
+    """
+    rows = present.sorted(lambda section: (section.sequence, section.id))
+    budget = rows.filtered(lambda section: section.active and section.section_type == 'budget_grid')[:1]
+    if not budget:
+        return rows[-1:].sequence + 10, rows.browse(), 0
+    place, after = budget.sequence + 1, rows[rows.ids.index(budget.id) + 1:]
+    # On the same number the older section comes first, so the next one has to be past it.
+    push = max(0, place + 1 - after[0].sequence) if after else 0
+    return place, after if push else rows.browse(), push
+
+
+def run(env, apply=False, echo=print, only_hero=False, only_kinds=False, only_budget=False):
     """Fill the drafts of both tabs. Returns, per layout, what was or would be done."""
     result = {}
     Section = env['icon.home.section'].with_context(active_test=False)
@@ -230,8 +297,31 @@ def run(env, apply=False, echo=print):
         draft = _Draft(env, layout)
         present = layout.with_context(active_test=False).section_ids
         ours = present.filtered(lambda section: (section.name or '').startswith(PREFIX))
-        plan = [(name, kind, values) for name, kind, values in draft.sections()]
+        some = only_hero or only_kinds or only_budget
+        if some:
+            plan = ([draft.hero()] * only_hero + [draft.budget()] * only_budget + [draft.kinds()] * only_kinds)
+        else:
+            plan = draft.sections()
         plan.sort(key=lambda row: ORDER[row[0]][place])
+        order = {name: places[place] for name, places in ORDER.items()}
+        if only_hero and present:
+            # The app draws the hero under its header only when it is the first
+            # section, and here the old ones stay on: an announcement strip may
+            # well be at 10 itself.
+            order['Hero'] = min(order['Hero'], min(present.mapped('sequence')) - 1)
+        #: section -> the ones that move down for it, and by how much
+        room = {}
+        if only_kinds:
+            order[KINDS_NAME], *room[KINDS_NAME] = _after_budget(present)
+        # The Shop by Budget that the new one takes the place of.
+        budget = (present - ours).filtered(
+            lambda section: section.active and section.section_type == 'budget_grid').sorted(
+            lambda section: (section.sequence, section.id))[:1]
+        if only_budget:
+            if budget and len(present.filtered(lambda section: section.sequence == budget.sequence)) == 1:
+                order[BUDGET_NAME] = budget.sequence
+            else:
+                order[BUDGET_NAME], *room[BUDGET_NAME] = _after_budget(present)
         added, kept = [], []
         for name, kind, values in plan:
             full_name = PREFIX + name
@@ -239,18 +329,30 @@ def run(env, apply=False, echo=print):
                 kept.append(full_name)
                 echo(f'  keep  {full_name}: already there, left as it is')
                 continue
-            added.append(full_name)
             items = [command[2] for command in values.get('item_ids', [])]
+            if name == KINDS_NAME:
+                for tile in draft.left_out:
+                    echo(f'  LEFT OUT  {tile}')
+                if len(items) < KINDS_MIN:
+                    echo(f'  skip  {full_name}: fewer than {KINDS_MIN} tiles have phones on this tab. '
+                         'Choose phones, then run this with --only-kinds')
+                    continue
+            added.append(full_name)
             banners = draft.banners() if kind == 'banner_carousel' else []
             style = json.loads(values.get('config_json') or '{}').get('display_style')
-            echo(f'  add   {ORDER[name][place]:>3}  {full_name}  ({kind}{", " + style if style else ""})'
+            echo(f'  add   {order[name]:>3}  {full_name}  ({kind}{", " + style if style else ""})'
                  + (f'  "{values["title"]}"' if values.get('title') else ''))
             for row in items:
                 echo('             - ' + ': '.join(filter(None, (row['title'], row.get('subtitle')))))
             for row in banners:
                 echo(f'             - {row["headline"]}: {row["subtitle"]} [{row["cta_label"]}]')
+            making_room, push = room.get(name, (present.browse(), 0))
+            if push:
+                echo(f'             the {len(making_room)} sections after it move down by {push}, in the same order')
             if not apply:
                 continue
+            for section in making_room:
+                section.sequence += push
             if banners:
                 records = Banner.browse()
                 for row in banners:
@@ -259,21 +361,43 @@ def run(env, apply=False, echo=print):
                                              limit=1) or Banner.create(row)
                 values = dict(values, banner_ids=[(6, 0, records.ids)])
             Section.create(dict(values, layout_id=layout.id, name=full_name, section_type=kind,
-                                sequence=ORDER[name][place]))
-        # Only the first time. Afterwards the switches are the owner's, and a
-        # second run must not undo what they have turned back on since.
-        off = present.filtered('active') if not ours else present.browse()
+                                sequence=order[name]))
+        if added and not some and set(ours.mapped('name')) <= PARTS:
+            # These came before on their own, and stand by sections that are now
+            # switched off. They take their place among the new ones.
+            for section in ours.filtered(lambda section: section.name != PREFIX + 'Hero'):
+                place_now = order[section.name.removeprefix(PREFIX)]
+                echo(f'  move  {place_now:>3}  {section.name}: to its place on the new page')
+                if apply:
+                    section.sequence = place_now
+        old = (present - ours).filtered('active').sorted(lambda section: (section.sequence, section.id))
+        banner_rows = old.filtered(
+            lambda section: section.section_type == 'banner_carousel' and _style(section) != 'hero_card')
+        if some:
+            off = ((banner_rows[:1] if PREFIX + 'Hero' in added else present.browse())
+                   | (budget if PREFIX + BUDGET_NAME in added else present.browse()))
+        else:
+            # Whatever came before on its own, the page is new once the rest
+            # joins it. With nothing left to add the switches are the owner's,
+            # and a run must not undo what they have turned back on since.
+            off = old if added else present.browse()
         for section in off:
             echo(f'  off   {section.name}  ({section.section_type})')
+        for section in banner_rows - off if only_hero else []:
+            echo(f'  on    {section.name}  ({section.section_type}): another ordinary banner section, not touched')
         if apply:
             off.active = False
         for note in draft.notes if added else []:
             echo(f'  NOTE  {note}')
-        result[key] = {'added': added, 'kept': kept, 'switched_off': off.ids, 'notes': draft.notes}
+        result[key] = {'added': added, 'kept': kept, 'switched_off': off.ids, 'notes': draft.notes,
+                       'left_out': draft.left_out}
     echo('\nNothing is published. Check both drafts in the Home Studio, then publish them there.')
     return result
 
 
 if __name__ == '__main__':
     from _odoo_script import main
-    main(__doc__.splitlines()[0], run)
+    main(__doc__.splitlines()[0], run, {
+        '--only-hero': 'add only the hero, and switch off only the banner it takes the place of',
+        '--only-kinds': 'add only "Find Your Kind of Phone", after Shop by Budget, and switch nothing off',
+        '--only-budget': 'add only the new Shop by Budget, and switch off the one it takes the place of'})

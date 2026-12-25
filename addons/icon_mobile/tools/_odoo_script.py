@@ -10,8 +10,13 @@ import sys
 from pathlib import Path
 
 
-def main(description, run):
-    """Parse the command line and call ``run(env, apply)``; save only with ``--apply``."""
+def main(description, run, switches=None):
+    """Parse the command line and call ``run(env, apply)``; save only with ``--apply``.
+
+    ``switches`` are a script's own on/off options, as {'--only-hero': help}. Each
+    reaches ``run`` by name, ``only_hero=True``. They have to be named here:
+    whatever this parser does not know is handed to Odoo, which stops at it.
+    """
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(
         description=description,
@@ -21,6 +26,8 @@ def main(description, run):
     # falling back on it is how a trial run ends up in the wrong place.
     parser.add_argument('-d', '--database', required=True, help='the database to work on')
     parser.add_argument('--apply', action='store_true', help='save the changes; without it they are only printed')
+    own = [parser.add_argument(name, action='store_true', help=text).dest
+           for name, text in (switches or {}).items()]
     args, extra = parser.parse_known_args()
 
     # Run with Odoo's own Python, the server is the folder next to it.
@@ -39,7 +46,7 @@ def main(description, run):
             cr.execute('SET TRANSACTION READ ONLY')
         print(f'Database: {args.database}   ' + ('SAVING CHANGES' if args.apply else 'print only, nothing is saved'))
         env = odoo.api.Environment(cr, odoo.SUPERUSER_ID, {})
-        run(env, args.apply)
+        run(env, args.apply, **{name: getattr(args, name) for name in own})
         if args.apply:
             env.flush_all()
             cr.commit()
