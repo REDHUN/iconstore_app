@@ -591,8 +591,7 @@ class IconMobileCustomerApi(http.Controller):
             'images': images,
             'gallery': gallery,
             'description': template.description_ecommerce or '',
-            'specs': {k: device[k] or None for k in
-                      ('os', 'processor', 'display', 'rear_camera', 'front_camera', 'battery', 'network')} if device else {},
+            'specs': device._spec_values() if device else {},
             'attributes': [{
                 'id': line.attribute_id.id, 'name': line.attribute_id.name,
                 'display_type': line.attribute_id.display_type,

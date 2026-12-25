@@ -329,8 +329,7 @@ def ser_model(model, full=False):
     if full:
         data.update({
             'launch_price': money(model.launch_price),
-            'specs': {k: model[k] or None for k in
-                      ('os', 'processor', 'display', 'rear_camera', 'front_camera', 'battery', 'network')},
+            'specs': model._spec_values(),
             'variants': [ser_variant(v) for v in model.variant_ids if v.buyback_base_price > 0],
             'repair_prices': [ser_repair_price(p) for p in model.repair_price_ids],
         })

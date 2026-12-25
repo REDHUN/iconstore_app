@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.fields import Domain
 
+from .icon_device_spec import BUILT_IN_SPECS
+
 
 class IconDeviceModel(models.Model):
     _name = 'icon.device.model'
@@ -37,7 +39,9 @@ class IconDeviceModel(models.Model):
     rear_camera = fields.Char()
     front_camera = fields.Char()
     battery = fields.Char(help='e.g. 3240 mAh')
-    network = fields.Char(default='5G')
+    # No default: an empty field is left out of the app, a guessed "5G" is a false claim.
+    network = fields.Char(help='e.g. 5G')
+    spec_ids = fields.One2many('icon.device.spec', 'model_id', string='More Specifications', copy=True)
     description = fields.Html()
 
     @api.depends('name', 'brand_id.name')
@@ -48,6 +52,15 @@ class IconDeviceModel(models.Model):
                 rec.display_name = rec.name
             else:
                 rec.display_name = f"{brand} {rec.name}"
+
+    def _spec_values(self):
+        """Every specification by name, for the apps: the fields first, then the admin's own rows.
+
+        The field keys are always there, empty or not, because the apps already read them.
+        """
+        self.ensure_one()
+        return {**{key: self[key] or None for key in BUILT_IN_SPECS},
+                **{spec.name_id.name: spec.value for spec in self.spec_ids}}
 
     @api.depends('variant_ids')
     def _compute_variant_count(self):
