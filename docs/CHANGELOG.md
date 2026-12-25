@@ -19,10 +19,34 @@ Versions: `icon_base` 19.0.1.1.0, `icon_mobile_api` 19.0.1.7.0, `icon_admin` 19.
   the list *Inventory > Customers Waiting*.
 * Hero banners: *Picture fit*, and the placement *Hero Card (portrait)*, which stays off `/shop/home`.
 * `tools/replace_silhouette_images.py` and `tools/build_new_home_drafts.py`. Both only print unless
-  given `--apply`.
+  given `--apply`. The second takes `--only-hero`, for the new hero on top of the present page.
+* *Check for problems* warns when a hero card section is not the first one, and about a hero picture
+  that is missing or will be cropped. It also warns about a tile that opens an empty or unpublished
+  collection.
+* `tools/build_kind_collections.py` makes the three empty collections behind "Find Your Kind of Phone" and
+  prints the phones to choose from. `build_new_home_drafts.py --only-kinds` adds that section alone, and
+  `--only-budget` the new Shop by Budget in the place of the present one. A full run now switches the old sections off whenever it adds one, not only the first time.
+
+* **More Specifications** on the phone model form: a manager adds any row, such as Weight or SIM, with names
+  suggested from those in use. They are sent in the same `specs` object, after the fields, so the app shows them
+  without an update, and they appear on the website's phone page. `icon_base` 19.0.1.2.0, `icon_refurb`
+  19.0.1.5.0, `icon_mobile_api` 19.0.1.8.0.
+* `network` on a phone model has no default any more. It used to say 5G on every phone nobody had checked.
+* `tools/run_load_catalog_webp.py` loads the brands and models with their pictures as WebP.
+* `sales_rank` on every phone of a Ranked Product List, counted from confirmed orders.
+* **An easier Home Page Studio** (`icon_home_builder` 19.0.1.7.0). The phone stands beside the settings and
+  follows what is typed; *Add a section* is a gallery with drawings; a section that customers would not see says
+  why; publishing first lists those sections. The section form has the tabs *Content, Look, When tapped, Dates* and
+  *Advanced*. On the page's form, the rarely used actions moved to the *Settings* tab. No API change.
 
 ### Fixed
 
+* The website shows Indian shoppers the price with GST, as the app does (`icon_website` 19.0.1.2.0). Odoo went back
+  to the price without tax whenever the company's address was edited.
+* `ops/setup_india_gst.py` left the default purchase tax at 5%, and did not touch the website's price display.
+* The studio lost typed text that was not saved when another section was chosen.
+* Moving or changing a row on the layout form before saving ended in "NewId is not JSON serializable".
+* The section form warned that "See all" stays hidden on phone lists where the app does show it.
 * The Media Library refused every WebP picture, although WebP is on its list of formats.
 * Restoring a layout version lost the featured phone, and moved the accent colour, card size, ranking,
   discount and editorial label into *Advanced JSON Config*, where they overruled the form from then on.
