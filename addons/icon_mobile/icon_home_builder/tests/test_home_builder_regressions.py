@@ -26,7 +26,7 @@ from odoo.addons.icon_mobile_api.controllers.base import ApiError
 from odoo.addons.icon_mobile_api.controllers.customer import PAGE_SIZE
 
 from .common import LocalAttachmentsMixin
-from .test_home_builder import TestHomeBuilder
+from .test_home_builder import TestHomeBuilder, _make_png_b64
 from ..controllers import home_api
 from ..models.home_serializer import resolved_draws_something
 
@@ -444,6 +444,126 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
         grid.write({'item_ids': [(0, 0, {'title': 'Under 20k', 'action_max_price': 20000})]})
         self.assertFalse(layout._sections_not_drawing())
         self.assertEqual(layout.action_validate()['params']['type'], 'success')
+
+    def _hero(self, layout, *banners, sequence=10):
+        """A hero section with one card for each (picture, picture fit)."""
+        return self._section(
+            layout, name='Hero', section_type='banner_carousel', sequence=sequence,
+            config_json='{"display_style": "hero_card"}', banner_ids=[(0, 0, {
+                'name': 'Card %s' % index, 'headline': 'Look closer', 'placement': 'hero_card',
+                'image_1920': picture, 'image_fit': fit,
+            }) for index, (picture, fit) in enumerate(banners, start=1)])
+
+    def test_07b_validate_warns_when_the_hero_is_not_first(self):
+        """Anywhere but first, the app draws the hero as the old wide banner."""
+        layout = self._layout('hbr_hero_place')
+        strip = self._section(layout, name='Strip', section_type='announcement_strip',
+                              title='Free delivery over 10k', sequence=5)
+        self._hero(layout, (_make_png_b64(100, 120), 'cover'))
+        params = layout.action_validate()['params']
+        self.assertEqual(params['type'], 'warning')
+        self.assertIn('Hero: The hero must be the first section.', params['message'])
+        layout.action_publish()
+        self.assertEqual(layout.version, 1, "a warning does not stop anybody from publishing")
+
+        # A section that is switched off is not in front of anything.
+        strip.active = False
+        self.assertEqual(layout.action_validate()['params']['type'], 'success')
+
+    def test_07c_validate_warns_about_a_hero_picture_that_will_not_fit(self):
+        layout = self._layout('hbr_hero_picture')
+        wide, tall = _make_png_b64(200, 100), _make_png_b64(100, 120)
+        hero = self._hero(layout, (wide, 'cover'), (wide, 'contain'), (tall, 'cover'), (False, 'cover'))
+        self.assertEqual(layout._hero_card_warnings(), [
+            ('Card 1', 'This picture will be cropped. Use 1000 x 1200, or set Picture fit to show the whole picture.'),
+            ('Card 4', 'This banner has no picture. Use 1000 x 1200.')])
+        params = layout.action_validate()['params']
+        self.assertEqual(params['type'], 'warning')
+        self.assertIn('Card 1', params['message'])
+
+        # Wide is what the ordinary banner is meant to be.
+        hero.config_json = False
+        self.assertFalse(layout._hero_card_warnings())
+        self.assertEqual(layout.action_validate()['params']['type'], 'success')
+
+    def _tiles(self, layout, *rows):
+        """A section of picture tiles, one for each (title, values)."""
+        return self._section(layout, name='Tiles', section_type='mixed_category_grid', title='Tiles', item_ids=[
+            (0, 0, dict(values, title=title, sequence=index)) for index, (title, values) in enumerate(rows, start=1)])
+
+    def test_07d_validate_warns_about_a_tile_that_opens_an_empty_list(self):
+        """The three phones of the collection are renewed: Brand New has none to show."""
+        opens = {'action_type': 'collection', 'action_collection_id': self.collection.id}
+        rows = (('Camera', opens), ('By link', {'collection_id': self.collection.id}),
+                ('All phones', {'action_type': 'products'}))
+        found = {}
+        for key in ('store_home', 'store_home_renewed'):
+            layout = self.env['icon.home.layout'].search([('layout_key', '=', key)], limit=1) or self._layout(key)
+            layout.with_context(active_test=False).section_ids.unlink()
+            self._tiles(layout, *rows)
+            found[key] = layout
+        why = ' opens an empty list on this page. The collection "HBR Collection" has no phones to show here.'
+        self.assertEqual(found['store_home']._empty_list_warnings(), ['Camera' + why, 'By link' + why])
+        self.assertEqual(found['store_home_renewed']._empty_list_warnings(), [])
+
+        params = found['store_home'].action_validate()['params']
+        self.assertEqual((params['type'], params['title']), ('warning', 'Some tiles open an empty list'))
+        self.assertIn('Camera opens an empty list on this page.', params['message'])
+        self.assertEqual(found['store_home_renewed'].action_validate()['params']['type'], 'success')
+        version = found['store_home'].version
+        found['store_home'].action_publish()
+        self.assertEqual(found['store_home'].version, version + 1, "a warning does not stop anybody from publishing")
+
+    def test_07e_validate_warns_about_a_tile_whose_collection_is_not_published(self):
+        layout = self._layout('hbr_tiles')
+        tiles = self._tiles(layout, ('Camera', {
+            'action_type': 'collection', 'action_collection_id': self.collection.id}), ('All', {'action_type': 'products'}))
+        self.assertEqual(layout._empty_list_warnings(), [])
+        for change in ({'is_published': False}, {'is_published': True, 'active': False}):
+            self.collection.write(change)
+            self.assertEqual(layout._empty_list_warnings(), [
+                'Camera opens an empty list on this page. The collection "HBR Collection" is not published.'])
+        self.assertEqual(layout.action_validate()['params']['type'], 'warning')
+        # A tile nobody sees opens nothing.
+        tiles.item_ids[0].active = False
+        self.assertEqual(layout._empty_list_warnings(), [])
+
+    def test_07f_a_ranked_phone_carries_its_place_by_real_sales(self):
+        """The app writes "No. 1 best seller" from this, so only orders may set it."""
+        layout = self._layout('store_home_renewed_hbr')
+        self._section(layout, name='Top', section_type='ranked_product_list', title='Top',
+                      collection_id=self.collection.id)
+
+        def ranks(phone_types=('refurbished',)):
+            return self.collection._sales_ranks(phone_types)
+
+        def served():
+            section = layout.get_preview_payload()['sections'][0]
+            return {row['name']: (row['rank'], row['sales_rank']) for row in section['products']}
+
+        phones = self.phone_a + self.phone_b + self.phone_c
+        # Whatever the test database holds already was sold before these.
+        self.env['sale.order.line'].sudo().search([
+            ('product_template_id.phone_type', 'in', ('new', 'refurbished'))]).order_id.write({'state': 'cancel'})
+        self.assertEqual({place for _rank, place in served().values()}, {None}, "nobody has bought any of them")
+
+        def sell(phone, qty, confirm=True):
+            order = self.env['sale.order'].create({
+                'partner_id': self.env.user.partner_id.id,
+                'order_line': [(0, 0, {'product_id': phone.product_variant_id.id, 'product_uom_qty': qty})]})
+            if confirm:
+                order.write({'state': 'sale'})
+
+        sell(self.phone_b, 3)
+        sell(self.phone_c, 1)
+        sell(self.phone_a, 9, confirm=False)
+        self.assertEqual(served(), {
+            self.phone_a.name: (1, None), self.phone_b.name: (2, 1), self.phone_c.name: (3, 2)})
+        sell(self.phone_a, 1)
+        self.assertEqual([ranks().get(phone.id) for phone in phones], [2, 1, 2], "equal sales share a place")
+        self.assertFalse(ranks(('new',)), "the other tab counts its own phones")
+        self.phone_b.is_published = False
+        self.assertEqual(ranks().get(self.phone_a.id), 1, "only among phones that are on offer")
 
     def test_08_draws_something_agrees_with_the_app(self):
         """The server's idea of "a customer sees it" must be the app's.

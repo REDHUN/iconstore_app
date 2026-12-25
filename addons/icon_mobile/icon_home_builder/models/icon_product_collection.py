@@ -180,6 +180,23 @@ class IconProductCollection(models.Model):
             totals[tmpl_id] = totals.get(tmpl_id, 0.0) + (qty or 0.0)
         return totals
 
+    @api.model
+    def _sales_ranks(self, phone_types=None):
+        """Each phone's place by units sold: {product.template id: 1, 2, ...}.
+
+        Counted from confirmed orders, among every phone the tab offers, so the
+        app may write "No. 1 best seller" over one. A collection cannot tell it
+        that: phones nobody has bought still have a first place there. Phones
+        that sold equally many share a place, and one that sold none has none.
+        """
+        domain = self._base_store_domain()
+        if phone_types:
+            domain &= Domain('phone_type', 'in', list(phone_types))
+        phones = self.env['product.template'].sudo().search(domain)
+        sold = {phone_id: qty for phone_id, qty in self._sales_qty_map(phones.ids).items() if qty > 0}
+        amounts = sorted(sold.values(), reverse=True)
+        return {phone_id: amounts.index(qty) + 1 for phone_id, qty in sold.items()}
+
     def _effective_sort_key(self):
         self.ensure_one()
         if self.sort_by != 'manual' or self.collection_type == 'manual':

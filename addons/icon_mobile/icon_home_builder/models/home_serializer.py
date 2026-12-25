@@ -592,8 +592,10 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                     sec, limit, cards, phone_types,
                 )
                 if sec_type == 'ranked_product_list':
+                    ranks = self.env['icon.product.collection'].sudo()._sales_ranks(phone_types)
                     for idx, prod in enumerate(products_out, start=1):
                         prod['rank'] = idx
+                        prod['sales_rank'] = ranks.get(prod['id'])
                 if not products_out and sec_type != 'countdown_sale':
                     continue
 
