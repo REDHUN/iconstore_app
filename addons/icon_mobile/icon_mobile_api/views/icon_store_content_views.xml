@@ -91,6 +91,7 @@
                             <field name="active" widget="boolean_toggle"/>
                         </group>
                         <group string="Colours">
+                            <field name="image_fit"/>
                             <field name="bg_color" widget="color" placeholder="#FF7A3D"/>
                             <field name="bg_color_end" widget="color" placeholder="#F2621C"
                                    invisible="banner_type != 'content'"/>

@@ -77,7 +77,7 @@ export class IconHomeStudio extends Component {
             filter: "all",
             /** The row whose "..." menu is open, if any. */
             menuId: null,
-            /** Filter for the "Add a section" menu, which lists 17 types. */
+            /** Filter for the "Add a section" menu, which lists every type. */
             addQuery: "",
         });
 
@@ -154,7 +154,7 @@ export class IconHomeStudio extends Component {
     /**
      * The four questions this list is asked, as a filter each.
      *
-     * "Issues" is the one that earns its place: with seventeen rows, the one
+     * "Issues" is the one that earns its place: with some twenty rows, the one
      * section that will not draw is invisible in the scroll, and it is always
      * the row somebody is looking for.
      */
@@ -480,8 +480,8 @@ export class IconHomeStudio extends Component {
     // ------------------------------------------------------------------
     // the row's "..." menu
     //
-    // Copy and delete used to be two more icons on every row. At seventeen
-    // rows that is thirty-four buttons competing with the names, for two
+    // Copy and delete used to be two more icons on every row. At twenty
+    // rows that is forty buttons competing with the names, for two
     // actions used once a week; behind one menu they cost a single glyph.
     // ------------------------------------------------------------------
     toggleRowMenu(section, ev) {

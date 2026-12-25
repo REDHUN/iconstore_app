@@ -156,6 +156,12 @@
               parent="menu_icon_admin_inventory"
               action="action_icon_admin_available_stock"
               sequence="20"/>
+    <!-- For every member of the shop team: it is the list of what to restock. -->
+    <menuitem id="menu_icon_admin_stock_alert"
+              name="Customers Waiting"
+              parent="menu_icon_admin_inventory"
+              action="icon_mobile_api.action_icon_stock_alert"
+              sequence="25"/>
     <menuitem id="menu_icon_admin_stock_move"
               name="Stock Movements"
               parent="menu_icon_admin_inventory"

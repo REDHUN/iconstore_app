@@ -412,7 +412,7 @@ class TestHomeBuilder(LocalAttachmentsMixin, TransactionCase):
     APP_NEEDS_ITEMS = (
         'banner_carousel', 'mixed_category_grid', 'budget_grid',
         'brand_grid', 'condition_grid', 'video_carousel', 'trust_benefits',
-        'trust_indicators',
+        'trust_indicators', 'quality_checks', 'service_links',
     )
     APP_NEEDS_PRODUCTS = ('product_carousel', 'recommended_products', 'product_grid')
     #: Filled from the customer's own phone, so the server cannot tell.
@@ -592,6 +592,8 @@ class TestHomeBuilder(LocalAttachmentsMixin, TransactionCase):
             'budget_grid': {'item_ids': [(0, 0, {'title': 'Under 10k'})]},
             'trust_benefits': {'item_ids': [(0, 0, {'title': '12-month warranty'})]},
             'video_carousel': {'item_ids': [(0, 0, {'title': 'Hands-on'})]},
+            'quality_checks': {'item_ids': [(0, 0, {'title': 'Cameras'})]},
+            'service_links': {'item_ids': [(0, 0, {'title': 'Sell your old phone'})]},
         }
         for section_id, sec_type in by_id.items():
             if sec_type in filling:

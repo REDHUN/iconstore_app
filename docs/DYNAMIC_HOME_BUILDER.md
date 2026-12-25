@@ -45,6 +45,26 @@ Returns the currently published layout snapshot hydrated with live prices, stock
 ### `GET /api/v1/home/version`
 Lightweight cache-validation endpoint returning `schema_version`, `layout_version`, `layout_key`, `min_app_version`, `cache_ttl`, `published_date`, and `server_time`.
 
+### What a home section may carry since `icon_home_builder` 19.0.1.6.0
+Everything here is additional. No field was renamed or removed, and an older app ignores what it does not know.
+
+- **`config.display_style`** — a second way to draw a kind of section (see section 5). Absent on every other section.
+- **Banners**: `image_fit` (`cover` | `contain`). With `display_style: hero_card` the picture is sent as `image_1024` instead of `image_512`.
+- **`mixed_category_grid` items**: `glow` (`orange` | `lilac` | `green` | `coral` | `mint` | `null`), when the tile is about one brand.
+- **Product cards**, here and in `/shop/*`: `card_tint` (hex or `null`), `glow`, and `image_is_cutout` (the photo has a transparent background).
+
+### `GET /api/v1/shop/products/<id>` (Extended)
+`gallery` on the product and on every variant: `[{"url": "...", "cutout": true}]`, in the order of `images`, which is still sent.
+
+### Back-in-stock alerts (customer login required)
+| Endpoint | Answer |
+| --- | --- |
+| `POST /api/v1/shop/stock-alerts` with `product_id` (a **variant**) | `{id, product_id, template_id, state, created_at}`. Asking twice returns the same alert. `in_stock` if it can be bought now, `not_found` if it is not a published store phone |
+| `GET /api/v1/shop/stock-alerts` | `{"product_ids": [...]}`, the variants this customer waits for |
+| `POST /api/v1/shop/stock-alerts/<product_id>/cancel` | `{product_id, state}`. Not an error when there is nothing to cancel |
+
+A scheduled action checks every 15 minutes and sends each customer one message per phone. Staff see who is waiting under **Inventory → Customers Waiting**.
+
 ### `GET /api/v1/collections`
 Lists published `icon.product.collection` definitions with `id`, `name`, `code`, `subtitle`, `collection_type`, `auto_preset`, `sort_by`, and `product_count`.
 
@@ -68,7 +88,7 @@ Navigate to **iCON Store → App Management** (available to Store Managers and B
 - **Draft vs Live Isolation**: Edits save to the draft layout without affecting customers. A blue banner alerts you when draft changes are unpublished.
 - **Mobile Preview**: Click **Mobile Preview** in the layout header to inspect an approximate mobile phone frame preview of your draft before publishing.
 - **Validate & Publish**: Click **Validate** to verify rules/JSON/colors/dates, then **Publish Layout** to atomically create an immutable version (`v2`, `v3`, ...).
-- **Layout History & Rollback**: Open **Layout History** (or the **Versions** tab on the layout) and click **Restore** on any previous version to roll back immediately without affecting orders, inventory, or catalog data.
+- **Layout History & Rollback**: Open **Layout History** (or the **Versions** tab on the layout) and click **Restore** on any previous version to roll back immediately without affecting orders, inventory, or catalog data. Restore **publishes** that version and **deletes** every section it does not contain, including ones that are switched off.
 
 ---
 
@@ -92,6 +112,25 @@ Navigate to **iCON Store → App Management** (available to Store Managers and B
 15. `recommended_products` — Rule-based recommendations from real published store products.
 16. `trust_benefits` — Genuine iCON Store warranty/QC/replacement/delivery reassurance strip.
 17. `spacer_divider` — Configurable vertical spacing and optional hairline divider.
+18. `quality_checks` — One phone picture with a point on it for each check. Two to six items: the title is the tab, the subtitle is the sentence. Needs a section picture and, under Advanced, one point per item in the same order, as `[across, down]` shares of the picture from 0 to 1: `{"points": [[0.22, 0.14], [0.65, 0.54]], "cta_label": "See all checks"}`. The button uses the section's own action.
+19. `service_links` — The first item is a large card with picture and button; the rest are small tiles with an icon.
+
+An app too old to know a type leaves it out.
+
+### Display Styles
+Set in **Advanced JSON Config**, for example `{"display_style": "rail"}`. Without it the section looks as it always did. A style the section cannot have is refused when you save.
+
+| Section type | `display_style` | Result in the app |
+| --- | --- | --- |
+| `banner_carousel` | `hero_card` | Portrait card with title, text and button below it |
+| `brand_grid` | `rail` | One row of round logos |
+| `budget_grid` | `steps` | Four rising steps. Item title is the amount ("₹10k"), subtitle the small word above it ("Under") |
+| `mixed_category_grid` | `feature` | One tall tile and two short ones with full pictures |
+
+Give banners made for `hero_card` the placement **Hero Card (portrait)**. Any other published banner also appears on the classic `/shop/home`, even while your layout is still a draft.
+
+### Preparing the new design
+`tools/build_new_home_drafts.py` adds the new sections to `store_home` and `store_home_renewed` and switches the present ones off. It prints what it would do, saves only with `--apply`, and never publishes.
 
 ### Supported Product Card Styles
 - `standard`, `compact`, `discount`, `premium`, `horizontal`, `featured`, `video`.
@@ -106,6 +145,7 @@ Manage assets in **App Management → Media Library** (`icon.home.media`):
 - **Max size**: 5 MB per asset.
 - **Recommended dimensions**:
   - Hero banner / Large promo banner: `1200 × 600 px` (2:1)
+  - Hero card: `1000 × 1200 px` (5:6, portrait)
   - Promotional strip: `1200 × 200 px` (6:1)
   - Category tile: `600 × 600 px` (1:1)
   - Budget card: `600 × 360 px` (5:3)

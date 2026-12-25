@@ -4,6 +4,7 @@ import json
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .home_constants import QUALITY_CHECKS_MAX, QUALITY_CHECKS_MIN, parse_json_config
 from .home_serializer import resolved_draws_something
 
 LAYOUT_STATES = [
@@ -150,6 +151,37 @@ class IconHomeLayout(models.Model):
                     'Banner Carousel section "%s" requires at least one banner or item.',
                     sec.name,
                 ))
+            if sec.section_type == 'quality_checks':
+                self._validate_quality_checks(sec)
+            if sec.section_type == 'service_links' and not sec.item_ids.filtered('active'):
+                raise ValidationError(_(
+                    'Service Links section "%s" requires at least one item. The first one is the large card.',
+                    sec.name,
+                ))
+
+    def _validate_quality_checks(self, section):
+        """A picture, a sensible number of checks, and a point for each of them.
+
+        The app pairs points with checks by position. One too few leaves a tab
+        that lights up nothing; one too many, a dot that says nothing.
+        """
+        checks = section.item_ids.filtered('active')
+        if not QUALITY_CHECKS_MIN <= len(checks) <= QUALITY_CHECKS_MAX:
+            raise ValidationError(_(
+                'Quality Checks section "%(section)s" needs %(least)s to %(most)s items, and has %(count)s.',
+                section=section.name, least=QUALITY_CHECKS_MIN, most=QUALITY_CHECKS_MAX, count=len(checks)))
+        if not all((check.title or '').strip() for check in checks):
+            raise ValidationError(_(
+                'Every item in Quality Checks section "%s" needs a title: it is the name on its tab.', section.name))
+        if not section.has_image:
+            raise ValidationError(_(
+                'Quality Checks section "%s" needs a picture for its points to sit on.', section.name))
+        points = parse_json_config(section.config_json).get('points') or []
+        if len(points) != len(checks):
+            raise ValidationError(_(
+                'Quality Checks section "%(section)s" has %(checks)s items and %(points)s points. '
+                'Give each item one point, in the same order, in "points" under Advanced.',
+                section=section.name, checks=len(checks), points=len(points)))
 
     def _sections_not_drawing(self):
         """Active sections a customer would see nothing for, with the reason.
@@ -459,7 +491,12 @@ class IconHomeLayoutVersion(models.Model):
                     'show_view_all', 'view_all_label', 'bg_color', 'bg_color_end',
                     'text_color', 'aspect_ratio', 'border_radius', 'auto_scroll',
                     'interval_seconds', 'divider_height', 'show_divider_line',
+                    'card_size', 'show_ranking', 'show_discount', 'editorial_label', 'accent_color',
                 }
+                # Whatever is left -- `display_style`, `points`, `cta_label`,
+                # `row_pattern` -- came from Advanced JSON Config and goes back
+                # there. A field missing from the list above goes back there too,
+                # and then wins over its own field on the form for ever after.
                 extra_cfg = {k: v for k, v in cfg.items() if k not in known_keys}
 
                 collection_id = sec_data.get('collection_id')
@@ -510,6 +547,14 @@ class IconHomeLayoutVersion(models.Model):
                     'date_end': sec_data.get('date_end') or False,
                     'config_json': json.dumps(extra_cfg) if extra_cfg else False,
                 }
+                # Only what this snapshot recorded: one taken before a setting
+                # existed has no opinion on it.
+                for key in ('card_size', 'show_ranking', 'show_discount', 'editorial_label', 'accent_color'):
+                    if key in cfg:
+                        sec_vals[key] = cfg[key] or False
+                if 'featured_product_id' in sec_data:
+                    sec_vals['featured_product_id'] = Product.browse(
+                        sec_data['featured_product_id'] or []).exists().id
                 # `action_type` as it was recorded, so an implicit action is not
                 # written back as an explicit one. Older snapshots do not carry
                 # it; there the effective action is all there is to go on.

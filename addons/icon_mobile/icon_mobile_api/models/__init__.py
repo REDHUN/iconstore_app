@@ -13,3 +13,5 @@ from . import icon_store_content
 from . import icon_exchange
 from . import icon_razorpay
 from . import payment_transaction
+from . import product_cutout
+from . import icon_stock_alert

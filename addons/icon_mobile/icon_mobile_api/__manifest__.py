@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Mobile API',
-    'version': '19.0.1.6.0',
+    'version': '19.0.1.7.0',
     'summary': 'JSON REST API for the iCON customer and staff mobile apps (Flutter)',
     'description': """
 REST API used by the iCON Flutter apps
@@ -14,6 +14,8 @@ seller in the app, or contact them by call or WhatsApp. Ads carry real coordinat
 Places picker, so the feed is filtered by distance from where the buyer is. Staff can mark an ad
 "iCON inspected".
 Ads go live immediately; staff can hide reported ads and close a chat that is being misused.
+
+Sold-out phones: a customer can ask to be told when a variant is back, and gets one message.
 
 Staff app: login, my pickups and repair jobs, inspection with re-pricing, buy device,
 payout, repair status updates.
@@ -33,11 +35,13 @@ Authentication: "Authorization: Bearer <token>".
         'data/icon_geo_data.xml',
         'data/icon_payment_data.xml',
         'data/icon_store_content_data.xml',
+        'data/icon_stock_alert_data.xml',
         'views/icon_mobile_views.xml',
         'views/res_users_views.xml',
         'views/icon_marketplace_views.xml',
         'views/icon_marketplace_chat_views.xml',
         'views/icon_store_content_views.xml',
+        'views/icon_stock_alert_views.xml',
     ],
     'installable': True,
 }

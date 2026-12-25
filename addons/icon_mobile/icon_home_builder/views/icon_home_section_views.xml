@@ -147,7 +147,7 @@
                                    string="Additional / Selected Products"
                                    invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'featured_product')"/>
                         </group>
-                        <group invisible="section_type not in ('promotional_strip', 'large_promo_banner')">
+                        <group invisible="section_type not in ('promotional_strip', 'large_promo_banner', 'quality_checks')">
                             <field name="media_id"/>
                             <field name="image_1920" widget="image" options="{'preview_image': 'image_1920'}"/>
                         </group>
@@ -191,7 +191,7 @@
                             <field name="bg_color" widget="color" string="Background colour"/>
                             <field name="bg_color_end" widget="color" string="Fades to"
                                    help="Set a second colour to fade the background from the first to this one."
-                                   invisible="section_type not in ('large_promo_banner', 'announcement_strip', 'countdown_sale')"/>
+                                   invisible="section_type not in ('large_promo_banner', 'announcement_strip', 'countdown_sale', 'quality_checks')"/>
                             <field name="accent_color" widget="color" string="Accent colour"
                                    help="Optional highlight colour (e.g. #D5F478)."
                                    invisible="section_type not in ('editorial_featured_collection', 'large_promo_banner', 'countdown_sale', 'trust_indicators')"/>
@@ -206,7 +206,7 @@
                     </group>
 
                     <!-- Where tapping the section takes the customer. -->
-                    <group string="Where tapping it goes" invisible="section_type in ('spacer_divider', 'trust_benefits', 'trust_indicators')">
+                    <group string="Where tapping it goes" invisible="section_type in ('spacer_divider', 'trust_benefits', 'trust_indicators', 'service_links')">
                         <group>
                             <field name="action_type" string="Opens"
                                    help="What the customer sees after tapping. Leave it as None for a section that is only there to be looked at."/>
@@ -227,7 +227,15 @@
 
                     <notebook>
                         <page string="Items in this section" name="items"
-                              invisible="section_type not in ('announcement_strip', 'banner_carousel', 'mixed_category_grid', 'promotional_strip', 'large_promo_banner', 'budget_grid', 'featured_product', 'brand_grid', 'video_carousel', 'trust_benefits', 'trust_indicators')">
+                              invisible="section_type not in ('announcement_strip', 'banner_carousel', 'mixed_category_grid', 'promotional_strip', 'large_promo_banner', 'budget_grid', 'featured_product', 'brand_grid', 'video_carousel', 'trust_benefits', 'trust_indicators', 'quality_checks', 'service_links')">
+                            <div class="text-muted mb-2" invisible="section_type != 'quality_checks'">
+                                Two to six rows. Title is the name on the tab, for example "Cameras"; the line under
+                                it is the sentence customers read when they choose that tab.
+                            </div>
+                            <div class="text-muted mb-2" invisible="section_type != 'service_links'">
+                                The first row is the large card: give it a picture and a CTA label. The rows after it
+                                are small tiles: give each an icon key.
+                            </div>
                             <field name="item_ids" context="{'active_test': False}">
                                 <list decoration-muted="not active">
                                     <field name="sequence" widget="handle"/>
@@ -302,6 +310,19 @@
                                 settings straight to the mobile app; a typo here can stop the
                                 section rendering. Leave it empty unless a developer gave you
                                 something to paste in.
+                            </div>
+                            <div class="alert alert-info" role="status" invisible="section_type != 'quality_checks'">
+                                This kind is the exception. It needs one point on the picture for each item, in the
+                                same order, as [across, down] from 0 to 1, and it can have a button:
+                                <code>{"points": [[0.22, 0.14], [0.65, 0.54]], "cta_label": "See all checks"}</code>
+                            </div>
+                            <div class="alert alert-info" role="status"
+                                 invisible="section_type not in ('banner_carousel', 'brand_grid', 'budget_grid', 'mixed_category_grid')">
+                                Newer versions of the app can draw this kind in a second way:
+                                <code invisible="section_type != 'banner_carousel'">{"display_style": "hero_card"}</code>
+                                <code invisible="section_type != 'brand_grid'">{"display_style": "rail"}</code>
+                                <code invisible="section_type != 'budget_grid'">{"display_style": "steps"}</code>
+                                <code invisible="section_type != 'mixed_category_grid'">{"display_style": "feature"}</code>
                             </div>
                             <field name="config_json" widget="ace" options="{'mode': 'json'}" placeholder='{"row_pattern": [2, 3]}'/>
                         </page>

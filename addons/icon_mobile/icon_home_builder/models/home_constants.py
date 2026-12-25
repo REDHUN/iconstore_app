@@ -29,8 +29,25 @@ SECTION_TYPES = [
     ('recommended_products', 'Recommended Products'),
     ('trust_benefits', 'Trust & Service Benefits'),
     ('trust_indicators', 'Trust Indicators Row'),
+    ('quality_checks', 'Quality Checks'),
+    ('service_links', 'Service Links'),
     ('spacer_divider', 'Spacer & Divider'),
 ]
+
+#: Other ways the app can draw a kind of section, chosen with ``display_style``
+#: in the section's Advanced JSON Config. Without the key a section is drawn as
+#: it always was, and an app too old to know a style ignores it and does the
+#: same.
+DISPLAY_STYLES = {
+    'banner_carousel': ('hero_card',),
+    'brand_grid': ('rail',),
+    'budget_grid': ('steps',),
+    'mixed_category_grid': ('feature',),
+}
+
+#: How many checks fit: one is not a choice, and more than six tabs cannot be
+#: read, or tapped, across a phone.
+QUALITY_CHECKS_MIN, QUALITY_CHECKS_MAX = 2, 6
 
 CARD_STYLES = [
     ('standard', 'Standard'),
@@ -120,3 +137,43 @@ def parse_json_config(raw_text, label='Section config'):
     if not isinstance(data, dict):
         raise ValidationError(_('%s must be a JSON object.', label))
     return data
+
+
+def validate_display_style(section_type, config, label='Section'):
+    """Refuse a ``display_style`` this kind of section cannot be drawn in.
+
+    The app falls back to the ordinary look for a style it does not know, so a
+    typing mistake would publish without complaint and simply not work.
+    """
+    if 'display_style' not in config:
+        return
+    style = config['display_style']
+    allowed = DISPLAY_STYLES.get(section_type, ())
+    if style in allowed:
+        return
+    if not allowed:
+        raise ValidationError(_(
+            '%(section)s: this kind of section has no display styles. Remove "display_style" from its config.',
+            section=label))
+    raise ValidationError(_(
+        '%(section)s: "%(style)s" is not a display style for this kind of section. Use one of: %(allowed)s, '
+        'or remove "display_style" for the ordinary look.',
+        section=label, style=style, allowed=', '.join(allowed)))
+
+
+def validate_points(config, label='Section'):
+    """Check the shape of ``points``: pairs of numbers from 0 to 1.
+
+    Each is a place on the picture, as a share of its width and height, so it
+    lands on the same spot whatever size the phone draws the picture at.
+    """
+    points = config.get('points', [])
+    valid = isinstance(points, list) and all(
+        isinstance(point, list) and len(point) == 2 and all(
+            isinstance(share, (int, float)) and not isinstance(share, bool) and 0 <= share <= 1
+            for share in point)
+        for point in points)
+    if not valid:
+        raise ValidationError(_(
+            '%s: "points" must be a list of [across, down] pairs, each a number from 0 to 1, '
+            'e.g. [[0.22, 0.14], [0.65, 0.54]].', label))

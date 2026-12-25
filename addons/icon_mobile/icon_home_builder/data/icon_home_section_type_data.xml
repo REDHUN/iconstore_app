@@ -177,4 +177,20 @@
         <field name="default_values">{"show_header": false, "bg_color": "#F5F6F5", "text_color": "#121714"}</field>
     </record>
 
+    <record id="section_type_quality_checks" model="icon.home.section.type">
+        <field name="code">quality_checks</field>
+        <field name="name">Quality Checks</field>
+        <field name="sequence">166</field>
+        <field name="description">One phone picture with a point on it for each thing you check. Two to six items: the title is the tab, the smaller line is the sentence. The points go in "points", under Advanced.</field>
+        <field name="default_values">{"bg_color": "#17294D", "bg_color_end": "#0B1430", "show_header": true, "show_view_all": false, "text_color": "#FFFFFF"}</field>
+    </record>
+
+    <record id="section_type_service_links" model="icon.home.section.type">
+        <field name="code">service_links</field>
+        <field name="name">Service Links</field>
+        <field name="sequence">167</field>
+        <field name="description">The other things iCON does: sell, repair, marketplace. The first item is a large card with a picture and a button; the rest are small tiles with an icon.</field>
+        <field name="default_values">{"show_header": true, "show_view_all": false}</field>
+    </record>
+
 </odoo>

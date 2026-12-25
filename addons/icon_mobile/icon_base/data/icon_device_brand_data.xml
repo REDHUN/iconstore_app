@@ -2,16 +2,22 @@
 <odoo noupdate="1">
     <record id="brand_apple" model="icon.device.brand">
         <field name="name">Apple</field>
+        <field name="app_tint">#FBE8DB</field>
+        <field name="app_glow">orange</field>
         <field name="sequence">1</field>
         <field name="is_popular" eval="True"/>
     </record>
     <record id="brand_samsung" model="icon.device.brand">
         <field name="name">Samsung</field>
+        <field name="app_tint">#E4E7F6</field>
+        <field name="app_glow">lilac</field>
         <field name="sequence">2</field>
         <field name="is_popular" eval="True"/>
     </record>
     <record id="brand_oneplus" model="icon.device.brand">
         <field name="name">OnePlus</field>
+        <field name="app_tint">#DFEDE2</field>
+        <field name="app_glow">green</field>
         <field name="sequence">3</field>
         <field name="is_popular" eval="True"/>
     </record>
@@ -22,16 +28,22 @@
     </record>
     <record id="brand_google" model="icon.device.brand">
         <field name="name">Google</field>
+        <field name="app_tint">#DDF0EE</field>
+        <field name="app_glow">mint</field>
         <field name="sequence">5</field>
         <field name="is_popular" eval="True"/>
     </record>
     <record id="brand_vivo" model="icon.device.brand">
         <field name="name">Vivo</field>
+        <field name="app_tint">#DDF0EE</field>
+        <field name="app_glow">mint</field>
         <field name="sequence">6</field>
         <field name="is_popular" eval="True"/>
     </record>
     <record id="brand_oppo" model="icon.device.brand">
         <field name="name">OPPO</field>
+        <field name="app_tint">#FBE3DC</field>
+        <field name="app_glow">coral</field>
         <field name="sequence">7</field>
         <field name="is_popular" eval="True"/>
     </record>

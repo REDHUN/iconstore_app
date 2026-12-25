@@ -10,8 +10,10 @@ from .home_constants import (
     CARD_STYLES,
     VALID_SECTION_TYPE_KEYS,
     parse_json_config,
+    validate_display_style,
     validate_external_url,
     validate_hex_color,
+    validate_points,
 )
 
 
@@ -177,7 +179,7 @@ class IconHomeSection(models.Model):
 
     config_json = fields.Text(
         'Advanced JSON Config',
-        help='Optional validated JSON object for section-specific settings (e.g. {"row_pattern": [2, 3], "icon": "local_offer"}).',
+        help='Optional validated JSON object for section-specific settings (e.g. {"row_pattern": [2, 3], "icon": "local_offer"}, or {"display_style": "hero_card"}).',
     )
 
     @api.depends('section_type')
@@ -241,7 +243,13 @@ class IconHomeSection(models.Model):
                 validate_external_url(rec.action_url)
             if rec.date_start and rec.date_end and rec.date_end < rec.date_start:
                 raise ValidationError(_('Section "Visible Until" must be after "Visible From".'))
-            parse_json_config(rec.config_json, f'Section "{rec.name}" config')
+            config = parse_json_config(rec.config_json, f'Section "{rec.name}" config')
+            validate_display_style(rec.section_type, config, f'Section "{rec.name}"')
+            if rec.section_type == 'quality_checks':
+                # Only the shape. That there is a point for every item is asked
+                # at publish time: the studio creates a section empty and fills
+                # it afterwards, and would never get past a check made here.
+                validate_points(config, f'Section "{rec.name}"')
 
     @api.model_create_multi
     def create(self, vals_list):

@@ -9,6 +9,7 @@ from odoo.addons.icon_refurb.models.product_template import STOREFRONT_PHONE_TYP
 
 from .home_constants import phone_types_for_layout
 from odoo.addons.icon_mobile_api.controllers.base import (
+    card_look,
     money,
     phone_type_label,
     free_to_sell,
@@ -98,6 +99,7 @@ def serialize_product(env, template, promo_label=None, battery_health_map=None, 
         'in_stock': free > 0,
         'qty_available': int(free),
         'colors': ser_colours(template),
+        **card_look(template),
     }
     storage = None
     ram = None
@@ -203,7 +205,7 @@ class _HomeCards:
 DRAWN_FROM_ITEMS = (
     'banner_carousel', 'mixed_category_grid', 'budget_grid',
     'brand_grid', 'condition_grid', 'video_carousel', 'trust_benefits', 'trust_indicators',
-    'promotional_strip', 'large_promo_banner',
+    'promotional_strip', 'large_promo_banner', 'quality_checks', 'service_links',
 )
 DRAWN_FROM_PRODUCTS = (
     'product_carousel', 'compact_product_carousel', 'recommended_products',
@@ -272,9 +274,11 @@ class IconHomeBuilderSerializer(models.AbstractModel):
             result['url'] = banner.url or ''
         return result
 
-    def _serialize_banner(self, banner):
+    def _serialize_banner(self, banner, hero_card=False):
         image_only = banner.banner_type == 'image'
-        img_field = 'image_1024' if (image_only or banner.placement in ('promo_strip', 'large_promo')) else 'image_512'
+        # 512 is enough for the cut-out beside the words on a text banner. On a
+        # hero card the same picture fills most of the screen, and is too soft.
+        img_field = 'image_1024' if (hero_card or image_only or banner.placement in ('promo_strip', 'large_promo')) else 'image_512'
         img = safe_image_url(banner.media_id, img_field) if banner.media_id else safe_image_url(banner, img_field)
         return {
             'id': banner.id,
@@ -287,6 +291,7 @@ class IconHomeBuilderSerializer(models.AbstractModel):
             'starting_price': money(banner.starting_price) if banner.starting_price else None,
             'image_url': img,
             'image': img,
+            'image_fit': banner.image_fit,
             'bg_color': banner.bg_color or None,
             'bg_color_end': banner.bg_color_end or None,
             'text_color': banner.text_color or None,
@@ -320,6 +325,16 @@ class IconHomeBuilderSerializer(models.AbstractModel):
             'image_url': logo,
             'action': {'type': 'brand', 'target_id': brand.id, 'title': brand.name},
         }
+
+    def _tile_glow(self, brand, category):
+        """The light behind a category tile: its brand's, when it is about one brand.
+
+        A category covering several brands has no single colour to take, and
+        picking the first would tint "Flagships" as if it were Apple's.
+        """
+        if not brand and category and len(category.brand_ids) == 1:
+            brand = category.brand_ids
+        return (brand.app_glow or None) if brand else None
 
     #: The three conditions a shopper chooses between, in the order they are
     #: shown. The keys are ``phone_type`` on product.template; the selection
@@ -521,6 +536,7 @@ class IconHomeBuilderSerializer(models.AbstractModel):
             items_out = []
             products_out = []
             total_products = 0
+            display_style = cfg.get('display_style')
 
             # Section-level image if present
             section_image = None
@@ -541,7 +557,10 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                         domain &= Banner._live_domain()
                     banners = Banner.search(domain)
                     by_id = {b.id: b for b in banners}
-                    items_out = [self._serialize_banner(by_id[bid]) for bid in banner_ids if bid in by_id]
+                    items_out = [
+                        self._serialize_banner(by_id[bid], hero_card=display_style == 'hero_card')
+                        for bid in banner_ids if bid in by_id
+                    ]
                 for item in sec.get('items', []):
                     img = self._resolve_item_image(records, item, 'image_1024')
                     items_out.append({
@@ -553,6 +572,7 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                         'cta_label': item.get('cta_label'),
                         'image_url': img,
                         'image': img,
+                        'image_fit': 'cover',
                         'bg_color': item.get('bg_color'),
                         'bg_color_end': item.get('bg_color_end'),
                         'text_color': item.get('text_color'),
@@ -602,10 +622,13 @@ class IconHomeBuilderSerializer(models.AbstractModel):
 
             elif sec_type == 'mixed_category_grid':
                 raw_items = sec.get('items') or []
+                # A feature tile is all picture; an ordinary one holds a small cut-out.
+                tile_image = 'image_1024' if display_style == 'feature' else 'image_512'
                 if raw_items:
                     for item in raw_items:
                         cat = records['category_id'].get(item.get('category_id'))
-                        img = self._resolve_item_image(records, item, 'image_512') or (safe_image_url(cat, 'image_512') if cat else None)
+                        brand = records['brand_id'].get(item.get('brand_id'))
+                        img = self._resolve_item_image(records, item, tile_image) or (safe_image_url(cat, tile_image) if cat else None)
                         action = item.get('action') or {}
                         if action.get('type') in (None, 'none') and cat:
                             action = self._serialize_category(cat)['action']
@@ -621,6 +644,7 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                             'tile_size': item.get('tile_size', 'medium'),
                             'aspect_ratio': item.get('aspect_ratio'),
                             'category_id': cat.id if cat else None,
+                            'glow': self._tile_glow(brand, cat),
                             'action': action,
                         })
                 else:
@@ -633,6 +657,7 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                             'bg_color': cat.color or '#F4F4F2',
                             'row_group': 1 if idx < 2 else 2,
                             'tile_size': 'large' if idx < 2 else 'small',
+                            'glow': self._tile_glow(None, cat),
                         })
                         items_out.append(c_data)
                 if not items_out:
@@ -771,6 +796,40 @@ class IconHomeBuilderSerializer(models.AbstractModel):
                         'action': item.get('action') or (
                             {'type': 'product', 'target_id': tmpl.id, 'title': tmpl.name} if tmpl else {'type': 'none'}
                         ),
+                    })
+                if not items_out:
+                    continue
+
+            elif sec_type == 'quality_checks':
+                # The picture is the section's own, and `points` and `cta_label`
+                # travel in its config: one point per item, in the same order.
+                for item in sec.get('items', []):
+                    items_out.append({
+                        'id': item.get('id'),
+                        'title': item.get('title'),
+                        'subtitle': item.get('subtitle'),
+                        'icon_name': item.get('icon_name'),
+                    })
+                if not items_out:
+                    continue
+
+            elif sec_type == 'service_links':
+                # The first item is the large card and the rest are small tiles.
+                # The order says which is which, so an administrator changes the
+                # large one by dragging a row, not by setting something.
+                for index, item in enumerate(sec.get('items', [])):
+                    items_out.append({
+                        'id': item.get('id'),
+                        'title': item.get('title'),
+                        'subtitle': item.get('subtitle'),
+                        'cta_label': item.get('cta_label'),
+                        'icon_name': item.get('icon_name'),
+                        'image_url': self._resolve_item_image(
+                            records, item, 'image_512' if index else 'image_1024'),
+                        'bg_color': item.get('bg_color'),
+                        'bg_color_end': item.get('bg_color_end'),
+                        'text_color': item.get('text_color'),
+                        'action': item.get('action') or {'type': 'none'},
                     })
                 if not items_out:
                     continue

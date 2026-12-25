@@ -475,6 +475,8 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
             'trust_benefits': {'item_ids': [(0, 0, {'title': 'Warranty'})]},
             'trust_indicators': {'item_ids': [(0, 0, {'title': 'Quality checked'})]},
             'video_carousel': {'item_ids': [(0, 0, {'title': 'Hands-on'})]},
+            'quality_checks': {'item_ids': [(0, 0, {'title': 'Cameras'})]},
+            'service_links': {'item_ids': [(0, 0, {'title': 'Sell your old phone'})]},
         }
         for round_name in ('empty', 'filled'):
             sections = {}

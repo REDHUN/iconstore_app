@@ -286,6 +286,21 @@ def phone_type_label(template):
         template.phone_type, selection_label(template, 'phone_type'))
 
 
+def card_look(template):
+    """How a product card is dressed: its brand's colours, and what its photo is.
+
+    One function because two serializers build cards -- ``ser_product_card``
+    here and the home builder's own, for a page resolved without a request --
+    and a card must not change colour depending on which one drew it.
+    """
+    brand = template.device_model_id.brand_id
+    return {
+        'card_tint': brand.app_tint or None,
+        'glow': brand.app_glow or None,
+        'image_is_cutout': template.image_is_cutout,
+    }
+
+
 # ----------------------------------------------------------------------
 # serializers
 # ----------------------------------------------------------------------
@@ -411,6 +426,7 @@ def ser_banner(banner):
         'image': image_url(banner, 'image_1024' if image_only else 'image_512'),
         'bg_color': banner.bg_color or None, 'bg_color_end': banner.bg_color_end or None,
         'text_color': banner.text_color or None,
+        'image_fit': banner.image_fit,
         'action': banner.action,
         'category_id': banner.category_id.id or None,
         'brand_id': banner.brand_id.id or None,
@@ -524,6 +540,7 @@ def ser_product_card(template, free=None, per_variant=None):
         'in_stock': free > 0,
         'qty_available': int(free),
         'colors': ser_colours(template, per_variant),
+        **card_look(template),
     }
 
 

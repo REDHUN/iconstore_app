@@ -75,6 +75,22 @@
                             <t t-esc="sec.title || (sec.items[0] &amp;&amp; sec.items[0].title) || 'Announcement'"/>
                         </div>
 
+                        <!-- Hero card: the picture alone, the words under it, as the app draws it. -->
+                        <div t-elif="sec.type === 'banner_carousel' and sec.config.display_style === 'hero_card'"
+                             class="o_icon_banner_row o_icon_hero_row">
+                            <t t-foreach="sec.items" t-as="b" t-key="b_index">
+                                <div class="o_icon_hero_slide">
+                                    <div class="o_icon_hero_card" t-attf-style="background:{{b.bg_color || '#17294D'}};">
+                                        <img t-if="b.image_url" t-att-src="b.image_url"
+                                             t-attf-style="object-fit:{{b.image_fit || 'cover'}};"/>
+                                    </div>
+                                    <div class="fw-bold mt-2" t-esc="b.headline"/>
+                                    <div class="small" t-if="b.subtitle" t-esc="b.subtitle"/>
+                                    <span class="badge bg-dark text-white mt-1" t-if="b.cta_label" t-esc="b.cta_label"/>
+                                </div>
+                            </t>
+                        </div>
+
                         <div t-elif="sec.type === 'banner_carousel'" class="o_icon_banner_row">
                             <t t-foreach="sec.items" t-as="b" t-key="b_index">
                                 <div class="o_icon_banner_card"
@@ -96,7 +112,16 @@
                                 <span class="fw-bold" t-esc="sec.title"/>
                                 <span class="text-success small" t-if="sec.config.show_view_all">View all</span>
                             </div>
-                            <div class="o_icon_cat_grid">
+                            <div class="o_icon_feature_grid" t-if="sec.config.display_style === 'feature'">
+                                <t t-foreach="sec.items.slice(0, 3)" t-as="cat" t-key="cat_index">
+                                    <div class="o_icon_feature_tile"
+                                         t-attf-style="background-color:{{cat.bg_color || '#F4F4F2'}};color:{{cat.text_color || '#0E1730'}};{{cat.image_url ? 'background-image:url(' + cat.image_url + ')' : ''}}">
+                                        <div class="fw-bold" t-esc="cat.title"/>
+                                        <div style="font-size:10px;" t-if="cat.subtitle" t-esc="cat.subtitle"/>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="o_icon_cat_grid" t-else="">
                                 <t t-foreach="sec.items" t-as="cat" t-key="cat_index">
                                     <div class="o_icon_cat_tile" t-attf-style="background:{{cat.bg_color || '#F4F4F2'}};">
                                         <img t-if="cat.image_url" t-att-src="cat.image_url" class="o_icon_cat_img"/>
@@ -110,7 +135,15 @@
                             <div class="o_icon_sec_head" t-if="sec.title">
                                 <span class="fw-bold" t-esc="sec.title"/>
                             </div>
-                            <div class="o_icon_budget_grid">
+                            <div class="o_icon_budget_steps" t-if="sec.config.display_style === 'steps'">
+                                <t t-foreach="sec.items" t-as="b" t-key="b_index">
+                                    <div t-attf-style="height:{{60 + 13 * b_index}}px;background:{{b.bg_color || '#EDF0F6'}};color:{{b.text_color || '#0E1730'}};">
+                                        <div style="font-size:9px;" t-esc="b.subtitle || ''"/>
+                                        <div class="fw-bold small" t-esc="b.title"/>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="o_icon_budget_grid" t-else="">
                                 <t t-foreach="sec.items" t-as="b" t-key="b_index">
                                     <div class="o_icon_budget_tile" t-attf-style="background:{{b.bg_color || '#EDF3F0'}};">
                                         <div class="fw-bold small" t-esc="b.title"/>
@@ -124,7 +157,14 @@
                             <div class="o_icon_sec_head" t-if="sec.title">
                                 <span class="fw-bold" t-esc="sec.title"/>
                             </div>
-                            <div class="o_icon_brand_grid">
+                            <div class="o_icon_brand_rail" t-if="sec.config.display_style === 'rail'">
+                                <t t-foreach="sec.items" t-as="br" t-key="br_index">
+                                    <div t-att-title="br.title || br.name">
+                                        <img t-if="br.image_url" t-att-src="br.image_url" t-att-alt="br.title || br.name"/>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="o_icon_brand_grid" t-else="">
                                 <t t-foreach="sec.items" t-as="br" t-key="br_index">
                                     <div class="o_icon_brand_tile" t-attf-style="background:{{br.bg_color || '#F7F7F7'}};">
                                         <img t-if="br.image_url" t-att-src="br.image_url" style="height:22px;object-fit:contain;"/>
@@ -259,6 +299,43 @@
                                     <div style="font-size:10px;font-weight:600;" t-esc="t.title"/>
                                 </div>
                             </t>
+                        </div>
+
+                        <div t-elif="sec.type === 'quality_checks'" class="o_icon_checks"
+                             t-attf-style="background:linear-gradient({{sec.config.bg_color || '#17294D'}}, {{sec.config.bg_color_end || sec.config.bg_color || '#0B1430'}});color:{{sec.config.text_color || '#FFFFFF'}};">
+                            <div class="fw-bold" t-if="sec.title" t-esc="sec.title"/>
+                            <div class="small opacity-75" t-if="sec.subtitle" t-esc="sec.subtitle"/>
+                            <div class="o_icon_checks_picture" t-if="sec.image_url">
+                                <img t-att-src="sec.image_url"/>
+                                <span t-foreach="sec.config.points || []" t-as="point" t-key="point_index"
+                                      t-attf-style="left:{{point[0] * 100}}%;top:{{point[1] * 100}}%;"/>
+                            </div>
+                            <div class="d-flex justify-content-between small fw-semibold">
+                                <span t-foreach="sec.items" t-as="check" t-key="check_index" t-esc="check.title"/>
+                            </div>
+                            <div class="small mt-1" t-if="sec.items.length" t-esc="sec.items[0].subtitle"/>
+                            <span class="badge bg-light text-dark mt-2" t-if="sec.config.cta_label" t-esc="sec.config.cta_label"/>
+                        </div>
+
+                        <div t-elif="sec.type === 'service_links'">
+                            <div class="o_icon_sec_head" t-if="sec.title">
+                                <span class="fw-bold" t-esc="sec.title"/>
+                            </div>
+                            <div class="o_icon_service_card" t-if="sec.items.length"
+                                 t-attf-style="background:{{sec.items[0].bg_color || '#17294D'}};color:{{sec.items[0].text_color || '#FFFFFF'}};">
+                                <div>
+                                    <div class="fw-bold" t-esc="sec.items[0].title"/>
+                                    <div class="small opacity-75" t-esc="sec.items[0].subtitle || ''"/>
+                                    <span class="badge bg-light text-dark mt-1" t-if="sec.items[0].cta_label" t-esc="sec.items[0].cta_label"/>
+                                </div>
+                                <img t-if="sec.items[0].image_url" t-att-src="sec.items[0].image_url"/>
+                            </div>
+                            <div class="o_icon_prod_grid mt-2">
+                                <div t-foreach="sec.items.slice(1)" t-as="link" t-key="link_index" class="border rounded-3 p-2">
+                                    <div class="fw-bold small" t-esc="link.title"/>
+                                    <div class="text-muted" style="font-size:10px;" t-esc="link.subtitle || ''"/>
+                                </div>
+                            </div>
                         </div>
 
                         <div t-elif="sec.type === 'spacer_divider'" class="py-1">

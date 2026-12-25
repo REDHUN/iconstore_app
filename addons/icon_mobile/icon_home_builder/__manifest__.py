@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Dynamic Home Page Builder',
-    'version': '19.0.1.5.0',
+    'version': '19.0.1.6.0',
     'summary': 'Server-driven home page builder, dynamic product collections, campaigns, media library, versioning & mobile API',
     'description': """
 iCON Store Dynamic Home Page Builder

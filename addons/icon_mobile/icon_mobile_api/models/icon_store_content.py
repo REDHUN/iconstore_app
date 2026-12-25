@@ -26,6 +26,13 @@ BANNER_ACTIONS = [
 ]
 
 
+#: How the picture sits in its frame, in the words the app's image widget uses.
+IMAGE_FITS = [
+    ('cover', 'Fill the card (portrait picture)'),
+    ('contain', 'Show it whole (phone on a plain background)'),
+]
+
+
 class IconStoreBanner(models.Model):
     _name = 'icon.store.banner'
     _description = 'iCON Store Hero Banner'
@@ -65,6 +72,10 @@ class IconStoreBanner(models.Model):
     bg_color_end = fields.Char('Background (gradient end)', default='#F2621C',
                                help='Leave empty for a flat background.')
     text_color = fields.Char('Text colour', default='#FFFFFF')
+    image_fit = fields.Selection(
+        IMAGE_FITS, string='Picture fit', default='cover', required=True,
+        help='Used by the hero card. "Fill the card" crops the picture to the card. "Show it whole" '
+             'never crops, and the background colour shows around it.')
 
     @api.depends('is_published', 'date_start', 'date_end')
     def _compute_is_live(self):
@@ -99,6 +110,16 @@ class IconStoreBanner(models.Model):
             & (Domain('date_start', '=', False) | Domain('date_start', '<=', now))
             & (Domain('date_end', '=', False) | Domain('date_end', '>=', now))
         )
+
+    @api.model
+    def _classic_home_domain(self):
+        """The banners ``/shop/home`` and ``/shop/banners`` list.
+
+        Those endpoints know nothing of layouts: they send every live banner
+        there is. The home builder narrows this for banners that were drawn for
+        one of its own layouts and would be wrong, or early, anywhere else.
+        """
+        return self._live_domain()
 
 
 class IconStoreCategory(models.Model):

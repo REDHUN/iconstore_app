@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-25 — Back end for the new app design
+
+Additions only: no API field was renamed or removed, and layouts without the new settings are served as
+before. `docs/DYNAMIC_HOME_BUILDER.md` describes the settings and the fields.
+Versions: `icon_base` 19.0.1.1.0, `icon_mobile_api` 19.0.1.7.0, `icon_admin` 19.0.1.2.0,
+`icon_home_builder` 19.0.1.6.0. Upgrade all four together.
+
+### Added
+
+* **Display styles** for four kinds of home section, and two new kinds: **Quality Checks** and
+  **Service Links**. Both preview in the back office.
+* **Card colours** on the brand form (`app_tint`, `app_glow`), sent on every product card. The upgrade
+  fills in Apple, Samsung, OnePlus, OPPO, Vivo and Google, only where the field is empty.
+* **Transparent photos are recognised** when a product photo is saved, so the app never puts a white
+  box on navy: `image_is_cutout` on cards, `gallery` on the product page.
+* **"Notify me"** on a sold-out phone: `icon.stock.alert`, three endpoints, a job every 15 minutes, and
+  the list *Inventory > Customers Waiting*.
+* Hero banners: *Picture fit*, and the placement *Hero Card (portrait)*, which stays off `/shop/home`.
+* `tools/replace_silhouette_images.py` and `tools/build_new_home_drafts.py`. Both only print unless
+  given `--apply`.
+
+### Fixed
+
+* The Media Library refused every WebP picture, although WebP is on its list of formats.
+* Restoring a layout version lost the featured phone, and moved the accent colour, card size, ranking,
+  discount and editorial label into *Advanced JSON Config*, where they overruled the form from then on.
+
 ## 2026-12-17 — Production audit fixes
 
 Each fix has a regression test in `icon_admin/tests/test_production_audit.py`.

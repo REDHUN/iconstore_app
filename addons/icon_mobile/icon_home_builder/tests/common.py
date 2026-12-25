@@ -15,10 +15,17 @@ class LocalAttachmentsMixin:
 
     It is a config parameter, so it rolls back with the test transaction and
     leaves the database's real storage settings alone.
+
+    New pictures go into the database rather than the filestore for the same
+    reason: they roll back too. Every process testing one database shares its
+    filestore, and each sweeps out files that no *committed* record names, which
+    is what a picture made by another test, still running, looks like.
     """
 
     @classmethod
     def _keep_attachments_off_the_network(cls):
-        cls.env['ir.config_parameter'].sudo().set_param('icon_storage.r2_bucket', '')
+        params = cls.env['ir.config_parameter'].sudo()
+        params.set_param('icon_storage.r2_bucket', '')
+        params.set_param('ir_attachment.location', 'db')
         if 'icon.storage.r2' in cls.env:
             cls.env['icon.storage.r2'].forget_client()

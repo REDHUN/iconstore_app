@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Administration',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'summary': 'Business administration workspace for the iCON Store: dashboard, sidebar navigation, roles and reports',
     'description': """
 iCON Store administration

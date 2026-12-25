@@ -38,7 +38,20 @@ export const FAMILIES = {
     featured_product: "featured",
     trust_benefits: "trust",
     trust_indicators: "trust",
+    quality_checks: "checks",
+    service_links: "services",
     spacer_divider: "spacer",
+};
+
+/**
+ * The families a `display_style` turns a type into. These are the styles in
+ * `home_constants.DISPLAY_STYLES`, which refuses to save any other.
+ */
+export const STYLE_FAMILIES = {
+    banner_carousel: { hero_card: "hero" },
+    brand_grid: { rail: "logos" },
+    budget_grid: { steps: "steps" },
+    mixed_category_grid: { feature: "feature" },
 };
 
 /**
@@ -50,7 +63,14 @@ export const FAMILIES = {
  * and warning about empty Items for them is simply wrong -- see
  * `ALTERNATIVE_SOURCE` below.
  */
-export const NEEDS_ITEMS = ["budget_grid", "video_carousel", "trust_benefits", "trust_indicators"];
+export const NEEDS_ITEMS = [
+    "budget_grid",
+    "video_carousel",
+    "trust_benefits",
+    "trust_indicators",
+    "quality_checks",
+    "service_links",
+];
 
 /**
  * Types that take their content from somewhere other than Items, and the
@@ -91,8 +111,18 @@ export const NEEDS_PRODUCTS = [
 const FALLBACK_BG = "#F4F2EF";
 const FALLBACK_FG = "#1A1A18";
 
+/** The chosen display style, or "" -- also while the JSON is half typed. */
+export function displayStyle(data) {
+    try {
+        return JSON.parse(data.config_json || "{}")?.display_style || "";
+    } catch {
+        return "";
+    }
+}
+
 export function family(data) {
-    return FAMILIES[data.section_type] || "cards";
+    const styled = STYLE_FAMILIES[data.section_type]?.[displayStyle(data)];
+    return styled || FAMILIES[data.section_type] || "cards";
 }
 
 /**
@@ -375,6 +405,8 @@ export const PREVIEW_FIELDS = [
     { name: "date_end", type: "datetime" },
     // Cheaper than the image itself, which the rules only need a yes/no from.
     { name: "has_image", type: "boolean" },
+    // Holds `display_style`, which decides what the sketch looks like.
+    { name: "config_json", type: "text" },
 ];
 
 /** Just the names, for an ORM read. */
