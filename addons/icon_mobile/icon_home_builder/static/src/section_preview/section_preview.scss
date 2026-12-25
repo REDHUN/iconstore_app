@@ -1,30 +1,43 @@
-// The column the preview sits in. It floats so the form's own groups flow
-// around it on a wide screen, and drops below the fields on a narrow one,
-// where 300px beside a form would leave neither readable.
-.o_isp_wrap {
-    float: right;
-    width: 300px;
-    margin: 0 0 16px 24px;
+// ---------------------------------------------------------------------------
+// The section form: the fields on the left, their result on the right.
+//
+// A grid, not a float. The preview used to float beside fields that then kept
+// to their own half anyway, so most of the form was an empty strip between the
+// two. Each side now gets a column, and the phone stays in view while the
+// fields scroll past it. Container queries, because the same form is a full
+// page, a dialog and a column in the studio.
+// ---------------------------------------------------------------------------
+.o_isp_layout { container-type: inline-size; }
 
-    @media (max-width: 991.98px) {
-        float: none;
-        width: 100%;
-        max-width: 340px;
-        margin: 0 0 16px;
+.o_isp_columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px 32px;
 
-        .o_icon_section_preview { position: static; }
+    @container (min-width: 660px) {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        // First in the page so it is seen first when there is one column, and
+        // on the right when there are two.
+        > .o_isp_wrap { grid-column: 2; grid-row: 1; }
+        > .o_isp_fields { grid-column: 1; grid-row: 1; }
     }
 }
+.o_isp_wrap { min-width: 0; }
 
-// ---------------------------------------------------------------------------
-// Live phone preview of one home-page section.
-//
-// Everything is scoped under .o_icon_section_preview, which exists only inside
-// the section form, so no other view is affected. Sizes are deliberately
-// absolute rather than inherited: the point of the frame is to show the
-// section at something close to phone proportions, which a fluid container
-// would not do.
-// ---------------------------------------------------------------------------
+// One field under another: two half-width groups leave neither readable here.
+.o_isp_fields {
+    min-width: 0;
+
+    .o_group.row > [class*="col-"],
+    .o_group > .o_inner_group { flex: 0 0 100%; width: 100%; max-width: 100%; }
+    .o_notebook { margin-top: 12px; }
+    .o_notebook_headers .nav-link { padding: 8px 12px; }
+    .tab-content { padding-top: 0; }
+    .o_notebook .o_group { margin-top: 8px; }
+    .o_horizontal_separator { margin-top: 12px !important; }
+    .o_isp_hint { margin: 0 0 12px; color: #6B6862; font-size: 0.8125rem; }
+    .o_isp_name { font-size: 1.25rem; font-weight: 600; }
+}
 
 .o_icon_section_preview {
     position: sticky;
@@ -34,23 +47,15 @@
     gap: 10px;
     padding: 4px 0 16px;
 
-    // ------------------------------------------------------------------
-    // Caption
-    // ------------------------------------------------------------------
     .o_isp_head {
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
+        justify-content: space-between;
         gap: 4px 10px;
     }
 
-    .o_isp_title {
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: #918D86;
-    }
+    .o_isp_title { font-size: 0.875rem; font-weight: 700; }
 
     .o_isp_note,
     .o_isp_foot {
@@ -60,51 +65,37 @@
         color: #6B6862;
     }
 
-    .o_isp_foot { max-width: 300px; }
+    // Deliberately louder than the phone: a section missing from the app is
+    // the expensive problem, and a pretty preview of something that will never
+    // render is worse than no preview.
+    .o_isp_problems { display: flex; flex-direction: column; gap: 6px; }
 
-    // ------------------------------------------------------------------
-    // Why it would not appear. Deliberately louder than the sketch itself:
-    // a section missing from the app is the expensive problem, and a pretty
-    // preview of something that will never render is worse than no preview.
-    // ------------------------------------------------------------------
-    .o_isp_problems {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        max-width: 300px;
-    }
-
-
-    // ------------------------------------------------------------------
-    // The phone
-    // ------------------------------------------------------------------
     .o_isp_phone {
-        position: relative;
-        width: 300px;
+        width: 296px;
         max-width: 100%;
-        padding: 10px;
-        border: 1px solid #D6D3CE;
-        border-radius: 28px;
-        background-color: #1A1A18;
-        box-shadow: 0 6px 20px rgba(26, 26, 24, 0.14);
+        padding: 8px;
+        border-radius: 30px;
+        background-color: #10131A;
+        box-shadow: 0 10px 26px rgba(11, 20, 48, 0.18);
     }
 
     .o_isp_screen {
-        overflow: hidden;
-        padding: 26px 0 14px;
-        border-radius: 20px;
+        max-height: 520px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 16px 0;
+        border-radius: 23px;
         background-color: #FFFFFF;
+        scrollbar-width: none;
     }
 
-    // Stand-ins for the sections above and below, so the spacing fields have
-    // something visible to push against.
+    // Laid out at a phone's 390 px and shrunk to the 280 this frame has.
+    .o_isp_page { width: 390px; zoom: 0.718; }
+
     .o_isp_ghost {
         height: 26px;
-        margin: 0 12px;
-        border-radius: 6px;
-        background: repeating-linear-gradient(
-            -45deg, #F4F2EF, #F4F2EF 6px, #EDEAE6 6px, #EDEAE6 12px
-        );
+        margin: 0 14px;
+        border-radius: 8px;
+        background-color: #F1F3F7;
     }
-
 }

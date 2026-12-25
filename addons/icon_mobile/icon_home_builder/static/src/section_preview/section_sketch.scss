@@ -86,7 +86,7 @@
     flex: 0 0 auto;
     font-size: 0.6875rem;
     font-weight: 600;
-    color: #F2621C;
+    color: #C2410C;
     white-space: nowrap;
 }
 
@@ -144,7 +144,7 @@
     border-radius: 999px;
     background-color: rgba(26, 26, 24, 0.22);
 
-    &.o_isp_dot_on { background-color: #F2621C; width: 12px; }
+    &.o_isp_dot_on { background-color: #C2410C; width: 12px; }
 }
 
 // The rail overflows on purpose: a clipped last card is how a sideways
@@ -221,7 +221,7 @@
     align-self: flex-start;
     padding: 3px 10px;
     border-radius: 999px;
-    background-color: #F2621C;
+    background-color: #C2410C;
     color: #FFFFFF;
     font-size: 0.625rem;
     font-weight: 600;
@@ -306,7 +306,7 @@
     > div {
         flex: 1;
         border-radius: 10px;
-        background: #17294d;
+        background: #1A3263;
     }
 }
 .o_isp_feature {

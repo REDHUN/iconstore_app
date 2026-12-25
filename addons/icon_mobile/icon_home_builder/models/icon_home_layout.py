@@ -99,13 +99,17 @@ class IconHomeLayout(models.Model):
           every published layout claimed unpublished edits for ever; and
         * the database ids of sections and items, which a restore gives out
           afresh, so discarding a draft announced a new draft.
+
+        While the form is open the ids inside are placeholders for the real
+        ones. They are read as the record they stand for: left alone they
+        cannot be written as JSON, and moving a row ended in an error.
         """
         def strip(node):
             if isinstance(node, dict):
                 return {k: strip(v) for k, v in node.items() if k not in ('id', 'version')}
             if isinstance(node, list):
                 return [strip(v) for v in node]
-            return node
+            return (node.origin or None) if isinstance(node, api.NewId) else node
         return json.dumps(strip(snapshot), sort_keys=True)
 
     @api.constrains('cache_ttl', 'schema_version')
@@ -513,6 +517,11 @@ class IconHomeLayoutVersion(models.Model):
     section_count = fields.Integer(readonly=True)
     snapshot_json = fields.Text('Snapshot JSON', required=True, readonly=True)
     is_current = fields.Boolean(compute='_compute_is_current', string='Live Now')
+
+    @api.depends('version')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = _('Version %s', rec.version)
 
     _layout_version_uniq = models.Constraint(
         'UNIQUE(layout_id, version)',

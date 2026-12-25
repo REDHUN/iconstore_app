@@ -1,11 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
+    <!-- One section in a small phone, between two stand-ins for its neighbours. -->
+    <t t-name="icon_home_builder.SectionPhone">
+        <div class="o_isp_phone">
+            <div class="o_isp_screen">
+                <!-- The neighbours, so spacing has something to push against. -->
+                <div class="o_isp_ghost"/>
+                <div class="o_app o_isp_page" t-if="drawn" t-att-class="{ o_isp_section_off: !props.data.active }">
+                    <IconAppSection sec="drawn" sheet="false"/>
+                </div>
+                <IconSectionSketch t-else="" data="props.data"/>
+                <div class="o_isp_ghost"/>
+            </div>
+        </div>
+        <p class="o_isp_foot" t-if="drawn">
+            Real phones, pictures and prices from your shop. If you choose other
+            ones, save to see them here.
+        </p>
+        <p class="o_isp_foot" t-else="">
+            A sketch for now. Your own phones and pictures appear here once this
+            section has something to show and is saved.
+        </p>
+    </t>
+
     <!--
         The preview itself, shared by the panel on the form and the dialog
-        behind the Preview button. Both components expose the same four
-        getters, so the one template serves both and the two can never drift
-        into showing different things about the same section.
+        behind the Preview button. Both components expose the same getters, so
+        the one template serves both and the two can never drift into showing
+        different things about the same section.
     -->
     <t t-name="icon_home_builder.SectionPreviewBody">
 
@@ -13,10 +36,10 @@
             <span class="o_isp_title">
                 <i class="fa fa-mobile" role="img" aria-hidden="true"/> In the app
             </span>
-            <span class="o_isp_note">Updates as you type. Nothing is saved.</span>
+            <span class="o_isp_note">Follows your changes</span>
         </div>
 
-        <!-- Why it would not appear. First, because it outranks any sketch. -->
+        <!-- Why it would not appear. First, because it outranks any picture. -->
         <div class="o_isp_problems" t-if="problems.length" role="status">
             <t t-foreach="problems" t-as="problem" t-key="problem_index">
                 <div class="o_isp_problem">
@@ -33,34 +56,13 @@
             <i class="fa fa-user" role="img" aria-hidden="true"/> <span t-esc="personalNote"/>
         </div>
 
-        <div class="o_isp_phone">
-            <div class="o_isp_notch"/>
-            <div class="o_isp_screen">
-
-                <!-- A neighbouring section, so spacing has something to push against. -->
-                <div class="o_isp_ghost"/>
-
-                <IconSectionSketch data="data"/>
-
-                <div class="o_isp_ghost"/>
-            </div>
-        </div>
-
-        <p class="o_isp_foot">
-            A sketch of the layout, colours and spacing — not a screenshot. Real
-            images, fonts and prices come from the app.
-        </p>
+        <IconSectionPhone data="data" resId="resId" version="version"/>
     </t>
 
-    <!--
-        The phone frame exists to set expectations: everything inside it is a
-        sketch at phone width, so nobody reads the preview as a screenshot. The
-        greyed bars above and below stand for the neighbouring sections, which
-        is what makes the spacing fields legible — "Space above: 8" means
-        nothing without something to be spaced away from.
-    -->
+    <!-- In the studio the phone is a column of its own, so nothing is drawn here. -->
     <t t-name="icon_home_builder.SectionPreview">
-        <div class="o_icon_section_preview">
+        <span t-if="inStudio" class="d-none" t-att-data-draft="draftKey.length"/>
+        <div t-else="" class="o_icon_section_preview">
             <t t-call="icon_home_builder.SectionPreviewBody"/>
         </div>
     </t>

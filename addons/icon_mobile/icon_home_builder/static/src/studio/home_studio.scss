@@ -1,15 +1,14 @@
 // ---------------------------------------------------------------------------
 // Home Page Studio
 //
-// Two columns -- the sections, and the settings of the selected one -- each
-// scrolling on its own inside one screen that never scrolls itself. The phone
-// is not a column: it opens from the eye in the header, in a dialog, and its
-// styles live at the bottom of this file because a dialog renders outside
-// .o_icon_studio and would not inherit anything nested inside it.
+// Three columns -- the sections, the settings of the selected one, and the
+// page on a phone -- each scrolling on its own inside one screen that never
+// scrolls itself. The dialogs' styles are at the bottom of this file, because a
+// dialog renders outside .o_icon_studio and inherits nothing nested in it.
 //
 // Colour is spent on three things only: the deep green of the brand on what is
 // current or committing (the selected row, Publish), amber on what is waiting
-// (a draft, a section that needs a fix), and nothing anywhere else. A builder
+// (a draft, a section that needs a fix), and a quiet tint per group of kinds. A builder
 // screen is already busy with the page it is building.
 // ---------------------------------------------------------------------------
 
@@ -30,6 +29,28 @@ $st-blue-soft:  #ECF1F7;
 $st-red:        #B4231E;
 $st-r:          8px;
 $st-r-lg:       12px;
+// Also PHONE_COLUMN_FROM in home_studio.js.
+$st-phone-from: 1040px;
+
+// One tint for each group in KIND_GROUPS, on the rows and nowhere louder.
+@mixin st-tile {
+    .o_studio_tile {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: $st-r;
+        font-size: 0.9375rem;
+
+        &.o_studio_tile_phones   { background-color: #E8EEF9; color: #274C8E; }
+        &.o_studio_tile_pictures { background-color: #FCEBE1; color: #A8400F; }
+        &.o_studio_tile_browse   { background-color: #E9F2E2; color: #2C5F33; }
+        &.o_studio_tile_trust    { background-color: #E2F2F1; color: #1C635F; }
+        &.o_studio_tile_page     { background-color: #EFEDE9; color: #5D5953; }
+    }
+}
 
 .o_icon_studio {
     display: flex;
@@ -40,6 +61,7 @@ $st-r-lg:       12px;
     color: $st-ink;
     container-type: inline-size;
     min-width: 0;
+    @include st-tile;
 
     // ------------------------------------------------------------------
     // Header
@@ -57,17 +79,9 @@ $st-r-lg:       12px;
     // The title block takes the room that is left; the actions keep theirs.
     // Without this the block below claims the full line and pushes the
     // buttons onto one of their own, which is how one band became four.
-    .o_studio_bar_main { flex: 1 1 320px; min-width: 0; }
-
-    .o_studio_crumbs {
-        margin: 0 0 2px;
-        font-size: 0.75rem;
-        color: $st-subtle;
-        span { margin: 0 4px; }
-    }
-
-    .o_studio_bar_line {
+    .o_studio_bar_main {
         display: flex;
+        flex: 1 1 320px;
         flex-wrap: wrap;
         align-items: center;
         gap: 6px 12px;
@@ -138,12 +152,6 @@ $st-r-lg:       12px;
         &.o_studio_flag_live { background-color: $st-green-soft; color: $st-green; }
     }
 
-    .o_studio_tally {
-        color: $st-muted;
-        font-size: 0.8125rem;
-        white-space: nowrap;
-    }
-
     // ------------------------------------------------------------------
     // Buttons
     //
@@ -178,6 +186,7 @@ $st-r-lg:       12px;
             border-color: $st-line;
             background-color: #FFFFFF;
             &:hover { border-color: #CFCCC6; background-color: $st-raised; }
+            &.o_studio_act_on { border-color: $st-green; background-color: $st-green-soft; color: $st-green; }
         }
 
         &.o_studio_act_solid {
@@ -216,7 +225,7 @@ $st-r-lg:       12px;
     .o_studio_state_error { color: $st-red; p { color: $st-muted; } }
 
     // ------------------------------------------------------------------
-    // Rail and canvas
+    // The columns
     // ------------------------------------------------------------------
     .o_studio_workspace {
         display: flex;
@@ -227,51 +236,97 @@ $st-r-lg:       12px;
 
     .o_studio_body {
         display: grid;
-        grid-template-columns: minmax(320px, 42%) minmax(360px, 1fr);
+        grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
         flex: 1 1 auto;
         min-height: 0;
     }
 
-    .o_studio_rail,
-    .o_studio_settings {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        overflow-y: auto;
+    .o_studio_list,
+    .o_studio_settings,
+    .o_studio_phone_pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
+    // Each column has a head that stays and a body that scrolls under it.
+    .o_studio_list_scroll,
+    .o_studio_settings_scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
         scrollbar-width: thin;
-        &::-webkit-scrollbar { width: 8px; }
-        &::-webkit-scrollbar-thumb { background-color: #DCD9D3; border-radius: 999px; }
+        scrollbar-color: #DCD9D3 transparent;
     }
 
-    .o_studio_rail { border-right: 1px solid $st-line; }
-
-    .o_studio_list { display: flex; flex-direction: column; flex: 0 0 auto; }
+    .o_studio_list { border-right: 1px solid $st-line; }
+    .o_studio_list_head { flex: 0 0 auto; }
 
     .o_studio_pane_head {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 18px 20px 12px;
+        min-height: 52px;
+        padding: 8px 20px;
     }
 
-    .o_studio_pane_title {
-        font-size: 0.9375rem;
-        font-weight: 700;
-        color: $st-ink;
-    }
+    .o_studio_pane_title { font-size: 0.9375rem; font-weight: 700; color: $st-ink; }
+    .o_studio_pane_count { font-size: 0.75rem; color: $st-muted; white-space: nowrap; }
 
-    .o_studio_pane_count { font-size: 0.75rem; color: $st-subtle; white-space: nowrap; }
+    .o_studio_empty { margin: 0; padding: 8px 20px 12px; font-size: 0.8125rem; line-height: 1.5; color: $st-muted; }
 
-    .o_studio_empty,
-    .o_studio_stage_note {
-        margin: 0;
-        padding: 0 20px 12px;
-        font-size: 0.8125rem;
-        line-height: 1.5;
+    .o_studio_blank {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 56px 24px;
         color: $st-muted;
+        font-size: 0.875rem;
+        text-align: center;
+        .fa { margin-bottom: 8px; font-size: 2rem; color: #C8C4BE; }
+        strong { color: $st-ink; }
     }
+
+    // The phone. Only from the width where all three columns are usable; the
+    // same button opens it as a dialog below that.
+    .o_studio_phone_pane { display: none; border-left: 1px solid $st-line; background-color: #F3F5F8; }
+
+    // It opens a dialog here rather than switching a column, so it is not "on".
+    @container (max-width: #{$st-phone-from - 1px}) {
+        .o_studio_act.o_studio_act_ghost.o_studio_phone_btn { border-color: $st-line; background-color: #FFFFFF; color: $st-ink; }
+    }
+    @container (min-width: #{$st-phone-from}) {
+        .o_studio_with_phone {
+            grid-template-columns: 270px minmax(0, 1fr) 330px;
+            .o_studio_phone_pane { display: flex; }
+        }
+        // A small laptop: a smaller phone, so the settings keep their width.
+        .o_studio_phone_pane .o_phone { --phone-zoom: 0.72; }
+    }
+    @container (min-width: 1200px) {
+        .o_studio_with_phone { grid-template-columns: minmax(290px, 350px) minmax(0, 1fr) 392px; }
+        .o_studio_phone_pane .o_phone { --phone-zoom: 0.84; }
+    }
+    @container (max-width: 1199.98px) {
+        .o_studio_act_label { display: none; }
+        .o_studio_chips { gap: 4px; padding: 0 14px 12px; }
+        .o_studio_chip { gap: 4px; padding: 5px 8px; }
+        .o_studio_rows { padding: 0 8px 4px; }
+        // The whole row can be dragged; the handle only says so.
+        .o_studio_row { gap: 8px; padding: 8px; }
+        .o_studio_grip { display: none; }
+    }
+
+    .o_studio_stage {
+        display: flex;
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 0;
+        padding: 0 16px;
+        transition: opacity 160ms ease;
+        &.o_studio_stage_busy { opacity: 0.6; }
+    }
+    .o_studio_stage_note { flex: 0 0 auto; margin: 0; padding: 10px 20px 14px; color: $st-muted; font-size: 0.8125rem; text-align: center; }
 
     // ------------------------------------------------------------------
     // Find and filter
@@ -372,7 +427,7 @@ $st-r-lg:       12px;
 
         &.o_studio_row_hidden {
             .o_studio_tile, .o_studio_row_type { opacity: 0.55; }
-            .o_studio_row_name { text-decoration: line-through; color: $st-subtle; }
+            .o_studio_row_name { color: $st-muted; font-weight: 500; }
         }
 
         &.o_studio_row_dragging { opacity: 0.4; }
@@ -384,21 +439,6 @@ $st-r-lg:       12px;
         color: #C8C4BE;
         font-size: 0.75rem;
         cursor: grab;
-    }
-
-    // The two letters standing for the kind of section. Colour comes from the
-    // component, one tint per type, so a page of carousels looks like one.
-    .o_studio_tile {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
-        border-radius: $st-r;
-        font-size: 0.6875rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
     }
 
     .o_studio_row_text {
@@ -429,21 +469,16 @@ $st-r-lg:       12px;
         white-space: nowrap;
     }
 
-    // Scheduled, or needs a fix. Never both, and never on a hidden row: a row
-    // covered in labels is a row nobody reads.
-    .o_studio_tag {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 8px;
-        border-radius: 999px;
-        font-size: 0.6875rem;
-        font-weight: 600;
-        white-space: nowrap;
-
-        &.o_studio_tag_scheduled { background-color: $st-blue-soft; color: $st-blue; }
-        &.o_studio_tag_fix { background-color: $st-amber-soft; color: $st-amber; }
+    // Why customers will not see it. Two lines: enough to know what to do.
+    .o_studio_row_why {
+        display: -webkit-box;
+        overflow: hidden;
+        color: $st-amber;
+        font-size: 0.75rem;
+        line-height: 1.35;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        .fa { margin-right: 2px; }
     }
 
     .o_studio_icon_btn {
@@ -496,89 +531,33 @@ $st-r-lg:       12px;
 
     .o_studio_menu_backdrop { position: fixed; inset: 0; z-index: 15; }
 
-    // ------------------------------------------------------------------
-    // Add a section
-    // ------------------------------------------------------------------
-    .o_studio_add { position: relative; padding: 10px 20px 18px; }
-
-    .o_studio_add_btn {
-        width: 100%;
-        padding: 13px;
-        border: 1px dashed #CFCCC6;
-        border-radius: $st-r-lg;
-        background-color: #FFFFFF;
-        color: $st-muted;
-        font-size: 0.875rem;
-        font-weight: 500;
-
-        .fa { margin-right: 6px; }
-        &:hover { border-color: $st-green; color: $st-green; background-color: rgba(22, 59, 38, 0.03); }
-        &:focus-visible { outline: 2px solid $st-green; outline-offset: 1px; }
-    }
-
-    .o_studio_add_menu {
-        margin: 8px 0 0;
-        padding: 6px;
-        display: flex;
-        flex-direction: column;
-        // The search box stays put while the list under it scrolls.
-        max-height: 320px;
-        border: 1px solid $st-line;
-        border-radius: $st-r;
-        background-color: #FFFFFF;
-        box-shadow: 0 8px 22px rgba(26, 26, 24, 0.12);
-    }
-
-    .o_studio_add_search {
-        flex: 0 0 auto;
-        margin-bottom: 6px;
-        padding: 7px 10px;
-        border: 1px solid $st-line;
-        border-radius: 6px;
-        font-size: 0.8125rem;
-        &:focus { outline: none; border-color: $st-green; }
-    }
-
-    .o_studio_add_list {
-        flex: 1 1 auto;
-        min-height: 0;
-        margin: 0;
-        padding: 0;
-        overflow-y: auto;
-        list-style: none;
-    }
-
-    .o_studio_add_none { margin: 6px 4px; color: $st-muted; font-size: 0.8125rem; }
-
-    .o_studio_add_item {
-        width: 100%;
-        padding: 7px 9px;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: $st-ink;
-        font-size: 0.8125rem;
-        text-align: left;
-
-        &:hover { background-color: $st-green-soft; }
-    }
+    .o_studio_add { flex: 0 0 auto; padding: 12px 20px; border-top: 1px solid $st-line-soft; }
+    .o_studio_add_btn { justify-content: center; width: 100%; padding: 11px; }
 
     // ------------------------------------------------------------------
     // The selected section
     // ------------------------------------------------------------------
-    // The second column. Its own scrollbar, so a long form never pushes the
-    // section list out of view.
-    .o_studio_settings {
-        border-left: 1px solid $st-line;
-        background-color: #FFFFFF;
+    // What is being edited, and whether it is saved, stay put while the form
+    // scrolls. Save and Undo used to be two small icons that appeared in a bar.
+    .o_studio_settings_head {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 12px;
+        min-height: 60px;
+        padding: 8px 20px;
+        border-bottom: 1px solid $st-line-soft;
     }
+    .o_studio_settings_title {
+        flex: 1 1 auto;
+        min-width: 0;
+        strong, span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        strong { font-size: 1rem; line-height: 1.3; }
+        span { color: $st-muted; font-size: 0.75rem; }
+    }
+    .o_studio_saved { color: $st-muted; font-size: 0.8125rem; .fa { color: #2E7D46; } }
 
-    // Nothing stands between the column and the form: which section is being
-    // edited is already said by the highlighted row in the list beside it, and
-    // by the Name field at the top of the form itself. A third copy of it,
-    // with its own switch duplicating the eye on the row, was three lines of
-    // chrome paid for out of the form's own height.
-    .o_studio_form .o_control_panel { border-top: 0; }
+    .o_studio_settings_scroll { padding-top: 14px; }
 
     // A note, not a warning: quieter, and never the alarm colour.
     .o_studio_note {
@@ -595,14 +574,6 @@ $st-r-lg:       12px;
 
     .o_studio_warns { padding: 0 20px 10px; display: flex; flex-direction: column; gap: 6px; }
 
-    .o_studio_sel_foot {
-        display: flex;
-        gap: 10px;
-        margin: auto 20px 0;
-        padding: 14px 0 24px;
-        border-top: 1px solid $st-line-soft;
-    }
-
     // ------------------------------------------------------------------
     // The embedded form
     //
@@ -611,38 +582,6 @@ $st-r-lg:       12px;
     // flattened; nothing about the fields themselves is touched.
     // ------------------------------------------------------------------
     .o_studio_form {
-        // The record's Save and Discard.
-        //
-        // Since Odoo 17 they live in the form's control panel and nowhere
-        // else, so the panel has to stay. Everything else in it -- the
-        // breadcrumb repeating the section name, the pager, the cog -- is
-        // either already in the studio header or meaningless for a form
-        // embedded in a column, so it is stripped out and what is left is
-        // pinned to the top of the column, in reach from anywhere in a long
-        // form.
-        .o_control_panel {
-            position: sticky;
-            top: 0;
-            z-index: 5;
-            min-height: 0;
-            padding: 6px 20px;
-            background-color: #FFFFFF;
-            border-bottom: 1px solid $st-line-soft;
-        }
-
-        .o_control_panel_main,
-        .o_control_panel_breadcrumbs { min-height: 0; gap: 0; }
-
-        .o_control_panel .o_last_breadcrumb_item,
-        .o_control_panel .breadcrumb,
-        .o_control_panel .o_control_panel_breadcrumbs_actions,
-        .o_control_panel .o_control_panel_navigation,
-        .o_control_panel .o_cp_pager,
-        .o_control_panel .o_cp_switch_buttons { display: none; }
-
-        .o_control_panel .o_breadcrumb { width: 100%; }
-        .o_form_status_indicator { margin-left: auto; }
-
         .o_form_view .o_group > [class*="col-"] {
             flex: 0 0 100%;
             max-width: 100%;
@@ -663,9 +602,16 @@ $st-r-lg:       12px;
             &:focus { border-color: $st-green; }
         }
 
-        // The studio already shows the preview at phone size on the canvas; a
-        // second copy inside the rail would only crowd it.
-        .o_isp_wrap { display: none; }
+        // The studio has the whole page on a phone beside the form, and its
+        // own buttons, so neither is wanted a second time in here.
+        .o_isp_wrap,
+        .o_form_statusbar { display: none !important; }
+        .o_form_sheet { padding-top: 0 !important; }
+        .o_isp_columns { display: block; }
+
+        // The form is a column here, never the full screen its own scrolling
+        // and minimum heights are written for.
+        .o_form_view, .o_form_renderer, .o_content { height: auto; min-height: 0; overflow: visible; }
     }
 
     // ------------------------------------------------------------------
@@ -691,11 +637,10 @@ $st-r-lg:       12px;
 
             &.o_studio_switch_on { background-color: $st-green; color: #FFFFFF; font-weight: 600; }
         }
-        .o_studio_body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-        .o_studio_body:not([data-pane="page"]) .o_studio_rail,
+        .o_studio_body { grid-template-columns: minmax(0, 1fr); }
+        .o_studio_body:not([data-pane="page"]) .o_studio_list,
         .o_studio_body:not([data-pane="settings"]) .o_studio_settings { display: none; }
-        .o_studio_rail { border-right: 0; }
-        .o_studio_settings { border-left: 0; }
+        .o_studio_list { border-right: 0; }
     }
 
     @media (max-width: 991.98px) {
@@ -704,136 +649,81 @@ $st-r-lg:       12px;
 }
 
 // ---------------------------------------------------------------------------
-// The draft preview dialog
-//
-// Outside .o_icon_studio: the dialog service mounts it in its own container,
-// so none of the studio's nesting reaches it. The phone chrome itself
-// (.o_icon_phone_*, .o_icon_sec_*) is global already and is shared with the
-// full-screen preview, which is the point -- the two can never drift.
+// The dialogs. The dialog service mounts them in its own container, so none of
+// the studio's nesting reaches them. The phone itself is home_preview.scss.
 // ---------------------------------------------------------------------------
 .o_studio_preview_dialog {
+    .o_studio_dlg_hint { margin: 0 0 12px; color: $st-muted; font-size: 0.875rem; text-align: center; }
 
-    // The stage the phone stands on, inside the dialog body.
+    // Every pixel the window has, less the modal's own margins and header.
     .o_studio_dlg_stage {
         display: flex;
         justify-content: center;
-        // stretch, so the phone is exactly as tall as the stage and its own
-        // bottom bezel can never fall below it.
-        align-items: stretch;
-        padding: 18px 12px 22px;
+        height: clamp(420px, calc(100vh - 190px), 860px);
+        padding: 12px;
         border-radius: $st-r-lg;
-        background:
-            radial-gradient(#D5D9D4 1.1px, transparent 1.1px) 0 0 / 18px 18px,
-            #FBFBFA;
-        // Every pixel the window has, less the modal's own margins and header.
-        // The footer used to take a strip of this as well; it is gone, so the
-        // phone keeps what it was paying for.
-        height: clamp(420px, calc(100vh - 150px), 980px);
+        background-color: #F3F5F8;
     }
+}
 
-    // 340px of screen inside a 10px bezel -- a small phone, which is the one
-    // worth designing against: a page that reads here reads everywhere. The
-    // section markup is shared with the full-screen preview and stays inside
-    // this width, with rails clipped by the frame as they are on a real phone.
-    .o_studio_phone {
+.o_studio_add_dialog {
+    .o_studio_add_find {
         position: relative;
-        // A column, so the screen inside takes the height that is left rather
-        // than a height guessed from the chrome around it.
-        display: flex;
-        flex-direction: column;
-        width: 360px;
-        max-width: 100%;
-        max-height: 100%;
-        padding: 10px;
-        border-radius: 38px;
-        background-color: #15171A;
-        box-shadow: 0 18px 40px rgba(26, 26, 24, 0.20);
+        margin-bottom: 20px;
+        .fa { position: absolute; top: 14px; left: 14px; color: $st-subtle; }
+        input {
+            width: 100%;
+            padding: 11px 14px 11px 38px;
+            border: 1px solid $st-line;
+            border-radius: $st-r-lg;
+            &:focus { outline: 2px solid $st-green; outline-offset: 0; }
+        }
     }
-
-    .o_studio_screen {
+    .o_studio_add_group { margin-bottom: 24px; h3 { margin: 0 0 10px; font-size: 0.9375rem; font-weight: 700; } }
+    .o_studio_add_cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .o_studio_add_card {
         display: flex;
         flex-direction: column;
-        flex: 1 1 auto;
-        // Without this a flex child refuses to shrink below its content, which
-        // is how the frame grew past the stage and lost its bottom edge.
-        min-height: 0;
-        width: 340px;
-        max-width: 100%;
-        padding-top: 18px;
-        border-radius: 30px;
+        padding: 0;
+        border: 1px solid $st-line;
+        border-radius: $st-r-lg;
         background-color: #FFFFFF;
-        // A phone clips its own content. Without this the sections spill out
-        // over the bezel and the frame stops reading as a phone at all.
+        color: $st-ink;
+        text-align: left;
         overflow: hidden;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+        &:hover, &:focus-visible { border-color: $st-green; box-shadow: 0 0 0 1px $st-green; outline: none; }
     }
-
-    // The header and the tab bar are the app's fixed chrome: they keep their
-    // height and the page between them takes the rest.
-    .o_icon_phone_header,
-    .o_icon_phone_tabs {
-        flex: 0 0 auto;
+    .o_studio_add_sketch {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 118px;
+        padding: 6px 12px;
+        background-color: #F3F5F8;
+        overflow: hidden;
+        // The sketch is drawn for a phone; here it only has to be recognised.
+        .o_isp_section { zoom: 0.72; margin: 0 !important; border-radius: 12px !important; }
     }
-
-    // The scrolling part, as the app scrolls: the page itself stays still, so
-    // the rail does not move while you read the phone. Padding matches
-    // IconSpace.screen, the app's own horizontal page padding.
-    .o_studio_phone_body {
-        // Measured, not guessed. This used to be `calc(100cqh - 170px)`, and
-        // 170 was a tally of the chrome's heights that came out short: the
-        // screen ended up taller than the stage, so the phone's bottom bezel
-        // was cut off and the tab bar sat on the stage's edge.
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-        padding: 12px 16px 20px;
-
-        // A card rail is meant to be clipped by the frame, not to widen it.
-        img { max-width: 100%; }
+    .o_studio_add_words {
+        padding: 11px 14px 14px;
+        strong { display: block; margin-bottom: 2px; font-size: 0.875rem; }
+        span { color: $st-muted; font-size: 0.8125rem; line-height: 1.4; }
     }
+    .o_studio_add_none { padding: 32px; color: $st-muted; text-align: center; }
+}
 
-    .o_studio_screen_empty {
-        margin: 0;
-        padding: 40px 16px;
-        color: $st-subtle;
-        font-size: 0.8125rem;
-        text-align: center;
-    }
-
-    .o_studio_sketch_wrap {
-        position: relative;
-        cursor: pointer;
-        border: 1px solid transparent;
-        border-radius: 10px;
-
-        &:hover { border-color: rgba(22, 59, 38, 0.35); }
-
-        &.o_studio_sketch_active {
-            border-color: $st-green;
-            box-shadow: 0 0 0 2px rgba(22, 59, 38, 0.14);
-        }
-
-        // Which section this is, named only while it is the one in hand: a
-        // label on every block would bury the page under its own scaffolding.
-        .o_studio_sketch_name {
-            display: none;
-            position: absolute;
-            top: -9px;
-            left: 10px;
-            z-index: 3;
-            max-width: calc(100% - 24px);
-            padding: 1px 7px;
-            border-radius: 999px;
-            background-color: $st-green;
-            color: #FFFFFF;
-            font-size: 0.625rem;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        &.o_studio_sketch_active .o_studio_sketch_name,
-        &:hover .o_studio_sketch_name { display: block; }
+.o_studio_publish_dialog {
+    .o_studio_missing {
+        margin-bottom: 14px;
+        padding: 12px 14px;
+        border-radius: $st-r;
+        background-color: $st-amber-soft;
+        color: #5F3E0B;
+        p { margin: 0 0 6px; }
+        ul { margin: 0; padding: 0; list-style: none; }
+        li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+        span { display: block; font-size: 0.8125rem; }
+        .btn-link { flex: 0 0 auto; color: inherit; font-weight: 600; text-decoration: underline; }
     }
 }

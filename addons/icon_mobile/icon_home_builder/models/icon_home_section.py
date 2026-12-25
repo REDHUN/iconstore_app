@@ -311,6 +311,21 @@ class IconHomeSection(models.Model):
             })
         return True
 
+    def get_preview_section(self):
+        """This one section as the app would be served it, or False if it would not be.
+
+        For the preview on the section's own form. Unlike the whole page's
+        payload it also answers for a section that is switched off, because the
+        time to look at one is before switching it on.
+        """
+        self.ensure_one()
+        snapshot = {
+            'layout_key': self.layout_id.layout_key,
+            'sections': [self.to_snapshot_dict()],
+        }
+        payload = self.env['icon.home.builder.serializer'].resolve_snapshot(snapshot, is_preview=True)
+        return payload['sections'][0] if payload['sections'] else False
+
     def _effective_action(self):
         self.ensure_one()
         if self.action_type and self.action_type != 'none':

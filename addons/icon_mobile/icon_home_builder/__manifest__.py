@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Dynamic Home Page Builder',
-    'version': '19.0.1.6.0',
+    'version': '19.0.1.7.0',
     'summary': 'Server-driven home page builder, dynamic product collections, campaigns, media library, versioning & mobile API',
     'description': """
 iCON Store Dynamic Home Page Builder
@@ -35,6 +35,8 @@ the customer mobile app home page directly from Odoo without releasing a new app
     'assets': {
         'web.assets_backend': [
             'icon_home_builder/static/src/preview/home_preview.scss',
+            'icon_home_builder/static/src/preview/app_section.js',
+            'icon_home_builder/static/src/preview/phone.js',
             'icon_home_builder/static/src/preview/home_preview.js',
             'icon_home_builder/static/src/preview/home_preview.xml',
             'icon_home_builder/static/src/section_preview/section_sketch.scss',
@@ -50,6 +52,8 @@ the customer mobile app home page directly from Odoo without releasing a new app
             'icon_home_builder/static/src/studio/home_studio.scss',
             'icon_home_builder/static/src/studio/preview_dialog.js',
             'icon_home_builder/static/src/studio/preview_dialog.xml',
+            'icon_home_builder/static/src/studio/studio_dialogs.js',
+            'icon_home_builder/static/src/studio/studio_dialogs.xml',
             'icon_home_builder/static/src/studio/home_studio.js',
             'icon_home_builder/static/src/studio/home_studio.xml',
         ],

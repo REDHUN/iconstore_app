@@ -33,38 +33,25 @@
         <field name="arch" type="xml">
             <form>
                 <!--
-                    One obvious thing to do, and everything else visibly
-                    quieter. Publishing is the only action that changes what
-                    customers see, so it is the only primary button; preview
-                    and validate are things you do on the way there, and the
-                    tidy-up actions are links because they are used once in a
-                    blue moon.
+                    The studio is where a page is built, so it is the one
+                    primary button. Publishing sits beside it only while there
+                    is something to publish. The tidy-up actions, used once in a
+                    blue moon, are on the Settings tab: seven buttons in a row
+                    all asked to be read before the right one could be found.
                 -->
                 <header>
+                    <button name="action_open_studio" type="object" string="Edit in the studio"
+                            class="btn-primary" icon="fa-th-large"
+                            help="Build this page with the sections, their settings and a phone side by side."/>
                     <button name="action_publish" type="object" icon="fa-rocket"
-                            string="Publish to the app" class="btn-primary"
+                            string="Publish to the app" class="btn-secondary"
+                            invisible="state == 'published' and not has_unpublished_changes"
+                            confirm="Send this page to customers now? They see it within a few minutes."
                             help="Make the sections below the live home page in the customer app."/>
-                    <button name="action_open_studio" type="object" string="Open the studio"
-                            class="btn-secondary" icon="fa-th-large"
-                            help="Build this page visually: sections on the left, a phone in the middle, settings on the right."/>
                     <button name="action_preview" type="object" string="Preview on a phone"
                             class="btn-secondary" icon="fa-mobile"
                             help="See the layout the way a customer sees it, before publishing."/>
-                    <button name="action_validate" type="object" string="Check for problems"
-                            class="btn-secondary" icon="fa-check"
-                            help="Look for empty sections, missing collections and other things that would break the app."/>
-                    <button name="action_remove_duplicate_sections" type="object" string="Remove duplicates"
-                            class="btn-link" icon="fa-clone"
-                            confirm="Delete every section that repeats another one by name and kind? The copy is removed with everything in it, and that cannot be undone."
-                            help="Delete sections that repeat another one exactly."/>
-                    <button name="action_archive_layout" type="object" string="Retire layout"
-                            invisible="state == 'archived'" class="btn-link" icon="fa-archive"
-                            confirm="Retire this layout? It stops being served and disappears from the list until you tick 'In use' again."
-                            help="Take this layout out of service without deleting it or its history."/>
-                    <button name="action_set_draft" type="object" string="Back to draft"
-                            invisible="state == 'draft'" class="btn-link"
-                            help="Stop this layout being the published one. Customers keep seeing the last published version."/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,published,archived"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,published"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -73,40 +60,40 @@
                         </button>
                     </div>
                     <div class="alert alert-warning mb-3" role="status" invisible="not has_unpublished_changes">
-                        <strong>Draft changes not live yet.</strong> Customers still see <strong>v<field name="version" readonly="1"/></strong> until you click <strong>Publish to the app</strong>.
+                        <strong>Your changes are not live yet.</strong>
+                        Customers see them after you publish.
                     </div>
                     <div class="alert alert-success mb-3" role="status" invisible="has_unpublished_changes or state != 'published'">
-                        <strong>Live on mobile app (v<field name="version" readonly="1"/>).</strong> Drag sections using the handle to reorder, toggle <strong>Visible</strong> to show or hide, or click a row to edit.
+                        <strong>Customers see this page now</strong> (version <field name="version" readonly="1" class="oe_inline"/>).
                     </div>
                     <div class="oe_title">
-                        <label for="name" string="Layout Name"/>
+                        <label for="name" string="Name of this page"/>
                         <h1><field name="name" placeholder="iCON Store Home"/></h1>
                     </div>
 
                     <notebook>
-                        <page string="Home Page Sections" name="sections">
+                        <page string="Sections" name="sections">
                             <p class="text-muted mb-2">
-                                Sections are shown to the customer in the order below. Drag the
-                                handle on the left to reorder, untick <b>Visible</b> to hide one
-                                without deleting it, or click a row to change what it shows.
+                                Customers see these from top to bottom. Drag the handle to move
+                                one, or click a row to change it.
                             </p>
                             <field name="section_ids" context="{'default_layout_id': id, 'active_test': False}">
                                 <list decoration-muted="not active">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="name" string="Section Name"/>
-                                    <field name="section_type" string="Type" widget="badge"/>
-                                    <field name="title" string="Heading"/>
-                                    <field name="collection_id" string="Collection" optional="show"/>
+                                    <field name="name" string="Section"/>
+                                    <field name="section_type" string="Kind" width="200px"/>
+                                    <field name="title" string="Heading customers see"/>
+                                    <field name="collection_id" string="Phones from" optional="show"/>
                                     <field name="card_style" string="Card Style" optional="hide"/>
                                     <field name="column_count" optional="hide"/>
-                                    <field name="product_limit" string="Items" optional="show"/>
-                                    <field name="active" string="Visible" widget="boolean_toggle"/>
-                                    <widget name="icon_section_preview_button" options="{'string': 'Preview'}"/>
-                                    <button name="action_duplicate_section" type="object" string="Duplicate" icon="fa-copy"/>
+                                    <field name="product_limit" string="Most items to show" optional="hide"/>
+                                    <field name="active" string="Shown" widget="boolean_toggle"/>
+                                    <widget name="icon_section_preview_button" options="{'string': 'Preview', 'icon_only': True}"/>
+                                    <button name="action_duplicate_section" type="object" title="Make a copy" icon="fa-copy" class="btn-link"/>
                                 </list>
                             </field>
                         </page>
-                        <page string="Publication History" name="history">
+                        <page string="Earlier versions" name="history">
                             <field name="version_ids">
                                 <list>
                                     <field name="version"/>
@@ -165,6 +152,33 @@
                                     <field name="published_date" string="Last published"/>
                                     <field name="published_by" string="Published by"/>
                                 </group>
+                            </group>
+                            <!-- Rarely used, so each says what it does before it is pressed. -->
+                            <group string="Tidy up">
+                                <div class="d-flex flex-column gap-2" colspan="2">
+                                    <div>
+                                        <button name="action_validate" type="object" string="Check for problems"
+                                                class="btn-secondary" icon="fa-check"/>
+                                        <span class="text-muted ms-2">Looks for empty sections and missing collections. Changes nothing.</span>
+                                    </div>
+                                    <div>
+                                        <button name="action_remove_duplicate_sections" type="object" string="Remove duplicates"
+                                                class="btn-secondary" icon="fa-clone"
+                                                confirm="Delete every section that repeats another one by name and kind? The copy is removed with everything in it, and that cannot be undone."/>
+                                        <span class="text-muted ms-2">Deletes sections that repeat another one by name and kind.</span>
+                                    </div>
+                                    <div invisible="state == 'draft'">
+                                        <button name="action_set_draft" type="object" string="Back to draft"
+                                                class="btn-secondary" icon="fa-pencil"/>
+                                        <span class="text-muted ms-2">Marks this page as a draft. Customers keep seeing the last published version.</span>
+                                    </div>
+                                    <div invisible="state == 'archived'">
+                                        <button name="action_archive_layout" type="object" string="Retire this page"
+                                                class="btn-secondary" icon="fa-archive"
+                                                confirm="Retire this layout? It stops being served and disappears from the list until you tick 'In use' again."/>
+                                        <span class="text-muted ms-2">Takes the page out of service. Nothing is deleted.</span>
+                                    </div>
+                                </div>
                             </group>
                         </page>
                     </notebook>
@@ -246,7 +260,7 @@
             <p>
                 A layout is one app screen, made of sections stacked top to bottom:
                 a banner, a row of brands, a grid of phones. Create one, add the
-                sections you want, preview it on a phone, then publish.
+                sections you want in the studio, then publish.
             </p>
             <p>
                 Nothing you change here reaches customers until you press
