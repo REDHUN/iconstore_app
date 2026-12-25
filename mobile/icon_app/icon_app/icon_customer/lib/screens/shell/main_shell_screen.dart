@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/design/icon_navigation.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../services/push_notification_service.dart';
 import '../../state/market_state.dart';
@@ -140,7 +140,7 @@ class _OneBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
+    backgroundColor: LegacyColors.background,
     body: FadeIndexedStack(
       index: state.tabIndex,
       children: [
@@ -226,7 +226,7 @@ class _Classic extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: LegacyColors.background,
       body: FadeIndexedStack(
         index: state.classicTabIndex,
         children: [

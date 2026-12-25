@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Sell Your Phone (Buyback)',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Instant quote, doorstep pickup, inspection and payout for used phones',
     'description': """
 Sell-your-phone flow for the iCON store

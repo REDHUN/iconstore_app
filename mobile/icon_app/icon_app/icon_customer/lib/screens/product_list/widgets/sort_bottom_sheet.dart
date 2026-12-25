@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Modal bottom sheet letting the user pick a product catalogue sort order.
 Future<String?> showSortBottomSheet(
@@ -11,7 +11,7 @@ Future<String?> showSortBottomSheet(
 }) {
   return showModalBottomSheet<String>(
     context: context,
-    backgroundColor: AppColors.white,
+    backgroundColor: LegacyColors.white,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),

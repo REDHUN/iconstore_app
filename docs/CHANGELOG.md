@@ -1,5 +1,51 @@
 # Changelog
 
+## 2026-12-17 — Production audit fixes
+
+Each fix has a regression test in `icon_admin/tests/test_production_audit.py`.
+`docs/PRODUCTION_SETUP.md` lists what is left to configure.
+
+### What works differently for the team
+
+* **The status of a sell request or repair changes through its buttons only**, also for managers.
+  Cards can no longer be dragged between columns. Only a Store Manager changes the final price, and
+  only between the inspection and the purchase.
+* **Exchange orders are not shipped until the trade-in is collected** with *Buy Device*. The credit
+  follows the inspected price, and cancelling the trade-in takes it back.
+* **Online orders are not shipped until they are paid**, and used or refurbished units not until they
+  pass their quality check. A failed unit moves to *iCON QC Hold* and leaves the shop.
+* **Paid orders that need a decision** are a new row on the dashboard: paid but out of stock, paid
+  twice, or short after a trade-in.
+* **Store Managers** now have Sales and Inventory access. Pickup agents can buy a device without
+  Purchase access.
+* **Paying for a device books its vendor bill and payment**, from the first cash or bank journal.
+* Cancelling a repair cancels its quotation and repair order. A device already received into stock has
+  to be returned before its request can be cancelled.
+
+### Security
+
+* A Business Administrator could grant Settings with a `(4, id, 0)` command. Every command is now
+  read in full, and the groups a user ends up with are checked as well.
+* Login codes are returned by the API only with both the parameter and `ICON_OTP_TEST_MODE=1`. Five
+  codes an hour per number, 30 per address (`icon_mobile_api.otp_ip_hourly_limit`).
+* App sessions can be ended from the back office, not edited.
+
+### Payments
+
+* The Razorpay webhook recognises in-app payments by their Razorpay order. A scheduled job asks
+  Razorpay about unreported ones every 10 minutes.
+* A signature only confirms the order it was opened for, at that amount, once captured.
+* A confirmation mail that cannot be made no longer blocks the accounting of a payment.
+
+### Platform
+
+* Checkouts of the same phone queue instead of colliding. 50 simultaneous buyers: 23 database
+  conflicts before, none after, and about 60% more orders a second on the same machine.
+* `icon_mobile_api` now depends on `payment_razorpay`.
+* Docker needs `ODOO_ADMIN_PASSWORD`. New: `docker-compose.prod.yml` (HTTPS, workers), a GitHub
+  workflow that runs the Odoo tests, `ops/check_production.py`, `ops/setup_india_gst.py` and
+  `Start-IconNative.ps1 -Upgrade`.
+
 ## 2026-12-07 — Selectable attachment storage, with Cloudflare R2
 
 One new addon, `addons/icon_mobile/icon_storage`. Installing it changes nothing

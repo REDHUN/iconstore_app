@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
-    <!-- 1 = OTP code is returned in the API response (development only). Set to 0 in production. -->
+    <!-- 1 = the OTP code is returned in the API response (development only). It only takes effect
+         when the server process also runs with ICON_OTP_TEST_MODE=1 in its environment. -->
     <record id="param_otp_test_mode" model="ir.config_parameter">
         <field name="key">icon_mobile_api.otp_test_mode</field>
-        <field name="value">1</field>
+        <field name="value">0</field>
     </record>
     <!-- test | msg91 -->
     <record id="param_sms_provider" model="ir.config_parameter">

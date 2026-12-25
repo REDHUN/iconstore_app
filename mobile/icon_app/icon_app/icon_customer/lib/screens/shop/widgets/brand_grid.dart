@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart' show NetImage;
-import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/app_colors.dart';
-import '../../../core/design.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
 
-/// Multi-column Shop-by-Brand grid with logos, names, and pure white tile surfaces.
+/// Shop by brand: a row of logo tiles that scrolls sideways.
+///
+/// A rail rather than a grid. The catalogue carries more brands than fit a
+/// phone's width, and a 4x2 grid of them was both the tallest block on the
+/// home page and a promise that those eight were all there was.
 class BrandGridSection extends StatelessWidget {
   final HomeSectionModel section;
   final ValueChanged<NavActionModel> onAction;
@@ -17,48 +20,46 @@ class BrandGridSection extends StatelessWidget {
     required this.onAction,
   });
 
+  /// The tile's side. Every logo is drawn into the same box, whatever its own
+  /// proportions: left to themselves a tall wordmark and a square glyph gave
+  /// the row two weights of brand and looked like a rendering fault.
+  static const _tile = 64.0;
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = context.text;
     final items = section.items;
     if (items.isEmpty) return const SizedBox.shrink();
 
-    final d = IconDesign.of(context);
     final cfg = section.config;
-    final screenW = MediaQuery.sizeOf(context).width;
-    // Four across on a phone: the design's 4x2 grid. A narrower column than
-    // the admin asked for is better than a logo scaled down to fit one.
-    final cols = screenW >= 640 ? 6 : cfg.columns.clamp(2, 4);
     final count = items.length.clamp(0, cfg.limit);
+    final labelLine =
+        MediaQuery.textScalerOf(context).scale(text.caption.fontSize!) *
+        (text.caption.height ?? 1.2);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (cfg.showHeader && (section.title ?? '').isNotEmpty) ...[
-          IconSectionHeader(
-            section.title!,
-            trailing: section.subtitle,
-            actionLabel: cfg.showViewAll && section.action.type != 'none'
-                ? cfg.viewAllLabel
-                : null,
+          SectionHeader(
+            title: section.title!,
+            subtitle: section.subtitle,
+            actionLabel: cfg.viewAllLabel,
             onAction: cfg.showViewAll && section.action.type != 'none'
                 ? () => onAction(section.action)
                 : null,
           ),
-          const SizedBox(height: IconSpace.heading),
+          const SizedBox(height: AppSpacing.heading),
         ],
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: cfg.paddingHorizontal),
-          child: GridView.builder(
-            padding: EdgeInsets.zero,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+        SizedBox(
+          height: _tile + AppSpacing.s8 + labelLine,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: AppSpacing.pageH,
             itemCount: count,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              mainAxisSpacing: IconSpace.sm + 2,
-              crossAxisSpacing: IconSpace.sm + 2,
-              childAspectRatio: 1.05,
-            ),
+            clipBehavior: Clip.none,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
             itemBuilder: (_, i) {
               final item = items[i];
               final name = '${item['title'] ?? item['name'] ?? ''}'.trim();
@@ -72,59 +73,44 @@ class BrandGridSection extends StatelessWidget {
                       title: name,
                     );
 
-              return IconPressable(
+              return AppPressable(
                 onTap: () => onAction(action),
-                child: Container(
-                  padding: const EdgeInsets.all(IconSpace.sm),
-                  decoration: BoxDecoration(
-                    color: d.card,
-                    borderRadius: BorderRadius.circular(IconRadius.xl),
-                    border: Border.all(color: d.border),
-                  ),
+                semanticLabel: name,
+                child: SizedBox(
+                  width: _tile,
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
+                      Container(
+                        width: _tile,
+                        height: _tile,
+                        padding: const EdgeInsets.all(AppSpacing.s12),
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: colors.borderHairline,
+                            width: AppSize.hairline,
+                          ),
+                        ),
                         child: Center(
-                          // Every logo is drawn into the same 28dp-high box,
-                          // centred. Left to their own sizes, a tall wordmark
-                          // and a square glyph gave the grid two weights of
-                          // brand and looked like a rendering fault.
                           child: hasLogo
-                              ? SizedBox(
-                                  height: 28,
-                                  child: NetImage(logo, height: 28),
-                                )
-                              : Container(
-                                  width: 36,
-                                  height: 36,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primarySoft,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Text(
-                                    name.isNotEmpty
-                                        ? name.substring(0, 1).toUpperCase()
-                                        : '?',
-                                    style: IconType.title.copyWith(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: d.primary,
-                                    ),
-                                  ),
+                              ? NetImage(logo, height: AppSize.iconLg)
+                              : Text(
+                                  name.isNotEmpty
+                                      ? name.substring(0, 1).toUpperCase()
+                                      : '?',
+                                  style: text.bodyStrong,
                                 ),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s8),
                       Text(
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: IconType.badge.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: d.textPrimary,
+                        style: text.caption.copyWith(
+                          color: colors.textSecondary,
                         ),
                       ),
                     ],

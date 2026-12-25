@@ -84,7 +84,11 @@ class _JobsView extends StatelessWidget {
         appBar: AppBar(
           title: Text('Hi, $firstName'),
           actions: [
-            IconButton(icon: const Icon(Icons.refresh), onPressed: vm.load),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh jobs',
+              onPressed: vm.load,
+            ),
             PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'logout') context.read<AuthState>().logout();

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Small, typed wrapper over the handful of local flags and caches the app
@@ -7,9 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Everything here is best-effort: a failed read falls back to a safe default
 /// and a failed write is swallowed, because none of it is data the user would
-/// miss. Nothing here replaces a server call — the recently-viewed list stores
-/// the product cards the server already sent, so the rail can draw instantly
-/// and does not need an endpoint of its own.
+/// miss. Nothing here replaces a server call.
 class AppPrefs {
   const AppPrefs._();
 
@@ -17,14 +13,12 @@ class AppPrefs {
   /// users should see it again.
   static const _onboardingKey = 'onboarding_complete_v1';
   static const _serviceKey = 'active_service_v1';
-  static const _recentViewsKey = 'recent_products_v1';
   static const _navStyleKey = 'nav_style_v1';
   static const _recentSearchesKey = 'recent_searches_v1';
   static const _homeCacheKey = 'home_layout_cache_v1';
 
-  /// How much history is worth keeping. Past this the rail is longer than
+  /// How much history is worth keeping. Past this the list is longer than
   /// anyone scrolls and the stored blob stops being small.
-  static const _maxRecentViews = 12;
   static const _maxRecentSearches = 8;
 
   // ── Onboarding ─────────────────────────────────────────────────────────────
@@ -93,58 +87,16 @@ class AppPrefs {
     } catch (_) {}
   }
 
-  // ── Recently viewed products ───────────────────────────────────────────────
-
-  /// The product cards the user opened, newest first.
-  static Future<List<Map<String, dynamic>>> recentProducts() async {
+  /// Drops anything this version no longer keeps.
+  ///
+  /// Browsing history was removed from the app, so the phones a shopper had
+  /// opened must not go on sitting in shared preferences on devices that
+  /// already stored them. Best-effort and idempotent: it runs at startup and
+  /// does nothing once the key is gone.
+  static Future<void> dropRetiredKeys() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_recentViewsKey);
-      if (raw == null || raw.isEmpty) return const [];
-      final list = jsonDecode(raw) as List;
-      return [
-        for (final e in list)
-          if (e is Map) Map<String, dynamic>.from(e),
-      ];
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  /// Records a visit. Re-viewing a phone moves it to the front rather than
-  /// adding a second copy, so the rail is a history and not a tally.
-  static Future<void> addRecentProduct(Map<String, dynamic> card) async {
-    final id = card['id'];
-    if (id == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final current = await recentProducts();
-      final next = [
-        // Only the fields the card draws: storing a whole product detail
-        // payload would put specs and option trees into shared preferences.
-        {
-          'id': id,
-          'name': card['name'],
-          'image': card['image'],
-          'price': card['price'],
-          'new_price': card['new_price'],
-          'saving_pct': card['saving_pct'],
-          'warranty_months': card['warranty_months'],
-          'brand': card['brand'],
-        },
-        ...current.where((e) => e['id'] != id),
-      ];
-      await prefs.setString(
-        _recentViewsKey,
-        jsonEncode(next.take(_maxRecentViews).toList()),
-      );
-    } catch (_) {}
-  }
-
-  static Future<void> clearRecentProducts() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_recentViewsKey);
+      await prefs.remove('recent_products_v1');
     } catch (_) {}
   }
 

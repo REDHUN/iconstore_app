@@ -28,8 +28,14 @@ class IconHomeLayout(models.Model):
     name = fields.Char(required=True)
     layout_key = fields.Char('Layout Identifier', required=True, default='store_home', copy=False)
     target_screen = fields.Selection([
-        ('store_home', 'Store Home'),
+        ('store_home', 'Store Home (Brand New)'),
+        ('store_home_renewed', 'Store Home (iCON Renewed)'),
     ], default='store_home', required=True)
+
+    @api.onchange('target_screen')
+    def _onchange_target_screen(self):
+        if self.target_screen and self.layout_key in ('store_home', 'store_home_renewed', False):
+            self.layout_key = self.target_screen
     platform = fields.Selection(PLATFORMS, default='all', required=True)
     min_app_version = fields.Char('Minimum App Version', default='1.0.0', required=True)
     schema_version = fields.Integer('Schema Version', default=1, required=True)

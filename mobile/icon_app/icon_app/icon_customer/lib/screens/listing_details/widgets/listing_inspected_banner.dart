@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
 
 /// Green callout banner explaining that iCON staff inspected the device.
@@ -16,13 +16,17 @@ class ListingInspectedBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: LegacyColors.primary,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.verified_rounded, size: 20, color: AppColors.accent),
+          const Icon(
+            Icons.verified_rounded,
+            size: 20,
+            color: LegacyColors.accent,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -31,7 +35,7 @@ class ListingInspectedBanner extends StatelessWidget {
                 const Text(
                   'iCON inspected',
                   style: TextStyle(
-                    color: AppColors.white,
+                    color: LegacyColors.white,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -42,7 +46,7 @@ class ListingInspectedBanner extends StatelessWidget {
                       ? note!
                       : 'A member of iCON staff has seen this phone and confirmed it matches the ad.',
                   style: const TextStyle(
-                    color: AppColors.mutedOnDark,
+                    color: LegacyColors.mutedOnDark,
                     fontSize: 12.5,
                     height: 1.45,
                   ),
@@ -53,7 +57,7 @@ class ListingInspectedBanner extends StatelessWidget {
                     child: Text(
                       'Checked on ${niceDate(on)}',
                       style: const TextStyle(
-                        color: AppColors.mutedOnDark,
+                        color: LegacyColors.mutedOnDark,
                         fontSize: 11,
                       ),
                     ),

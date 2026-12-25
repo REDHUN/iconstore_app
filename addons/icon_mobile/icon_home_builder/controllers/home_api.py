@@ -1,4 +1,5 @@
 """REST API endpoints for the server-driven iCON Store home page."""
+from functools import lru_cache
 from inspect import unwrap
 import json
 
@@ -11,9 +12,11 @@ from odoo.addons.icon_mobile_api.controllers.base import (
     api_route,
     ser_brand,
     to_int,
+    to_phone_types,
 )
 from odoo.addons.icon_mobile_api.controllers.customer import IconMobileCustomerApi, PAGE_SIZE
-from ..models.home_serializer import serialize_product
+from ..models.home_constants import phone_types_for_layout
+from ..models.home_serializer import serialize_products
 
 
 def _parse_version(ver_str):
@@ -30,6 +33,15 @@ def _normalize_platform(raw):
     """A platform the layouts can actually be keyed by, or 'all'."""
     platform = (raw or 'all').lower()
     return platform if platform in ('all', 'android', 'ios', 'web') else 'all'
+
+
+@lru_cache(maxsize=16)
+def _validate_version_snapshot(raw):
+    """Preserve the corrupt-snapshot error without decoding unchanged JSON on every poll."""
+    try:
+        json.loads(raw or '{}')
+    except ValueError:
+        raise ApiError(_('Invalid published layout snapshot.'), 'server_error', 500)
 
 
 def paginate_collection(collection, payload, name_query=None):
@@ -55,8 +67,11 @@ def paginate_collection(collection, payload, name_query=None):
 
     brand_id = to_int(payload.get('brand_id'))
     phone_type = payload.get('phone_type')
-    if phone_type and phone_type not in ('new', 'used', 'refurbished'):
+    if phone_type and phone_type not in ('new', 'refurbished'):
         raise ApiError(_('Invalid phone type.'), 'validation_error')
+    # The Store tab's own scope, so a collection opened from iCON Renewed
+    # pages through renewed stock and nothing else.
+    phone_types = to_phone_types(payload)
     min_price = to_int(payload.get('min_price'))
     max_price = to_int(payload.get('max_price'))
     sort_override = payload.get('sort')
@@ -68,12 +83,14 @@ def paginate_collection(collection, payload, name_query=None):
         sort_override = None
 
     everything, _total, promo_map = collection.resolve_products(
-        limit=0, sort_override=sort_override)
+        limit=0, sort_override=sort_override, phone_types=phone_types)
     # The chips describe the collection, so they are read before the filters.
     brands = everything.mapped('device_model_id.brand_id').sorted('sequence')
 
     # The same conditions resolve_products would have put in the domain.
     # Filtering keeps the order it sorted them into.
+    # `everything` is already scoped to the tab by resolve_products, so the
+    # brand chips above describe the scoped collection too.
     matched = everything
     if brand_id:
         matched = matched.filtered(lambda p: p.device_model_id.brand_id.id == brand_id)
@@ -95,7 +112,7 @@ def paginate_collection(collection, payload, name_query=None):
             'code': collection.code,
             'subtitle': collection.subtitle or None,
         },
-        'items': [serialize_product(request.env, p, promo_map.get(p.id)) for p in prods],
+        'items': serialize_products(request.env, prods, promo_map),
         'page': page,
         'limit': limit,
         'total': total,
@@ -106,26 +123,32 @@ def paginate_collection(collection, payload, name_query=None):
 
 class IconHomeBuilderApi(IconMobileCustomerApi):
 
-    def _active_layout_and_snapshot(self, layout_key='store_home', platform='all'):
-        Layout = request.env['icon.home.layout'].sudo()
-        # Prefer platform-specific published layout, else 'all'
-        layout = Layout.search([
-            ('layout_key', '=', layout_key),
-            ('platform', '=', platform),
-            ('active', '=', True),
-            ('active_version_id', '!=', False),
-        ], limit=1)
-        if not layout and platform != 'all':
-            layout = Layout.search([
-                ('layout_key', '=', layout_key),
-                ('platform', '=', 'all'),
-                ('active', '=', True),
-                ('active_version_id', '!=', False),
-            ], limit=1)
-        if not layout or not layout.active_version_id:
+    def _published_layout(self, layout_key, platform):
+        # Both records are public only through the active published version.
+        # Fetch the same allowlisted columns as the former sudo lookup, using
+        # the unique (layout_key, platform) index for both candidate layouts.
+        env = request.env
+        env['icon.home.layout'].flush_model([
+            'layout_key', 'platform', 'active', 'active_version_id', 'min_app_version', 'cache_ttl'])
+        env['icon.home.layout.version'].flush_model([
+            'schema_version', 'version', 'published_date', 'snapshot_json'])
+        env.cr.execute("""
+            SELECT l.layout_key, l.min_app_version, l.cache_ttl,
+                   v.schema_version, v.version AS layout_version, v.published_date, v.snapshot_json
+              FROM icon_home_layout l
+              JOIN icon_home_layout_version v ON v.id = l.active_version_id
+             WHERE l.active AND l.layout_key = %s AND l.platform IN (%s, 'all')
+             ORDER BY (l.platform = %s) DESC LIMIT 1
+        """, (layout_key, platform, platform))
+        data = env.cr.dictfetchone()
+        if not data:
             raise ApiError(_('No published home layout found.'), 'not_found', 404)
+        return data
+
+    def _active_layout_and_snapshot(self, layout_key='store_home', platform='all'):
+        layout = self._published_layout(layout_key, platform)
         try:
-            snapshot = json.loads(layout.active_version_id.snapshot_json or '{}')
+            snapshot = json.loads(layout.pop('snapshot_json') or '{}')
         except ValueError:
             raise ApiError(_('Invalid published layout snapshot.'), 'server_error', 500)
         return layout, snapshot
@@ -140,11 +163,21 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
 
         app_version = payload.get('app_version')
         upgrade_required = False
-        if app_version and layout.min_app_version:
-            upgrade_required = _parse_version(app_version) < _parse_version(layout.min_app_version)
+        if app_version and layout['min_app_version']:
+            upgrade_required = _parse_version(app_version) < _parse_version(layout['min_app_version'])
 
         data = request.env['icon.home.builder.serializer'].resolve_snapshot(snapshot, is_preview=False)
         data['upgrade_recommended'] = upgrade_required
+        # The legacy summary keys are what the app falls back to when a layout
+        # has no sections, so they carry the tab's scope too -- otherwise the
+        # Renewed tab's fallback is a shelf of sealed phones.
+        phone_types = phone_types_for_layout(layout_key)
+        if phone_types:
+            legacy = dict(legacy)
+            legacy['deals'] = [
+                card for card in legacy.get('deals') or []
+                if card.get('phone_type') in phone_types
+            ]
         return {**legacy, **data}
 
     @api_route('/home/version')
@@ -152,17 +185,11 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
         """Lightweight metadata check so the mobile app can validate its local cache."""
         platform = _normalize_platform(payload.get('platform'))
         layout_key = (payload.get('layout_key') or 'store_home').strip() or 'store_home'
-        layout, _snap = self._active_layout_and_snapshot(layout_key=layout_key, platform=platform)
-        ver = layout.active_version_id
-        return {
-            'schema_version': ver.schema_version,
-            'layout_version': ver.version,
-            'layout_key': layout.layout_key,
-            'min_app_version': layout.min_app_version,
-            'cache_ttl': layout.cache_ttl,
-            'published_date': fields.Datetime.to_string(ver.published_date) if ver.published_date else None,
-            'server_time': fields.Datetime.to_string(fields.Datetime.now()),
-        }
+        data = self._published_layout(layout_key, platform)
+        _validate_version_snapshot(data.pop('snapshot_json'))
+        data['published_date'] = fields.Datetime.to_string(data['published_date']) if data['published_date'] else None
+        data['server_time'] = fields.Datetime.to_string(fields.Datetime.now())
+        return data
 
     @api_route('/collections')
     def collections_list(self, payload, session):
@@ -202,6 +229,13 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
         if not sec_snap:
             raise ApiError(_('Section not found in published layout.'), 'not_found', 404)
 
+        # The section belongs to a layout, and the layout says which phones it
+        # may show. Taken from the key rather than from the request, so paging
+        # into a section cannot reach past the tab that drew it.
+        scope = phone_types_for_layout(layout_key)
+        if scope:
+            payload = dict(payload, phone_types=list(scope))
+
         col_id = sec_snap.get('collection_id')
         if col_id:
             collection = request.env['icon.product.collection'].sudo().browse(col_id).exists()
@@ -215,7 +249,7 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
         website = request.env['website'].sudo().get_current_website()
         domain = Domain([
             ('id', 'in', product_ids),
-            ('phone_type', 'in', ('new', 'used', 'refurbished')),
+            ('phone_type', 'in', scope or ('new', 'refurbished')),
             ('sale_ok', '=', True),
             ('is_published', '=', True),
         ])
@@ -231,7 +265,7 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
         return {
             'section_id': section_id,
             'title': sec_snap.get('title'),
-            'items': [serialize_product(request.env, p) for p in sliced],
+            'items': serialize_products(request.env, sliced),
             'page': page,
             'limit': limit,
             'total': total,
@@ -242,6 +276,9 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
 
 class IconShopProductsExtended(IconMobileCustomerApi):
     """Extend /api/v1/shop/products with optional collection_id, min_discount and discount sort."""
+
+    def _shop_product_cards(self, products):
+        return serialize_products(request.env, products)
 
     @api_route('/shop/products')
     def shop_products(self, payload, session):
@@ -266,17 +303,6 @@ class IconShopProductsExtended(IconMobileCustomerApi):
             }
 
         result = unwrap(IconMobileCustomerApi.shop_products)(self, payload, session)
-        # Re-enrich items with extended card fields when requested from upgraded clients,
-        # without breaking existing keys (additive keys only).
-        if result and isinstance(result.get('items'), list) and result['items']:
-            ids = [item['id'] for item in result['items'] if isinstance(item, dict) and item.get('id')]
-            if ids:
-                templates = {p.id: p for p in request.env['product.template'].sudo().browse(ids).exists()}
-                enriched = []
-                for item in result['items']:
-                    tmpl = templates.get(item.get('id'))
-                    enriched.append(serialize_product(request.env, tmpl) if tmpl else item)
-                if payload.get('sort') == 'discount':
-                    enriched.sort(key=lambda x: (-(x.get('saving_pct') or 0), x.get('id') or 0))
-                result['items'] = enriched
+        if payload.get('sort') == 'discount':
+            result['items'].sort(key=lambda item: (-(item.get('saving_pct') or 0), item['id']))
         return result

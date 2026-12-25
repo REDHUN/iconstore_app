@@ -6,6 +6,14 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/components.dart';
+
+// Two widgets that used to be declared here now live in the component
+// library, where they are themed and golden-tested. They are re-exported so
+// the screens that import this file keep working unchanged.
+export '../../ui/components/search_field.dart' show SearchField;
+export '../../ui/components/step_progress.dart' show StepProgress;
 import 'animations/animated_empty_state.dart';
 import 'shimmer.dart';
 
@@ -276,19 +284,24 @@ class DarkBadge extends StatelessWidget {
   );
 }
 
-/// 44px round white button with a hairline border (back, bell, bag...).
+/// 48px round white button with a hairline border (back, bell, bag...).
+///
+/// [tooltip] is required and not nullable. An icon on its own says nothing to a
+/// screen reader, and four of these shipped with no name at all — a row of
+/// unlabelled buttons announced only as "button". Requiring it here is what
+/// stops that happening again: the compiler asks, rather than a later audit.
 class CircleIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
-  final String? tooltip;
+  final String tooltip;
   final int badge;
   final bool dot;
   final bool dark;
   const CircleIconButton(
     this.icon, {
     super.key,
+    required this.tooltip,
     this.onTap,
-    this.tooltip,
     this.badge = 0,
     this.dot = false,
     this.dark = false,
@@ -297,7 +310,7 @@ class CircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final btn = Material(
-      color: dark ? IconColors.inkSoft : AppColors.white,
+      color: dark ? IconColors.inkSoft : LegacyColors.white,
       shape: CircleBorder(
         side: dark
             ? BorderSide.none
@@ -317,19 +330,18 @@ class CircleIconButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 20,
-            color: dark ? AppColors.white : IconPalette.primary,
+            color: dark ? LegacyColors.white : IconPalette.primary,
           ),
         ),
       ),
     );
-    // An icon alone tells a screen reader nothing, so [tooltip] doubles as the
-    // accessibility label. Without one there is no label to give: announce the
-    // button but say nothing false about it, rather than reading out an empty
-    // tooltip. Pass a tooltip to every one of these that does something.
+    // [tooltip] doubles as the accessibility label, which is why it is a
+    // required non-nullable parameter: there is no sound default for the name
+    // of a button whose only content is a glyph.
     final labelled = Semantics(
       button: true,
       label: tooltip,
-      child: tooltip == null ? btn : Tooltip(message: tooltip!, child: btn),
+      child: Tooltip(message: tooltip, child: btn),
     );
     return Stack(
       clipBehavior: Clip.none,
@@ -374,7 +386,7 @@ class CircleIconButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: IconPalette.error,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.white, width: 2),
+                border: Border.all(color: LegacyColors.white, width: 2),
               ),
             ),
           ),
@@ -392,6 +404,12 @@ class PageHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final List<Widget> actions;
   final Widget? bottom;
+
+  /// A hairline under the whole header. On by default when there is a
+  /// [bottom] — a step bar needs a line under it or it floats between the
+  /// title and the content and belongs to neither.
+  final bool? divider;
+
   const PageHeader(
     this.title, {
     super.key,
@@ -401,142 +419,91 @@ class PageHeader extends StatelessWidget {
     this.onBack,
     this.actions = const [],
     this.bottom,
+    this.divider,
   });
 
   @override
   Widget build(BuildContext context) {
     final canPop = back || onBack != null;
-    final d = IconDesign.of(context);
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        // The screen gutter, not 20: the header used to sit 4dp further in
-        // than the cards and grids beneath it, so the title and the content
-        // it titled were on two different left edges.
-        padding: EdgeInsets.fromLTRB(
-          IconSpace.screen,
-          canPop ? IconSpace.md : IconSpace.xl,
-          IconSpace.screen,
-          IconSpace.sm,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                if (canPop) ...[
-                  CircleIconButton(
-                    Icons.arrow_back,
-                    tooltip: 'Back',
-                    onTap: onBack ?? () => Navigator.maybePop(context),
-                  ),
-                  const SizedBox(width: IconSpace.md),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (eyebrow != null)
+    final colors = context.colors;
+    final text = context.text;
+    final ruled = divider ?? (bottom != null);
+
+    return Container(
+      decoration: ruled
+          ? BoxDecoration(
+              color: colors.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: colors.borderHairline,
+                  width: AppSize.hairline,
+                ),
+              ),
+            )
+          : null,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          // The screen gutter, not a wider one: the header used to sit
+          // further in than the cards and grids beneath it, so the title and
+          // the content it titled were on two different left edges.
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            canPop ? AppSpacing.s12 : AppSpacing.s24,
+            AppSpacing.page,
+            AppSpacing.s12,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (canPop) ...[
+                    IconCircleButton(
+                      icon: Icons.arrow_back_rounded,
+                      semanticLabel: 'Back',
+                      onPressed: onBack ?? () => Navigator.maybePop(context),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (eyebrow != null)
+                          Text(
+                            eyebrow!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall,
+                          ),
                         Text(
-                          eyebrow!,
-                          style: IconType.caption.copyWith(
-                            fontSize: 12,
-                            color: d.textSecondary,
-                          ),
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: canPop ? text.titleSmall : text.title,
                         ),
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: IconType.page.copyWith(
-                          fontSize: canPop ? 21 : 24,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            subtitle!,
-                            style: IconType.caption.copyWith(
-                              fontSize: 13,
-                              color: d.textSecondary,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                for (final a in actions) ...[
-                  const SizedBox(width: IconSpace.sm),
-                  a,
-                ],
-              ],
-            ),
-            if (bottom != null) ...[
-              const SizedBox(height: IconSpace.lg - 2),
-              bottom!,
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Segmented progress bar for multi-step flows (Brand → Model → Condition → Get paid).
-class StepProgress extends StatelessWidget {
-  final int step; // 1-based
-  final List<String>? labels;
-  final int total;
-  const StepProgress({
-    super.key,
-    required this.step,
-    this.labels,
-    this.total = 4,
-  });
-
-  static const sell = ['Brand', 'Model', 'Condition', 'Get paid'];
-
-  @override
-  Widget build(BuildContext context) {
-    final n = labels?.length ?? total;
-    return Row(
-      children: [
-        for (var i = 0; i < n; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i < step ? IconPalette.primary : IconColors.track,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                if (labels != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    labels![i],
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: i == step - 1
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: i == step - 1
-                          ? IconPalette.primary
-                          : IconColors.muted,
+                        if (subtitle != null)
+                          Text(subtitle!, style: text.bodySmall),
+                      ],
                     ),
                   ),
+                  for (final a in actions) ...[
+                    const SizedBox(width: AppSpacing.s8),
+                    a,
+                  ],
                 ],
+              ),
+              if (bottom != null) ...[
+                const SizedBox(height: AppSpacing.s16),
+                bottom!,
               ],
-            ),
+            ],
           ),
-        ],
-      ],
+        ),
+      ),
     );
   }
 }
@@ -563,7 +530,7 @@ class Pill extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: AppColors.transparent,
+      color: LegacyColors.transparent,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -592,7 +559,7 @@ class Pill extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: selected ? IconPalette.primary : AppColors.white,
+                  color: selected ? IconPalette.primary : LegacyColors.white,
                   shape: StadiumBorder(
                     side: BorderSide(
                       color: selected ? IconPalette.primary : IconColors.border,
@@ -604,7 +571,7 @@ class Pill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: selected ? AppColors.white : IconColors.ink,
+                    color: selected ? LegacyColors.white : IconColors.ink,
                   ),
                 ),
               ),
@@ -612,49 +579,6 @@ class Pill extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
-}
-
-/// Search box styled like the design (white, 16px radius, hairline border).
-class SearchField extends StatelessWidget {
-  final TextEditingController? controller;
-  final String hint;
-  final ValueChanged<String>? onSubmitted;
-  final ValueChanged<String>? onChanged;
-  final VoidCallback? onTap;
-  final bool readOnly;
-  final bool bordered;
-  const SearchField({
-    super.key,
-    this.controller,
-    required this.hint,
-    this.onSubmitted,
-    this.onChanged,
-    this.onTap,
-    this.readOnly = false,
-    this.bordered = true,
-  });
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    readOnly: readOnly,
-    onTap: onTap,
-    onSubmitted: onSubmitted,
-    onChanged: onChanged,
-    textInputAction: TextInputAction.search,
-    style: const TextStyle(fontSize: 15),
-    decoration: InputDecoration(
-      hintText: hint,
-      prefixIcon: const Icon(Icons.search, size: 20),
-      contentPadding: const EdgeInsets.symmetric(vertical: 15),
-      enabledBorder: bordered
-          ? null
-          : OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none,
-            ),
     ),
   );
 }
@@ -721,7 +645,7 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: AppColors.white,
+                      color: LegacyColors.white,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: IconColors.border),
                     ),
@@ -1041,7 +965,7 @@ class SelectTile extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
       decoration: ShapeDecoration(
-        color: AppColors.white,
+        color: LegacyColors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
@@ -1051,7 +975,7 @@ class SelectTile extends StatelessWidget {
         ),
       ),
       child: Material(
-        color: AppColors.transparent,
+        color: LegacyColors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -1135,7 +1059,7 @@ class CheckBoxMark extends StatelessWidget {
       width: 24,
       height: 24,
       decoration: BoxDecoration(
-        color: checked ? IconPalette.primary : AppColors.white,
+        color: checked ? IconPalette.primary : LegacyColors.white,
         borderRadius: BorderRadius.circular(8),
         border: checked
             ? null
@@ -1210,17 +1134,22 @@ class BottomAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
+    final colors = context.colors;
     return Container(
       padding: EdgeInsets.fromLTRB(
-        IconSpace.screen,
-        IconSpace.lg - 2,
-        IconSpace.screen,
-        IconSpace.lg - 2 + MediaQuery.of(context).padding.bottom,
+        AppSpacing.page,
+        AppSpacing.s12,
+        AppSpacing.page,
+        AppSpacing.s12 + MediaQuery.of(context).padding.bottom,
       ),
       decoration: BoxDecoration(
-        color: background ?? d.card,
-        border: Border(top: BorderSide(color: borderColor ?? d.border)),
+        color: background ?? colors.surface,
+        border: Border(
+          top: BorderSide(
+            color: borderColor ?? colors.borderHairline,
+            width: AppSize.hairline,
+          ),
+        ),
       ),
       child: child,
     );
@@ -1472,7 +1401,7 @@ class _SectionSwitchTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.transparent,
+      color: LegacyColors.transparent,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1481,7 +1410,7 @@ class _SectionSwitchTab extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           // The pill behind the row paints the selection; this stays clear.
-          color: AppColors.transparent,
+          color: LegacyColors.transparent,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1506,7 +1435,9 @@ class _SectionSwitchTab extends StatelessWidget {
                       fontSize: 13.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                       letterSpacing: -0.2,
-                      color: selected ? AppColors.white : IconColors.headerInk,
+                      color: selected
+                          ? LegacyColors.white
+                          : IconColors.headerInk,
                     ),
                     child: Text(label, maxLines: 1),
                   ),
@@ -1517,82 +1448,5 @@ class _SectionSwitchTab extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Outlined white squircle icon button used in the top header bar.
-class HeaderIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  final int badge;
-  final String? tooltip;
-  const HeaderIconButton(
-    this.icon, {
-    super.key,
-    this.onTap,
-    this.badge = 0,
-    this.tooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: IconColors.headerBorder),
-    );
-    final button = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Material(
-          color: AppColors.white,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: shape,
-            onTap: onTap == null
-                ? null
-                : () {
-                    AppHaptics.light();
-                    onTap!();
-                  },
-            child: SizedBox(
-              width: 42,
-              height: 42,
-              child: Icon(icon, size: 20, color: IconColors.headerGreen),
-            ),
-          ),
-        ),
-        if (badge > 0)
-          Positioned(
-            top: -4,
-            right: -4,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              transitionBuilder: (child, anim) =>
-                  ScaleTransition(scale: anim, child: child),
-              child: Container(
-                key: ValueKey(badge),
-                constraints: const BoxConstraints(minWidth: 17),
-                height: 17,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: IconColors.headerGreen,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  '$badge',
-                  style: const TextStyle(
-                    color: IconColors.lime,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }

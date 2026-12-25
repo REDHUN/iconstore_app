@@ -1,4 +1,5 @@
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 from odoo.tools import float_round
 
 
@@ -6,6 +7,11 @@ class IconDeviceVariant(models.Model):
     _inherit = 'icon.device.variant'
 
     MAX_TOTAL_DEDUCTION_PCT = 90.0
+
+    @api.constrains('buyback_base_price')
+    def _check_buyback_base_price(self):
+        if any(variant.buyback_base_price < 0 for variant in self):
+            raise ValidationError(_('A buyback price cannot be negative.'))
 
     def _icon_buyback_quote(self, options):
         """Compute the buyback offer for this variant given the selected answer options.

@@ -674,9 +674,9 @@ export class IconHomeStudio extends Component {
      *
      * "In the payload" is not the same claim as "a customer sees it". The
      * serializer keeps an empty budget grid, an empty benefits strip and an
-     * announcement with no words -- it has to, because `recently_viewed` and
-     * `search_bar` are filled by the phone and would otherwise have to be
-     * dropped too -- and the app then draws nothing for them. Treating the
+     * announcement with no words -- it has to, because `search_bar` is filled
+     * by the phone and would otherwise have to be dropped too -- and the app
+     * then draws nothing for them. Treating the
      * payload as proof left this list silently calling those rows healthy while
      * the section form, reading the same rules, warned about them: one screen,
      * two answers.
@@ -722,9 +722,9 @@ export class IconHomeStudio extends Component {
     /**
      * A plain note about how this kind of section behaves, or "".
      *
-     * Not a fault, so it must not look like one: the two types that fill
-     * themselves (recently viewed, recommended) otherwise leave people
-     * searching the form for the setting that chooses the products.
+     * Not a fault, so it must not look like one: a type that fills itself
+     * (recommended) otherwise leaves people searching the form for the
+     * setting that chooses the products.
      */
     noteFor(section) {
         return rules.personalNote(section);
@@ -776,7 +776,7 @@ export class IconHomeStudio extends Component {
     /** The quiet second line of a row: what it is, and how much is in it. */
     metaFor(section) {
         const type = this.typeLabel(section);
-        if (["recently_viewed", "recommended_products"].includes(section.section_type)) {
+        if (section.section_type === "recommended_products") {
             return _t("%s · per customer", type);
         }
         const count = this.itemCount(section);

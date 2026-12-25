@@ -83,7 +83,7 @@ class BrandButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final bg = enabled ? (background ?? IconBrand.primary) : IconBrand.border;
-    final fg = enabled ? (foreground ?? AppColors.white) : IconBrand.muted;
+    final fg = enabled ? (foreground ?? LegacyColors.white) : IconBrand.muted;
 
     return AnimatedPressable(
       onPressed: onPressed,

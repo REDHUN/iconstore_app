@@ -1,6 +1,7 @@
 param(
     [switch]$SeedDemo,
     [switch]$StopDatabase,
+    [switch]$Upgrade,
     [ValidateRange(1024, 65535)][int]$DatabasePort = 55440
 )
 
@@ -49,6 +50,13 @@ try {
     $env:PGPASSWORD = $savedPassword
 }
 
+if ($Upgrade -and $installed -eq 2) {
+    Write-Host 'Upgrading the iCON modules. Check .local-native\odoo.log for progress.'
+    $modules = 'icon_base,icon_buyback,icon_repair,icon_refurb,icon_website,icon_store,icon_mobile_api,icon_admin,icon_home_builder,icon_storage'
+    & $python $odooBin @baseArgs -u $modules --stop-after-init --no-http
+    if ($LASTEXITCODE -ne 0) { throw "The upgrade failed. Check $local\odoo.log." }
+}
+
 if ($installed -ne 2) {
     Write-Host 'Installing iCON Store and Mobile API. Check .local-native\odoo.log for progress.'
     & $python $odooBin @baseArgs -i icon_store,icon_mobile_api --stop-after-init --no-http
@@ -71,5 +79,9 @@ for script in ('load_real_catalog.py', 'load_demo_activity.py'):
 Write-Host 'Odoo login: http://localhost:8099/web/login'
 Write-Host 'API check: http://localhost:8099/api/v1/config'
 Write-Host "Logs: $local\odoo.log"
+# This script only serves the development database. A public server must not set this:
+# it shows login codes in the app instead of sending them.
+if (-not $env:ICON_OTP_TEST_MODE) { $env:ICON_OTP_TEST_MODE = '1' }
+if (-not $env:ODOO_MAX_HTTP_THREADS) { $env:ODOO_MAX_HTTP_THREADS = '10' }
 & $python $odooBin @baseArgs
 exit $LASTEXITCODE

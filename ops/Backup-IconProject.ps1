@@ -302,26 +302,30 @@ catch { Write-Warn "Could not restrict the configuration directory: $($_.Excepti
 # ------------------------------------------------------------------- git --
 Write-Step 'Recording the Git checkpoint'
 Push-Location $ProjectRoot
+# Git writes warnings (such as line-ending notices) to stderr. Under 'Stop' PowerShell
+# treats those as failures and abandons a backup that has already been made.
+$savedPreference = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 try {
     $gitAvailable = $null -ne (Get-Command git -ErrorAction SilentlyContinue)
     if ($gitAvailable) {
         $branch = (git rev-parse --abbrev-ref HEAD) 2>$null
         $commit = (git rev-parse HEAD) 2>$null
-        $dirty  = (git status --porcelain) 2>$null
+        $dirty  = (git -c core.safecrlf=false status --porcelain) 2>$null
         $manifest.git = [ordered]@{
             branch            = "$branch"
             commit            = "$commit"
             uncommitted_files = @($dirty).Where({ $_ }).Count
         }
-        git status --porcelain | Set-Content -LiteralPath (Join-Path $dest 'documentation\git_status.txt') -Encoding utf8
+        git -c core.safecrlf=false status --porcelain 2>$null | Set-Content -LiteralPath (Join-Path $dest 'documentation\git_status.txt') -Encoding utf8
         git log --oneline -20 | Set-Content -LiteralPath (Join-Path $dest 'documentation\git_log.txt') -Encoding utf8
         # Preserve uncommitted work as a patch, so nothing can be lost.
-        git diff HEAD | Set-Content -LiteralPath (Join-Path $dest 'source\uncommitted_changes.patch') -Encoding utf8
+        git -c core.safecrlf=false diff HEAD 2>$null | Set-Content -LiteralPath (Join-Path $dest 'source\uncommitted_changes.patch') -Encoding utf8
         Write-Ok "branch $branch at $($commit.Substring(0,8)), $(@($dirty).Where({$_}).Count) uncommitted files"
     }
     else { Write-Warn 'git is not available; skipping the Git checkpoint record' }
 }
-finally { Pop-Location }
+finally { Pop-Location; $ErrorActionPreference = $savedPreference }
 
 # -------------------------------------------------------------- manifest --
 Write-Step 'Writing the manifest'

@@ -74,6 +74,7 @@ class ResUsers(models.Model):
             if added:
                 self._icon_check_no_technical_groups(added)
         result = super().write(vals)
+        self._icon_check_outcome(vals)
         if any(key in vals for key in ('group_ids', 'all_group_ids')):
             self.sudo()._icon_apply_admin_home_action()
         return result
@@ -86,8 +87,24 @@ class ResUsers(models.Model):
                 if added:
                     self._icon_check_no_technical_groups(added)
         users = super().create(vals_list)
+        users._icon_check_outcome()
         users.sudo()._icon_apply_admin_home_action()
         return users
+
+    def _icon_check_outcome(self, vals=None):
+        """Refuse whatever left one of these users holding a technical group.
+
+        Reading the commands is the first line of defence and gives the clear
+        error message. This is the second: it looks at the groups the users
+        actually ended up with, so a command spelled in a way nobody thought
+        of, a ``default_group_ids`` in the context or a future field that
+        writes groups is caught as well. The exception rolls the write back.
+        """
+        if vals is not None and not {'group_ids', 'all_group_ids', 'role'} & set(vals):
+            return
+        if not self._icon_is_restricted_admin():
+            return
+        self._icon_check_no_technical_groups(self.sudo().all_group_ids.ids)
 
     @api.model
     def _icon_added_group_ids(self, vals):
@@ -105,10 +122,14 @@ class ResUsers(models.Model):
                     ids.add(command)
                 elif not isinstance(command, (list, tuple)) or not command:
                     continue
-                elif command[0] in (4, 6) or command[0] == 'link' or command[0] == 'set':
-                    # (4, id) links one; (6, 0, ids) replaces the whole set.
-                    tail = command[-1]
-                    ids.update(tail if isinstance(tail, (list, tuple)) else [tail])
+                elif command[0] in (2, 3, 5):
+                    continue  # delete, unlink, clear: these only take groups away
+                else:
+                    # (4, id), (4, id, 0), (6, 0, ids)... The id of a link is in
+                    # the second place and Odoo accepts anything after it, so
+                    # every id in the command is checked, wherever it stands.
+                    for part in command[1:]:
+                        ids.update(part if isinstance(part, (list, tuple)) else [part])
         # Removing a group is always allowed, so only genuinely new ones matter.
         ids.discard(False)
         return {i for i in ids if isinstance(i, int)}

@@ -1,20 +1,32 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/animations/animated_page_indicator.dart';
-import '../../../common/widgets/common.dart';
-import '../../../core/design.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 
-/// Swipeable hero photo gallery with variant-aware discount pill badge.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// The product photographs, with the saving badge and the frame counter.
+///
+/// The gallery is given to it rather than worked out here. Which photographs
+/// belong to the phone as currently configured is a question about the
+/// catalogue — variant images, then colour images, then the product's own — and
+/// it is answered once in the view model, where it can be tested without
+/// pumping a widget. This widget's job is to show what it is handed, which is
+/// also why a change of colour is visible: the list it receives changes.
+/// ─────────────────────────────────────────────────────────────────────────────
 class ProductHero extends StatefulWidget {
-  final Map<String, dynamic> product;
-  final Map<String, dynamic>? selectedVariant;
+  /// The photographs to page through, best first.
+  final List<String> urls;
+
+  /// Per cent off the MRP; the badge is hidden at zero.
   final int savingPct;
+
+  /// Shared with the card that opened this page.
   final Object? heroTag;
 
   const ProductHero({
     super.key,
-    required this.product,
-    this.selectedVariant,
+    required this.urls,
     required this.savingPct,
     this.heroTag,
   });
@@ -41,12 +53,13 @@ class _ProductHeroState extends State<ProductHero> {
   @override
   void didUpdateWidget(covariant ProductHero oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedVariant?['product_id'] !=
-        widget.selectedVariant?['product_id']) {
+    // A different set of photographs is a different phone as far as the
+    // gallery is concerned: starting on frame three of the black one's set
+    // because that is where the white one was left off makes no sense.
+    if (!identical(oldWidget.urls, widget.urls) &&
+        oldWidget.urls.join('|') != widget.urls.join('|')) {
       _position = 0;
-      if (_page.hasClients) {
-        _page.jumpToPage(0);
-      }
+      if (_page.hasClients) _page.jumpToPage(0);
     }
   }
 
@@ -57,177 +70,122 @@ class _ProductHeroState extends State<ProductHero> {
     super.dispose();
   }
 
-  List<String> _imageUrls() {
-    final urls = <String>[];
-    void addRaw(Object? raw) {
-      if (raw is List) {
-        for (final item in raw) {
-          final s = item?.toString().trim();
-          if (s != null && s.isNotEmpty && s != 'false' && s != 'null') {
-            if (!urls.contains(s)) urls.add(s);
-          }
-        }
-      }
-    }
-
-    // Prefer variant-specific images when the selected color/variant has its own.
-    final v = widget.selectedVariant;
-    if (v != null) {
-      addRaw(v['images']);
-      final vImg = v['image']?.toString().trim();
-      if (vImg != null &&
-          vImg.isNotEmpty &&
-          vImg != 'false' &&
-          vImg != 'null' &&
-          !urls.contains(vImg)) {
-        urls.insert(0, vImg);
-      }
-    }
-
-    if (urls.isEmpty) {
-      addRaw(widget.product['images']);
-      final primary = widget.product['image']?.toString().trim();
-      if (primary != null &&
-          primary.isNotEmpty &&
-          primary != 'false' &&
-          primary != 'null' &&
-          !urls.contains(primary)) {
-        urls.insert(0, primary);
-      }
-    }
-    return urls;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    final urls = _imageUrls();
+    final colors = context.colors;
+    final text = context.text;
+    final urls = widget.urls;
     final count = urls.length;
+    final tag = widget.heroTag;
+    final frame = _position.round().clamp(0, count == 0 ? 0 : count - 1);
+
+    Widget photo(int i) {
+      final image = AppImagePanel(
+        url: urls[i],
+        // The frame is one panel; each page inside it must not draw its own
+        // edge, or swiping shows a border sliding past a border.
+        bordered: false,
+        radius: AppRadius.hero,
+      );
+      return i == 0 && tag != null ? Hero(tag: tag, child: image) : image;
+    }
 
     return Column(
       children: [
-        Container(
-          height: 320,
-          decoration: BoxDecoration(
-            // The photo sits on the warm surface tint with no hairline: a
-            // border around a full-bleed product shot reads as a second,
-            // competing edge next to the card stack below it.
-            color: d.imageBackground,
-            borderRadius: BorderRadius.circular(IconRadius.hero),
-          ),
-          child: Stack(
-            children: [
-              // A soft disc behind the device, so a phone photographed on
-              // white still reads as an object sitting on the tint rather
-              // than a white rectangle pasted onto it.
-              Positioned.fill(
-                child: Center(
-                  child: Container(
-                    width: 232,
-                    height: 232,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: d.card.withValues(alpha: 0.72),
+        AppCard(
+          padding: EdgeInsets.zero,
+          radius: AppRadius.hero,
+          color: colors.surfaceMuted,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (count == 0)
+                  AppImagePanel(
+                    url: null,
+                    bordered: false,
+                    radius: AppRadius.hero,
+                  )
+                else if (count == 1)
+                  photo(0)
+                else
+                  PageView.builder(
+                    key: ValueKey(urls.join('|')),
+                    controller: _page,
+                    itemCount: count,
+                    itemBuilder: (_, i) => photo(i),
+                  ),
+                if (widget.savingPct > 0)
+                  Positioned(
+                    top: AppSpacing.s12,
+                    left: AppSpacing.s12,
+                    child: _Badge(
+                      label: '${widget.savingPct}% off',
+                      background: colors.surfaceInverse,
+                      foreground: colors.textOnInverse,
+                      style: text.badge,
                     ),
                   ),
-                ),
-              ),
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(IconRadius.hero),
-                  child: count <= 1
-                      ? Hero(
-                          key: ValueKey(urls.join('|')),
-                          tag:
-                              widget.heroTag ??
-                              'product-image-${widget.product['id']}',
-                          child: NetImage(
-                            count == 1 ? urls.first : null,
-                            height: 320,
-                          ),
-                        )
-                      : PageView.builder(
-                          key: ValueKey(urls.join('|')),
-                          controller: _page,
-                          itemCount: count,
-                          itemBuilder: (_, i) {
-                            final img = NetImage(urls[i], height: 320);
-                            if (i == 0) {
-                              return Hero(
-                                tag:
-                                    widget.heroTag ??
-                                    'product-image-${widget.product['id']}',
-                                child: img,
-                              );
-                            }
-                            return img;
-                          },
+                if (count > 1)
+                  Positioned(
+                    right: AppSpacing.s12,
+                    bottom: AppSpacing.s12,
+                    child: Semantics(
+                      label: 'Photo ${frame + 1} of $count',
+                      child: ExcludeSemantics(
+                        child: _Badge(
+                          label: '${frame + 1} / $count',
+                          background: colors.surface,
+                          foreground: colors.textSecondary,
+                          style: text.caption,
                         ),
-                ),
-              ),
-              if (widget.savingPct > 0)
-                Positioned(
-                  top: 14,
-                  left: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: d.primary,
-                      borderRadius: BorderRadius.circular(IconRadius.pill),
-                    ),
-                    child: Text(
-                      '${widget.savingPct}% off',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.1,
-                        // Lime on the dark green, matching the discount pill
-                        // the product cards use, so one saving reads the same
-                        // way in the grid and on the page it opens.
-                        color: d.accent,
                       ),
                     ),
                   ),
-                ),
-              if (count > 1)
-                Positioned(
-                  right: 14,
-                  bottom: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: d.textPrimary.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(IconRadius.pill),
-                    ),
-                    child: Text(
-                      '${_position.round().clamp(0, count - 1) + 1} / $count',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: d.card,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         if (count > 1) ...[
-          const SizedBox(height: IconSpace.sm + 2),
+          const SizedBox(height: AppSpacing.s12),
           AnimatedPageIndicator(
             count: count,
             page: _position,
-            active: d.primary,
-            inactive: d.border,
+            active: colors.textPrimary,
+            inactive: colors.border,
           ),
         ],
       ],
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+  final TextStyle style;
+
+  const _Badge({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s8,
+        vertical: AppSpacing.s4,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: AppRadius.chipR,
+      ),
+      child: Text(label, style: style.copyWith(color: foreground)),
     );
   }
 }

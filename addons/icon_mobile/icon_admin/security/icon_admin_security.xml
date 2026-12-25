@@ -49,6 +49,19 @@ groups and database management belong to the system administrator.</field>
     </record>
 
     <!--
+        A Store Manager runs the counter: the dashboard, the store phones, the
+        repair quotations and the repair orders all read sales and stock
+        documents, so the role needs the operational groups behind them.
+        Buying a device needs no Purchase access, the button does it.
+    -->
+    <record id="icon_base.group_icon_manager" model="res.groups">
+        <field name="implied_ids" eval="[
+            Command.link(ref('sales_team.group_sale_salesman_all_leads')),
+            Command.link(ref('stock.group_stock_user')),
+        ]"/>
+    </record>
+
+    <!--
         Record rules.
 
         Menu hiding is not security, so the rules below constrain the data

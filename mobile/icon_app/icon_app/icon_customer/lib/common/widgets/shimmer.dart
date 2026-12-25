@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../theme/theme.dart';
 
 /// Provides a shared animation clock to all [ShimmerBox] descendants.
 class Shimmer extends StatefulWidget {
@@ -25,7 +26,31 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1350),
-  )..repeat();
+  );
+
+  bool _looping = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A sweep travelling across every placeholder on the page, for as long as
+    // the page takes to load, is the loudest loop in the app — so it is the
+    // first one "remove animations" has to silence. The skeleton still draws:
+    // the gradient parks at its midpoint, which reads as a flat soft band
+    // rather than as a half-finished wipe frozen at one edge.
+    //
+    // TickerMode is already honoured by the controller itself, so a shimmer
+    // behind another tab costs nothing; this is only about the setting.
+    final shouldLoop = AppMotion.loopsEnabled(context);
+    if (shouldLoop == _looping) return;
+    _looping = shouldLoop;
+    if (shouldLoop) {
+      _ctrl.repeat();
+    } else {
+      _ctrl.stop();
+      _ctrl.value = 0.5;
+    }
+  }
 
   @override
   void dispose() {
@@ -64,8 +89,8 @@ class ShimmerBox extends StatelessWidget {
 
   // Two neutral greys on the pure-white page: enough contrast to read as a
   // placeholder, not enough to look like content.
-  static const _base = AppColors.shimmerBase;
-  static const _highlight = AppColors.shimmerHighlight;
+  static const _base = LegacyColors.shimmerBase;
+  static const _highlight = LegacyColors.shimmerHighlight;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +212,7 @@ class ShimmerList extends StatelessWidget {
           height: itemHeight,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: LegacyColors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: IconColors.border),
           ),
@@ -258,7 +283,7 @@ class ShimmerProductGrid extends StatelessWidget {
         itemBuilder: (_, _) => Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: LegacyColors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: IconColors.border),
           ),
@@ -455,7 +480,7 @@ class ShimmerBrandGrid extends StatelessWidget {
             itemBuilder: (_, _) => Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: LegacyColors.white,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: IconColors.border),
               ),
@@ -476,12 +501,41 @@ class ShimmerBrandGrid extends StatelessWidget {
 }
 
 /// Shimmer for detail pages (product, listing, sell/repair/order detail, staff job detail).
+///
+/// The placeholder cards repeat until the screen is covered. Three of them was
+/// a little over half a tall phone, so the page loaded as a shimmer that
+/// stopped two thirds of the way down with a band of dead white beneath it —
+/// which reads as a page that has finished loading badly rather than one still
+/// loading. Every caller puts this inside a scroll view, so running a little
+/// past the fold costs nothing: it scrolls, exactly as the real page does.
 class ShimmerDetail extends StatelessWidget {
   final bool showHero;
   const ShimmerDetail({super.key, this.showHero = true});
 
+  /// One placeholder card: 16dp padding twice, three lines, the gaps between
+  /// them, its border, and the gap to the next card.
+  static const _cardExtent = 32.0 + 57.0 + 2.0 + 12.0;
+
+  /// Everything above the cards: the padding, the hero, and the two lines.
+  double _headerExtent() => 20.0 + 28.0 + (showHero ? 260.0 : 0.0) + 68.0;
+
+  /// How many cards it takes to reach the bottom of the screen.
+  ///
+  /// Measured against the window rather than the layout: every caller hands
+  /// this an unbounded height (a scroll view), so there is no constraint to
+  /// read. The window is therefore an over-estimate — it ignores the app bar
+  /// above — and that is the right direction to be wrong in, since one card
+  /// too many scrolls and one too few leaves the gap this is here to close.
+  /// The ceiling is only a guard against a pathological window height; it is
+  /// well clear of a tablet in portrait, which is the tallest the app runs in.
+  int _cardCount(BuildContext context) {
+    final room = MediaQuery.sizeOf(context).height - _headerExtent();
+    return (room / _cardExtent).ceil().clamp(3, 16);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cards = _cardCount(context);
     return Shimmer(
       child: ListView(
         shrinkWrap: true,
@@ -499,11 +553,11 @@ class ShimmerDetail extends StatelessWidget {
           const SizedBox(height: 10),
           const ShimmerLine(width: 130, height: 16),
           const SizedBox(height: 20),
-          for (var i = 0; i < 3; i++) ...[
+          for (var i = 0; i < cards; i++) ...[
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: LegacyColors.white,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: IconColors.border),
               ),

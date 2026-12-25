@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../models/home_layout_model.dart';
 
@@ -70,7 +70,7 @@ class PromotionalStripSection extends StatelessWidget {
 
     final bg = iconHexColor(
       item?['bg_color'] ?? cfg.bgColor,
-      AppColors.primarySoft,
+      LegacyColors.primarySoft,
     );
     final fg = iconHexColor(item?['text_color'] ?? cfg.textColor, d.primary);
 

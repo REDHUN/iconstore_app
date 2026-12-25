@@ -3,8 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
 import '../../state/cart_state.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/components.dart';
 import '../sell_quote/sell_quote_screen.dart';
 import 'sell_questions_view_model.dart';
 import 'widgets/sell_question_card.dart';
@@ -50,6 +51,7 @@ class _SellQuestionsView extends StatelessWidget {
 
   Future<void> _getPrice(BuildContext context) async {
     final vm = context.read<SellQuestionsViewModel>();
+    final reasons = vm.reasons;
     final res = await vm.getPrice();
     if (!context.mounted) return;
     if (res.validationError != null) {
@@ -69,6 +71,7 @@ class _SellQuestionsView extends StatelessWidget {
           variant: variant,
           quote: res.quote!,
           optionIds: res.optionIds,
+          reasons: reasons,
           exchangeMode: exchangeMode,
         ),
       ),
@@ -81,54 +84,149 @@ class _SellQuestionsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Consumer<SellQuestionsViewModel>(
-      builder: (context, vm, _) => Scaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader(
-              'Tell us about your phone',
-              eyebrow: 'Step 3 of 4 · ${model['display_name']}',
-              back: true,
-              bottom: const StepProgress(step: 3),
-            ),
-            Expanded(
-              child: vm.loading && vm.questions.isEmpty
-                  ? const ShimmerList(
-                      count: 4,
-                      itemHeight: 110,
-                      showAvatar: false,
-                    )
-                  : vm.error != null && vm.questions.isEmpty
-                  ? ErrorView(vm.error!, onRetry: vm.load)
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 14, left: 2),
-                          child: Text(
-                            'Answer honestly to get an accurate price.',
-                            style: TextStyle(color: AppColors.textSecondary),
-                          ),
+      builder: (context, vm, _) {
+        final colors = context.colors;
+        final text = context.text;
+        final empty = vm.questions.isEmpty;
+        final ready = vm.complete;
+
+        return Scaffold(
+          backgroundColor: colors.surface,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader(
+                'Tell us about your phone',
+                eyebrow:
+                    'Step 3 of 4 \u00b7 ${model['display_name']} \u00b7 '
+                    '${variant['name']}',
+                back: true,
+                bottom: const StepProgress(
+                  labels: StepProgress.sell,
+                  currentIndex: 2,
+                ),
+              ),
+              Expanded(
+                child: vm.loading && empty
+                    ? const ShimmerList(
+                        count: 4,
+                        itemHeight: 110,
+                        showAvatar: false,
+                      )
+                    : vm.error != null && empty
+                    ? ErrorView(vm.error!, onRetry: vm.load)
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          AppSpacing.s16,
+                          AppSpacing.page,
+                          AppSpacing.s32,
                         ),
-                        for (final raw in vm.questions)
-                          SellQuestionCard(
-                            question: Map<String, dynamic>.from(raw as Map),
-                            selectedSingleId: vm.singleAnswers[raw['id']],
-                            selectedMultiIds: vm.multiAnswers,
-                            onSelect: (single, qId, oId) => single
-                                ? vm.selectSingle(qId, oId)
-                                : vm.toggleMulti(oId),
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Answer honestly for an accurate price.',
+                                  style: text.body,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.s8),
+                              // How far through they are, next to the
+                              // instruction rather than only in the button:
+                              // a seller on question five wants to know that
+                              // five is nearly the end.
+                              _AnsweredPill(
+                                answered: vm.answered,
+                                total: vm.required_.length,
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-        bottomNavigationBar: BottomAction(
-          child: FilledButton(
-            onPressed: vm.busy ? null : () => _getPrice(context),
-            child: Text(vm.busy ? 'Calculating...' : 'Get my price'),
+                          const SizedBox(height: AppSpacing.s16),
+                          // One card of ruled rows, not a card per question:
+                          // six boxes stacked make six separate forms out of
+                          // what is one.
+                          AppCard(
+                            padding: EdgeInsets.zero,
+                            radius: AppRadius.panel,
+                            child: Column(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < vm.questions.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0)
+                                    Divider(
+                                      height: AppSize.hairline,
+                                      color: colors.borderHairline,
+                                    ),
+                                  SellQuestionCard(
+                                    question: Map<String, dynamic>.from(
+                                      vm.questions[i] as Map,
+                                    ),
+                                    selectedSingleId:
+                                        vm.singleAnswers[vm.questions[i]['id']],
+                                    selectedMultiIds: vm.multiAnswers,
+                                    onSelect: (single, qId, oId) => single
+                                        ? vm.selectSingle(qId, oId)
+                                        : vm.toggleMulti(oId),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
           ),
+          bottomNavigationBar: empty
+              ? null
+              : BottomAction(
+                  child: PrimaryButton(
+                    // The button says what is standing in the way rather than
+                    // sitting there greyed out and silent.
+                    label: ready
+                        ? 'Get my price'
+                        : 'Answer ${vm.remaining} more to see your price',
+                    busy: vm.busy,
+                    onPressed: ready && !vm.busy
+                        ? () => _getPrice(context)
+                        : null,
+                  ),
+                ),
+        );
+      },
+    );
+  }
+}
+
+class _AnsweredPill extends StatelessWidget {
+  final int answered;
+  final int total;
+
+  const _AnsweredPill({required this.answered, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    if (total == 0) return const SizedBox.shrink();
+
+    return Semantics(
+      liveRegion: true,
+      label: '$answered of $total answered',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s4 + 2,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.chipR,
+            border: Border.all(color: colors.border, width: AppSize.hairline),
+          ),
+          child: Text('$answered / $total', style: context.text.caption),
         ),
       ),
     );

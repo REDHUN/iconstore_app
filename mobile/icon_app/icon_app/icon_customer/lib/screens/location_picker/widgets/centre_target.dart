@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/motion.dart';
 
 /// Metres covered by one logical pixel at this zoom and latitude.
@@ -61,8 +61,8 @@ class CentreTarget extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    border: Border.all(color: AppColors.primary, width: 2),
+                    color: LegacyColors.primary.withValues(alpha: 0.12),
+                    border: Border.all(color: LegacyColors.primary, width: 2),
                   ),
                 ),
               ),
@@ -93,7 +93,7 @@ class CrosshairPin extends StatelessWidget {
           offset: Offset(0, lifted ? -0.22 : 0),
           duration: duration,
           curve: Motion.enter,
-          child: const Icon(Icons.place, size: 42, color: AppColors.primary),
+          child: const Icon(Icons.place, size: 42, color: LegacyColors.primary),
         ),
         AnimatedScale(
           scale: lifted ? 1 : 0.6,
@@ -104,7 +104,7 @@ class CrosshairPin extends StatelessWidget {
             margin: const EdgeInsets.only(top: 1),
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.shadowPin,
+              color: LegacyColors.shadowPin,
             ),
           ),
         ),

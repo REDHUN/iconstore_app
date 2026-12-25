@@ -265,7 +265,6 @@
                             <hr t-if="sec.config.show_divider_line" class="my-1"/>
                         </div>
 
-                        <div t-elif="sec.type === 'recently_viewed' or sec.type === 'compact_recently_viewed'" class="p-2 small text-muted">Recently viewed phones appear here after a customer opens a product.</div>
                         <div t-else="" class="p-2 border rounded small text-muted bg-light">
                             Section: <strong t-esc="sec.title || sec.type"/>
                         </div>

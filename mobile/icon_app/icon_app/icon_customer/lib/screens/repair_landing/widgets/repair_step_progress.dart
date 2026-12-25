@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Drag handle bar shown at the top of iCON modal bottom sheets.
 class RepairSheetHandle extends StatelessWidget {
@@ -12,7 +12,7 @@ class RepairSheetHandle extends StatelessWidget {
       width: 38,
       height: 4,
       decoration: BoxDecoration(
-        color: AppColors.border,
+        color: LegacyColors.border,
         borderRadius: BorderRadius.circular(999),
       ),
     ),
@@ -38,8 +38,8 @@ class RepairStepProgress extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
       decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(bottom: BorderSide(color: AppColors.divider)),
+        color: LegacyColors.background,
+        border: Border(bottom: BorderSide(color: LegacyColors.divider)),
       ),
       child: Row(
         children: [
@@ -51,7 +51,7 @@ class RepairStepProgress extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: LegacyColors.textPrimary,
               ),
             ),
           ),
@@ -64,13 +64,13 @@ class RepairStepProgress extends StatelessWidget {
               child: Stack(
                 children: [
                   const Positioned.fill(
-                    child: ColoredBox(color: AppColors.fill),
+                    child: ColoredBox(color: LegacyColors.fill),
                   ),
                   FractionallySizedBox(
                     widthFactor: progress,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: LegacyColors.primary,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -110,7 +110,7 @@ class RepairSelectionSummaryCard extends StatelessWidget {
             '$prefix: ',
             style: const TextStyle(
               fontSize: 14,
-              color: AppColors.textSecondary,
+              color: LegacyColors.textSecondary,
             ),
           ),
           Expanded(
@@ -121,7 +121,7 @@ class RepairSelectionSummaryCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: LegacyColors.textPrimary,
               ),
             ),
           ),
@@ -132,14 +132,14 @@ class RepairSelectionSummaryCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: LegacyColors.primary,
               ),
             ),
             const SizedBox(width: 2),
             const Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: AppColors.primary,
+              color: LegacyColors.primary,
             ),
           ],
         ],
@@ -159,16 +159,16 @@ class RepairSelectionSummaryCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: LegacyColors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: LegacyColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: AppColors.divider),
+            if (i > 0) const Divider(height: 1, color: LegacyColors.divider),
             rows[i],
           ],
         ],

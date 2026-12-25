@@ -213,7 +213,7 @@ registry.category("web_tour.tours").add("icon_admin_workspace", {
                         "inventory",
                         "app management",
                         "pickup agents",
-                        "buyback prices",
+                        "variants & buyback prices",
                         "sales report",
                     ],
                     hides: [
@@ -283,7 +283,7 @@ registry.category("web_tour.tours").add("icon_admin_workspace", {
                         "marketplace",
                         "app management",
                         "pickup agents",
-                        "buyback prices",
+                        "variants & buyback prices",
                         "sales report",
                         "marketplace report",
                     ],

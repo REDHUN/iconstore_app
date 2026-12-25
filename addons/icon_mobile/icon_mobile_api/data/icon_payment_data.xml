@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- The safety net under the app's own verification and the Razorpay webhook: a buyer whose
+         phone died on the payment sheet has still paid. -->
+    <record id="cron_reconcile_razorpay" model="ir.cron">
+        <field name="name">iCON: match in-app payments with Razorpay</field>
+        <field name="model_id" ref="payment.model_payment_transaction"/>
+        <field name="state">code</field>
+        <field name="code">model._icon_cron_reconcile_razorpay()</field>
+        <field name="interval_number">10</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

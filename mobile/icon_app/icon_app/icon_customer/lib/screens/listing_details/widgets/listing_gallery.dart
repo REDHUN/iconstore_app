@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/market_state.dart';
 import '../../login/login_screen.dart';
@@ -76,8 +76,8 @@ class ListingGallery extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      AppColors.black.withValues(alpha: 0.28),
-                      AppColors.transparent,
+                      LegacyColors.black.withValues(alpha: 0.28),
+                      LegacyColors.transparent,
                     ],
                   ),
                 ),
@@ -124,11 +124,11 @@ class ListingGallery extends StatelessWidget {
                       height: 6,
                       decoration: BoxDecoration(
                         color: i == activeIndex
-                            ? AppColors.white
-                            : AppColors.white60,
+                            ? LegacyColors.white
+                            : LegacyColors.white60,
                         borderRadius: BorderRadius.circular(3),
                         boxShadow: const [
-                          BoxShadow(color: AppColors.black26, blurRadius: 4),
+                          BoxShadow(color: LegacyColors.black26, blurRadius: 4),
                         ],
                       ),
                     ),
@@ -174,7 +174,7 @@ class PhotoViewerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.black,
+    backgroundColor: LegacyColors.black,
     body: Stack(
       children: [
         PageView.builder(
@@ -192,6 +192,7 @@ class PhotoViewerScreen extends StatelessWidget {
           child: CircleIconButton(
             Icons.close,
             dark: true,
+            tooltip: 'Close photo',
             onTap: () => Navigator.pop(context),
           ),
         ),

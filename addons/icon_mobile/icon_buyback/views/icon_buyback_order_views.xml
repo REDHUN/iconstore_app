@@ -29,7 +29,7 @@
         <field name="name">icon.buyback.order.kanban</field>
         <field name="model">icon.buyback.order</field>
         <field name="arch" type="xml">
-            <kanban default_group_by="state" class="o_kanban_small_column" quick_create="false" sample="1">
+            <kanban default_group_by="state" records_draggable="false" class="o_kanban_small_column" quick_create="false" sample="1">
                 <field name="currency_id"/>
                 <templates>
                     <t t-name="card">
@@ -77,7 +77,7 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_purchase" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                        <button name="action_view_purchase" type="object" class="oe_stat_button" icon="fa-shopping-cart" groups="purchase.group_purchase_user"
                                 invisible="not purchase_id">
                             <div class="o_stat_info"><span class="o_stat_text">Purchase</span></div>
                         </button>
@@ -89,14 +89,14 @@
                         <group string="Device">
                             <field name="variant_id" options="{'no_create': True}" readonly="state not in ('new', 'scheduled')"/>
                             <field name="brand_id" invisible="1"/>
-                            <field name="imei" placeholder="15 digit IMEI (dial *#06#)"/>
+                            <field name="imei" readonly="state in ('purchased', 'paid')" placeholder="15 digit IMEI (dial *#06#)"/>
                             <field name="source"/>
                         </group>
                         <group string="Price">
                             <field name="currency_id" invisible="1"/>
                             <field name="quoted_price"/>
                             <field name="inspection_price" invisible="state not in ('new', 'scheduled')"/>
-                            <field name="final_price" readonly="state in ('purchased', 'paid', 'cancel')"/>
+                            <field name="final_price" readonly="state != 'inspected'"/>
                         </group>
                         <group string="Customer">
                             <field name="partner_id" readonly="state in ('purchased', 'paid')"/>
@@ -136,11 +136,11 @@
                         <page string="Payout" name="payout">
                             <group>
                                 <group>
-                                    <field name="payout_method" widget="radio"/>
-                                    <field name="upi_id" invisible="payout_method != 'upi'"/>
-                                    <field name="bank_account_holder" invisible="payout_method != 'bank'"/>
-                                    <field name="bank_account_number" invisible="payout_method != 'bank'"/>
-                                    <field name="bank_ifsc" invisible="payout_method != 'bank'"/>
+                                    <field name="payout_method" widget="radio" readonly="state == 'paid'"/>
+                                    <field name="upi_id" readonly="state == 'paid'" invisible="payout_method != 'upi'"/>
+                                    <field name="bank_account_holder" readonly="state == 'paid'" invisible="payout_method != 'bank'"/>
+                                    <field name="bank_account_number" readonly="state == 'paid'" invisible="payout_method != 'bank'"/>
+                                    <field name="bank_ifsc" readonly="state == 'paid'" invisible="payout_method != 'bank'"/>
                                 </group>
                                 <group>
                                     <field name="payout_reference" readonly="state == 'paid'"/>

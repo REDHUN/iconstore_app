@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
 
-/// The three conditions the store sells a phone in.
+/// The conditions a phone is offered in.
 ///
 /// This exists because the same question — "is this phone new, renewed, or
 /// pre-owned?" — was being answered in four places with four different rules,
@@ -21,14 +21,20 @@ enum ProductCondition {
   /// `phone_type == 'refurbished'`.
   renewed,
 
-  /// Second-hand. `phone_type == 'used'`, and the fallback for a marketplace
-  /// listing that carries a grade rather than a type.
+  /// Second-hand.
+  ///
+  /// No longer a store phone type — the Store sells Brand New and iCON
+  /// Renewed, and nothing else. This stays as the bucket for a phone that is
+  /// neither: a marketplace listing, which carries a seller's grade rather
+  /// than a type, and any payload whose words name no condition at all.
+  /// Without it such a listing would fall into Brand New, which is a claim
+  /// the app would be making on a stranger's behalf.
   preOwned;
 
   /// The condition of one product-card payload.
   ///
-  /// Prefers `phone_type`, which the API sends as one of `new`, `refurbished`
-  /// or `used` and is authoritative. Falls back to whatever label the payload
+  /// Prefers `phone_type`, which the API sends as `new` or `refurbished` and
+  /// is authoritative. Falls back to whatever label the payload
   /// carries, so a marketplace listing — which has a `condition_label` or a
   /// `grade` but no type — still resolves.
   static ProductCondition of(Map<String, dynamic> product) => fromText(

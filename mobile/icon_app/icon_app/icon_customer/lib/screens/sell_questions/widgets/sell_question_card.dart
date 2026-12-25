@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 
-/// Card presenting one single-choice or multi-choice condition question.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// One condition question, as a row.
+///
+/// Two answers — which is nearly all of them — sit as a Yes/No switcher on
+/// the right of the question, so six questions fit on one screen and the
+/// seller can see how much is left to do. More than two, or a question that
+/// takes several answers at once, falls back to a list underneath, because
+/// four segments of 70 dp cannot hold "Replaced at a service centre".
+///
+/// Nothing is selected until the seller selects it. A default answer on a
+/// questionnaire that sets the price is a guess made on their behalf.
+/// ─────────────────────────────────────────────────────────────────────────────
 class SellQuestionCard extends StatelessWidget {
   final Map<String, dynamic> question;
   final int? selectedSingleId;
@@ -20,62 +32,84 @@ class SellQuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = context.text;
     final single = question['type'] == 'single';
     final qId = question['id'] as int;
+    final asked = '${question['question']}';
     final help = question['help'];
-    final options = (question['options'] as List?) ?? const [];
+    final hasHelp = help != null && help != false && '$help'.isNotEmpty;
+    final options = [
+      for (final o in (question['options'] as List?) ?? const [])
+        Map<String, dynamic>.from(o as Map),
+    ];
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final prompt = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(asked, style: text.label),
+        if (hasHelp) Text('$help', style: text.caption),
+      ],
+    );
+
+    bool chosen(Map<String, dynamic> o) => single
+        ? selectedSingleId == o['id']
+        : selectedMultiIds.contains(o['id']);
+
+    void pick(Map<String, dynamic> o) {
+      AppHaptics.tap();
+      onSelect(single, qId, o['id'] as int);
+    }
+
+    if (single && options.length == 2) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(
-              '${question['question']}',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+            Expanded(child: prompt),
+            const SizedBox(width: AppSpacing.s12),
+            SizedBox(
+              // Wide enough for "Yes" and "No" at a large text setting, and
+              // fixed so every question's switcher lines up down the card.
+              width: AppSize.actionWide * 0.75,
+              child: SegmentedSwitcher(
+                semanticGroupLabel: asked,
+                selectedIndex: options.indexWhere(chosen),
+                onChanged: (i) => pick(options[i]),
+                items: [
+                  for (final o in options) SegmentItem(label: '${o['name']}'),
+                ],
+              ),
             ),
-            if (help != null && help != false && '$help'.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  '$help',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 10),
-            for (final o in options)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: SelectTile(
-                  title: '${o['name']}',
-                  selected: single
-                      ? selectedSingleId == o['id']
-                      : selectedMultiIds.contains(o['id']),
-                  trailing: single
-                      ? Icon(
-                          selectedSingleId == o['id']
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          color: selectedSingleId == o['id']
-                              ? AppColors.primary
-                              : AppColors.textDisabled,
-                        )
-                      : CheckBoxMark(selectedMultiIds.contains(o['id'])),
-                  onTap: () => onSelect(single, qId, o['id'] as int),
-                ),
-              ),
           ],
         ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          prompt,
+          const SizedBox(height: AppSpacing.s12),
+          for (final o in options)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+              child: single
+                  ? RadioCard(
+                      title: '${o['name']}',
+                      selected: chosen(o),
+                      onTap: () => pick(o),
+                    )
+                  : CheckRow(
+                      title: '${o['name']}',
+                      checked: chosen(o),
+                      onTap: () => pick(o),
+                    ),
+            ),
+        ],
       ),
     );
   }

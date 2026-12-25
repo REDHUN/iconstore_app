@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../common/widgets/design/icon_merchandising.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
 
-/// Genuine iCON Store trust and service benefits strip.
+/// The warranty / quality-checks / replacement / delivery strip.
+///
+/// The words are the server's: the app does not invent a warranty period, and
+/// the same figure has to reach the product page, which is why nothing here is
+/// written in the widget.
 class TrustBenefitsSection extends StatelessWidget {
   final HomeSectionModel section;
 
@@ -11,16 +16,21 @@ class TrustBenefitsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mapped = <Map<String, dynamic>>[
+    final items = <({IconData icon, String label})>[
       for (final item in section.items)
-        {
-          'icon': item['icon_name'] ?? item['icon'] ?? 'warranty',
-          'label': item['title'] ?? item['label'] ?? '',
-        },
-    ].where((e) => '${e['label']}'.trim().isNotEmpty).toList();
+        (
+          icon: TrustRow.glyphFor(
+            '${item['icon_name'] ?? item['icon'] ?? 'warranty'}',
+          ),
+          label: '${item['title'] ?? item['label'] ?? ''}'.trim(),
+        ),
+    ].where((e) => e.label.isNotEmpty).toList();
 
-    if (mapped.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty) return const SizedBox.shrink();
 
-    return IconTrustIndicator(items: mapped);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      child: TrustRow(items: items),
+    );
   }
 }

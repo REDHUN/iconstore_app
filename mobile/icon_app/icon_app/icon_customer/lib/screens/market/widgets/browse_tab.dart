@@ -9,7 +9,7 @@ import '../../../common/widgets/design/icon_navigation.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
 import '../../../common/widgets/shimmer.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/market_state.dart';
 import '../../account/account_screen.dart';
@@ -19,6 +19,7 @@ import '../../login/login_screen.dart';
 import '../../post_listing/post_listing_screen.dart';
 import '../market_view_model.dart';
 import 'browse_map_view.dart';
+import 'my_ads_rail.dart';
 import 'market_filters_sheet.dart';
 import 'saved_searches_sheet.dart';
 
@@ -176,9 +177,9 @@ class _BrowseTabState extends State<BrowseTab> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Material(
-                          color: AppColors.white,
+                          color: LegacyColors.white,
                           elevation: 3,
-                          shadowColor: AppColors.shadowSubtle,
+                          shadowColor: LegacyColors.shadowSubtle,
                           borderRadius: BorderRadius.circular(IconRadius.pill),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(
@@ -195,7 +196,7 @@ class _BrowseTabState extends State<BrowseTab> {
                                   const Icon(
                                     Icons.search_rounded,
                                     size: 17,
-                                    color: AppColors.textSecondary,
+                                    color: LegacyColors.textSecondary,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -208,7 +209,7 @@ class _BrowseTabState extends State<BrowseTab> {
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w500,
-                                        color: AppColors.textSecondary,
+                                        color: LegacyColors.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -220,9 +221,9 @@ class _BrowseTabState extends State<BrowseTab> {
                       ),
                       const SizedBox(width: 8),
                       Material(
-                        color: AppColors.white,
+                        color: LegacyColors.white,
                         elevation: 3,
-                        shadowColor: AppColors.shadowSubtle,
+                        shadowColor: LegacyColors.shadowSubtle,
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
@@ -236,7 +237,7 @@ class _BrowseTabState extends State<BrowseTab> {
                                 const Icon(
                                   Icons.tune_rounded,
                                   size: 19,
-                                  color: AppColors.primary,
+                                  color: LegacyColors.primary,
                                 ),
                                 if (state.filterCount > 0)
                                   Positioned(
@@ -246,7 +247,7 @@ class _BrowseTabState extends State<BrowseTab> {
                                       width: 8,
                                       height: 8,
                                       decoration: const BoxDecoration(
-                                        color: AppColors.primary,
+                                        color: LegacyColors.primary,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -271,6 +272,9 @@ class _BrowseTabState extends State<BrowseTab> {
                 SliverToBoxAdapter(child: _header(context, state)),
                 SliverToBoxAdapter(child: _chips(context, state)),
                 SliverToBoxAdapter(child: _activeFiltersBar(context, state)),
+                SliverToBoxAdapter(
+                  child: MyAdsRail(onChanged: () => state.load(reset: true)),
+                ),
                 SliverToBoxAdapter(child: _listHeader(context, state)),
                 if (state.error != null && state.items.isEmpty)
                   SliverFillRemaining(
@@ -283,7 +287,7 @@ class _BrowseTabState extends State<BrowseTab> {
                   )
                 else if (state.loading && state.items.isEmpty)
                   const SliverToBoxAdapter(child: ShimmerMarketGrid())
-                else if (!state.loading && state.items.isEmpty)
+                else if (!state.loading && state.othersItems.isEmpty)
                   SliverToBoxAdapter(
                     child: SizedBox(height: 320, child: _empty(context, state)),
                   )
@@ -300,14 +304,14 @@ class _BrowseTabState extends State<BrowseTab> {
                           ),
                       delegate: SliverChildBuilderDelegate((_, i) {
                         final item = Map<String, dynamic>.from(
-                          state.items[i] as Map,
+                          state.othersItems[i] as Map,
                         );
                         return ListingCard(
                           listing: item,
                           onTap: () =>
                               _openListing(context, state, item['id'] as int),
                         );
-                      }, childCount: state.items.length),
+                      }, childCount: state.othersItems.length),
                     ),
                   ),
                   if (state.loading)
@@ -489,7 +493,7 @@ class _BrowseTabState extends State<BrowseTab> {
     ];
     final choice = await showModalBottomSheet<(int?, int?)>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: LegacyColors.white,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -508,7 +512,7 @@ class _BrowseTabState extends State<BrowseTab> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: LegacyColors.textPrimary,
                   ),
                 ),
               ),
@@ -521,11 +525,10 @@ class _BrowseTabState extends State<BrowseTab> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  trailing:
-                      state.minPrice == opt.$2 && state.maxPrice == opt.$3
+                  trailing: state.minPrice == opt.$2 && state.maxPrice == opt.$3
                       ? const Icon(
                           Icons.check_circle_rounded,
-                          color: AppColors.primary,
+                          color: LegacyColors.primary,
                         )
                       : null,
                   shape: RoundedRectangleBorder(
@@ -556,7 +559,7 @@ class _BrowseTabState extends State<BrowseTab> {
     }
     final choice = await showModalBottomSheet<int?>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: LegacyColors.white,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -575,7 +578,7 @@ class _BrowseTabState extends State<BrowseTab> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: LegacyColors.textPrimary,
                   ),
                 ),
               ),
@@ -594,7 +597,7 @@ class _BrowseTabState extends State<BrowseTab> {
                       trailing: state.brandId == null
                           ? const Icon(
                               Icons.check_circle_rounded,
-                              color: AppColors.primary,
+                              color: LegacyColors.primary,
                             )
                           : null,
                       shape: RoundedRectangleBorder(
@@ -614,7 +617,7 @@ class _BrowseTabState extends State<BrowseTab> {
                         trailing: state.brandId == b['id']
                             ? const Icon(
                                 Icons.check_circle_rounded,
-                                color: AppColors.primary,
+                                color: LegacyColors.primary,
                               )
                             : null,
                         shape: RoundedRectangleBorder(
@@ -713,7 +716,7 @@ class _BrowseTabState extends State<BrowseTab> {
     void addPill(String label, VoidCallback onRemove) {
       pills.add(
         Material(
-          color: AppColors.primarySoft,
+          color: LegacyColors.primarySoft,
           borderRadius: BorderRadius.circular(IconRadius.pill),
           child: InkWell(
             borderRadius: BorderRadius.circular(IconRadius.pill),
@@ -787,7 +790,7 @@ class _BrowseTabState extends State<BrowseTab> {
 
     pills.add(
       Material(
-        color: AppColors.accentSoft,
+        color: LegacyColors.accentSoft,
         borderRadius: BorderRadius.circular(IconRadius.pill),
         child: InkWell(
           borderRadius: BorderRadius.circular(IconRadius.pill),
@@ -856,7 +859,9 @@ class _BrowseTabState extends State<BrowseTab> {
   Widget _listHeader(BuildContext context, BrowseListingsViewModel state) {
     final d = IconDesign.of(context);
     final market = context.watch<MarketState>();
-    final count = state.items.length;
+    // Counts what the grid under this header actually shows: your own ads are
+    // in their own section above it, not in the grid.
+    final count = state.othersItems.length;
     final countText = state.loading && count == 0
         ? 'Finding phones'
         : '$count ${count == 1 ? 'phone' : 'phones'}';
@@ -939,14 +944,18 @@ class _BrowseTabState extends State<BrowseTab> {
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.warningSoft,
+        color: LegacyColors.warningSoft,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.22)),
+        border: Border.all(color: LegacyColors.warning.withValues(alpha: 0.22)),
       ),
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline_rounded, size: 18, color: AppColors.warning),
+          Icon(
+            Icons.error_outline_rounded,
+            size: 18,
+            color: LegacyColors.warning,
+          ),
           SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -957,7 +966,7 @@ class _BrowseTabState extends State<BrowseTab> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.warning,
+                    color: LegacyColors.warning,
                   ),
                 ),
                 SizedBox(height: 3),
@@ -966,7 +975,7 @@ class _BrowseTabState extends State<BrowseTab> {
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.45,
-                    color: AppColors.warning,
+                    color: LegacyColors.warning,
                   ),
                 ),
               ],
@@ -1005,7 +1014,7 @@ class _FilterIconPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.primary,
+      color: LegacyColors.primary,
       borderRadius: BorderRadius.circular(IconRadius.pill),
       child: InkWell(
         borderRadius: BorderRadius.circular(IconRadius.pill),
@@ -1018,7 +1027,7 @@ class _FilterIconPill extends StatelessWidget {
               const Icon(
                 Icons.filter_list_rounded,
                 size: 18,
-                color: AppColors.white,
+                color: LegacyColors.white,
               ),
               if (count > 0) ...[
                 const SizedBox(width: 5),
@@ -1028,7 +1037,7 @@ class _FilterIconPill extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.accent,
+                    color: LegacyColors.accent,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
@@ -1036,7 +1045,7 @@ class _FilterIconPill extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.onAccent,
+                      color: LegacyColors.onAccent,
                     ),
                   ),
                 ),
@@ -1063,7 +1072,7 @@ class _DropdownFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primarySoft : AppColors.white,
+      color: selected ? LegacyColors.primarySoft : LegacyColors.white,
       borderRadius: BorderRadius.circular(IconRadius.pill),
       child: InkWell(
         borderRadius: BorderRadius.circular(IconRadius.pill),
@@ -1073,7 +1082,7 @@ class _DropdownFilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(IconRadius.pill),
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
+              color: selected ? LegacyColors.primary : LegacyColors.border,
             ),
           ),
           child: Row(
@@ -1084,14 +1093,18 @@ class _DropdownFilterChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? AppColors.primary : AppColors.textPrimary,
+                  color: selected
+                      ? LegacyColors.primary
+                      : LegacyColors.textPrimary,
                 ),
               ),
               const SizedBox(width: 3),
               Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 16,
-                color: selected ? AppColors.primary : AppColors.textSecondary,
+                color: selected
+                    ? LegacyColors.primary
+                    : LegacyColors.textSecondary,
               ),
             ],
           ),
@@ -1117,7 +1130,7 @@ class _IconToggleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primary : AppColors.white,
+      color: selected ? LegacyColors.primary : LegacyColors.white,
       borderRadius: BorderRadius.circular(IconRadius.pill),
       child: InkWell(
         borderRadius: BorderRadius.circular(IconRadius.pill),
@@ -1127,7 +1140,7 @@ class _IconToggleChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(IconRadius.pill),
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
+              color: selected ? LegacyColors.primary : LegacyColors.border,
             ),
           ),
           child: Row(
@@ -1136,7 +1149,7 @@ class _IconToggleChip extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: selected ? AppColors.white : AppColors.textPrimary,
+                color: selected ? LegacyColors.white : LegacyColors.textPrimary,
               ),
               const SizedBox(width: 5),
               Text(
@@ -1144,7 +1157,9 @@ class _IconToggleChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? AppColors.white : AppColors.textPrimary,
+                  color: selected
+                      ? LegacyColors.white
+                      : LegacyColors.textPrimary,
                 ),
               ),
             ],
@@ -1171,9 +1186,9 @@ class _ViewModeToggle extends StatelessWidget {
     final content = Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: elevated ? AppColors.white : AppColors.fill,
+        color: elevated ? LegacyColors.white : LegacyColors.fill,
         borderRadius: BorderRadius.circular(IconRadius.md),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: LegacyColors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1181,16 +1196,16 @@ class _ViewModeToggle extends StatelessWidget {
           _segment(
             icon: Icons.grid_view_rounded,
             selected: !mapMode,
-            activeFill: AppColors.white,
-            activeIconColor: AppColors.textPrimary,
+            activeFill: LegacyColors.white,
+            activeIconColor: LegacyColors.textPrimary,
             onTap: () => onChanged(false),
           ),
           const SizedBox(width: 2),
           _segment(
             icon: Icons.map_outlined,
             selected: mapMode,
-            activeFill: AppColors.primary,
-            activeIconColor: AppColors.white,
+            activeFill: LegacyColors.primary,
+            activeIconColor: LegacyColors.white,
             onTap: () => onChanged(true),
           ),
         ],
@@ -1198,9 +1213,9 @@ class _ViewModeToggle extends StatelessWidget {
     );
     if (!elevated) return content;
     return Material(
-      color: AppColors.transparent,
+      color: LegacyColors.transparent,
       elevation: 3,
-      shadowColor: AppColors.shadowSubtle,
+      shadowColor: LegacyColors.shadowSubtle,
       borderRadius: BorderRadius.circular(IconRadius.md),
       child: content,
     );
@@ -1219,12 +1234,12 @@ class _ViewModeToggle extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? activeFill : AppColors.transparent,
+          color: selected ? activeFill : LegacyColors.transparent,
           borderRadius: BorderRadius.circular(IconRadius.sm),
-          boxShadow: selected && activeFill == AppColors.white
+          boxShadow: selected && activeFill == LegacyColors.white
               ? const [
                   BoxShadow(
-                    color: AppColors.shadowSubtle,
+                    color: LegacyColors.shadowSubtle,
                     blurRadius: 4,
                     offset: Offset(0, 1),
                   ),
@@ -1234,7 +1249,7 @@ class _ViewModeToggle extends StatelessWidget {
         child: Icon(
           icon,
           size: 16,
-          color: selected ? activeIconColor : AppColors.textSecondary,
+          color: selected ? activeIconColor : LegacyColors.textSecondary,
         ),
       ),
     );

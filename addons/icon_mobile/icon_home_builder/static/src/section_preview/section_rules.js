@@ -26,8 +26,6 @@ export const FAMILIES = {
     product_carousel: "cards",
     compact_product_carousel: "cards",
     recommended_products: "cards",
-    recently_viewed: "cards",
-    compact_recently_viewed: "cards",
     countdown_sale: "cards",
     video_carousel: "cards",
     product_grid: "grid",
@@ -325,14 +323,11 @@ export function schedule(data) {
 }
 
 /**
- * Recently-viewed is filled from the customer's own history, so whether it
- * appears cannot be known from the builder at all. Saying so is better than
- * drawing a confident preview of something that may never show.
+ * Recommended products are chosen on the phone, so whether the section appears
+ * cannot be known from the builder at all. Saying so is better than drawing a
+ * confident preview of something that may never show.
  */
 export function personalNote(data) {
-    if (data.section_type === "recently_viewed") {
-        return _t("Each customer sees their own recently viewed phones. It is hidden for anyone who has not looked at one yet.");
-    }
     if (data.section_type === "recommended_products") {
         return _t("The app chooses these phones itself, from what sells best. There is nothing to pick here — the heading and the styling below are what you control.");
     }

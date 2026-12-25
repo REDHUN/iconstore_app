@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'core/app_prefs.dart';
 import 'core/di/service_locator.dart';
-import 'core/motion.dart';
-import 'core/theme.dart';
+import 'theme/theme.dart';
 import 'screens/chat_thread/chat_thread_screen.dart';
 import 'screens/jobs/jobs_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
@@ -27,15 +27,21 @@ export 'screens/shell/main_shell_screen.dart' show MainShell;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   setupDependencies();
+  // Not awaited: it only clears a key this version stopped writing, and
+  // nothing on screen waits on it.
+  unawaited(AppPrefs.dropRetiredKeys());
   await resolve<PushNotificationService>().initialize();
+  // The system bars take their colours from the palette too, so a re-brand
+  // reaches the very edges of the screen.
+  const palette = AppPalette.midnightNavyTangerineLight;
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: AppColors.transparent,
+    SystemUiOverlayStyle(
+      statusBarColor: AppPalette.transparent,
       statusBarIconBrightness: Brightness.dark,
       statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.background,
+      systemNavigationBarColor: palette.surface,
       systemNavigationBarIconBrightness: Brightness.dark,
-      systemNavigationBarDividerColor: AppColors.border,
+      systemNavigationBarDividerColor: palette.borderHairline,
     ),
   );
   runApp(
@@ -121,17 +127,21 @@ class _IconAppState extends State<IconApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      scaffoldMessengerKey: _messengerKey,
-      title: 'iCON',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      darkTheme: buildDarkTheme(),
-      themeMode: ThemeMode.light,
-      home: ChangeNotifierProvider(
-        create: (_) => LauncherViewModel()..init(),
-        child: const _LauncherView(),
+    // [AppThemeScope] holds the live palette. In a release build that is
+    // always Midnight navy & tangerine; in a debug build it can be cycled,
+    // which is how we check that no screen has grown a colour of its own.
+    return AppThemeScope(
+      builder: (context, theme) => MaterialApp(
+        navigatorKey: _navigatorKey,
+        scaffoldMessengerKey: _messengerKey,
+        title: 'iCON',
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        themeMode: ThemeMode.light,
+        home: ChangeNotifierProvider(
+          create: (_) => LauncherViewModel()..init(),
+          child: const _LauncherView(),
+        ),
       ),
     );
   }
@@ -158,9 +168,9 @@ class _LauncherView extends StatelessWidget {
     }
 
     return AnimatedSwitcher(
-      duration: motionOf(context, Motion.screen),
-      switchInCurve: Motion.enter,
-      switchOutCurve: Motion.enter,
+      duration: AppMotion.of(context, AppMotion.screen),
+      switchInCurve: AppMotion.curve,
+      switchOutCurve: AppMotion.curve,
       child: KeyedSubtree(key: ValueKey(screen.runtimeType), child: screen),
     );
   }

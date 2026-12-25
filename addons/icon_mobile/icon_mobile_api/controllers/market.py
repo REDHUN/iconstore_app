@@ -10,7 +10,7 @@ from odoo.fields import Domain
 from odoo.http import request
 
 from .base import (API_PREFIX, ApiError, api_route, base_url, date_str, datetime_str, money,
-                   ser_brand, selection_label, to_int)
+                   ser_brand, selection_label, to_float, to_int)
 
 PAGE_SIZE = 20
 DEFAULT_RADIUS_KM = 25
@@ -24,13 +24,6 @@ AUTO_HIDE_REPORTS = 5
 PUBLIC_STATES = ('active', 'sold')
 SORTS = {'newest': 'published_at desc, id desc', 'price_asc': 'price asc, id desc', 'price_desc': 'price desc, id desc'}
 PHONE_RE = re.compile(r'^[6-9]\d{9}$')
-
-
-def to_float(value, default=None):
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
 
 
 def _centre(payload):

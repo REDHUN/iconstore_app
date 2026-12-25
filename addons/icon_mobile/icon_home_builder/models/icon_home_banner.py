@@ -38,7 +38,6 @@ class IconStoreBanner(models.Model):
     max_price = fields.Float('Max Price')
     phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Condition / Phone Type')
     search_query = fields.Char('Search Query')

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../state/market_state.dart';
 
 /// 5-slot marketplace bottom navigation bar with central lime Sell CTA button.
@@ -23,8 +23,8 @@ class MarketBottomBar extends StatelessWidget {
     final unread = context.select<MarketState, int>((m) => m.unread);
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        color: LegacyColors.white,
+        border: Border(top: BorderSide(color: LegacyColors.border)),
       ),
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
       child: SizedBox(
@@ -38,10 +38,10 @@ class MarketBottomBar extends StatelessWidget {
                 child: Tooltip(
                   message: 'Post an ad',
                   child: Material(
-                    color: AppColors.accent,
+                    color: LegacyColors.accent,
                     shape: const CircleBorder(),
                     elevation: 2,
-                    shadowColor: AppColors.primary.withValues(alpha: 0.35),
+                    shadowColor: LegacyColors.primary.withValues(alpha: 0.35),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () {
@@ -54,7 +54,7 @@ class MarketBottomBar extends StatelessWidget {
                         child: Icon(
                           Icons.add_rounded,
                           size: 28,
-                          color: AppColors.primary,
+                          color: LegacyColors.primary,
                         ),
                       ),
                     ),
@@ -72,10 +72,10 @@ class MarketBottomBar extends StatelessWidget {
 
   Widget _tab(int i, IconData icon, String label, {int badge = 0}) {
     final selected = index == i;
-    final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final color = selected ? LegacyColors.primary : LegacyColors.textSecondary;
     return Expanded(
       child: Material(
-        color: AppColors.transparent,
+        color: LegacyColors.transparent,
         child: InkWell(
           onTap: () => onSelect(i),
           child: Column(
@@ -95,13 +95,13 @@ class MarketBottomBar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: LegacyColors.primary,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           badge > 9 ? '9+' : '$badge',
                           style: const TextStyle(
-                            color: AppColors.accent,
+                            color: LegacyColors.accent,
                             fontSize: 9.5,
                             fontWeight: FontWeight.w700,
                           ),

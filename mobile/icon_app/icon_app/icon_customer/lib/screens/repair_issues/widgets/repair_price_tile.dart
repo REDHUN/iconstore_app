@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
 import '../../repair_landing/widgets/repair_issue_visual.dart';
 import '../../repair_landing/widgets/repair_step_progress.dart';
@@ -27,7 +27,7 @@ class RepairPriceTile extends StatelessWidget {
     final desc = '${issue['description'] ?? ''}'.trim();
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.background,
+      backgroundColor: LegacyColors.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -47,7 +47,7 @@ class RepairPriceTile extends StatelessWidget {
                     height: 48,
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppColors.imageBackground,
+                      color: LegacyColors.imageBackground,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
@@ -61,7 +61,7 @@ class RepairPriceTile extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: LegacyColors.textPrimary,
                       ),
                     ),
                   ),
@@ -74,7 +74,7 @@ class RepairPriceTile extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: AppColors.textSecondary,
+                    color: LegacyColors.textSecondary,
                   ),
                 ),
               ],
@@ -86,7 +86,7 @@ class RepairPriceTile extends StatelessWidget {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
+                    color: LegacyColors.primarySoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -94,7 +94,7 @@ class RepairPriceTile extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
+                      color: LegacyColors.primary,
                     ),
                   ),
                 ),
@@ -129,11 +129,11 @@ class RepairPriceTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: AppColors.white,
+        color: LegacyColors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? LegacyColors.primary : LegacyColors.border,
             width: selected ? 1.8 : 1,
           ),
         ),
@@ -155,7 +155,7 @@ class RepairPriceTile extends StatelessWidget {
                       height: 54,
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: AppColors.imageBackground,
+                        color: LegacyColors.imageBackground,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Center(
@@ -182,7 +182,7 @@ class RepairPriceTile extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: LegacyColors.textPrimary,
                                   ),
                                 ),
                               ),
@@ -194,7 +194,7 @@ class RepairPriceTile extends StatelessWidget {
                                   child: Icon(
                                     Icons.info_outline_rounded,
                                     size: 16,
-                                    color: AppColors.textSecondary,
+                                    color: LegacyColors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -212,7 +212,7 @@ class RepairPriceTile extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                    color: LegacyColors.textPrimary,
                                   ),
                                 ),
                                 if (compare > price)
@@ -220,9 +220,10 @@ class RepairPriceTile extends StatelessWidget {
                                     inr(compare),
                                     style: const TextStyle(
                                       fontSize: 12.5,
-                                      color: AppColors.textSecondary,
+                                      color: LegacyColors.textSecondary,
                                       decoration: TextDecoration.lineThrough,
-                                      decorationColor: AppColors.textSecondary,
+                                      decorationColor:
+                                          LegacyColors.textSecondary,
                                     ),
                                   ),
                                 if (discountPct > 0)
@@ -232,7 +233,7 @@ class RepairPriceTile extends StatelessWidget {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.successSoft,
+                                      color: LegacyColors.successSoft,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -240,7 +241,7 @@ class RepairPriceTile extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.success,
+                                        color: LegacyColors.success,
                                       ),
                                     ),
                                   ),
@@ -253,7 +254,7 @@ class RepairPriceTile extends StatelessWidget {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.primarySoft,
+                                color: LegacyColors.primarySoft,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: const Text(
@@ -261,7 +262,7 @@ class RepairPriceTile extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.primary,
+                                  color: LegacyColors.primary,
                                 ),
                               ),
                             ),
@@ -276,10 +277,12 @@ class RepairPriceTile extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.primary : AppColors.white,
+                        color: selected
+                            ? LegacyColors.primary
+                            : LegacyColors.white,
                         borderRadius: BorderRadius.circular(11),
                         border: Border.all(
-                          color: AppColors.primary,
+                          color: LegacyColors.primary,
                           width: 1.2,
                         ),
                       ),
@@ -290,7 +293,7 @@ class RepairPriceTile extends StatelessWidget {
                             const Icon(
                               Icons.check_rounded,
                               size: 14,
-                              color: AppColors.accent,
+                              color: LegacyColors.accent,
                             ),
                             const SizedBox(width: 4),
                           ],
@@ -300,8 +303,8 @@ class RepairPriceTile extends StatelessWidget {
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: selected
-                                  ? AppColors.white
-                                  : AppColors.primary,
+                                  ? LegacyColors.white
+                                  : LegacyColors.primary,
                             ),
                           ),
                         ],
@@ -316,13 +319,17 @@ class RepairPriceTile extends StatelessWidget {
                     horizontal: 12,
                     vertical: 7,
                   ),
-                  color: selected ? AppColors.primary : AppColors.primarySoft,
+                  color: selected
+                      ? LegacyColors.primary
+                      : LegacyColors.primarySoft,
                   child: Row(
                     children: [
                       Icon(
                         Icons.verified_outlined,
                         size: 14,
-                        color: selected ? AppColors.accent : AppColors.primary,
+                        color: selected
+                            ? LegacyColors.accent
+                            : LegacyColors.primary,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -337,8 +344,8 @@ class RepairPriceTile extends StatelessWidget {
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                             color: selected
-                                ? AppColors.white
-                                : AppColors.primary,
+                                ? LegacyColors.white
+                                : LegacyColors.primary,
                           ),
                         ),
                       ),

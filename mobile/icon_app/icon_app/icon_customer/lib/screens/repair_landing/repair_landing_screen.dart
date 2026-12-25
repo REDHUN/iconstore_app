@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/design.dart';
 import '../account/account_screen.dart';
 import '../login/login_screen.dart';
@@ -139,7 +139,7 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
   Widget build(BuildContext context) {
     return Consumer<RepairLandingViewModel>(
       builder: (context, vm, _) => Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: LegacyColors.background,
         body: SafeArea(
           bottom: false,
           child: ListView(

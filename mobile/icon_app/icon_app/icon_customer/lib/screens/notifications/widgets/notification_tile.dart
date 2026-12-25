@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Notification row with unread emphasis and optional tap navigation.
 class NotificationTile extends StatelessWidget {
@@ -14,11 +14,11 @@ class NotificationTile extends StatelessWidget {
     final unread = notification['is_read'] != true;
     final body = notification['body'];
     return Material(
-      color: AppColors.white,
+      color: LegacyColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: unread ? AppColors.primary : AppColors.border,
+          color: unread ? LegacyColors.primary : LegacyColors.border,
           width: unread ? 1.5 : 1,
         ),
       ),
@@ -34,13 +34,15 @@ class NotificationTile extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: unread ? AppColors.primary : AppColors.imageBackground,
+                  color: unread
+                      ? LegacyColors.primary
+                      : LegacyColors.imageBackground,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.notifications_none,
                   size: 18,
-                  color: unread ? AppColors.accent : AppColors.primary,
+                  color: unread ? LegacyColors.accent : LegacyColors.primary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -62,7 +64,7 @@ class NotificationTile extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 13,
                           height: 1.4,
-                          color: AppColors.textSecondary,
+                          color: LegacyColors.textSecondary,
                         ),
                       ),
                     ],

@@ -5,7 +5,7 @@ import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/design/icon_product.dart';
 import '../../../common/widgets/store_product_widgets.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/wishlist_controller.dart';
 import 'wishlist_card.dart';
@@ -77,6 +77,7 @@ class VideoCarouselSection extends StatelessWidget {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
+                    tooltip: 'Close video',
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -96,12 +97,12 @@ class VideoCarouselSection extends StatelessWidget {
                           fit: BoxFit.cover,
                           bleed: true,
                         ),
-                        Container(color: AppColors.black26),
+                        Container(color: LegacyColors.black26),
                         const Center(
                           child: Icon(
                             Icons.play_circle_filled_rounded,
                             size: 56,
-                            color: AppColors.white,
+                            color: LegacyColors.white,
                           ),
                         ),
                       ],
@@ -185,7 +186,6 @@ class VideoCarouselSection extends StatelessWidget {
                 product: product,
                 style: IconProductCardStyle.video,
                 heroScope: scope,
-                showCartAction: rawProduct is Map,
                 wishlisted: favourited,
                 onWishlist: rawProduct is Map ? toggle : null,
                 videoDuration: duration,

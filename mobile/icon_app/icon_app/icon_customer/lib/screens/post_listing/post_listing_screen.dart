@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/animations/animated_success_view.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/marketplace_widgets.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/format.dart';
 import '../../state/auth_state.dart';
 import '../location_picker/location_picker_screen.dart';
@@ -65,7 +65,7 @@ class _PostListingViewState extends State<_PostListingView> {
 
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: LegacyColors.white,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -134,7 +134,7 @@ class _PostListingViewState extends State<_PostListingView> {
     final picked = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.white,
+      backgroundColor: LegacyColors.white,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -166,7 +166,9 @@ class _PostListingViewState extends State<_PostListingView> {
     }
     final title = vm.titleController.text.trim();
     final price =
-        int.tryParse(vm.priceController.text.replaceAll(RegExp(r'[^0-9]'), '')) ??
+        int.tryParse(
+          vm.priceController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+        ) ??
         0;
     final placeName = vm.place?.name ?? '';
     final nav = Navigator.of(context);
@@ -235,7 +237,7 @@ class _PostListingViewState extends State<_PostListingView> {
                       selected: vm.model != null,
                       trailing: const Icon(
                         Icons.chevron_right,
-                        color: AppColors.textSecondary,
+                        color: LegacyColors.textSecondary,
                       ),
                       onTap: _pickModel,
                     ),
@@ -289,8 +291,8 @@ class _PostListingViewState extends State<_PostListingView> {
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_off,
                             color: vm.condition == e.key
-                                ? AppColors.primary
-                                : AppColors.textDisabled,
+                                ? LegacyColors.primary
+                                : LegacyColors.textDisabled,
                           ),
                           onTap: () => vm.setCondition(e.key),
                         ),
@@ -401,7 +403,7 @@ class _PostListingViewState extends State<_PostListingView> {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.45,
-                        color: AppColors.textSecondary,
+                        color: LegacyColors.textSecondary,
                       ),
                     ),
                   ],
@@ -439,7 +441,7 @@ class _PostListingViewState extends State<_PostListingView> {
             hint,
             style: const TextStyle(
               fontSize: 12.5,
-              color: AppColors.textSecondary,
+              color: LegacyColors.textSecondary,
             ),
           ),
         ],
@@ -453,8 +455,8 @@ class _PostListingViewState extends State<_PostListingView> {
         dense: true,
         title: Text(label, style: const TextStyle(fontSize: 14.5)),
         value: value,
-        activeThumbColor: AppColors.accent,
-        activeTrackColor: AppColors.primary,
+        activeThumbColor: LegacyColors.accent,
+        activeTrackColor: LegacyColors.primary,
         onChanged: onChanged,
       );
 }

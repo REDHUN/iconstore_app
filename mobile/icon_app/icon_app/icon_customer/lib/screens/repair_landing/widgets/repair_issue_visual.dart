@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Shared repair issue label formatting, fallback icon resolution, and image rendering.
 class RepairIssueVisual extends StatelessWidget {
@@ -16,7 +16,7 @@ class RepairIssueVisual extends StatelessWidget {
     required this.issue,
     this.size = 44,
     this.iconSize = 22,
-    this.iconColor = AppColors.primary,
+    this.iconColor = LegacyColors.primary,
     this.radius = 12,
   });
 

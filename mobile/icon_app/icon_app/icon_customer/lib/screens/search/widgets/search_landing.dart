@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart' show AppHaptics;
-import '../../../common/widgets/design/icon_merchandising.dart';
-import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/design.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 
-/// Landing state of Search showing recent query history and suggested popular brands.
+/// Search before anything has been typed: what this shopper looked for last,
+/// and what everyone looks for.
 class SearchLanding extends StatelessWidget {
   final List<String> recentSearches;
   final List<String> suggestedBrands;
@@ -22,50 +22,72 @@ class SearchLanding extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = context.text;
+
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(
-        top: IconSpace.xl,
-        bottom: IconSpace.section,
+        top: AppSpacing.s24,
+        bottom: AppSpacing.section,
       ),
       children: [
         if (recentSearches.isNotEmpty) ...[
-          IconSectionHeader(
-            'Recent searches',
+          SectionHeader(
+            title: 'Recent searches',
             actionLabel: 'Clear',
             onAction: onClearHistory,
           ),
-          const SizedBox(height: IconSpace.sm),
+          const SizedBox(height: AppSpacing.s8),
           for (final q in recentSearches)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.history_rounded, size: IconSize.icon),
-              title: Text(q, style: IconType.body),
-              trailing: const Icon(
-                Icons.north_west_rounded,
-                size: IconSize.iconSm,
-              ),
+            AppPressable(
               onTap: () {
                 AppHaptics.tap();
                 onSelectQuery(q);
               },
+              semanticLabel: 'Search again for $q',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                  vertical: AppSpacing.s12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.history_rounded,
+                      size: AppSize.icon,
+                      color: colors.textTertiary,
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: Text(
+                        q,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.body,
+                      ),
+                    ),
+                    Icon(
+                      Icons.north_west_rounded,
+                      size: AppSize.iconSm,
+                      color: colors.textTertiary,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          const SizedBox(height: IconSpace.section),
+          const SizedBox(height: AppSpacing.section),
         ],
-        const IconSectionHeader('Popular searches'),
-        const SizedBox(height: IconSpace.heading),
+        const SectionHeader(title: 'Popular searches', onAction: null),
+        const SizedBox(height: AppSpacing.heading),
         Padding(
-          padding: IconSpace.screenH,
+          padding: AppSpacing.pageH,
           child: Wrap(
-            spacing: IconSpace.sm,
-            runSpacing: IconSpace.sm,
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s8,
             children: [
               for (final s in suggestedBrands)
-                IconBrandChip(
-                  label: s,
-                  selected: false,
-                  onTap: () => onSelectQuery(s),
-                ),
+                AppFilterChip(label: s, onTap: () => onSelectQuery(s)),
             ],
           ),
         ),

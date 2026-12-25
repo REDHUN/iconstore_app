@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/animations/animated_button.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/motion.dart';
 
 /// Top bar of the onboarding flow showing the iCON mark and conditional Skip action.
@@ -24,7 +24,7 @@ class OnboardingTopBar extends StatelessWidget {
           'assets/branding/icon_logo.png',
           height: 22,
           filterQuality: FilterQuality.high,
-          color: AppColors.textPrimary,
+          color: LegacyColors.textPrimary,
           semanticLabel: 'iCON',
         ),
         const Spacer(),

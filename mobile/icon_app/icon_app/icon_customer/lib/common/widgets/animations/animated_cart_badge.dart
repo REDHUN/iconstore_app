@@ -16,7 +16,7 @@ class AnimatedCartBadge extends StatefulWidget {
     super.key,
     required this.count,
     this.background = IconBrand.warm,
-    this.foreground = AppColors.white,
+    this.foreground = LegacyColors.white,
   });
 
   @override
@@ -73,7 +73,7 @@ class _AnimatedCartBadgeState extends State<AnimatedCartBadge>
           decoration: BoxDecoration(
             color: widget.background,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: AppColors.white, width: 1.5),
+            border: Border.all(color: LegacyColors.white, width: 1.5),
           ),
           child: Text(
             widget.count > 99 ? '99+' : '${widget.count}',

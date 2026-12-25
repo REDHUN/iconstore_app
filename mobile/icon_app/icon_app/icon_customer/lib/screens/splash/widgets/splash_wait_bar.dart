@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/motion.dart';
 
 /// Slim progress bar shown beneath the splash mark when startup runs slow.
@@ -23,8 +23,8 @@ class SplashWaitBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: still ? 0.35 : null,
             minHeight: 3,
-            backgroundColor: AppColors.accentSoft,
-            valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            backgroundColor: LegacyColors.accentSoft,
+            valueColor: const AlwaysStoppedAnimation(LegacyColors.primary),
           ),
         ),
       ),

@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../screens/login/login_screen.dart';
@@ -93,7 +93,7 @@ class ListingPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = Container(
-      color: AppColors.imageBackground,
+      color: LegacyColors.imageBackground,
       alignment: Alignment.center,
       child: LayoutBuilder(
         builder: (_, c) =>
@@ -135,7 +135,7 @@ class InspectedBadge extends StatelessWidget {
       vertical: compact ? 4 : 6,
     ),
     decoration: BoxDecoration(
-      color: AppColors.primary,
+      color: LegacyColors.primary,
       borderRadius: BorderRadius.circular(IconRadius.sm),
     ),
     child: Row(
@@ -144,13 +144,13 @@ class InspectedBadge extends StatelessWidget {
         Icon(
           Icons.verified_rounded,
           size: compact ? 11 : 14,
-          color: AppColors.accent,
+          color: LegacyColors.accent,
         ),
         SizedBox(width: compact ? 4 : 6),
         Text(
           'iCON inspected',
           style: IconType.badge.copyWith(
-            color: AppColors.white,
+            color: LegacyColors.white,
             fontSize: compact ? 9.5 : 12,
             letterSpacing: -0.1,
           ),
@@ -169,15 +169,15 @@ class _ConditionTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: AppColors.white.withValues(alpha: 0.94),
+      color: LegacyColors.white.withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(IconRadius.sm),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: LegacyColors.border),
     ),
     child: Text(
       label,
       style: IconType.badge.copyWith(
         fontSize: 10.5,
-        color: AppColors.textPrimary,
+        color: LegacyColors.textPrimary,
       ),
     ),
   );
@@ -197,12 +197,12 @@ class SaveHeart extends StatelessWidget {
     );
     return Material(
       color: dark
-          ? AppColors.black.withValues(alpha: 0.35)
-          : AppColors.white.withValues(alpha: 0.94),
+          ? LegacyColors.black.withValues(alpha: 0.35)
+          : LegacyColors.white.withValues(alpha: 0.94),
       shape: CircleBorder(
         side: dark
             ? BorderSide.none
-            : const BorderSide(color: AppColors.border),
+            : const BorderSide(color: LegacyColors.border),
       ),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -223,8 +223,8 @@ class SaveHeart extends StatelessWidget {
               key: ValueKey(saved),
               size: 16,
               color: saved
-                  ? AppColors.error
-                  : (dark ? AppColors.white : AppColors.primary),
+                  ? LegacyColors.error
+                  : (dark ? LegacyColors.white : LegacyColors.primary),
             ),
           ),
         ),
@@ -313,7 +313,7 @@ class ListingCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.scrimDark,
+                          color: LegacyColors.scrimDark,
                           borderRadius: BorderRadius.circular(IconRadius.sm),
                         ),
                         child: Row(
@@ -322,14 +322,14 @@ class ListingCard extends StatelessWidget {
                             const Icon(
                               Icons.photo_library_outlined,
                               size: 11,
-                              color: AppColors.white,
+                              color: LegacyColors.white,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               '${photoCount.toInt()}',
                               style: IconType.badge.copyWith(
                                 fontSize: 10.5,
-                                color: AppColors.white,
+                                color: LegacyColors.white,
                               ),
                             ),
                           ],
@@ -368,7 +368,7 @@ class ListingCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: IconType.caption.copyWith(
                 fontSize: 11.5,
-                color: AppColors.textSecondary,
+                color: LegacyColors.textSecondary,
               ),
             ),
           ],
@@ -377,7 +377,7 @@ class ListingCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.accentSoft,
+                color: LegacyColors.accentSoft,
                 borderRadius: BorderRadius.circular(IconRadius.sm),
               ),
               child: Row(
@@ -386,7 +386,7 @@ class ListingCard extends StatelessWidget {
                   const Icon(
                     Icons.check_rounded,
                     size: 11.5,
-                    color: AppColors.primary,
+                    color: LegacyColors.primary,
                   ),
                   const SizedBox(width: 3),
                   Text(
@@ -394,7 +394,7 @@ class ListingCard extends StatelessWidget {
                     style: IconType.badge.copyWith(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: LegacyColors.primary,
                     ),
                   ),
                 ],
@@ -407,7 +407,7 @@ class ListingCard extends StatelessWidget {
               const Icon(
                 Icons.place_outlined,
                 size: 12,
-                color: AppColors.textSecondary,
+                color: LegacyColors.textSecondary,
               ),
               const SizedBox(width: 3),
               Expanded(
@@ -423,7 +423,7 @@ class ListingCard extends StatelessWidget {
                 timeAgo(l['published_at'] as String?),
                 style: IconType.caption.copyWith(
                   fontSize: 11,
-                  color: AppColors.textSecondary,
+                  color: LegacyColors.textSecondary,
                   height: 1.2,
                 ),
               ),

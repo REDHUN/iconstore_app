@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../repositories/shop_repository.dart';
+import '../../state/store_condition_scope.dart';
+import 'search_filters.dart';
 
 /// Manages debounced product search, stale-response guarding, recent queries, and product visit logging.
 class SearchViewModel extends ChangeNotifier {
@@ -18,19 +20,31 @@ class SearchViewModel extends ChangeNotifier {
   ];
 
   final ShopRepository _repository;
+
+  /// The Store tab the search was opened from: searching "iPhone" on iCON
+  /// Renewed returns renewed iPhones, and on Brand New sealed ones. Empty
+  /// searches the whole catalogue, which is right for a search opened from
+  /// outside the Store.
+  final List<String> phoneTypes;
+
   final TextEditingController controller = TextEditingController();
 
   Timer? _timer;
   int _requestId = 0;
 
   List<dynamic>? _results;
+  SearchFilters _filters = const SearchFilters.empty();
   bool _loading = false;
   Object? _error;
   List<String> _recent = const [];
   bool _disposed = false;
 
-  SearchViewModel({String? initialQuery, ShopRepository? repository})
-    : _repository = repository ?? resolve<ShopRepository>() {
+  SearchViewModel({
+    String? initialQuery,
+    ShopRepository? repository,
+    List<String>? phoneTypes,
+  }) : phoneTypes = phoneTypes ?? resolve<StoreConditionScope>().types,
+       _repository = repository ?? resolve<ShopRepository>() {
     _loadRecent();
     final initial = initialQuery?.trim() ?? '';
     if (initial.isNotEmpty) {
@@ -39,7 +53,34 @@ class SearchViewModel extends ChangeNotifier {
     }
   }
 
-  List<dynamic>? get results => _results;
+  /// Everything the search returned, before the filters.
+  List<Map<String, dynamic>> get allResults => [
+    for (final r in _results ?? const []) Map<String, dynamic>.from(r as Map),
+  ];
+
+  /// What the shopper is looking at: the results the filters admit.
+  List<Map<String, dynamic>>? get results =>
+      _results == null ? null : allResults.where(_filters.admits).toList();
+
+  SearchFilters get filters => _filters;
+
+  set filters(SearchFilters value) {
+    _filters = value;
+    notifyListeners();
+  }
+
+  /// Options for one facet, counted over everything the search returned.
+  List<FacetOption> optionsFor(SearchFacet facet) =>
+      _filters.optionsFor(facet, allResults);
+
+  void toggleFilter(SearchFacet facet, String value) {
+    filters = _filters.toggle(facet, value);
+  }
+
+  void clearFilters() {
+    filters = const SearchFilters.empty();
+  }
+
   bool get loading => _loading;
   Object? get error => _error;
   List<String> get recent => _recent;
@@ -73,9 +114,15 @@ class SearchViewModel extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final data = await _repository.fetchProducts(query: q);
+      final data = await _repository.fetchProducts(
+        query: q,
+        phoneTypes: phoneTypes,
+      );
       if (_disposed || id != _requestId) return;
       _results = (data['items'] ?? const []) as List;
+      // A new query is a new set of phones, and a brand filter held over from
+      // the last one silently returns nothing.
+      _filters = const SearchFilters.empty();
       _loading = false;
       notifyListeners();
     } catch (e) {
@@ -112,10 +159,6 @@ class SearchViewModel extends ChangeNotifier {
     if (_disposed) return;
     _recent = const [];
     notifyListeners();
-  }
-
-  Future<void> recordProductVisit(Map<String, dynamic> product) async {
-    await _repository.recordRecentProduct(product);
   }
 
   @override

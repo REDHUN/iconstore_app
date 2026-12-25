@@ -1,13 +1,24 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 class CartItem {
+  /// The product.product (variant) that is ordered. Never a product.template:
+  /// the id sequences overlap, so a template id here silently resolves to an
+  /// unrelated variant on the server.
   final int productId;
+
+  /// The product.template the line came from, sent with the order so the
+  /// server can refuse a pair that does not belong together.
+  final int? templateId;
   final String name;
   final String? image;
   final double price;
   int qty;
   CartItem({
     required this.productId,
+    this.templateId,
     required this.name,
     this.image,
     required this.price,
@@ -30,6 +41,21 @@ class ExchangeSelection {
 }
 
 class CartState extends ChangeNotifier {
+  String? _checkoutPayload;
+  String? _checkoutKey;
+
+  String checkoutKey(Map<String, dynamic> payload) {
+    final encoded = jsonEncode(payload);
+    if (encoded != _checkoutPayload) {
+      final random = Random.secure();
+      _checkoutKey = base64UrlEncode(
+        List.generate(24, (_) => random.nextInt(256)),
+      );
+      _checkoutPayload = encoded;
+    }
+    return _checkoutKey!;
+  }
+
   final List<CartItem> items = [];
   ExchangeSelection? _exchange;
 
@@ -97,6 +123,8 @@ class CartState extends ChangeNotifier {
   }
 
   void clear() {
+    _checkoutPayload = null;
+    _checkoutKey = null;
     items.clear();
     _exchange = null;
     notifyListeners();

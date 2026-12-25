@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
-import '../../../core/design.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 
-/// The reassurance block: warranty, replacement window, delivery and, when the
+/// ─────────────────────────────────────────────────────────────────────────────
+/// The assurance row: warranty, replacement window, delivery and, when the
 /// backend reports one, battery health.
 ///
-/// One card holding a two-column grid, rather than three separate bordered
-/// tiles in a row. Three cards side by side gave each promise about a third of
-/// the screen, which forced every label to wrap mid-phrase; a single card lets
-/// each line run its natural width and keeps the page to one card rhythm.
+/// The same row the home page shows, in the same component, so a promise made
+/// on the shelf is the identical promise on the page it opens. The warranty
+/// length is the catalogue's own `warranty_months` and is never written into
+/// this file — the bug this replaces had the page saying six months under a
+/// home page that said twelve.
+/// ─────────────────────────────────────────────────────────────────────────────
 class ProductIncludedTiles extends StatelessWidget {
   final int warrantyMonths;
   final String? batteryHealth;
@@ -22,71 +25,40 @@ class ProductIncludedTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
+    final battery = batteryHealth?.trim();
 
-    final items = <(IconData, String)>[
+    final items = <({IconData icon, String label})>[
       if (warrantyMonths > 0)
         (
-          Icons.verified_user_outlined,
-          '$warrantyMonths-month warranty',
+          icon: TrustRow.glyphFor('warranty'),
+          label: '$warrantyMonths-month warranty',
         ),
-      (Icons.autorenew_rounded, '7-day replacement'),
-      (Icons.local_shipping_outlined, 'Free delivery'),
-      if (batteryHealth != null && batteryHealth!.trim().isNotEmpty)
-        (Icons.battery_full_rounded, '$batteryHealth battery health'),
+      (icon: TrustRow.glyphFor('returns'), label: '7-day replacement'),
+      (icon: TrustRow.glyphFor('delivery'), label: 'Free delivery'),
+      if (battery != null && battery.isNotEmpty)
+        (icon: TrustRow.glyphFor('battery'), label: '$battery battery health'),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
 
-    Widget cell((IconData, String) item) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(item.$1, size: 17, color: AppColors.primary),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Text(
-            item.$2,
-            style: const TextStyle(
-              fontSize: 12.5,
-              height: 1.3,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
-      ],
-    );
+    // Three across is what the design shows and what a 360 dp phone can
+    // hold. A fourth promise — battery health, when the catalogue reports
+    // one — would squeeze all four to 82 dp each, which truncates
+    // "6-month warranty" to something nobody can read, so four become two
+    // rows of two instead of one row of four.
+    final rows = items.length == 4
+        ? [items.sublist(0, 2), items.sublist(2)]
+        : [
+            for (var i = 0; i < items.length; i += 3)
+              items.sublist(i, i + 3 > items.length ? items.length : i + 3),
+          ];
 
-    final rows = <Widget>[];
-    for (var i = 0; i < items.length; i += 2) {
-      final second = i + 1 < items.length ? items[i + 1] : null;
-      rows.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: cell(items[i])),
-            const SizedBox(width: 12),
-            // An odd final item keeps its column rather than stretching
-            // across both, so the grid stays a grid.
-            Expanded(
-              child: second == null ? const SizedBox.shrink() : cell(second),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: d.card,
-        borderRadius: BorderRadius.circular(IconRadius.xxl),
-        border: Border.all(color: d.border),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const SizedBox(height: 14),
-            rows[i],
+            if (i > 0) const SizedBox(height: AppSpacing.s16),
+            TrustRow(items: rows[i]),
           ],
         ],
       ),

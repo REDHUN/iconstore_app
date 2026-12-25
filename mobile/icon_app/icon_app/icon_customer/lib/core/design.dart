@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'colors/app_colors.dart';
+import 'colors/legacy_colors.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// iCON design system — colour aliases delegated to [AppColors], plus type,
+/// iCON design system — colour aliases delegated to [LegacyColors], plus type,
 /// spacing, radius and elevation.
 /// ─────────────────────────────────────────────────────────────────────────────
 
@@ -12,44 +12,44 @@ class IconPalette {
   const IconPalette._();
 
   // ── Brand ──────────────────────────────────────────────────────────────────
-  static const primary = AppColors.primary;
-  static const primaryDeep = AppColors.primaryDeep;
-  static const primarySoft = AppColors.primarySoft;
-  static const accent = AppColors.accent;
-  static const accentSoft = AppColors.accentSoft;
+  static const primary = LegacyColors.primary;
+  static const primaryDeep = LegacyColors.primaryDeep;
+  static const primarySoft = LegacyColors.primarySoft;
+  static const accent = LegacyColors.accent;
+  static const accentSoft = LegacyColors.accentSoft;
 
   // ── Surfaces ───────────────────────────────────────────────────────────────
-  static const background = AppColors.background;
-  static const card = AppColors.card;
-  static const imageBackground = AppColors.imageBackground;
-  static const fill = AppColors.fill;
+  static const background = LegacyColors.background;
+  static const card = LegacyColors.card;
+  static const imageBackground = LegacyColors.imageBackground;
+  static const fill = LegacyColors.fill;
 
   // ── Content ────────────────────────────────────────────────────────────────
-  static const textPrimary = AppColors.textPrimary;
-  static const textSecondary = AppColors.textSecondary;
-  static const textDisabled = AppColors.textDisabled;
-  static const onPrimary = AppColors.onPrimary;
-  static const onAccent = AppColors.onAccent;
+  static const textPrimary = LegacyColors.textPrimary;
+  static const textSecondary = LegacyColors.textSecondary;
+  static const textDisabled = LegacyColors.textDisabled;
+  static const onPrimary = LegacyColors.onPrimary;
+  static const onAccent = LegacyColors.onAccent;
 
   // ── Lines ──────────────────────────────────────────────────────────────────
-  static const border = AppColors.border;
-  static const divider = AppColors.divider;
+  static const border = LegacyColors.border;
+  static const divider = LegacyColors.divider;
 
   // ── Status ─────────────────────────────────────────────────────────────────
-  static const success = AppColors.success;
-  static const successSoft = AppColors.successSoft;
-  static const error = AppColors.error;
-  static const errorSoft = AppColors.errorSoft;
-  static const warning = AppColors.warning;
-  static const warningSoft = AppColors.warningSoft;
+  static const success = LegacyColors.success;
+  static const successSoft = LegacyColors.successSoft;
+  static const error = LegacyColors.error;
+  static const errorSoft = LegacyColors.errorSoft;
+  static const warning = LegacyColors.warning;
+  static const warningSoft = LegacyColors.warningSoft;
 
   // ── Dark mode ──────────────────────────────────────────────────────────────
-  static const darkBackground = AppColors.darkBackground;
-  static const darkCard = AppColors.darkCard;
-  static const darkImageBackground = AppColors.darkImageBackground;
-  static const darkBorder = AppColors.darkBorder;
-  static const darkTextPrimary = AppColors.darkTextPrimary;
-  static const darkTextSecondary = AppColors.darkTextSecondary;
+  static const darkBackground = LegacyColors.darkBackground;
+  static const darkCard = LegacyColors.darkCard;
+  static const darkImageBackground = LegacyColors.darkImageBackground;
+  static const darkBorder = LegacyColors.darkBorder;
+  static const darkTextPrimary = LegacyColors.darkTextPrimary;
+  static const darkTextSecondary = LegacyColors.darkTextSecondary;
 }
 
 /// The 4 dp spacing scale. Every gap in the app is one of these.

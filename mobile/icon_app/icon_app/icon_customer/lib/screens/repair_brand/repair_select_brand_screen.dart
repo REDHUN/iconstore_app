@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../repositories/repair_repository.dart';
 import '../repair_landing/widgets/repair_issue_visual.dart';
@@ -107,7 +107,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
     }
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.background,
+      backgroundColor: LegacyColors.background,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -129,7 +129,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: LegacyColors.textPrimary,
                       ),
                     ),
                   ),
@@ -158,15 +158,19 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
                           label: Text(
                             RepairIssueVisual.shortLabel('${issue['name']}'),
                           ),
-                          selectedColor: AppColors.primary,
-                          backgroundColor: AppColors.white,
+                          selectedColor: LegacyColors.primary,
+                          backgroundColor: LegacyColors.white,
                           showCheckmark: false,
                           labelStyle: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: on ? AppColors.white : AppColors.textPrimary,
+                            color: on
+                                ? LegacyColors.white
+                                : LegacyColors.textPrimary,
                           ),
                           side: BorderSide(
-                            color: on ? AppColors.primary : AppColors.border,
+                            color: on
+                                ? LegacyColors.primary
+                                : LegacyColors.border,
                           ),
                           onSelected: (_) {
                             AppHaptics.tap();
@@ -208,7 +212,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
   Widget build(BuildContext context) {
     final visible = _filteredBrands;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: LegacyColors.background,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -243,7 +247,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
-                    color: AppColors.textPrimary,
+                    color: LegacyColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -251,7 +255,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
                   'Pick the device that needs a repair.',
                   style: TextStyle(
                     fontSize: 13.5,
-                    color: AppColors.textSecondary,
+                    color: LegacyColors.textSecondary,
                   ),
                 ),
                 if (_serviceSummary != null) ...[
@@ -275,7 +279,7 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: LegacyColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -304,7 +308,9 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
                     child: Center(
                       child: Text(
                         'No brands match "${_searchCtrl.text.trim()}".',
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: const TextStyle(
+                          color: LegacyColors.textSecondary,
+                        ),
                       ),
                     ),
                   )
@@ -367,10 +373,10 @@ class _BrandLogoCard extends StatelessWidget {
     final logo = brand['logo']?.toString();
     final name = '${brand['name']}';
     return Material(
-      color: AppColors.white,
+      color: LegacyColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: const BorderSide(color: LegacyColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -388,7 +394,7 @@ class _BrandLogoCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: LegacyColors.textPrimary,
                     ),
                   ),
                 ),

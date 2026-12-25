@@ -92,11 +92,11 @@ class IconHomeSection(models.Model):
     brand_ids = fields.Many2many('icon.device.brand', string='Brands')
     product_tmpl_ids = fields.Many2many(
         'product.template', string='Featured Products',
-        domain="[('phone_type', 'in', ('new', 'used', 'refurbished')), ('sale_ok', '=', True)]",
+        domain="[('phone_type', 'in', ('new', 'refurbished')), ('sale_ok', '=', True)]",
     )
     featured_product_id = fields.Many2one(
         'product.template', string='Main Featured Product', ondelete='set null',
-        domain="[('phone_type', 'in', ('new', 'used', 'refurbished')), ('sale_ok', '=', True)]",
+        domain="[('phone_type', 'in', ('new', 'refurbished')), ('sale_ok', '=', True)]",
         help='Primary hero product for Editorial Featured Collection or Featured Product Offer.',
     )
     media_id = fields.Many2one('icon.home.media', string='Media Asset', ondelete='set null')
@@ -169,7 +169,6 @@ class IconHomeSection(models.Model):
     action_max_price = fields.Float('Target Max Price')
     action_phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Target Condition')
     action_query = fields.Char('Target Search Query')
@@ -419,7 +418,7 @@ class IconHomeSectionItem(models.Model):
     brand_id = fields.Many2one('icon.device.brand', string='Brand', ondelete='set null')
     product_tmpl_id = fields.Many2one(
         'product.template', string='Product', ondelete='set null',
-        domain="[('phone_type', 'in', ('new', 'used', 'refurbished')), ('sale_ok', '=', True)]",
+        domain="[('phone_type', 'in', ('new', 'refurbished')), ('sale_ok', '=', True)]",
     )
     collection_id = fields.Many2one('icon.product.collection', string='Collection', ondelete='set null')
     banner_id = fields.Many2one('icon.store.banner', string='Banner', ondelete='set null')
@@ -438,7 +437,6 @@ class IconHomeSectionItem(models.Model):
     action_max_price = fields.Float('Max Price (₹)')
     action_phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Phone Type')
     action_query = fields.Char('Search Query')

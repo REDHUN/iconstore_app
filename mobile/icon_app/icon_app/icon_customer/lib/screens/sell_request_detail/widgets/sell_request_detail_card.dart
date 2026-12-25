@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/request_widgets.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
 
 /// Summary card for a sell request showing pricing, pickup/store info, and payout details.
@@ -66,7 +66,7 @@ class SellRequestDetailCard extends StatelessWidget {
                 'Final price',
                 request['final_price'] as num,
                 bold: true,
-                color: AppColors.success,
+                color: LegacyColors.success,
               ),
             const Divider(height: 24),
             DetailInfoRow(

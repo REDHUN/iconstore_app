@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../models/home_layout_model.dart';
 
@@ -20,12 +20,12 @@ class MixedCategoryGridSection extends StatelessWidget {
   });
 
   static const _fallbackPastels = [
-    AppColors.pastelLilac,
-    AppColors.pastelBlue,
-    AppColors.pastelMint,
-    AppColors.pastelPeach,
-    AppColors.accentSoft,
-    AppColors.pastelSlate,
+    LegacyColors.pastelLilac,
+    LegacyColors.pastelBlue,
+    LegacyColors.pastelMint,
+    LegacyColors.pastelPeach,
+    LegacyColors.accentSoft,
+    LegacyColors.pastelSlate,
   ];
 
   List<List<Map<String, dynamic>>> _buildRows() {

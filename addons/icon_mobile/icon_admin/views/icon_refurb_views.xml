@@ -18,7 +18,6 @@
                 <field name="name" string="Phone" width="280px"/>
                 <field name="phone_type" string="Type" widget="badge"
                        decoration-info="phone_type == 'new'"
-                       decoration-warning="phone_type == 'used'"
                        decoration-success="phone_type == 'refurbished'"
                        width="120px" optional="show"/>
                 <field name="device_model_id" string="Device Model" width="200px" optional="show"/>
@@ -45,7 +44,6 @@
                 <field name="device_model_id" string="Device Model"/>
                 <field name="default_code" string="Internal Reference"/>
                 <filter name="phone_new" string="New" domain="[('phone_type', '=', 'new')]"/>
-                <filter name="phone_used" string="Second-hand" domain="[('phone_type', '=', 'used')]"/>
                 <filter name="phone_refurbished" string="Refurbished" domain="[('phone_type', '=', 'refurbished')]"/>
                 <separator/>
                 <filter name="published" string="Published in the App" domain="[('is_published', '=', True)]"/>
@@ -74,7 +72,7 @@
         <field name="name">Store Phones</field>
         <field name="res_model">product.template</field>
         <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="domain">[('phone_type', 'in', ['new', 'refurbished'])]</field>
         <field name="search_view_id" ref="view_icon_admin_refurb_product_search"/>
         <!--
             Read-only for the same reason as icon_refurb's Store Phones action,
@@ -84,7 +82,7 @@
         <field name="context">{'create': False}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No phones in the store yet</p>
-            <p>Add one from <b>New Phones</b>, <b>Second-hand Phones</b> or <b>Refurbished Phones</b>, so it is
+            <p>Add one from <b>New Phones</b> or <b>Refurbished Phones</b>, so it is
                filed as the right kind. Each product carries Condition, Storage and Colour variants, and every
                physical unit is received with its IMEI as the serial number.</p>
         </field>
@@ -136,36 +134,6 @@
         <field name="act_window_id" ref="action_icon_admin_new_phone"/>
     </record>
 
-    <record id="action_icon_admin_used_phone" model="ir.actions.act_window">
-        <field name="name">Second-hand Phones</field>
-        <field name="res_model">product.template</field>
-        <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('phone_type', '=', 'used')]</field>
-        <field name="search_view_id" ref="view_icon_admin_refurb_product_search"/>
-        <field name="context">{'default_phone_type': 'used', 'default_type': 'consu',
-                               'default_is_storable': True, 'default_tracking': 'serial'}</field>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Create a second-hand phone listing</p>
-            <p>Pre-owned phones sold in the store with Condition, Storage and Colour variants and IMEI serial tracking.</p>
-        </field>
-    </record>
-    <record id="action_icon_admin_used_phone_view_list" model="ir.actions.act_window.view">
-        <field name="sequence">1</field>
-        <field name="view_mode">list</field>
-        <field name="view_id" ref="view_icon_admin_refurb_product_list"/>
-        <field name="act_window_id" ref="action_icon_admin_used_phone"/>
-    </record>
-    <record id="action_icon_admin_used_phone_view_kanban" model="ir.actions.act_window.view">
-        <field name="sequence">2</field>
-        <field name="view_mode">kanban</field>
-        <field name="act_window_id" ref="action_icon_admin_used_phone"/>
-    </record>
-    <record id="action_icon_admin_used_phone_view_form" model="ir.actions.act_window.view">
-        <field name="sequence">3</field>
-        <field name="view_mode">form</field>
-        <field name="act_window_id" ref="action_icon_admin_used_phone"/>
-    </record>
-
     <record id="action_icon_admin_refurbished_phone" model="ir.actions.act_window">
         <field name="name">Refurbished Phones</field>
         <field name="res_model">product.template</field>
@@ -210,7 +178,6 @@
             <field name="qc_state" position="after">
                 <field name="phone_type" string="Type" widget="badge"
                        decoration-info="phone_type == 'new'"
-                       decoration-warning="phone_type == 'used'"
                        decoration-success="phone_type == 'refurbished'"
                        optional="show"/>
                 <field name="imei2" string="IMEI 2" optional="hide"/>
@@ -230,7 +197,6 @@
             <search position="inside">
                 <separator/>
                 <filter name="icon_new_units" string="New Units" domain="[('phone_type', '=', 'new')]"/>
-                <filter name="icon_used_units" string="Second-hand Units" domain="[('phone_type', '=', 'used')]"/>
                 <filter name="icon_refurbished" string="Refurbished Units" domain="[('phone_type', '=', 'refurbished')]"/>
                 <separator/>
                 <filter name="icon_qc_pending" string="QC Pending" domain="[('qc_state', '=', 'pending')]"/>
@@ -253,11 +219,11 @@
         <field name="name">Device Units (IMEI)</field>
         <field name="res_model">stock.lot</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="domain">[('phone_type', 'in', ['new', 'refurbished'])]</field>
         <field name="context">{'display_complete': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No device units yet</p>
-            <p>Every store phone is tracked by its IMEI as a serial number. Second-hand and
+            <p>Every store phone is tracked by its IMEI as a serial number. Refurbished
                refurbished units also carry a grade, battery health and quality checklist. Units
                appear here when a receipt is validated.</p>
         </field>

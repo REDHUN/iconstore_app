@@ -1,0 +1,62 @@
+name: Odoo tests
+
+on:
+  push:
+    paths: ['addons/**', '.github/workflows/odoo-tests.yml']
+  pull_request:
+    paths: ['addons/**', '.github/workflows/odoo-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGUSER: odoo
+      PGPASSWORD: odoo
+      MODULES: icon_store,icon_mobile_api,icon_admin,icon_home_builder,icon_storage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: odoo/odoo
+          ref: '19.0'
+          path: odoo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: odoo/requirements.txt
+      - name: Install Odoo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libldap2-dev libsasl2-dev wkhtmltopdf
+          # websocket-client: without it Odoo skips the browser tours and still reports success
+          pip install -r odoo/requirements.txt websocket-client
+      - name: Install the modules and run their tests
+        run: |
+          set -o pipefail
+          python odoo/odoo-bin --addons-path=odoo/addons,addons/icon_mobile -d icon_ci -i "$MODULES" \
+            --without-demo=1 --test-enable --stop-after-init \
+            --test-tags /icon_base,/icon_buyback,/icon_repair,/icon_refurb,/icon_mobile_api,/icon_admin,/icon_home_builder,/icon_storage \
+            2>&1 | tee odoo.log
+      - name: The browser tours really ran
+        run: "! grep -iE 'websocket-client module is not installed|Chrome executable not found' odoo.log"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: odoo-log
+          path: odoo.log

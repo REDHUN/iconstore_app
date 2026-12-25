@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../repositories/shop_repository.dart';
+import '../../state/store_condition_scope.dart';
 
 /// Manages paginated product browsing, brand chips, sort selection, search query, and wishlist marks.
 class ProductListViewModel extends ChangeNotifier {
@@ -14,6 +15,11 @@ class ProductListViewModel extends ChangeNotifier {
   };
 
   final ShopRepository _repository;
+
+  /// The Store tab's conditions, so a listing opened from iCON Renewed pages
+  /// through renewed stock. Empty for a listing opened from outside the Store.
+  final List<String> phoneTypes;
+
   final int? categoryId;
   final String? categoryPhoneType;
   final int? collectionId;
@@ -61,7 +67,9 @@ class ProductListViewModel extends ChangeNotifier {
     String? initialSort,
     String? initialQuery,
     ShopRepository? repository,
-  }) : _phoneType = initialPhoneType,
+    List<String>? phoneTypes,
+  }) : phoneTypes = phoneTypes ?? resolve<StoreConditionScope>().types,
+       _phoneType = initialPhoneType,
        _brandId = initialBrandId,
        _minPrice = initialMinPrice,
        _maxPrice = initialMaxPrice,
@@ -126,6 +134,7 @@ class ProductListViewModel extends ChangeNotifier {
         maxPrice: _maxPrice,
         sort: _sort,
         phoneType: _phoneType,
+        phoneTypes: phoneTypes,
       );
       if (_disposed || req != _requestId) return;
       _items.addAll((data['items'] as List?) ?? const []);
@@ -166,10 +175,6 @@ class ProductListViewModel extends ChangeNotifier {
 
   void onSearchChanged() {
     notifyListeners();
-  }
-
-  Future<void> recordProductVisit(Map<String, dynamic> product) async {
-    await _repository.recordRecentProduct(product);
   }
 
   @override

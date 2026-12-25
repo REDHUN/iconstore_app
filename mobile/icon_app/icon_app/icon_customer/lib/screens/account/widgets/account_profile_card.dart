@@ -22,7 +22,7 @@ class AccountProfileCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: LegacyColors.primary,
         borderRadius: BorderRadius.circular(IconRadius.xxl),
       ),
       child: Column(
@@ -35,15 +35,18 @@ class AccountProfileCard extends StatelessWidget {
                 height: 52,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: AppColors.primarySoftDark,
+                  color: LegacyColors.primarySoftDark,
                   shape: BoxShape.circle,
                 ),
                 child: user == null || name.isEmpty
-                    ? const Icon(Icons.person_outline, color: AppColors.accent)
+                    ? const Icon(
+                        Icons.person_outline,
+                        color: LegacyColors.accent,
+                      )
                     : Text(
                         name.substring(0, 1).toUpperCase(),
                         style: const TextStyle(
-                          color: AppColors.accent,
+                          color: LegacyColors.accent,
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
                         ),
@@ -59,7 +62,7 @@ class AccountProfileCard extends StatelessWidget {
                           ? 'Welcome to iCON'
                           : (name.isEmpty ? 'iCON customer' : name),
                       style: const TextStyle(
-                        color: AppColors.white,
+                        color: LegacyColors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -70,7 +73,7 @@ class AccountProfileCard extends StatelessWidget {
                           ? 'Log in to track orders, pickups and repairs.'
                           : '+91 ${user?['phone'] ?? ''}',
                       style: const TextStyle(
-                        color: AppColors.mutedOnDark,
+                        color: LegacyColors.mutedOnDark,
                         fontSize: 13,
                       ),
                     ),
@@ -90,8 +93,8 @@ class AccountProfileCard extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.onAccent,
+                backgroundColor: LegacyColors.accent,
+                foregroundColor: LegacyColors.onAccent,
                 minimumSize: const Size.fromHeight(50),
               ),
               onPressed: onLogin,

@@ -1,0 +1,497 @@
+import 'package:flutter/material.dart';
+
+import '../../core/format.dart';
+import '../../core/product_condition.dart';
+import '../../theme/theme.dart';
+import 'app_surface.dart';
+import 'colour_swatch_picker.dart';
+import 'condition_line.dart';
+import 'heart_button.dart';
+import 'price_block.dart';
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// One phone, as every grid, rail and shelf in the app shows it.
+///
+/// It answers the questions the design exists to answer, in the order a shopper
+/// asks them: **which phone** (the photograph, given most of the card, with the
+/// discount called out in its corner), **what is it called**, **what condition**
+/// (a chip, colour-coded), **what price**, and then whatever the card can add —
+/// a rating, or the colours it comes in.
+///
+/// The name leads the block under the photo and the condition follows it. A
+/// condition read before the name made every card in a grid open with the same
+/// three or four words, and a shopper scanning for a phone had to read past
+/// them on each one.
+///
+/// There is no storage line. A card that said "128 GB" alongside a "From" price
+/// was promising a storage size at a price that belonged to a different one.
+///
+/// Prices stay bottom-aligned down a row, whatever the names above them do: the
+/// name block is allowed to take the slack, so a two-line name on one card and
+/// a one-line name on its neighbour still put the two prices on the same line.
+/// That is what the [Spacer] is for, and why the card wants a fixed height from
+/// its grid.
+///
+/// The card taps as a whole to the product page. The heart sits above it, in
+/// its own 48 dp target, so saving never opens anything.
+/// ─────────────────────────────────────────────────────────────────────────────
+class ProductCard extends StatelessWidget {
+  /// The `/shop/products` or `/home` card payload. Nothing is hard-coded: a
+  /// field the server did not send is a row the card does not draw.
+  final Map<String, dynamic> product;
+
+  final VoidCallback? onTap;
+
+  final bool saved;
+  final ValueChanged<bool>? onSavedChanged;
+
+  /// Replaces "Notify me" on an out-of-stock card, when the caller has
+  /// something better to offer.
+  final VoidCallback? onNotifyMe;
+
+  /// How tall the photograph is relative to its width.
+  final double imageAspectRatio;
+
+  const ProductCard({
+    super.key,
+    required this.product,
+    this.onTap,
+    this.saved = false,
+    this.onSavedChanged,
+    this.onNotifyMe,
+    this.imageAspectRatio = 1,
+  });
+
+  /// The height of everything below the photograph, at the text scale in
+  /// [context].
+  ///
+  /// Exact rather than estimated: every block under the photo reserves a fixed
+  /// number of lines (see [_Lines]), so this is the same arithmetic the card
+  /// performs on itself. The old card could only guess at this and deliberately
+  /// over-counted; here there is nothing to guess.
+  /// Whether the MRP goes under the price rather than beside it.
+  ///
+  /// Beside it is the design, and it fits a 160 dp tile at the default text
+  /// size. Turned up, the price alone is wider than the share of the row it
+  /// can be given, and the card answered by truncating the one figure the
+  /// shopper came for — "₹17,9…". Past 1.15x the two stack instead, which
+  /// costs a line of height the photograph can give back.
+  static bool stacksPrice(BuildContext context) {
+    final size = context.text.price.fontSize!;
+    return MediaQuery.textScalerOf(context).scale(size) > size * 1.15;
+  }
+
+  static double textBlockHeight(BuildContext context) {
+    final text = context.text;
+    final scaler = MediaQuery.textScalerOf(context);
+    double lineOf(TextStyle s) => scaler.scale(s.fontSize!) * (s.height ?? 1.2);
+
+    return AppSpacing.s8 + // the gap under the photograph
+        lineOf(text.productName) * 2 + // the name, always two lines
+        AppSpacing.s4 +
+        2 +
+        ConditionLine.chipHeightOf(context) + // the condition chip
+        AppSpacing.s8 +
+        // The price and the MRP it is struck from, side by side — or stacked,
+        // and a line taller, once the type is too big for one line to hold
+        // both. [stacksPrice] is the same question the card asks itself.
+        lineOf(text.price) +
+        (stacksPrice(context)
+            ? AppSpacing.s4 + lineOf(text.priceWas)
+            : 0) +
+        AppSpacing.s8 +
+        // The last row is a rating or the colour dots, whichever the payload
+        // can fill. It is reserved either way, so a card with neither keeps
+        // the row's shape and its neighbour's price stays level.
+        AppSize.swatchSm;
+  }
+
+  /// The height a card [width] wide needs, photograph included.
+  ///
+  /// A grid or a rail gives its tiles a fixed main-axis extent; this is the
+  /// figure to give. Because the photograph is an [AspectRatio] inside a
+  /// [Flexible], a tile given less than this shrinks the photo rather than
+  /// overflowing — which is survivable, but means two cards in a row no longer
+  /// show their phones at the same size.
+  static double extentFor(
+    BuildContext context,
+    double width, {
+    double aspectRatio = 1,
+  }) {
+    final photo = (width - AppSpacing.s8 * 2) / aspectRatio;
+    return AppSpacing.s8 * 2 + photo + textBlockHeight(context);
+  }
+
+  num get _price => (product['new_price'] ?? product['price'] ?? 0) as num;
+  num? get _mrp {
+    final was = product['price'];
+    final now = product['new_price'];
+    // The payload carries list_price and new_price; the MRP is only the list
+    // price when the two actually differ.
+    if (was is num && now is num && was > now) return was;
+    return product['was_price'] as num?;
+  }
+
+  bool get _inStock => product['in_stock'] as bool? ?? true;
+
+  /// More than one variant means the variants are not all one price, so the
+  /// figure on the card is a floor rather than the price.
+  bool get _priceVaries => ((product['variant_count'] ?? 1) as num) > 1;
+
+  /// The rating the catalogue reports, when it reports one at all. A card
+  /// does not invent a score, and 0 is "not rated", not "rated zero".
+  double? get _rating {
+    final raw = product['rating'];
+    final value = raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}');
+    if (value == null || value <= 0) return null;
+    return value.clamp(0, 5).toDouble();
+  }
+
+  int get _savingPct {
+    final sent = (product['saving_pct'] as num?)?.round() ?? 0;
+    if (sent > 0) return sent;
+    final mrp = _mrp;
+    if (mrp == null || mrp <= _price || _price <= 0) return 0;
+    return (((mrp - _price) / mrp) * 100).round();
+  }
+
+  List<ProductColour> get _colours {
+    final raw = product['colors'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((m) => ProductColour.fromJson(Map<String, dynamic>.from(m)))
+        .toList();
+  }
+
+  static double _priceRowHeight(BuildContext context) {
+    final text = context.text;
+    final scaler = MediaQuery.textScalerOf(context);
+    double lineOf(TextStyle s) => scaler.scale(s.fontSize!) * (s.height ?? 1.2);
+    return lineOf(text.price) +
+        (stacksPrice(context) ? AppSpacing.s4 + lineOf(text.priceWas) : 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = context.text;
+    final name = displayName(product['name']);
+    final colours = _colours;
+    // A rating is the stronger of the two: it says whether the phone is any
+    // good, where the dots only say it comes in lilac. The card shows the
+    // colours when there is no score to show.
+    final rating = _rating;
+
+    final card = AppCard(
+      padding: const EdgeInsets.all(AppSpacing.s8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The photograph takes every pixel the words do not, and gives them
+          // back when the words need more — at 1.3x text it shrinks rather
+          // than pushing the price off the bottom of the tile. Everything
+          // below it reserves a fixed number of lines, so the blocks under the
+          // photo are the same height on every card in a row and the prices
+          // land on one line.
+          Flexible(
+            child: AspectRatio(
+              aspectRatio: imageAspectRatio,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AppImagePanel(
+                      url: product['image'] as String?,
+                      aspectRatio: imageAspectRatio,
+                      bordered: false,
+                      radius: AppRadius.small,
+                    ),
+                  ),
+                  if (!_inStock)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: _Tag(
+                        label: 'Sold out',
+                        background: colors.surfaceSelected,
+                        // textTertiary, not textDisabled: "Sold out" is the
+                        // one word on this card that decides whether the tap
+                        // is worth making, and grey40 on silver10 is 3.1:1.
+                        // The tag is not a disabled control, it is a fact.
+                        foreground: colors.textTertiary,
+                      ),
+                    )
+                  // The discount, in the corner of the photograph rather than
+                  // beside the price. It is the reason the card is worth a
+                  // tap, so it belongs where the eye already is; and a phone
+                  // that cannot be bought has no discount worth announcing,
+                  // which is why "Sold out" takes the corner instead.
+                  else if (_savingPct > 0)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: _Tag(
+                        label: '$_savingPct% Off',
+                        background: colors.accentWash,
+                        foreground: colors.accent,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          _Lines(
+            style: text.productName,
+            count: 2,
+            child: Text(
+              name.isEmpty ? 'Unnamed phone' : name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.productName,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s4 + 2),
+          SizedBox(
+            height: ConditionLine.chipHeightOf(context),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConditionLine.of(product, chip: true),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          SizedBox(
+            height: _priceRowHeight(context),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: _inStock
+                  ? PriceBlock(
+                      price: _price,
+                      // A "From" price carries no MRP on a card. The MRP
+                      // belongs to one variant and the floor price belongs to
+                      // another, so striking one through with the other says
+                      // something the catalogue did not — and on a 160 dp
+                      // tile "From ₹62,999 ₹79,900" does not fit a line
+                      // anyway, so the card was truncating the figure the
+                      // shopper came for in order to show a figure that was
+                      // not strictly true.
+                      mrp: _priceVaries ? null : _mrp,
+                      savingPct: _savingPct,
+                      from: _priceVaries,
+                      stacked: stacksPrice(context),
+                      // The figure is already on the photograph.
+                      showPercentOff: false,
+                    )
+                  : _NotifyMe(onTap: onNotifyMe),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          // Reserved whether or not there is anything to put in it, so a card
+          // with neither a rating nor a second colour keeps the row's shape
+          // and its neighbour's price stays level.
+          SizedBox(
+            height: AppSize.swatchSm,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: rating != null
+                  ? _RatingRow(rating: rating)
+                  : ColourSwatchRow(colours: colours),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: AppPressableCard(
+            onTap: _inStock ? onTap : (onNotifyMe ?? onTap),
+            semanticLabel: _semanticLabel(name),
+            child: card,
+          ),
+        ),
+        if (onSavedChanged != null)
+          Positioned(
+            top: 0,
+            right: 0,
+            child: HeartButton(
+              saved: saved,
+              itemName: name,
+              onChanged: onSavedChanged,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Everything the card says, in the order it says it, as one announcement —
+  /// so a screen reader gets one card rather than seven fragments.
+  String _semanticLabel(String name) {
+    final condition = ProductCondition.of(product);
+    final label = product['phone_type_label'] ?? condition.label;
+    final mrp = _mrp;
+    return [
+      name.isEmpty ? 'Unnamed phone' : name,
+      '$label',
+      if (!_inStock) 'sold out',
+      if (_inStock) '${_priceVaries ? 'from ' : ''}${inr(_price)}',
+      if (_inStock && !_priceVaries && mrp != null && mrp > _price)
+        'was ${inr(mrp)}',
+      if (_inStock && _savingPct > 0) '$_savingPct percent off',
+      if (_rating case final r?) 'rated ${r.toStringAsFixed(1)} out of 5',
+      if (_rating == null && _colours.length > 1)
+        'in ${_colours.length} colours',
+    ].join(', ');
+  }
+}
+
+/// Reserves exactly as many lines as a block is allowed, whatever it puts in
+/// them.
+///
+/// This is what keeps a grid level. Without it a card whose name runs to two
+/// lines is taller than its neighbour's, and the two prices sit at different
+/// heights down a row — the one thing a grid of products cannot forgive. The
+/// height follows the platform text-size setting, so it still holds at 1.3x.
+class _Lines extends StatelessWidget {
+  final Widget child;
+
+  /// The line this block is set in.
+  final TextStyle style;
+
+  /// How many lines of [style] to reserve.
+  final int count;
+
+  const _Lines({
+    required this.child,
+    required this.style,
+    required this.count,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final line = scaler.scale(style.fontSize!) * (style.height ?? 1.2);
+
+    return SizedBox(
+      height: line * count,
+      child: Align(alignment: Alignment.topLeft, child: child),
+    );
+  }
+}
+
+/// A corner tag on the photograph: "Sold out", a discount badge.
+class _Tag extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  const _Tag({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.s8,
+      vertical: AppSpacing.s4 / 2,
+    ),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: AppRadius.smallR,
+    ),
+    child: Text(
+      label,
+      style: context.text.caption.copyWith(
+        color: foreground,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+/// Five stars and the score, for a card whose catalogue entry carries one.
+///
+/// Half a star is drawn as half a star: rounding 3.5 up to four tells the
+/// shopper something the catalogue did not say. The number is beside them
+/// because stars alone are read generously — four filled shapes look like a
+/// recommendation whether the score is 4.0 or 3.6.
+class _RatingRow extends StatelessWidget {
+  final double rating;
+
+  const _RatingRow({required this.rating});
+
+  static const _star = 13.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final value = rating.toStringAsFixed(1);
+
+    return Semantics(
+      label: 'Rated $value out of 5',
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 5; i++)
+              Icon(
+                rating >= i + 1
+                    ? Icons.star_rounded
+                    : rating >= i + 0.5
+                    ? Icons.star_half_rounded
+                    : Icons.star_outline_rounded,
+                size: _star,
+                color: rating >= i + 0.5 ? colors.accent : colors.borderStrong,
+              ),
+            const SizedBox(width: AppSpacing.s4 + 2),
+            Text(
+              value,
+              maxLines: 1,
+              style: context.text.caption.copyWith(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What an out-of-stock card offers instead of a price.
+///
+/// A price on a phone that cannot be bought is a disappointment waiting to
+/// happen, so the card trades it for the one thing still worth doing.
+class _NotifyMe extends StatelessWidget {
+  final VoidCallback? onTap;
+  const _NotifyMe({this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Icon(
+          Icons.notifications_none_rounded,
+          size: AppSize.iconSm,
+          color: colors.textSecondary,
+        ),
+        const SizedBox(width: AppSpacing.s4 + 2),
+        Flexible(
+          child: Text(
+            'Notify me',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.buttonSmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

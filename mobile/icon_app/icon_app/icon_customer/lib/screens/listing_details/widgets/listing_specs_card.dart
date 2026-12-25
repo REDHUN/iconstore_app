@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Structured details card (brand, model, storage, condition, age, bill, box).
 class ListingSpecsCard extends StatelessWidget {
@@ -31,9 +31,9 @@ class ListingSpecsCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: LegacyColors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: LegacyColors.border),
           ),
           child: Column(
             children: [
@@ -43,7 +43,7 @@ class ListingSpecsCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: i < rows.length - 1
                         ? const Border(
-                            bottom: BorderSide(color: AppColors.divider),
+                            bottom: BorderSide(color: LegacyColors.divider),
                           )
                         : null,
                   ),
@@ -53,7 +53,7 @@ class ListingSpecsCard extends StatelessWidget {
                         rows[i].$1,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: LegacyColors.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 16),

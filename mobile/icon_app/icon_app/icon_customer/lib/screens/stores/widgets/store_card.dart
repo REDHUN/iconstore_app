@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Card presenting one iCON store with call and map directions actions.
 class StoreCard extends StatelessWidget {
@@ -26,7 +26,7 @@ class StoreCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${store['address'] ?? ''}',
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: const TextStyle(color: LegacyColors.textSecondary),
             ),
             if (store['opening_hours'] is String)
               Text(

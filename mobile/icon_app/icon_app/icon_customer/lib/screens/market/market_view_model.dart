@@ -79,6 +79,23 @@ class BrowseListingsViewModel extends ChangeNotifier {
   }
 
   List<dynamic> get items => List.unmodifiable(_items);
+
+  /// The feed as a buyer reads it: everyone's ads but your own.
+  ///
+  /// Your own sit in their own section at the top of the feed, where you can
+  /// renew or mark them sold. Leaving them in the grid as well would list the
+  /// same ad twice on one screen. The server still sends them — it is one
+  /// public feed, and the pages are counted there — so the hiding is done
+  /// here, where the section that replaces them is.
+  List<dynamic> get othersItems => List.unmodifiable(
+    _items.where((raw) => raw is! Map || raw['is_mine'] != true),
+  );
+
+  /// How many of the loaded ads are the viewer's own.
+  int get mineInFeed =>
+      _items.length -
+      _items.where((raw) => raw is! Map || raw['is_mine'] != true).length;
+
   List<dynamic> get brands => _brands;
   int? get brandId => _brandId;
   String get sort => _sort;

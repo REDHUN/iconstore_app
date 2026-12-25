@@ -1,0 +1,16 @@
+/// The one import a screen or a widget needs for anything visual.
+///
+/// `import '../../theme/theme.dart';` gives you `context.colors`,
+/// `context.text`, `AppSpacing`, `AppRadius`, `AppSize` and `AppMotion` — and
+/// nothing that would let you write a raw colour.
+library;
+
+export 'app_colors.dart';
+export 'app_illustration.dart';
+export 'app_inverse.dart';
+export 'app_motion.dart';
+export 'app_palette.dart' show AppPalette, AppPaletteOption;
+export 'app_radius.dart';
+export 'app_spacing.dart';
+export 'app_theme.dart';
+export 'app_typography.dart';

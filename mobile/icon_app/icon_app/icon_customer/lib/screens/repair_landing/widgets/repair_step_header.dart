@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Numbered step section title with animated check badge when satisfied.
 class RepairStepHeader extends StatelessWidget {
@@ -34,15 +34,15 @@ class RepairStepHeader extends StatelessWidget {
             height: 26,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: done ? AppColors.accent : AppColors.primary,
+              color: done ? LegacyColors.accent : LegacyColors.primary,
               shape: BoxShape.circle,
             ),
             child: done
-                ? const Icon(Icons.check, size: 15, color: AppColors.primary)
+                ? const Icon(Icons.check, size: 15, color: LegacyColors.primary)
                 : Text(
                     '$number',
                     style: const TextStyle(
-                      color: AppColors.accent,
+                      color: LegacyColors.accent,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -58,7 +58,7 @@ class RepairStepHeader extends StatelessWidget {
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
-                color: AppColors.textPrimary,
+                color: LegacyColors.textPrimary,
               ),
             ),
           ),
@@ -72,7 +72,7 @@ class RepairStepHeader extends StatelessWidget {
             hint!,
             style: const TextStyle(
               fontSize: 13,
-              color: AppColors.textSecondary,
+              color: LegacyColors.textSecondary,
             ),
           ),
         ),

@@ -3,7 +3,7 @@
 Upgrades existing store_home draft sections to use the new layout types
 (product_grid for Deals of the Day, ranked_product_list for Top Selling
 Devices, editorial_featured_collection for Best Selling iPhones/Android,
-trust_indicators, compact_recently_viewed) and the pure-white / forest-green
+trust_indicators) and the pure-white / forest-green
 (#0D382B) / soft lime (#D5F478) palette.
 
 Crucially, this does NOT auto-publish or overwrite active_version_id; the
@@ -164,19 +164,40 @@ def migrate(cr, version):
             'accent_color': '#D5F478',
             'text_color': '#FFFFFF',
         })
-        _update(['Recently Viewed'], {
-            'sequence': 120,
-            'section_type': 'compact_recently_viewed',
-            'card_size': 'compact',
-            'product_limit': 8,
-            'bg_color': '#FFFFFF',
-            'text_color': '#121714',
-        })
+        # The Recently Viewed row was retyped here once. The type was removed
+        # from the app in 19.0.1.5.0, which deletes the row outright, so this
+        # step would only write a selection value that no longer exists.
         _update(['Refurbished Devices'], {'sequence': 130})
         _update(['New Arrivals'], {'sequence': 140})
         _update(['Recommended for You'], {'sequence': 150})
 
         if layout.state == 'published':
             layout.write({'state': 'draft'})
+
+    Layout = env['icon.home.layout'].with_context(active_test=False)
+    if not Layout.search([('layout_key', '=', 'store_home_renewed')], limit=1):
+        renewed_col = env.ref('icon_home_builder.col_refurbished_devices', raise_if_not_found=False)
+        renewed_layout = Layout.create({
+            'name': 'iCON Store Home (Renewed)',
+            'layout_key': 'store_home_renewed',
+            'target_screen': 'store_home_renewed',
+            'platform': 'all',
+        })
+        Section.create({
+            'layout_id': renewed_layout.id,
+            'name': 'Certified Renewed Phones',
+            'section_type': 'product_grid',
+            'sequence': 10,
+            'title': 'iCON Renewed Phones',
+            'subtitle': 'Quality tested & certified with 12-month warranty',
+            'collection_id': renewed_col.id if renewed_col else False,
+            'column_count': 2,
+            'product_limit': 8,
+            'card_style': 'discount',
+            'show_discount': True,
+            'bg_color': '#FFFFFF',
+            'text_color': '#121714',
+        })
+        renewed_layout.action_publish()
 
     _logger.info("iCON home builder 19.0.1.3.0: prepared premium Home Page Studio draft.")

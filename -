@@ -1,0 +1,126 @@
+2026-12-19 11:41:01,494 29760 INFO ? odoo: Odoo version 19.0-20261203 
+2026-12-19 11:41:01,494 29760 INFO ? odoo: Using configuration file at d:\development\oodo\icon_mobile_phone_marketplace\.local-native\odoo.conf 
+2026-12-19 11:41:01,494 29760 INFO ? odoo: addons paths: _NamespacePath(['C:\\Program Files\\Odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\.local-native\\odoo-data\\addons\\19.0', 'c:\\program files\\odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\addons\\icon_mobile', 'c:\\program files\\odoo 19.0.20261203\\server\\addons']) 
+2026-12-19 11:41:01,494 29760 INFO ? odoo: database: icon_local@127.0.0.1:55440 
+2026-12-19 11:41:02,675 29760 INFO ? odoo.service.server: Initiating shutdown 
+2026-12-19 11:41:02,675 29760 INFO ? odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-19 11:41:02,864 29760 INFO icon_native_dev odoo.modules.loading: loading 1 modules... 
+2026-12-19 11:41:02,868 29760 INFO icon_native_dev odoo.modules.loading: 1 modules loaded in 0.00s, 0 queries (+0 extra) 
+2026-12-19 11:41:03,785 29760 INFO icon_native_dev odoo.modules.loading: loading 109 modules... 
+2026-12-19 11:41:19,027 29760 INFO icon_native_dev odoo.modules.loading: 109 modules loaded in 15.24s, 0 queries (+0 extra) 
+2026-12-19 11:41:19,171 29760 INFO icon_native_dev odoo.modules.loading: Modules loaded. 
+2026-12-19 11:41:19,272 29760 INFO icon_native_dev odoo.registry: Registry loaded in 16.585s 
+2026-12-19 11:45:23,155 16920 INFO ? odoo: Odoo version 19.0-20261203 
+2026-12-19 11:45:23,155 16920 INFO ? odoo: Using configuration file at d:\development\oodo\icon_mobile_phone_marketplace\.local-native\odoo.conf 
+2026-12-19 11:45:23,155 16920 INFO ? odoo: addons paths: _NamespacePath(['C:\\Program Files\\Odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\.local-native\\odoo-data\\addons\\19.0', 'c:\\program files\\odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\addons\\icon_mobile', 'c:\\program files\\odoo 19.0.20261203\\server\\addons']) 
+2026-12-19 11:45:23,155 16920 INFO ? odoo: database: icon_local@127.0.0.1:55440 
+2026-12-19 11:45:23,923 16920 INFO ? odoo.service.server: HTTP service (werkzeug) running on LAPTOP-0LQOU739:8097 
+2026-12-19 11:45:24,587 16920 INFO icon_native_test odoo.tests.common: Importing test framework 
+2026-12-19 11:45:24,904 16920 INFO icon_native_test odoo.modules.loading: loading 1 modules... 
+2026-12-19 11:45:24,907 16920 INFO icon_native_test odoo.modules.loading: 1 modules loaded in 0.00s, 0 queries (+0 extra) 
+2026-12-19 11:45:24,940 16920 INFO icon_native_test odoo.modules.loading: updating modules list 
+2026-12-19 11:45:24,957 16920 INFO icon_native_test odoo.addons.base.models.ir_module: ALLOW access to module.update_list on [] to user __system__ #1 via n/a 
+2026-12-19 11:45:33,394 16920 INFO icon_native_test odoo.addons.base.models.ir_module: ALLOW access to module.button_upgrade on ['iCON Store - Mobile API'] to user __system__ #1 via n/a 
+2026-12-19 11:45:33,394 16920 INFO icon_native_test odoo.addons.base.models.ir_module: ALLOW access to module.update_list on ['iCON Store - Mobile API'] to user __system__ #1 via n/a 
+2026-12-19 11:45:34,611 16920 INFO icon_native_test odoo.addons.base.models.ir_module: ALLOW access to module.button_install on [] to user __system__ #1 via n/a 
+2026-12-19 11:45:34,814 16920 INFO icon_native_test odoo.modules.loading: loading 109 modules... 
+2026-12-19 11:45:37,571 16920 INFO icon_native_test odoo.modules.loading: Loading module icon_mobile_api (105/109) 
+2026-12-19 11:45:37,802 16920 INFO icon_native_test odoo.registry: module icon_mobile_api: creating or updating database tables 
+2026-12-19 11:45:38,425 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/security/ir.model.access.csv 
+2026-12-19 11:45:38,482 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/security/ir_rules.xml 
+2026-12-19 11:45:38,513 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/data/ir_config_parameter_data.xml 
+2026-12-19 11:45:38,516 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/data/icon_geo_data.xml 
+2026-12-19 11:45:38,534 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/data/icon_payment_data.xml 
+2026-12-19 11:45:38,651 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/data/icon_store_content_data.xml 
+2026-12-19 11:45:38,672 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/views/icon_mobile_views.xml 
+2026-12-19 11:45:38,821 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/views/res_users_views.xml 
+2026-12-19 11:45:38,895 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/views/icon_marketplace_views.xml 
+2026-12-19 11:45:38,964 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/views/icon_marketplace_chat_views.xml 
+2026-12-19 11:45:39,016 16920 INFO icon_native_test odoo.modules.loading: loading icon_mobile_api/views/icon_store_content_views.xml 
+2026-12-19 11:45:39,178 16920 ERROR icon_native_test odoo.tests.tag_selector: Invalid tag C:/Program Files/Git/icon_mobile_api 
+2026-12-19 11:45:39,190 16920 INFO icon_native_test odoo.modules.loading: Module icon_mobile_api loaded in 1.62s, 663 queries (+663 other) 
+2026-12-19 11:45:39,197 16920 INFO icon_native_test odoo.modules.loading: Loading module icon_admin (107/109) 
+2026-12-19 11:45:39,243 16920 INFO icon_native_test odoo.registry: module icon_admin: creating or updating database tables 
+2026-12-19 11:45:39,387 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/security/icon_admin_security.xml 
+2026-12-19 11:45:39,547 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/security/ir.model.access.csv 
+2026-12-19 11:45:39,576 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_admin_dashboard_views.xml 
+2026-12-19 11:45:39,585 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_buyback_order_views.xml 
+2026-12-19 11:45:39,643 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_repair_booking_views.xml 
+2026-12-19 11:45:39,697 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_refurb_views.xml 
+2026-12-19 11:45:39,817 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_marketplace_views.xml 
+2026-12-19 11:45:39,867 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_catalog_views.xml 
+2026-12-19 11:45:39,970 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_people_views.xml 
+2026-12-19 11:45:40,092 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_app_views.xml 
+2026-12-19 11:45:40,132 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_inventory_views.xml 
+2026-12-19 11:45:40,151 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_order_views.xml 
+2026-12-19 11:45:40,202 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_report_views.xml 
+2026-12-19 11:45:40,358 16920 INFO icon_native_test odoo.modules.loading: loading icon_admin/views/icon_admin_menus.xml 
+2026-12-19 11:45:40,607 16920 ERROR icon_native_test odoo.tests.tag_selector: Invalid tag C:/Program Files/Git/icon_mobile_api 
+2026-12-19 11:45:40,621 16920 INFO icon_native_test odoo.modules.loading: Module icon_admin loaded in 1.42s, 1417 queries (+1417 other) 
+2026-12-19 11:45:40,624 16920 INFO icon_native_test odoo.modules.loading: Loading module icon_home_builder (109/109) 
+2026-12-19 11:45:40,672 16920 INFO icon_native_test odoo.registry: module icon_home_builder: creating or updating database tables 
+2026-12-19 11:45:40,812 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/security/ir.model.access.csv 
+2026-12-19 11:45:40,848 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/security/icon_home_builder_security.xml 
+2026-12-19 11:45:40,879 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_media_views.xml 
+2026-12-19 11:45:40,931 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_banner_views.xml 
+2026-12-19 11:45:40,975 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_campaign_views.xml 
+2026-12-19 11:45:41,004 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_collection_views.xml 
+2026-12-19 11:45:41,040 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_section_type_views.xml 
+2026-12-19 11:45:41,078 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_section_views.xml 
+2026-12-19 11:45:41,127 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_layout_views.xml 
+2026-12-19 11:45:41,180 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/views/icon_home_builder_menus.xml 
+2026-12-19 11:45:41,227 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/data/icon_home_section_type_data.xml 
+2026-12-19 11:45:41,258 16920 INFO icon_native_test odoo.modules.loading: loading icon_home_builder/data/icon_home_builder_data.xml 
+2026-12-19 11:45:41,345 16920 ERROR icon_native_test odoo.tests.tag_selector: Invalid tag C:/Program Files/Git/icon_mobile_api 
+2026-12-19 11:45:41,361 16920 INFO icon_native_test odoo.modules.loading: Module icon_home_builder loaded in 0.74s, 667 queries (+667 other) 
+2026-12-19 11:45:41,361 16920 INFO icon_native_test odoo.modules.loading: 109 modules loaded in 6.55s, 2747 queries (+2747 extra) 
+2026-12-19 11:45:42,945 16920 INFO icon_native_test odoo.modules.loading: Modules loaded. 
+2026-12-19 11:45:42,980 16920 INFO icon_native_test odoo.registry: Registry changed, signaling through the database 
+2026-12-19 11:45:42,983 16920 INFO icon_native_test odoo.registry: Registry loaded in 19.058s 
+2026-12-19 11:45:42,983 16920 INFO icon_native_test odoo.service.server: Starting post tests 
+2026-12-19 11:45:42,983 16920 ERROR icon_native_test odoo.tests.tag_selector: Invalid tag C:/Program Files/Git/icon_mobile_api 
+2026-12-19 11:45:42,986 16920 INFO icon_native_test odoo.service.server: 0 post-tests in 0.00s, 0 queries 
+2026-12-19 11:45:42,986 16920 WARNING icon_native_test odoo.tests.result: 0 failed, 0 error(s) of 0 tests when loading database 'icon_native_test' 
+2026-12-19 11:45:42,986 16920 INFO icon_native_test odoo.service.server: Initiating shutdown 
+2026-12-19 11:45:42,986 16920 INFO icon_native_test odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-19 11:45:43,393 16920 INFO icon_native_test odoo.sql_db: ConnectionPool(read/write;used=0/count=0/max=64): Closed 1 connections  
+2026-12-19 12:16:48,934 14104 INFO ? odoo: Odoo version 19.0-20261203 
+2026-12-19 12:16:48,934 14104 INFO ? odoo: Using configuration file at d:\development\oodo\icon_mobile_phone_marketplace\.local-native\odoo.conf 
+2026-12-19 12:16:48,934 14104 INFO ? odoo: addons paths: _NamespacePath(['C:\\Program Files\\Odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\.local-native\\odoo-data\\addons\\19.0', 'c:\\program files\\odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\addons\\icon_mobile', 'c:\\program files\\odoo 19.0.20261203\\server\\addons']) 
+2026-12-19 12:16:48,934 14104 INFO ? odoo: database: icon_local@127.0.0.1:55440 
+2026-12-19 12:16:49,585 14104 INFO ? odoo.service.server: Initiating shutdown 
+2026-12-19 12:16:49,585 14104 INFO ? odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-19 12:16:49,725 14104 INFO icon_native_dev odoo.modules.loading: loading 1 modules... 
+2026-12-19 12:16:49,731 14104 INFO icon_native_dev odoo.modules.loading: 1 modules loaded in 0.00s, 0 queries (+0 extra) 
+2026-12-19 12:16:49,773 14104 INFO icon_native_dev odoo.modules.loading: loading 109 modules... 
+2026-12-19 12:16:52,414 14104 INFO icon_native_dev odoo.modules.loading: 109 modules loaded in 2.64s, 0 queries (+0 extra) 
+2026-12-19 12:16:52,575 14104 INFO icon_native_dev odoo.modules.loading: Modules loaded. 
+2026-12-19 12:16:52,667 14104 INFO icon_native_dev odoo.registry: Registry loaded in 3.072s 
+2026-12-19 12:17:05,941 12896 INFO ? odoo: Odoo version 19.0-20261203 
+2026-12-19 12:17:05,941 12896 INFO ? odoo: Using configuration file at d:\development\oodo\icon_mobile_phone_marketplace\.local-native\odoo.conf 
+2026-12-19 12:17:05,942 12896 INFO ? odoo: addons paths: _NamespacePath(['C:\\Program Files\\Odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\.local-native\\odoo-data\\addons\\19.0', 'c:\\program files\\odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\addons\\icon_mobile', 'c:\\program files\\odoo 19.0.20261203\\server\\addons']) 
+2026-12-19 12:17:05,942 12896 INFO ? odoo: database: icon_local@127.0.0.1:55440 
+2026-12-19 12:17:06,626 12896 INFO ? odoo.service.server: Initiating shutdown 
+2026-12-19 12:17:06,626 12896 INFO ? odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-19 12:17:06,758 12896 INFO icon_native_dev odoo.modules.loading: loading 1 modules... 
+2026-12-19 12:17:06,761 12896 INFO icon_native_dev odoo.modules.loading: 1 modules loaded in 0.00s, 0 queries (+0 extra) 
+2026-12-19 12:17:06,801 12896 INFO icon_native_dev odoo.modules.loading: loading 109 modules... 
+2026-12-19 12:17:09,525 12896 INFO icon_native_dev odoo.modules.loading: 109 modules loaded in 2.72s, 0 queries (+0 extra) 
+2026-12-19 12:17:09,702 12896 INFO icon_native_dev odoo.modules.loading: Modules loaded. 
+2026-12-19 12:17:09,807 12896 INFO icon_native_dev odoo.registry: Registry loaded in 3.167s 
+2026-12-19 12:17:10,075 12896 INFO icon_native_dev odoo.models.unlink: User #1 deleted stock.move.line records with IDs: [142] 
+2026-12-19 12:17:10,376 12896 INFO icon_native_dev odoo.models.unlink: User #1 deleted mail.message records with IDs: [2311, 2308, 2306] 
+2026-12-19 12:17:10,446 12896 INFO icon_native_dev odoo.models.unlink: User #1 deleted sale.order records with IDs: [97] 
+2026-12-19 12:17:10,557 12896 INFO icon_native_dev odoo.models.unlink: User #1 deleted mail.followers records with IDs: [408, 409] 
+2026-12-19 12:35:17,609 9420 INFO ? odoo: Odoo version 19.0-20261203 
+2026-12-19 12:35:17,610 9420 INFO ? odoo: Using configuration file at d:\development\oodo\icon_mobile_phone_marketplace\.local-native\odoo.conf 
+2026-12-19 12:35:17,610 9420 INFO ? odoo: addons paths: _NamespacePath(['C:\\Program Files\\Odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\.local-native\\odoo-data\\addons\\19.0', 'c:\\program files\\odoo 19.0.20261203\\server\\odoo\\addons', 'd:\\development\\oodo\\icon_mobile_phone_marketplace\\addons\\icon_mobile', 'c:\\program files\\odoo 19.0.20261203\\server\\addons']) 
+2026-12-19 12:35:17,610 9420 INFO ? odoo: database: icon_local@127.0.0.1:55440 
+2026-12-19 12:35:18,291 9420 INFO ? odoo.service.server: Initiating shutdown 
+2026-12-19 12:35:18,291 9420 INFO ? odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-19 12:35:18,536 9420 INFO icon_native_dev odoo.modules.loading: loading 1 modules... 
+2026-12-19 12:35:18,540 9420 INFO icon_native_dev odoo.modules.loading: 1 modules loaded in 0.00s, 0 queries (+0 extra) 
+2026-12-19 12:35:18,581 9420 INFO icon_native_dev odoo.modules.loading: loading 109 modules... 
+2026-12-19 12:35:21,298 9420 INFO icon_native_dev odoo.modules.loading: 109 modules loaded in 2.72s, 0 queries (+0 extra) 
+2026-12-19 12:35:21,480 9420 INFO icon_native_dev odoo.modules.loading: Modules loaded. 
+2026-12-19 12:35:21,595 9420 INFO icon_native_dev odoo.registry: Registry loaded in 3.293s 

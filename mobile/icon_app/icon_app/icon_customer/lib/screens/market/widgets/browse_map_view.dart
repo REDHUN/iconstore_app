@@ -8,7 +8,7 @@ import 'package:dio/dio.dart';
 import '../../../core/network_client.dart';
 
 import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../core/format.dart';
 import '../../../state/market_state.dart';
@@ -132,7 +132,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
         style: TextStyle(
           fontSize: 13 * dpr,
           fontWeight: FontWeight.w800,
-          color: AppColors.white,
+          color: LegacyColors.white,
           letterSpacing: -0.2,
         ),
       ),
@@ -155,11 +155,11 @@ class _BrowseMapViewState extends State<BrowseMapView> {
     );
 
     final shadowPaint = Paint()
-      ..color = AppColors.black.withValues(alpha: 0.28)
+      ..color = LegacyColors.black.withValues(alpha: 0.28)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 * dpr);
     canvas.drawRRect(pillRect.shift(Offset(0, 1.5 * dpr)), shadowPaint);
 
-    final fillPaint = Paint()..color = AppColors.primary;
+    final fillPaint = Paint()..color = LegacyColors.primary;
     final cx = totalW / 2;
     final pointerPath = Path()
       ..moveTo(cx - 5.5 * dpr, pillH)
@@ -225,11 +225,11 @@ class _BrowseMapViewState extends State<BrowseMapView> {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
 
-    final ringColor = inspected ? AppColors.primary : AppColors.primary;
+    final ringColor = inspected ? LegacyColors.primary : LegacyColors.primary;
 
     // Subtle drop shadow
     final shadowPaint = Paint()
-      ..color = AppColors.black.withValues(alpha: 0.25)
+      ..color = LegacyColors.black.withValues(alpha: 0.25)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 * dpr);
     canvas.drawCircle(
       center.translate(0, 1.5 * dpr),
@@ -254,7 +254,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
     canvas.drawCircle(
       center,
       innerR + 1.0 * dpr,
-      Paint()..color = AppColors.white,
+      Paint()..color = LegacyColors.white,
     );
     final innerRect = Rect.fromCircle(
       center: center,
@@ -278,14 +278,14 @@ class _BrowseMapViewState extends State<BrowseMapView> {
       );
       photo.dispose();
     } else {
-      canvas.drawRect(innerRect, Paint()..color = AppColors.primarySoft);
+      canvas.drawRect(innerRect, Paint()..color = LegacyColors.primarySoft);
       final iconPainter = TextPainter(
         text: TextSpan(
           text: String.fromCharCode(Icons.smartphone_rounded.codePoint),
           style: TextStyle(
             fontSize: innerR * 1.15,
             fontFamily: Icons.smartphone_rounded.fontFamily,
-            color: AppColors.primary,
+            color: LegacyColors.primary,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -368,8 +368,8 @@ class _BrowseMapViewState extends State<BrowseMapView> {
         circleId: const CircleId('browse_scope'),
         center: LatLng(p.lat, p.lng),
         radius: widget.market.radiusKm * 1000,
-        fillColor: AppColors.primary.withValues(alpha: 0.08),
-        strokeColor: AppColors.primary.withValues(alpha: 0.35),
+        fillColor: LegacyColors.primary.withValues(alpha: 0.08),
+        strokeColor: LegacyColors.primary.withValues(alpha: 0.35),
         strokeWidth: 2,
       ),
     };
@@ -453,7 +453,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
             right: 0,
             child: Center(
               child: Material(
-                color: AppColors.primary,
+                color: LegacyColors.primary,
                 elevation: 3,
                 borderRadius: BorderRadius.circular(IconRadius.pill),
                 child: InkWell(
@@ -479,20 +479,20 @@ class _BrowseMapViewState extends State<BrowseMapView> {
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.accent,
+                              color: LegacyColors.accent,
                             ),
                           )
                         else
                           const Icon(
                             Icons.refresh_rounded,
                             size: 16,
-                            color: AppColors.white,
+                            color: LegacyColors.white,
                           ),
                         const SizedBox(width: 6),
                         const Text(
                           'Search this area',
                           style: TextStyle(
-                            color: AppColors.white,
+                            color: LegacyColors.white,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -510,9 +510,9 @@ class _BrowseMapViewState extends State<BrowseMapView> {
           child: Column(
             children: [
               Material(
-                color: AppColors.white,
+                color: LegacyColors.white,
                 elevation: 3,
-                shadowColor: AppColors.shadowSubtle,
+                shadowColor: LegacyColors.shadowSubtle,
                 borderRadius: BorderRadius.circular(14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -529,11 +529,15 @@ class _BrowseMapViewState extends State<BrowseMapView> {
                         child: Icon(
                           Icons.add_rounded,
                           size: 20,
-                          color: AppColors.primary,
+                          color: LegacyColors.primary,
                         ),
                       ),
                     ),
-                    Container(width: 24, height: 1, color: AppColors.divider),
+                    Container(
+                      width: 24,
+                      height: 1,
+                      color: LegacyColors.divider,
+                    ),
                     InkWell(
                       borderRadius: const BorderRadius.vertical(
                         bottom: Radius.circular(14),
@@ -546,7 +550,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
                         child: Icon(
                           Icons.remove_rounded,
                           size: 20,
-                          color: AppColors.primary,
+                          color: LegacyColors.primary,
                         ),
                       ),
                     ),
@@ -578,12 +582,12 @@ class _BrowseMapViewState extends State<BrowseMapView> {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.96),
+                  color: LegacyColors.white.withValues(alpha: 0.96),
                   borderRadius: BorderRadius.circular(IconRadius.pill),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: LegacyColors.border),
                   boxShadow: const [
                     BoxShadow(
-                      color: AppColors.shadowSubtle,
+                      color: LegacyColors.shadowSubtle,
                       blurRadius: 8,
                       offset: Offset(0, 2),
                     ),
@@ -596,7 +600,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
                       width: 7,
                       height: 7,
                       decoration: const BoxDecoration(
-                        color: AppColors.primary,
+                        color: LegacyColors.primary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -606,7 +610,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: LegacyColors.textPrimary,
                       ),
                     ),
                   ],
@@ -642,11 +646,11 @@ class _MapIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.white,
+      color: LegacyColors.white,
       elevation: 2,
-      shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+      shape: const CircleBorder(side: BorderSide(color: LegacyColors.border)),
       child: IconButton(
-        icon: Icon(icon, size: 20, color: AppColors.primary),
+        icon: Icon(icon, size: 20, color: LegacyColors.primary),
         tooltip: tooltip,
         onPressed: onTap,
       ),
@@ -681,9 +685,9 @@ class _MapListingPreview extends StatelessWidget {
     final directions = marketplaceDirectionsUri(listing);
 
     return Material(
-      color: AppColors.white,
+      color: LegacyColors.white,
       elevation: 6,
-      shadowColor: AppColors.shadowSubtle,
+      shadowColor: LegacyColors.shadowSubtle,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -714,7 +718,7 @@ class _MapListingPreview extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 17.5,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: LegacyColors.textPrimary,
                             letterSpacing: -0.3,
                           ),
                         ),
@@ -734,7 +738,7 @@ class _MapListingPreview extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: LegacyColors.textPrimary,
                       ),
                     ),
                     if (subSpecs.isNotEmpty) ...[
@@ -745,7 +749,7 @@ class _MapListingPreview extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11.5,
-                          color: AppColors.textSecondary,
+                          color: LegacyColors.textSecondary,
                         ),
                       ),
                     ],
@@ -755,7 +759,7 @@ class _MapListingPreview extends StatelessWidget {
                         const Icon(
                           Icons.place_outlined,
                           size: 12,
-                          color: AppColors.textSecondary,
+                          color: LegacyColors.textSecondary,
                         ),
                         const SizedBox(width: 3),
                         Expanded(
@@ -765,7 +769,7 @@ class _MapListingPreview extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 11.5,
-                              color: AppColors.textSecondary,
+                              color: LegacyColors.textSecondary,
                             ),
                           ),
                         ),
@@ -799,8 +803,8 @@ class _MapListingPreview extends StatelessWidget {
                                   ),
                                 ),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: AppColors.white,
+                                  backgroundColor: LegacyColors.primary,
+                                  foregroundColor: LegacyColors.white,
                                   padding: EdgeInsets.zero,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
@@ -820,8 +824,8 @@ class _MapListingPreview extends StatelessWidget {
                             child: TextButton(
                               onPressed: onTap,
                               style: TextButton.styleFrom(
-                                backgroundColor: AppColors.fill,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: LegacyColors.fill,
+                                foregroundColor: LegacyColors.textPrimary,
                                 padding: EdgeInsets.zero,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(999),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
 
 /// Dark green seller identity card and buyer safety reminder box.
@@ -17,7 +17,7 @@ class ListingSellerCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: LegacyColors.primary,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -27,13 +27,13 @@ class ListingSellerCard extends StatelessWidget {
             height: 48,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: AppColors.primarySoftDark,
+              color: LegacyColors.primarySoftDark,
               shape: BoxShape.circle,
             ),
             child: Text(
               name.isEmpty ? '?' : name[0].toUpperCase(),
               style: const TextStyle(
-                color: AppColors.accent,
+                color: LegacyColors.accent,
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
               ),
@@ -47,7 +47,7 @@ class ListingSellerCard extends StatelessWidget {
                 Text(
                   listing['is_mine'] == true ? 'You' : name,
                   style: const TextStyle(
-                    color: AppColors.white,
+                    color: LegacyColors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -56,7 +56,7 @@ class ListingSellerCard extends StatelessWidget {
                 Text(
                   'On iCON since ${monthYear(s['member_since'] as String?)} · $active active ${active == 1 ? 'ad' : 'ads'}',
                   style: const TextStyle(
-                    color: AppColors.mutedOnDark,
+                    color: LegacyColors.mutedOnDark,
                     fontSize: 12.5,
                   ),
                 ),
@@ -76,13 +76,17 @@ class ListingSafetyBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.surfaceDeep,
+      color: LegacyColors.surfaceDeep,
       borderRadius: BorderRadius.circular(16),
     ),
     child: const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.verified_user_outlined, size: 18, color: AppColors.success),
+        Icon(
+          Icons.verified_user_outlined,
+          size: 18,
+          color: LegacyColors.success,
+        ),
         SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -91,7 +95,7 @@ class ListingSafetyBox extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               height: 1.45,
-              color: AppColors.textSecondary,
+              color: LegacyColors.textSecondary,
             ),
           ),
         ),

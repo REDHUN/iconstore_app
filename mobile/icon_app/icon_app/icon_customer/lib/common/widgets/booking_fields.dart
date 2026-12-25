@@ -63,7 +63,7 @@ class DateSlotPicker extends StatelessWidget {
                   curve: Curves.easeOutCubic,
                   width: 66,
                   decoration: BoxDecoration(
-                    color: selected ? IconColors.ink : AppColors.white,
+                    color: selected ? IconColors.ink : LegacyColors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: selected ? IconColors.ink : IconColors.border,
@@ -83,7 +83,7 @@ class DateSlotPicker extends StatelessWidget {
                         DateFormat('d MMM').format(d),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: selected ? AppColors.white : IconColors.ink,
+                          color: selected ? LegacyColors.white : IconColors.ink,
                         ),
                       ),
                     ],

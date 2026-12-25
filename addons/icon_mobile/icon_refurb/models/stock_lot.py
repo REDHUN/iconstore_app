@@ -51,5 +51,70 @@ class StockLot(models.Model):
     def action_qc_fail(self):
         self.write({'qc_state': 'failed', 'qc_date': fields.Datetime.now(), 'qc_user_id': self.env.uid})
 
+    # ------------------------------------------------------------------
+    # A failed unit leaves the shelf
+    # ------------------------------------------------------------------
+    # Moving the unit to a location outside the warehouses is what makes every
+    # stock figure agree at once: the app shows it as gone, an order cannot
+    # reserve it and an order that already had it loses the reservation.
+
+    @api.model
+    def _icon_qc_hold_location(self, company):
+        Location = self.env['stock.location'].sudo().with_context(active_test=False)
+        location = Location.search([
+            ('usage', '=', 'internal'), ('barcode', '=', f'ICON-QC-HOLD-{company.id}'),
+            ('company_id', '=', company.id)], limit=1)
+        return location or Location.create({
+            'name': 'iCON QC Hold', 'usage': 'internal', 'company_id': company.id,
+            'barcode': f'ICON-QC-HOLD-{company.id}'})
+
+    def _icon_hold_failed_units(self):
+        for lot in self.sudo():
+            for quant in lot.quant_ids.filtered(
+                    lambda q: q.location_id.usage == 'internal' and q.location_id.warehouse_id and q.quantity > 0):
+                hold = self._icon_qc_hold_location(quant.company_id)
+                quant.move_quants(location_dest_id=hold, message=_('Failed quality check'))
+
+    def _icon_release_held_units(self):
+        for lot in self.sudo():
+            for quant in lot.quant_ids.filtered(
+                    lambda q: q.quantity > 0 and (q.location_id.barcode or '').startswith('ICON-QC-HOLD-')):
+                warehouse = self.env['stock.warehouse'].sudo().search(
+                    [('company_id', '=', quant.company_id.id)], limit=1)
+                quant.move_quants(location_dest_id=warehouse.lot_stock_id, message=_('Passed quality check'))
+
+    def write(self, vals):
+        result = super().write(vals)
+        if vals.get('qc_state') == 'failed':
+            self._icon_hold_failed_units()
+        elif vals.get('qc_state') in ('passed', 'pending'):
+            self._icon_release_held_units()
+        return result
+
     def action_qc_check_all(self):
         self.qc_check_ids = self.env['icon.refurb.check'].search([])
+
+
+class StockPicking(models.Model):
+    _inherit = 'stock.picking'
+
+    def _action_done(self):
+        """Refurbished phones are shipped after they pass, not before."""
+        for picking in self.filtered(lambda p: p.picking_type_code == 'outgoing'):
+            unchecked = picking.move_line_ids.lot_id.sudo().filtered(
+                lambda lot: lot.phone_type == 'refurbished' and lot.qc_state != 'passed')
+            if unchecked:
+                raise UserError(_('These units have not passed their quality check: %s',
+                                  ', '.join(unchecked.mapped('name'))))
+        return super()._action_done()
+
+
+class StockMove(models.Model):
+    _inherit = 'stock.move'
+
+    def _action_done(self, *args, **kwargs):
+        """A unit that failed before it was received goes on hold as it arrives."""
+        moves = super()._action_done(*args, **kwargs)
+        lots = moves.filtered(lambda m: m.location_dest_id.warehouse_id).move_line_ids.lot_id
+        lots.filtered(lambda lot: lot.qc_state == 'failed')._icon_hold_failed_units()
+        return moves

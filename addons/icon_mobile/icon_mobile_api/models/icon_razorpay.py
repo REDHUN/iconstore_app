@@ -74,7 +74,7 @@ class IconRazorpay(models.AbstractModel):
         try:
             resp = requests.request(
                 method, f'{API_BASE}{path}', auth=(key_id, key_secret), timeout=TIMEOUT, **kwargs)
-        except requests.RequestException as exc:
+        except OSError as exc:  # every requests error is one, and so is a broken certificate store
             _logger.warning('Razorpay %s %s failed: %s', method, path, exc)
             raise UserError(_('We could not reach the payment gateway. Please try again.')) from exc
         try:
@@ -119,6 +119,12 @@ class IconRazorpay(models.AbstractModel):
         rzp_order_id = body.get('id')
         if not rzp_order_id:
             raise UserError(_('The payment gateway did not return an order. Please try again.'))
+        # What this order was opened for. Verification only accepts a payment
+        # that was made against it, for this amount.
+        sale_order.sudo().write({
+            'icon_razorpay_order_id': rzp_order_id,
+            'icon_razorpay_amount': sale_order.amount_total,
+        })
         tx = self._open_transaction(sale_order, provider, rzp_order_id)
         return {
             'key_id': key_id,
@@ -176,6 +182,34 @@ class IconRazorpay(models.AbstractModel):
             key_secret.encode(), f'{rzp_order_id}|{payment_id}'.encode(), hashlib.sha256,
         ).hexdigest()
         return hmac.compare_digest(expected, str(signature or ''))
+
+    @api.model
+    def settle_payment(self, rzp_order_id, payment_id, amount, currency):
+        """Check with Razorpay that the money is really there, capturing it if needed.
+
+        A valid signature proves the payment belongs to the Razorpay order. It
+        does not say that it was captured: an account without automatic capture
+        only holds the money, and gives it back after a few days. When Razorpay
+        cannot be reached the signature is all there is, and it is enough.
+        """
+        payment = self.fetch_payment(payment_id)
+        if not payment:
+            return True
+        amount_minor = int(round(amount * 100))
+        if payment.get('order_id') != rzp_order_id or int(payment.get('amount') or 0) < amount_minor:
+            _logger.warning('Razorpay payment %s does not match order %s for %s', payment_id, rzp_order_id, amount)
+            return False
+        if payment.get('status') == 'authorized':
+            _provider, key_id, key_secret = self._credentials()
+            payment = self._call('POST', f'/payments/{payment_id}/capture', key_id, key_secret,
+                                 json={'amount': int(payment['amount']), 'currency': currency})
+        return payment.get('status') == 'captured'
+
+    @api.model
+    def fetch_order_payments(self, rzp_order_id):
+        """Every payment attempt Razorpay recorded against one of its orders."""
+        _provider, key_id, key_secret = self._credentials()
+        return self._call('GET', f'/orders/{rzp_order_id}/payments', key_id, key_secret).get('items') or []
 
     @api.model
     def fetch_payment(self, payment_id):

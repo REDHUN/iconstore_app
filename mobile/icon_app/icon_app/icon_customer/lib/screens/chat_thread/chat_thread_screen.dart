@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/format.dart';
 import '../../state/market_state.dart';
 import '../login/login_screen.dart';
@@ -90,7 +90,7 @@ class _ChatThreadView extends StatelessWidget {
         final listing = vm.listing;
         final messages = vm.messages;
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: LegacyColors.background,
           body: Column(
             children: [
               PageHeader(
@@ -122,7 +122,7 @@ class _ChatThreadView extends StatelessWidget {
                               const Icon(
                                 Icons.chat_bubble_outline,
                                 size: 34,
-                                color: AppColors.textSecondary,
+                                color: LegacyColors.textSecondary,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -131,7 +131,7 @@ class _ChatThreadView extends StatelessWidget {
                                     : 'Ask whether the phone is still available, or request more photos.',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  color: AppColors.textSecondary,
+                                  color: LegacyColors.textSecondary,
                                   fontSize: 13.5,
                                   height: 1.5,
                                 ),
@@ -163,7 +163,7 @@ class _ChatThreadView extends StatelessWidget {
                           'iCON closed this chat.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: LegacyColors.textSecondary,
                             fontSize: 13,
                           ),
                         ),
@@ -221,8 +221,8 @@ class _QuickOfferBar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.divider)),
+        color: LegacyColors.background,
+        border: Border(top: BorderSide(color: LegacyColors.divider)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -278,13 +278,13 @@ class _OfferChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: highlight ? AppColors.primarySoft : AppColors.white,
+      color: highlight ? LegacyColors.primarySoft : LegacyColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(99),
         side: BorderSide(
           color: highlight
-              ? AppColors.primary.withValues(alpha: 0.25)
-              : AppColors.border,
+              ? LegacyColors.primary.withValues(alpha: 0.25)
+              : LegacyColors.border,
         ),
       ),
       child: InkWell(
@@ -297,7 +297,9 @@ class _OfferChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: highlight ? AppColors.primary : AppColors.textPrimary,
+              color: highlight
+                  ? LegacyColors.primary
+                  : LegacyColors.textPrimary,
             ),
           ),
         ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Bottom action bar for prospective buyers (Call, optional WhatsApp, Chat with seller).
 class ListingBuyerBar extends StatelessWidget {
@@ -22,10 +22,10 @@ class ListingBuyerBar extends StatelessWidget {
       Tooltip(
         message: tooltip,
         child: Material(
-          color: AppColors.white,
+          color: LegacyColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.border),
+            side: const BorderSide(color: LegacyColors.border),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -33,7 +33,7 @@ class ListingBuyerBar extends StatelessWidget {
             child: SizedBox(
               width: 54,
               height: 54,
-              child: Icon(icon, size: 20, color: AppColors.primary),
+              child: Icon(icon, size: 20, color: LegacyColors.primary),
             ),
           ),
         ),
@@ -54,8 +54,8 @@ class ListingBuyerBar extends StatelessWidget {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
+                backgroundColor: LegacyColors.primary,
+                foregroundColor: LegacyColors.white,
               ),
               onPressed: onChat,
               icon: const Icon(Icons.forum_outlined, size: 20),
@@ -94,7 +94,7 @@ class ListingOwnerBar extends StatelessWidget {
           IconButton(
             tooltip: 'Remove ad',
             onPressed: busy ? null : onRemove,
-            icon: const Icon(Icons.delete_outline, color: AppColors.error),
+            icon: const Icon(Icons.delete_outline, color: LegacyColors.error),
           ),
           const SizedBox(width: 6),
           Expanded(

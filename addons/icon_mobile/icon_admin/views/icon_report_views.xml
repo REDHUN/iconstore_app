@@ -187,7 +187,7 @@
         <field name="res_model">sale.order.line</field>
         <field name="view_mode">pivot,graph,list</field>
         <field name="domain">[('order_id.website_id', '!=', False),
-                              ('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+                              ('product_id.product_tmpl_id.phone_type', 'in', ['new', 'refurbished'])]</field>
         <field name="search_view_id" ref="view_icon_admin_sales_search"/>
         <field name="context">{'search_default_icon_confirmed': 1, 'search_default_icon_group_product': 1}</field>
         <field name="help" type="html">
@@ -232,7 +232,7 @@
         <field name="name">Inventory Report</field>
         <field name="res_model">stock.quant</field>
         <field name="view_mode">pivot,list</field>
-        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished']),
+        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'refurbished']),
                               ('location_id.usage', '=', 'internal')]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Nothing in stock to report on</p>

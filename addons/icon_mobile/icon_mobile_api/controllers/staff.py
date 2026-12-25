@@ -3,7 +3,7 @@ from odoo import _, fields, http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 
-from .base import ApiError, api_route, ids_list, money, ser_buyback, ser_question, ser_repair, ser_staff_user, to_int
+from .base import ApiError, api_route, ids_list, money, ser_buyback, ser_question, ser_repair, ser_staff_user, to_date, to_float
 
 
 class IconMobileStaffApi(http.Controller):
@@ -48,8 +48,11 @@ class IconMobileStaffApi(http.Controller):
             bb_domain.append(('agent_id', '=', user.id))
             rp_domain.append(('technician_id', '=', user.id))
         if payload.get('date'):
-            bb_domain.append(('pickup_date', '=', payload['date']))
-            rp_domain.append(('booking_date', '=', payload['date']))
+            date = to_date(payload['date'])
+            if not date:
+                raise ApiError(_('Choose a valid date.'), 'validation_error')
+            bb_domain.append(('pickup_date', '=', date))
+            rp_domain.append(('booking_date', '=', date))
         pickups = request.env['icon.buyback.order'].search(bb_domain, order='pickup_date, pickup_slot, id')
         repairs = request.env['icon.repair.booking'].search(rp_domain, order='booking_date, booking_slot, id')
         return {
@@ -105,11 +108,12 @@ class IconMobileStaffApi(http.Controller):
     @api_route('/staff/pickups/<int:order_id>/confirm', methods=('POST',), login=True, app='staff')
     def pickup_confirm(self, payload, session, order_id):
         order = self._pickup(order_id)
-        if order.state == 'new':
-            order.state = 'scheduled'
         order.action_inspect()
         if payload.get('final_price') is not None and request.env.user.has_group('icon_base.group_icon_manager'):
-            order.final_price = float(payload['final_price'])
+            price = to_float(payload['final_price'])
+            if price is None:
+                raise ApiError(_('Enter a valid price.'), 'validation_error')
+            order.final_price = price
         return ser_buyback(order, full=True)
 
     @api_route('/staff/pickups/<int:order_id>/purchase', methods=('POST',), login=True, app='staff')

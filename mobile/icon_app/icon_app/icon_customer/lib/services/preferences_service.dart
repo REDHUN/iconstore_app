@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_prefs.dart';
 
 /// Injectable persistence service for local user preferences, session metadata,
-/// recently viewed products, recent searches and marketplace scope.
+/// recent searches and marketplace scope.
 class PreferencesService {
   static const _kRole = 'icon_role';
   static const _kPlace = 'icon_market_place';
@@ -19,12 +19,6 @@ class PreferencesService {
 
   Future<int> navStyle() => AppPrefs.navStyle();
   Future<void> setNavStyle(int style) => AppPrefs.setNavStyle(style);
-
-  Future<List<Map<String, dynamic>>> recentProducts() =>
-      AppPrefs.recentProducts();
-  Future<void> addRecentProduct(Map<String, dynamic> card) =>
-      AppPrefs.addRecentProduct(card);
-  Future<void> clearRecentProducts() => AppPrefs.clearRecentProducts();
 
   Future<List<String>> recentSearches() => AppPrefs.recentSearches();
   Future<void> addRecentSearch(String query) => AppPrefs.addRecentSearch(query);

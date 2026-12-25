@@ -25,7 +25,7 @@ class AnimatedFavouriteButton extends StatefulWidget {
     this.onChanged,
     this.size = 38,
     this.minTapSize = 48,
-    this.background = AppColors.white,
+    this.background = LegacyColors.white,
   });
 
   @override
@@ -110,7 +110,7 @@ class _AnimatedFavouriteButtonState extends State<AnimatedFavouriteButton>
             on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             key: ValueKey(on),
             size: widget.size * 0.5,
-            color: on ? AppColors.error : IconBrand.muted,
+            color: on ? LegacyColors.error : IconBrand.muted,
           ),
         ),
       ),

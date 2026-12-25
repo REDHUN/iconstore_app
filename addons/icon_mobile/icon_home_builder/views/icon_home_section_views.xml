@@ -127,7 +127,7 @@
                         are shown, so the form stays short. That is already how
                         it worked; the group now says why it is short.
                     -->
-                    <group string="What goes in it" invisible="section_type in ('spacer_divider', 'search_bar', 'recently_viewed', 'compact_recently_viewed')">
+                    <group string="What goes in it" invisible="section_type in ('spacer_divider', 'search_bar')">
                         <group>
                             <!-- featured_product reads a collection too: it
                                  features the first phone in it. -->
@@ -156,9 +156,9 @@
                     <group string="How it looks">
                         <group>
                             <field name="card_style" string="Card style"
-                                   invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale', 'recommended_products', 'recently_viewed', 'featured_product', 'video_carousel')"/>
+                                   invisible="section_type not in ('product_carousel', 'product_grid', 'countdown_sale', 'recommended_products', 'featured_product', 'video_carousel')"/>
                             <field name="card_size" string="Card size"
-                                   invisible="section_type not in ('compact_product_carousel', 'compact_recently_viewed')"/>
+                                   invisible="section_type not in ('compact_product_carousel',)"/>
                             <field name="show_ranking" string="Show ranking numbers"
                                    invisible="section_type != 'ranked_product_list'"/>
                             <field name="show_discount" string="Show discount badge"
@@ -168,10 +168,10 @@
                                    invisible="section_type not in ('product_grid', 'mixed_category_grid', 'budget_grid', 'brand_grid')"/>
                             <field name="product_limit" string="Most items to show"
                                    help="The section stops after this many, even if the collection holds more."
-                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'countdown_sale', 'recommended_products', 'recently_viewed', 'compact_recently_viewed', 'brand_grid', 'video_carousel')"/>
+                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'product_grid', 'ranked_product_list', 'editorial_featured_collection', 'countdown_sale', 'recommended_products', 'brand_grid', 'video_carousel')"/>
                             <field name="card_width" string="Card width"
                                    help="How wide each card is in a row that scrolls sideways."
-                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'countdown_sale', 'recommended_products', 'recently_viewed', 'compact_recently_viewed', 'video_carousel')"/>
+                                   invisible="section_type not in ('product_carousel', 'compact_product_carousel', 'countdown_sale', 'recommended_products', 'video_carousel')"/>
                             <field name="aspect_ratio" string="Image shape"
                                    help="Width divided by height, as a number: 2 is a wide banner, 1 is a square tile, 1.45 is a tall one. 16:9 is 1.78. Images are cropped to fit it."
                                    invisible="section_type not in ('banner_carousel', 'promotional_strip', 'large_promo_banner', 'mixed_category_grid', 'budget_grid', 'brand_grid')"/>

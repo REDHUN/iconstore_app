@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/cart_state.dart';
 
@@ -22,7 +22,7 @@ class QtyStepper extends StatelessWidget {
           enabled: enabled,
           label: label,
           child: Material(
-            color: AppColors.transparent,
+            color: LegacyColors.transparent,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(

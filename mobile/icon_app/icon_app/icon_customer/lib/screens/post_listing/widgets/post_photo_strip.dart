@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../post_listing_view_model.dart';
 
 /// Horizontal photo gallery strip allowing photo addition, removal, and cover promotion.
@@ -48,16 +48,16 @@ class PostPhotoStrip extends StatelessWidget {
             top: -6,
             right: -6,
             child: Material(
-              color: AppColors.textPrimary,
+              color: LegacyColors.textPrimary,
               shape: const CircleBorder(
-                side: BorderSide(color: AppColors.white, width: 2),
+                side: BorderSide(color: LegacyColors.white, width: 2),
               ),
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: () => onRemoveAt(i),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
-                  child: Icon(Icons.close, size: 14, color: AppColors.white),
+                  child: Icon(Icons.close, size: 14, color: LegacyColors.white),
                 ),
               ),
             ),
@@ -67,9 +67,9 @@ class PostPhotoStrip extends StatelessWidget {
               top: -6,
               left: -6,
               child: Material(
-                color: AppColors.white,
+                color: LegacyColors.white,
                 shape: const CircleBorder(
-                  side: BorderSide(color: AppColors.border),
+                  side: BorderSide(color: LegacyColors.border),
                 ),
                 child: InkWell(
                   customBorder: const CircleBorder(),
@@ -95,12 +95,14 @@ class PostPhotoStrip extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Material(
-                color: photos.isEmpty ? AppColors.primary : AppColors.white,
+                color: photos.isEmpty
+                    ? LegacyColors.primary
+                    : LegacyColors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: photos.isEmpty
                       ? BorderSide.none
-                      : const BorderSide(color: AppColors.border),
+                      : const BorderSide(color: LegacyColors.border),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
@@ -114,8 +116,8 @@ class PostPhotoStrip extends StatelessWidget {
                         Icon(
                           Icons.add_a_photo_outlined,
                           color: photos.isEmpty
-                              ? AppColors.accent
-                              : AppColors.primary,
+                              ? LegacyColors.accent
+                              : LegacyColors.primary,
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -126,8 +128,8 @@ class PostPhotoStrip extends StatelessWidget {
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: photos.isEmpty
-                                ? AppColors.white
-                                : AppColors.textSecondary,
+                                ? LegacyColors.white
+                                : LegacyColors.textSecondary,
                           ),
                         ),
                       ],

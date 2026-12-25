@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// The animated wordmark GIF, or the static logo mark under reduced motion.
 class SplashMark extends StatelessWidget {
@@ -22,7 +22,7 @@ class SplashMark extends StatelessWidget {
         'assets/branding/icon_logo.png',
         width: width * 0.72,
         filterQuality: FilterQuality.high,
-        color: AppColors.primary,
+        color: LegacyColors.primary,
         semanticLabel: 'iCON',
       );
     }

@@ -2,18 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../common/widgets/animations/animated_favourite_button.dart';
 import '../../common/widgets/common.dart';
-import '../../common/widgets/design/icon_primitives.dart';
 import '../../common/widgets/design/icon_states.dart';
-import '../../common/widgets/exchange_offer_card.dart';
-import '../../common/widgets/store_product_widgets.dart';
-import '../../core/colors/app_colors.dart';
-import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/components.dart';
 import '../cart/cart_screen.dart';
+import '../shop/widgets/renewed_explainer_sheet.dart';
 import 'product_details_view_model.dart';
+import 'widgets/product_exchange_card.dart';
 import 'widgets/product_hero.dart';
 import 'widgets/product_included_tiles.dart';
 import 'widgets/product_options_card.dart';
@@ -62,14 +60,19 @@ class _ProductViewState extends State<_ProductView> {
   }
 
   void _onScroll() {
-    // The name appears in the bar only once the hero has scrolled past it,
-    // so the top of the page stays as uncluttered as the design asks while
-    // a long page never loses track of which phone it is about.
-    final next = ((_scroll.offset - 150) / 60).clamp(0.0, 1.0);
+    // The name appears in the bar only once the hero has scrolled past it, so
+    // the top of the page stays as uncluttered as the design asks while a long
+    // page never loses track of which phone it is about.
+    final next = ((_scroll.offset - _fadeStart) / _fadeRun).clamp(0.0, 1.0);
     if ((next - _titleShown).abs() > 0.01) {
       setState(() => _titleShown = next);
     }
   }
+
+  /// Where the name starts fading in, and over how far. Expressed in the
+  /// spacing scale so the two move together with everything else.
+  static const _fadeStart = AppSpacing.s48 * 3;
+  static const _fadeRun = AppSpacing.s48 + AppSpacing.s12;
 
   @override
   void dispose() {
@@ -82,9 +85,7 @@ class _ProductViewState extends State<_ProductView> {
     final name = displayName(product['name']);
     await Clipboard.setData(ClipboardData(text: name));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Copied "$name"')),
-    );
+    showAppToast(context, 'Copied "$name"');
   }
 
   /// Battery health, wherever the backend happened to put it.
@@ -96,21 +97,61 @@ class _ProductViewState extends State<_ProductView> {
     return null;
   }
 
+  /// The grade attribute's own values, as the explainer's grade cards.
+  ///
+  /// Everything shown — the names, what each one means, the photograph of a
+  /// phone in that condition — is the catalogue's. The sheet is a view of the
+  /// attribute the shopper is choosing from, not a second description of it
+  /// that could drift away from the first.
+  List<RenewedGrade> _grades(Map<String, dynamic> p) {
+    for (final a in (p['attributes'] as List? ?? const [])) {
+      if (!ProductOptionsCard.isGrade(a['name'])) continue;
+      return [
+        for (final v in (a['values'] as List? ?? const []))
+          RenewedGrade(
+            name: '${v['name'] ?? ''}',
+            description: v['description']?.toString(),
+            imageUrl: v['image']?.toString(),
+          ),
+      ];
+    }
+    return const [];
+  }
+
+  void _openGradeGuide(Map<String, dynamic> p) {
+    final months = (p['warranty_months'] ?? 0) as int;
+    showRenewedExplainer(
+      context,
+      title: 'Grade guide',
+      subtitle:
+          'Every grade is the same phone, checked and graded on how it looks '
+          'and how it has been used. The price follows the grade.',
+      benefits: [
+        if (months > 0)
+          RenewedBenefit(
+            icon: TrustRow.glyphFor('warranty'),
+            title: '$months-month warranty',
+            detail: 'On every grade, from Fair to Excellent.',
+          ),
+      ],
+      grades: _grades(p),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<ProductDetailsViewModel>(
       builder: (context, vm, _) {
+        final colors = context.colors;
+        final text = context.text;
         final p = vm.product;
         final variant = vm.selectedVariant;
         final price = vm.price;
         final inStock = vm.inStock;
-
-        final d = IconDesign.of(context);
-        final mrp = (p?['new_price'] ?? 0) as num;
-        final saving = mrp > price ? mrp - price : 0;
+        final saving = vm.saving;
 
         return Scaffold(
-          backgroundColor: d.background,
+          backgroundColor: colors.surface,
           body: CustomScrollView(
             controller: _scroll,
             slivers: [
@@ -118,28 +159,40 @@ class _ProductViewState extends State<_ProductView> {
                 pinned: true,
                 automaticallyImplyLeading: false,
                 titleSpacing: 0,
-                backgroundColor: d.background,
-                surfaceTintColor: AppColors.transparent,
-                shadowColor: d.border,
+                backgroundColor: colors.surface,
+                surfaceTintColor: Colors.transparent,
                 elevation: 0,
-                scrolledUnderElevation: 0.5,
+                scrolledUnderElevation: 0,
                 systemOverlayStyle: SystemUiOverlayStyle.dark,
-                toolbarHeight: 60,
+                toolbarHeight: AppSize.control + AppSpacing.s12,
+                // A hairline instead of the elevation shadow Material draws
+                // when content scrolls under a pinned bar: the palette has no
+                // drop shadows in it.
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(AppSize.hairline),
+                  child: Opacity(
+                    opacity: _titleShown,
+                    child: Container(
+                      height: AppSize.hairline,
+                      color: colors.borderHairline,
+                    ),
+                  ),
+                ),
                 title: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: IconSpace.screen,
+                    horizontal: AppSpacing.page,
                   ),
                   child: Row(
                     children: [
-                      IconActionButton(
-                        Icons.arrow_back_rounded,
-                        tooltip: 'Back',
-                        onTap: () => Navigator.maybePop(context),
+                      IconCircleButton(
+                        icon: Icons.arrow_back_rounded,
+                        semanticLabel: 'Back',
+                        onPressed: () => Navigator.maybePop(context),
                       ),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: IconSpace.sm,
+                            horizontal: AppSpacing.s8,
                           ),
                           child: p == null
                               ? const SizedBox.shrink()
@@ -150,105 +203,126 @@ class _ProductViewState extends State<_ProductView> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     textAlign: TextAlign.center,
-                                    style: IconType.product,
+                                    style: text.label,
                                   ),
                                 ),
                         ),
                       ),
                       if (p != null) ...[
-                        IconActionButton(
-                          Icons.ios_share_rounded,
-                          tooltip: 'Share',
-                          onTap: () => _share(p),
+                        IconCircleButton(
+                          icon: Icons.ios_share_rounded,
+                          semanticLabel: 'Share',
+                          onPressed: () => _share(p),
                         ),
-                        AnimatedFavouriteButton(
-                          value: _saved,
-                          size: IconSize.iconButton,
+                        HeartButton(
+                          saved: _saved,
                           onChanged: (v) => setState(() => _saved = v),
                         ),
-                        const SizedBox(width: 2),
                       ],
-                      const CartButton(),
+                      Selector<CartState, int>(
+                        selector: (_, cart) => cart.count,
+                        builder: (context, count, _) => IconCircleButton(
+                          icon: Icons.shopping_cart_outlined,
+                          semanticLabel: 'Cart',
+                          count: count,
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const CartScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
               SliverToBoxAdapter(
-                child: () {
-                  if (vm.loading && p == null) {
-                    return const IconSkeletonLoader(IconSkeleton.detail);
-                  }
-                  if (vm.error != null && p == null) {
-                    return IconErrorState(error: vm.error, onRetry: vm.load);
-                  }
-                  if (p == null) return const SizedBox.shrink();
+                child: Builder(
+                  builder: (context) {
+                    if (vm.loading && p == null) {
+                      return const IconSkeletonLoader(IconSkeleton.detail);
+                    }
+                    if (vm.error != null && p == null) {
+                      return IconErrorState(error: vm.error, onRetry: vm.load);
+                    }
+                    if (p == null) return const SizedBox.shrink();
 
-                  final specs = (p['specs'] as Map?) ?? const {};
-                  final attributes = (p['attributes'] as List?) ?? const [];
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      IconSpace.screen,
-                      IconSpace.sm,
-                      IconSpace.screen,
-                      IconSpace.xxl,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ProductHero(
-                          product: p,
-                          selectedVariant: variant,
-                          savingPct: vm.savingPct,
-                          heroTag: widget.heroTag,
-                        ),
-                        const SizedBox(height: IconSpace.lg + 2),
-                        ProductSummary(
-                          product: p,
-                          price: price,
-                          savingPct: vm.savingPct,
-                          chosenNames: vm.chosenNames,
-                        ),
-                        if (attributes.isNotEmpty) ...[
-                          const SizedBox(height: IconSpace.lg),
-                          ProductOptionsCard(
-                            attributes: attributes,
-                            chosen: vm.chosen,
-                            isAvailable: vm.isAvailable,
-                            onSelect: vm.pickOption,
+                    final specs = (p['specs'] as Map?) ?? const {};
+                    final attributes = (p['attributes'] as List?) ?? const [];
+                    final hasGrades = _grades(p).isNotEmpty;
+
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        AppSpacing.s8,
+                        AppSpacing.page,
+                        AppSpacing.s32,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ProductHero(
+                            urls: vm.galleryUrls,
+                            savingPct: vm.savingPct,
+                            heroTag: widget.heroTag,
+                          ),
+                          const SizedBox(height: AppSpacing.s20),
+                          ProductSummary(
+                            product: p,
+                            price: price,
+                            mrp: vm.mrp,
+                            chosenNames: vm.chosenNames,
+                            unphotographedColour: vm.galleryMatchesColour
+                                ? null
+                                : vm.selectedColourName,
+                          ),
+                          if (attributes.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.s20),
+                            ProductOptionsCard(
+                              attributes: attributes,
+                              chosen: vm.chosen,
+                              isAvailable: vm.isAvailable,
+                              onSelect: vm.pickOption,
+                              onGradeGuide: hasGrades
+                                  ? () => _openGradeGuide(p)
+                                  : null,
+                            ),
+                          ],
+                          if (variant == null || !inStock) ...[
+                            const SizedBox(height: AppSpacing.s12),
+                            AppNotice(
+                              variant == null
+                                  ? 'That combination is not available. Try '
+                                        'another storage or colour.'
+                                  : 'That combination is sold out. Try another '
+                                        'storage or colour.',
+                              tone: NoticeTone.warning,
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.s12),
+                          const ProductExchangeCard(),
+                          if (specs.values.any(
+                            (v) => v != null && v != false,
+                          )) ...[
+                            const SizedBox(height: AppSpacing.s12),
+                            ProductSpecsCard(specs: specs),
+                          ],
+                          const SizedBox(height: AppSpacing.s16),
+                          // The promises close the page. They are reassurance
+                          // rather than a thing to decide on, so they sit
+                          // after the choices and the specification, where a
+                          // reader who has worked their way down finishes on
+                          // them.
+                          ProductIncludedTiles(
+                            warrantyMonths: (p['warranty_months'] ?? 0) as int,
+                            batteryHealth: _batteryHealth(p, specs),
                           ),
                         ],
-                        if (variant == null || !inStock) ...[
-                          const SizedBox(height: IconSpace.md),
-                          IconNotice(
-                            variant == null
-                                ? 'That combination is not available. Try '
-                                      'another storage or colour.'
-                                : 'That combination is sold out. Try another '
-                                      'storage or colour.',
-                            tone: IconNoticeTone.warning,
-                          ),
-                        ],
-                        const SizedBox(height: IconSpace.md),
-                        const ExchangeOfferCard(),
-                        if (specs.values.any(
-                          (v) => v != null && v != false,
-                        )) ...[
-                          const SizedBox(height: IconSpace.md),
-                          ProductSpecsCard(specs: specs),
-                        ],
-                        const SizedBox(height: IconSpace.md),
-                        // The promises close the page. They are reassurance
-                        // rather than a thing to decide on, so they sit after
-                        // the choices and the specification, where a reader
-                        // who has worked their way down finishes on them.
-                        ProductIncludedTiles(
-                          warrantyMonths: (p['warranty_months'] ?? 0) as int,
-                          batteryHealth: _batteryHealth(p, specs),
-                        ),
-                      ],
-                    ),
-                  );
-                }(),
+                      ),
+                    );
+                  },
+                ),
               ),
             ],
           ),
@@ -265,8 +339,7 @@ class _ProductViewState extends State<_ProductView> {
                   },
                   builder: (context, qtyInCart, _) {
                     final inBag = inStock && qtyInCart > 0;
-                    return TotalBar(
-                      label: '',
+                    return StickyActionBar(
                       amount: inr(price),
                       note: saving > 0 ? 'You save ${inr(saving)}' : null,
                       actionIcon: !inStock
@@ -274,12 +347,12 @@ class _ProductViewState extends State<_ProductView> {
                           : inBag
                           ? Icons.shopping_bag_outlined
                           : Icons.shopping_cart_outlined,
-                      action: !inStock
+                      actionLabel: !inStock
                           ? 'Sold out'
                           : inBag
                           ? 'Go to bag ($qtyInCart)'
                           : 'Add to cart',
-                      onPressed: !inStock
+                      onAction: !inStock
                           ? null
                           : inBag
                           ? () => Navigator.push(
@@ -293,8 +366,11 @@ class _ProductViewState extends State<_ProductView> {
                               context.read<CartState>().add(
                                 CartItem(
                                   productId: variant!['product_id'] as int,
+                                  templateId: (p['id'] as num?)?.toInt(),
                                   name: vm.variantName,
-                                  image: p['image'] as String?,
+                                  image: vm.galleryUrls.isEmpty
+                                      ? null
+                                      : vm.galleryUrls.first,
                                   price: (variant['price'] as num).toDouble(),
                                 ),
                               );

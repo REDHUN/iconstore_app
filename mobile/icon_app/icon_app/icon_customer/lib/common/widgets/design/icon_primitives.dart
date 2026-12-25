@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 import '../../../core/design.dart';
 import '../../../core/motion.dart';
@@ -117,7 +117,7 @@ class IconMinTapTarget extends StatelessWidget {
         : RoundedRectangleBorder(borderRadius: borderRadius!);
 
     Widget response = Material(
-      color: AppColors.transparent,
+      color: LegacyColors.transparent,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -237,7 +237,7 @@ class IconBadge extends StatelessWidget {
         vertical: 4.5,
       ),
       decoration: BoxDecoration(
-        color: outlined ? AppColors.transparent : bg,
+        color: outlined ? LegacyColors.transparent : bg,
         borderRadius: BorderRadius.circular(IconRadius.pill),
         border: outlined ? Border.all(color: fg.withValues(alpha: 0.4)) : null,
       ),
@@ -290,12 +290,12 @@ class IconActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
-    final fg = onDark ? AppColors.white : d.primary;
+    final fg = onDark ? LegacyColors.white : d.primary;
     final button = Stack(
       clipBehavior: Clip.none,
       children: [
         Material(
-          color: AppColors.transparent,
+          color: LegacyColors.transparent,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -321,7 +321,7 @@ class IconActionButton extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: onDark
-                          ? AppColors.white.withValues(alpha: 0.28)
+                          ? LegacyColors.white.withValues(alpha: 0.28)
                           : d.border,
                     ),
                   ),
@@ -354,7 +354,7 @@ class IconActionButton extends StatelessWidget {
                     color: onDark ? IconPalette.accent : d.primary,
                     borderRadius: BorderRadius.circular(IconRadius.pill),
                     border: Border.all(
-                      color: onDark ? IconPalette.primary : AppColors.white,
+                      color: onDark ? IconPalette.primary : LegacyColors.white,
                       width: 1.5,
                     ),
                   ),
@@ -363,7 +363,7 @@ class IconActionButton extends StatelessWidget {
                     style: IconType.badge.copyWith(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: onDark ? IconPalette.primary : AppColors.white,
+                      color: onDark ? IconPalette.primary : LegacyColors.white,
                     ),
                   ),
                 ),
@@ -382,7 +382,7 @@ class IconActionButton extends StatelessWidget {
                   color: IconPalette.error,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: onDark ? IconPalette.primary : AppColors.white,
+                    color: onDark ? IconPalette.primary : LegacyColors.white,
                     width: 1.5,
                   ),
                 ),

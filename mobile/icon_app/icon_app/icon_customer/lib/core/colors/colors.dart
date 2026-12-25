@@ -1,1 +1,1 @@
-export 'app_colors.dart';
+export 'legacy_colors.dart';

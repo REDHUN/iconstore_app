@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/marketplace_widgets.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/format.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
@@ -120,7 +120,7 @@ class _ListingView extends StatelessWidget {
             onPressed: () => Navigator.pop(c, true),
             child: const Text(
               'Remove',
-              style: TextStyle(color: AppColors.error),
+              style: TextStyle(color: LegacyColors.error),
             ),
           ),
         ],
@@ -139,7 +139,7 @@ class _ListingView extends StatelessWidget {
     ];
     final reason = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: LegacyColors.white,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -158,7 +158,7 @@ class _ListingView extends StatelessWidget {
               const SizedBox(height: 4),
               const Text(
                 'iCON reviews every report.',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: LegacyColors.textSecondary),
               ),
               const SizedBox(height: 14),
               for (final r in reasons)
@@ -190,20 +190,20 @@ class _ListingView extends StatelessWidget {
   Widget _chip(IconData icon, String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: AppColors.white,
+      color: LegacyColors.white,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: LegacyColors.border),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColors.textSecondary),
+        Icon(icon, size: 14, color: LegacyColors.textSecondary),
         const SizedBox(width: 5),
         Text(
           text,
           style: const TextStyle(
             fontSize: 12.5,
-            color: AppColors.textSecondary,
+            color: LegacyColors.textSecondary,
           ),
         ),
       ],
@@ -215,7 +215,7 @@ class _ListingView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: sold ? AppColors.primary : AppColors.errorSoft,
+        color: sold ? LegacyColors.primary : LegacyColors.errorSoft,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
@@ -224,7 +224,7 @@ class _ListingView extends StatelessWidget {
             : 'This ad is hidden by iCON. Contact support if you think this is a mistake.',
         style: TextStyle(
           fontSize: 13,
-          color: sold ? AppColors.accent : AppColors.error,
+          color: sold ? LegacyColors.accent : LegacyColors.error,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -246,6 +246,7 @@ class _ListingView extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                         child: CircleIconButton(
                           Icons.arrow_back,
+                          tooltip: 'Back',
                           onTap: () => Navigator.maybePop(context),
                         ),
                       ),
@@ -335,7 +336,7 @@ class _ListingView extends StatelessWidget {
                                 '${l['place_label']}',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                  color: LegacyColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -344,7 +345,7 @@ class _ListingView extends StatelessWidget {
                               'Posted ${timeAgo(l['published_at'] as String?).toLowerCase()}',
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textSecondary,
+                                color: LegacyColors.textSecondary,
                               ),
                             ),
                             if (l['is_mine'] == true) ...[
@@ -368,7 +369,7 @@ class _ListingView extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 14,
                                   height: 1.5,
-                                  color: AppColors.textSecondary,
+                                  color: LegacyColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -390,7 +391,7 @@ class _ListingView extends StatelessWidget {
                                     style: TextStyle(fontSize: 13),
                                   ),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.textSecondary,
+                                    foregroundColor: LegacyColors.textSecondary,
                                   ),
                                 ),
                               ),

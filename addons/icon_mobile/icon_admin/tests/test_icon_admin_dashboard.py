@@ -113,7 +113,7 @@ class TestIconAdminDashboard(TransactionCase):
 
         Product = self.env['product.template']
         Lot = self.env['stock.lot']
-        for idx, kind in enumerate(('new', 'used', 'refurbished'), start=1):
+        for idx, kind in enumerate(('new', 'refurbished'), start=1):
             tmpl = Product.create({
                 'name': f'Dash phone {kind} (test)',
                 'phone_type': kind,
@@ -125,9 +125,10 @@ class TestIconAdminDashboard(TransactionCase):
             })
 
         after = self.dashboard.get_dashboard_data()
-        self.assertEqual(self._card(after, 'store', 'refurb_products')['value'], products_before + 3)
-        self.assertEqual(self._card(after, 'inventory', 'units_total')['value'], units_before + 3)
-        self.assertEqual(self._card(after, 'inventory', 'qc_pending')['value'], qc_before + 2)
+        self.assertEqual(self._card(after, 'store', 'refurb_products')['value'], products_before + 2)
+        self.assertEqual(self._card(after, 'inventory', 'units_total')['value'], units_before + 2)
+        # Only the refurbished unit needs a quality check; a sealed phone does not.
+        self.assertEqual(self._card(after, 'inventory', 'qc_pending')['value'], qc_before + 1)
 
     # ------------------------------------------------------------------
     # money: the definitions
@@ -337,6 +338,10 @@ class TestIconAdminDashboard(TransactionCase):
         This is the assertion that stops a future change from quietly
         reintroducing a per-record loop.
         """
+        # Compare the same populated dashboard at two sizes. An empty group
+        # does not need the fixed query that fetches its labels.
+        self.env['icon.buyback.order'].create({
+            'partner_id': self.customer.id, 'variant_id': self.variant.id})
         self.dashboard.get_dashboard_data()        # warm the caches
         self.env.flush_all()
         self.env.cr.sql_log = False

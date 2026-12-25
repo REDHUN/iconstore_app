@@ -16,18 +16,26 @@ class AnimatedPageIndicator extends StatelessWidget {
   final Color active;
   final Color inactive;
 
+  /// Takes only the width it needs instead of filling the row, so it can sit
+  /// at one end of a bar rather than always in the middle of one.
+  final bool compact;
+
   const AnimatedPageIndicator({
     super.key,
     required this.count,
     required this.page,
     this.active = IconBrand.primary,
     this.inactive = IconBrand.border,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+      mainAxisAlignment: compact
+          ? MainAxisAlignment.start
+          : MainAxisAlignment.center,
       children: [for (var i = 0; i < count; i++) _dot(i)],
     );
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Dark green header card showing the selected device and a Change trigger.
 class RepairDeviceBanner extends StatelessWidget {
@@ -18,7 +18,7 @@ class RepairDeviceBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: AppColors.primary,
+      color: LegacyColors.primary,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
@@ -34,7 +34,7 @@ class RepairDeviceBanner extends StatelessWidget {
             children: [
               const Text(
                 'Your device',
-                style: TextStyle(fontSize: 12, color: AppColors.mutedOnDark),
+                style: TextStyle(fontSize: 12, color: LegacyColors.mutedOnDark),
               ),
               const SizedBox(height: 2),
               Text(
@@ -42,14 +42,14 @@ class RepairDeviceBanner extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.white,
+                  color: LegacyColors.white,
                 ),
               ),
             ],
           ),
         ),
         Material(
-          color: AppColors.accent,
+          color: LegacyColors.accent,
           shape: const StadiumBorder(),
           child: InkWell(
             customBorder: const StadiumBorder(),
@@ -61,7 +61,7 @@ class RepairDeviceBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: LegacyColors.textPrimary,
                 ),
               ),
             ),
@@ -82,16 +82,20 @@ class UnpricedIssuesNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.warningSoft,
+      color: LegacyColors.warningSoft,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.warning.withValues(alpha: 0.22)),
+      border: Border.all(color: LegacyColors.warning.withValues(alpha: 0.22)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
           padding: EdgeInsets.only(top: 1),
-          child: Icon(Icons.info_outline, size: 18, color: AppColors.warning),
+          child: Icon(
+            Icons.info_outline,
+            size: 18,
+            color: LegacyColors.warning,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -116,7 +120,7 @@ class UnpricedIssuesNotice extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12.5,
                       height: 1.35,
-                      color: AppColors.textSecondary,
+                      color: LegacyColors.textSecondary,
                     ),
                   ),
                 ),
@@ -127,7 +131,7 @@ class UnpricedIssuesNotice extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.35,
-                    color: AppColors.textSecondary,
+                    color: LegacyColors.textSecondary,
                   ),
                 ),
               ),

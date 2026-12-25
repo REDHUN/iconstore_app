@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/format.dart';
 import '../login/login_screen.dart';
 import '../repair_booking/repair_booking_screen.dart';
@@ -63,7 +63,7 @@ class _RepairIssuesView extends StatelessWidget {
         width: 224,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: AppColors.primary,
+          color: LegacyColors.primary,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -72,10 +72,10 @@ class _RepairIssuesView extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: AppColors.primarySoftDark,
+                color: LegacyColors.primarySoftDark,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 18, color: AppColors.accent),
+              child: Icon(icon, size: 18, color: LegacyColors.accent),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -90,7 +90,7 @@ class _RepairIssuesView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.white,
+                      color: LegacyColors.white,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -100,7 +100,7 @@ class _RepairIssuesView extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: AppColors.mutedOnDark,
+                      color: LegacyColors.mutedOnDark,
                     ),
                   ),
                 ],
@@ -119,7 +119,7 @@ class _RepairIssuesView extends StatelessWidget {
         final totalLabel = vm.total > 0 ? inr(vm.total) : 'Quote on visit';
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: LegacyColors.background,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -173,7 +173,7 @@ class _RepairIssuesView extends StatelessWidget {
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.4,
-                          color: AppColors.textPrimary,
+                          color: LegacyColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -192,7 +192,7 @@ class _RepairIssuesView extends StatelessWidget {
                           child: Text(
                             'No repair services available yet.\nCall your nearest iCON store.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: AppColors.textSecondary),
+                            style: TextStyle(color: LegacyColors.textSecondary),
                           ),
                         ),
                       for (final raw in prices)
@@ -210,7 +210,7 @@ class _RepairIssuesView extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
+                                color: LegacyColors.textSecondary,
                               ),
                             ),
                           ),

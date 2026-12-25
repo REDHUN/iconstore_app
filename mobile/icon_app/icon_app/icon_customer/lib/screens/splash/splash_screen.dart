@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/motion.dart';
 import 'splash_view_model.dart';
 import 'widgets/splash_mark.dart';
@@ -12,7 +12,7 @@ import 'widgets/splash_wait_bar.dart';
 const splashMarkAsset = 'assets/gif/splash_screen.gif';
 
 /// The ground the splash paints, sampled from [splashMarkAsset].
-const splashGround = AppColors.splashBackground;
+const splashGround = LegacyColors.splashBackground;
 
 /// How long one pass of [splashMarkAsset] takes: 12 frames at 150 ms.
 const splashLoopDuration = Duration(milliseconds: 1800);
@@ -50,10 +50,20 @@ class _SplashView extends StatefulWidget {
 class _SplashViewState extends State<_SplashView>
     with SingleTickerProviderStateMixin {
   // Local AnimationController retained strictly for the entrance fade-in visual.
-  late final AnimationController _in = AnimationController(
-    vsync: this,
-    duration: Motion.card,
-  )..forward();
+  //
+  // Built in initState, not lazily. Under reduced motion `build` takes the
+  // AlwaysStoppedAnimation branch and never reads this field, so a `late final`
+  // initialiser was first evaluated inside dispose() — where the ticker's
+  // ancestor lookup throws "Looking up a deactivated widget's ancestor is
+  // unsafe" and the app dies on the way out of the splash. A lazy controller in
+  // a widget whose build can skip it is always this bug.
+  late final AnimationController _in;
+
+  @override
+  void initState() {
+    super.initState();
+    _in = AnimationController(vsync: this, duration: Motion.card)..forward();
+  }
 
   @override
   void didUpdateWidget(covariant _SplashView oldWidget) {

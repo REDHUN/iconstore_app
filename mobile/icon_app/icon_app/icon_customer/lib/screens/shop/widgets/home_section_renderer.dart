@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/design/icon_navigation.dart';
-import '../../../common/widgets/design/icon_product.dart';
 import '../../../core/design.dart';
 import '../../../state/wishlist_controller.dart';
 import '../models/home_layout_model.dart';
@@ -9,7 +8,6 @@ import 'announcement_strip.dart';
 import 'banner_carousel_section.dart';
 import 'brand_grid.dart';
 import 'budget_grid.dart';
-import 'compact_recently_viewed_section.dart';
 import 'condition_grid_section.dart';
 import 'countdown_sale_section.dart';
 import 'editorial_featured_section.dart';
@@ -19,6 +17,7 @@ import 'mixed_category_grid.dart';
 import 'product_carousel_section.dart';
 import 'product_grid_section.dart';
 import 'promotional_strip.dart';
+import 'renewed_panel_section.dart';
 import 'ranked_product_list_section.dart';
 import 'trust_benefits_section.dart';
 import 'video_carousel.dart';
@@ -31,7 +30,6 @@ import 'video_carousel.dart';
 class HomeSectionRenderer extends StatelessWidget {
   final HomeSectionModel section;
   final Duration serverClockOffset;
-  final List<Map<String, dynamic>> recentlyViewed;
 
   /// Which phones are hearted. Each card listens to its own product's flag, so
   /// filling a heart in rebuilds that card and nothing else.
@@ -46,7 +44,6 @@ class HomeSectionRenderer extends StatelessWidget {
     super.key,
     required this.section,
     required this.serverClockOffset,
-    required this.recentlyViewed,
     required this.wishlist,
     required this.onProductTap,
     required this.onAction,
@@ -70,10 +67,9 @@ class HomeSectionRenderer extends StatelessWidget {
     'featured_product',
     'brand_grid',
     'condition_grid',
+    'renewed_panel',
     'video_carousel',
     'countdown_sale',
-    'recently_viewed',
-    'compact_recently_viewed',
     'recommended_products',
     'trust_benefits',
     'trust_indicators',
@@ -117,22 +113,22 @@ class HomeSectionRenderer extends StatelessWidget {
 
       case 'compact_product_carousel':
         if (section.products.isEmpty) return const SizedBox.shrink();
+        // There is one product card now, so "compact" is a width rather than
+        // a different card: the shelf takes it from the section's card_width.
         body = ProductCarouselSection(
           section: section,
-          overrideStyle: IconProductCardStyle.compact,
           heroPrefix: 'compact',
           wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
         );
 
-      case 'recently_viewed':
-      case 'compact_recently_viewed':
-        if (recentlyViewed.isEmpty) return const SizedBox.shrink();
-        body = CompactRecentlyViewedSection(
+      case 'renewed_panel':
+        body = RenewedPanelSection(
           section: section,
-          recentlyViewed: recentlyViewed,
+          wishlist: wishlist,
           onProductTap: onProductTap,
+          onAction: onAction,
         );
 
       case 'ranked_product_list':

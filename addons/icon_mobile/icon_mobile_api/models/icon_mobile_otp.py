@@ -1,5 +1,7 @@
 import hashlib
+import hmac
 import logging
+import os
 import secrets
 from datetime import timedelta
 
@@ -7,12 +9,19 @@ import requests
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.http import request
+from odoo.tools import str2bool
 
 _logger = logging.getLogger(__name__)
 
 OTP_TTL_MINUTES = 5
 OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_SECONDS = 30
+# Codes one number may ask for, and codes one address may ask for, per hour.
+# Mobile operators put many customers behind one address, so the second limit is
+# generous and can be changed with icon_mobile_api.otp_ip_hourly_limit.
+OTP_PHONE_HOURLY_LIMIT = 5
+OTP_IP_HOURLY_LIMIT = 30
 
 
 def normalize_phone(phone):
@@ -33,6 +42,7 @@ class IconMobileOtp(models.Model):
     _order = 'id desc'
 
     phone = fields.Char(required=True, index=True)
+    ip_address = fields.Char(index=True)
     code_hash = fields.Char(required=True)
     expires_at = fields.Datetime(required=True)
     attempts = fields.Integer(default=0)
@@ -44,7 +54,36 @@ class IconMobileOtp(models.Model):
 
     @api.model
     def _is_test_mode(self):
-        return self.env['ir.config_parameter'].sudo().get_param('icon_mobile_api.otp_test_mode', '1') == '1'
+        """Whether codes may be shown instead of sent. Never true in production.
+
+        Two switches have to agree: the system parameter and the
+        ICON_OTP_TEST_MODE environment variable of the server process. A
+        parameter alone travels with a database dump, so restoring a
+        development copy on a public server would let anybody log in as anybody.
+        """
+        if not str2bool(os.environ.get('ICON_OTP_TEST_MODE') or '0', False):
+            return False
+        return self.env['ir.config_parameter'].sudo().get_param('icon_mobile_api.otp_test_mode', '0') == '1'
+
+    @api.model
+    def _client_ip(self):
+        return request.httprequest.remote_addr if request else False
+
+    @api.model
+    def _check_rate_limit(self, phone, ip_address):
+        hour_ago = fields.Datetime.now() - timedelta(hours=1)
+        Otp = self.sudo()
+        if Otp.search_count([('phone', '=', phone), ('create_date', '>', hour_ago)]) >= OTP_PHONE_HOURLY_LIMIT:
+            raise UserError(_('Too many codes were requested for this number. Please try again in an hour.'))
+        if not ip_address:
+            return
+        try:
+            ip_limit = int(self.env['ir.config_parameter'].sudo().get_param(
+                'icon_mobile_api.otp_ip_hourly_limit') or OTP_IP_HOURLY_LIMIT)
+        except ValueError:
+            ip_limit = OTP_IP_HOURLY_LIMIT
+        if Otp.search_count([('ip_address', '=', ip_address), ('create_date', '>', hour_ago)]) >= ip_limit:
+            raise UserError(_('Too many codes were requested from this connection. Please try again later.'))
 
     @api.model
     def request_otp(self, phone):
@@ -54,9 +93,12 @@ class IconMobileOtp(models.Model):
         last = self.sudo().search([('phone', '=', phone)], limit=1)
         if last and last.create_date > fields.Datetime.now() - timedelta(seconds=OTP_RESEND_SECONDS):
             raise UserError(_('Please wait %s seconds before requesting a new code.', OTP_RESEND_SECONDS))
+        ip_address = self._client_ip()
+        self._check_rate_limit(phone, ip_address)
         code = f'{secrets.randbelow(1000000):06d}'
         self.sudo().create({
             'phone': phone,
+            'ip_address': ip_address,
             'code_hash': self._hash(phone, code),
             'expires_at': fields.Datetime.now() + timedelta(minutes=OTP_TTL_MINUTES),
         })
@@ -73,7 +115,7 @@ class IconMobileOtp(models.Model):
             raise UserError(_('The code has expired. Please request a new one.'))
         if otp.attempts >= OTP_MAX_ATTEMPTS:
             raise UserError(_('Too many wrong attempts. Please request a new code.'))
-        if otp.code_hash != self._hash(phone, str(code or '').strip()):
+        if not hmac.compare_digest(otp.code_hash, self._hash(phone, str(code or '').strip())):
             otp.attempts += 1
             # keep the attempt counter even though the request fails
             self.env.cr.commit()
@@ -96,8 +138,12 @@ class IconMobileOtp(models.Model):
             if resp.status_code >= 400:
                 _logger.error('MSG91 OTP failed for %s: %s', phone[-4:], resp.text[:200])
                 raise UserError(_('Could not send the SMS. Please try again.'))
-        else:
+        elif self._is_test_mode():
             _logger.info('iCON OTP (test mode) for %s: %s', phone, code)
+        else:
+            _logger.error('iCON OTP: no SMS provider is configured, so nobody can log in. '
+                          'Set icon_mobile_api.sms_provider and its keys.')
+            raise UserError(_('Login codes cannot be sent right now. Please contact iCON.'))
 
     @api.autovacuum
     def _gc_otps(self):

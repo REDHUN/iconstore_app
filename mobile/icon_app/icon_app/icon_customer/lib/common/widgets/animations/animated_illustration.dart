@@ -130,6 +130,8 @@ class _AnimatedIllustrationState extends State<AnimatedIllustration>
     duration: Motion.loopSlow,
   );
 
+  bool _looping = false;
+
   @override
   void initState() {
     super.initState();
@@ -138,7 +140,26 @@ class _AnimatedIllustrationState extends State<AnimatedIllustration>
     } else {
       _entrance.value = 1;
     }
-    _loop.repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The entrance was already frozen under reduced motion, but the ambient
+    // drift underneath it kept running for the life of the screen — the empty
+    // state and the success view both park on one, so the setting was being
+    // ignored on exactly the screens that sit still longest. The composition
+    // holds at the start of its cycle, which is the resting pose the layers
+    // were authored around.
+    final shouldLoop = reducedMotion(context) == false;
+    if (shouldLoop == _looping) return;
+    _looping = shouldLoop;
+    if (shouldLoop) {
+      _loop.repeat();
+    } else {
+      _loop.stop();
+      _loop.value = 0;
+    }
   }
 
   @override

@@ -421,18 +421,7 @@
         <field name="action_type">products</field>
     </record>
 
-    <!-- 14. Recently Viewed Products -->
-    <record id="sec_recently_viewed" model="icon.home.section">
-        <field name="layout_id" ref="layout_store_home"/>
-        <field name="name">Recently Viewed</field>
-        <field name="section_type">recently_viewed</field>
-        <field name="sequence">140</field>
-        <field name="title">Recently Viewed</field>
-        <field name="card_style">compact</field>
-        <field name="show_view_all" eval="False"/>
-    </record>
-
-    <!-- 15. Recommended Products -->
+    <!-- 14. Recommended Products -->
     <record id="sec_recommended" model="icon.home.section">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Recommended for You</field>
@@ -482,6 +471,38 @@
     <!-- Publish initial v1 layout on install -->
     <function model="icon.home.layout" name="action_publish">
         <value eval="[ref('layout_store_home')]"/>
+    </function>
+
+    <!-- ══ Initial Renewed Store Home Layout ═════════════════════════════ -->
+
+    <record id="layout_store_home_renewed" model="icon.home.layout">
+        <field name="name">iCON Store Home (Renewed)</field>
+        <field name="layout_key">store_home_renewed</field>
+        <field name="target_screen">store_home_renewed</field>
+        <field name="platform">all</field>
+        <field name="min_app_version">1.0.0</field>
+        <field name="schema_version">1</field>
+        <field name="cache_ttl">300</field>
+    </record>
+
+    <record id="sec_renewed_home_devices" model="icon.home.section">
+        <field name="layout_id" ref="layout_store_home_renewed"/>
+        <field name="name">Certified Renewed Phones</field>
+        <field name="section_type">product_grid</field>
+        <field name="sequence">10</field>
+        <field name="title">iCON Renewed Phones</field>
+        <field name="subtitle">Quality tested &amp; certified with 12-month warranty</field>
+        <field name="collection_id" ref="col_refurbished_devices"/>
+        <field name="column_count">2</field>
+        <field name="product_limit">8</field>
+        <field name="card_style">discount</field>
+        <field name="show_discount" eval="True"/>
+        <field name="bg_color">#FFFFFF</field>
+        <field name="text_color">#121714</field>
+    </record>
+
+    <function model="icon.home.layout" name="action_publish">
+        <value eval="[ref('layout_store_home_renewed')]"/>
     </function>
 
 </odoo>

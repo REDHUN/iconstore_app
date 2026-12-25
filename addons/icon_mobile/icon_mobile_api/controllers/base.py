@@ -2,12 +2,16 @@
 import functools
 import json
 import logging
+import math
 
+from psycopg2 import DataError
+from psycopg2.errors import LockNotAvailable
 from werkzeug.exceptions import NotFound
 
-from odoo import fields, http
-from odoo.exceptions import AccessDenied, AccessError, MissingError, UserError, ValidationError
+from odoo import fields, http, modules
+from odoo.exceptions import AccessDenied, AccessError, ConcurrencyError, MissingError, UserError, ValidationError
 from odoo.http import request
+from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from odoo.addons.icon_refurb.models.product_template import STOREFRONT_PHONE_TYPE_LABELS
 
@@ -25,11 +29,12 @@ def json_response(payload, status=200):
     return request.make_json_response(payload, status=status)
 
 
-def api_route(path, methods=('GET',), login=False, app=None):
+def api_route(path, methods=('GET',), login=False, app=None, retry_concurrency=False, queue_products=False):
     """Declare an API endpoint.
 
     :param login: a valid Bearer token is required
     :param app: 'customer' or 'staff' - restrict the token type
+    :param queue_products: requests with the same products in ``lines`` wait for each other
     The decorated method receives ``payload`` (parsed JSON body or query params) and the route kwargs,
     and returns plain data; errors are converted to JSON and the transaction is rolled back.
     """
@@ -41,6 +46,8 @@ def api_route(path, methods=('GET',), login=False, app=None):
             try:
                 session = authenticate(required=login, app=app)
                 payload = parse_payload(kwargs)
+                if queue_products:
+                    wait_for_products(payload)
                 route_kwargs = {k: v for k, v in kwargs.items() if k in func.__code__.co_varnames}
                 data = func(self, payload=payload, session=session, **route_kwargs)
                 return json_response({'ok': True, 'data': data})
@@ -54,11 +61,59 @@ def api_route(path, methods=('GET',), login=False, app=None):
                 return error('You do not have access to this resource.', 'forbidden', 403)
             except (MissingError, NotFound):
                 return error('Not found.', 'not_found', 404)
+            except (*PG_CONCURRENCY_EXCEPTIONS_TO_RETRY, ConcurrencyError):
+                if retry_concurrency:
+                    raise  # Odoo retries the entire HTTP transaction with a fresh snapshot.
+                _logger.exception('Concurrent database update on %s', path)
+                return error('Something went wrong. Please try again.', 'server_error', 500)
+            except DataError:
+                # A value the database cannot hold is the caller's mistake, not a crash.
+                _logger.warning('iCON API: unusable value sent to %s', path, exc_info=True)
+                return error('One of the values sent is not valid.', 'validation_error', 400)
             except Exception:
                 _logger.exception('iCON API error on %s', path)
                 return error('Something went wrong. Please try again.', 'server_error', 500)
         return wrapper
     return decorator
+
+
+# Any constant will do; it keeps these locks apart from other advisory locks.
+PRODUCT_LOCK = 1230128462
+PRODUCT_LOCK_SECONDS = 15
+
+
+def wait_for_products(payload):
+    """Let checkouts of the same phone go one after the other.
+
+    Without this, buyers of one phone all reserve it at once, PostgreSQL lets
+    one through and the others redo the entire checkout after a random sleep
+    that doubles every time. Waiting in line costs far less than redoing it.
+
+    The lock lives on a connection of its own and is released once this
+    request's transaction has ended, whichever way it ends.
+    """
+    lines = payload.get('lines')
+    products = sorted({to_int(line.get('product_id'), 0) for line in lines if isinstance(line, dict)}
+                      if isinstance(lines, list) else [])[:50]
+    if not products or modules.module.current_test:
+        return
+    cr = request.env.cr
+    lock_cr = request.env.registry.cursor()
+    try:
+        lock_cr.execute("SELECT set_config('lock_timeout', %s, true)", [f'{PRODUCT_LOCK_SECONDS}s'])
+        for product_id in products:
+            lock_cr.execute('SELECT pg_advisory_xact_lock(%s, %s)', [PRODUCT_LOCK, product_id], log_exceptions=False)
+    except LockNotAvailable:
+        lock_cr.close()
+        raise ApiError('Many customers are ordering this phone right now. Please try again.', 'busy', 503)
+    except BaseException:
+        lock_cr.close()
+        raise
+    # Nothing but the session's last-used date was written so far. Ending the
+    # transaction here makes the next read see what the previous buyer left.
+    cr.commit()
+    cr.postcommit.add(lock_cr.close)
+    cr.postrollback.add(lock_cr.close)
 
 
 def error(message, code, status):
@@ -79,7 +134,29 @@ def parse_payload(kwargs):
                 raise ApiError('Invalid JSON body.')
             if isinstance(body, dict):
                 payload.update(body)
+    for key in TEXT_KEYS & set(payload):
+        payload[key] = to_text(payload[key], key)
     return payload
+
+
+# Every key the endpoints read as text. They call .strip() on these or compare
+# them with words, so anything but text is turned away before it gets there.
+TEXT_KEYS = {
+    'action', 'age', 'body', 'booking_date', 'booking_slot', 'city', 'code', 'condition', 'description',
+    'device_name', 'email', 'imei', 'login', 'name', 'note', 'password', 'payment_method', 'payout_method',
+    'payout_reference', 'phone', 'phone_type', 'pickup_date', 'pickup_slot', 'place_city', 'place_id',
+    'place_name', 'platform', 'push_token', 'q', 'reason', 'scope', 'series', 'service', 'service_mode',
+    'sort', 'storage', 'street', 'street2', 'title', 'upi_id', 'zip',
+}
+
+
+def to_text(value, key='value'):
+    if value is None or isinstance(value, str):
+        # PostgreSQL text cannot hold a NUL byte.
+        return value.replace('\x00', '') if value else value
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    raise ApiError(f'"{key}" must be text.', 'validation_error')
 
 
 def authenticate(required=False, app=None):
@@ -99,16 +176,70 @@ def authenticate(required=False, app=None):
 # ----------------------------------------------------------------------
 # helpers
 # ----------------------------------------------------------------------
+# The largest number a PostgreSQL integer column, and so any record id, can hold.
+MAX_INT = 2 ** 31 - 1
+
+
 def to_int(value, default=None):
     try:
-        return int(value)
-    except (TypeError, ValueError):
+        number = int(value)
+    except (TypeError, ValueError, OverflowError):
         return default
+    return number if abs(number) <= MAX_INT else default
+
+
+def to_float(value, default=None):
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return number if math.isfinite(number) else default
+
+
+def to_limit(value, default, maximum):
+    return min(max(to_int(value, default), 1), maximum)
+
+
+def to_date(value):
+    try:
+        return fields.Date.to_date(value) or None
+    except (TypeError, ValueError):
+        return None
+
+
+#: The conditions a phone in the store can be in.
+PHONE_TYPE_KEYS = ('new', 'refurbished')
+
+
+def to_phone_types(payload, key='phone_types'):
+    """The conditions a request is scoped to, validated; empty means unscoped.
+
+    The Store's two tabs are the reason this takes a list where ``phone_type``
+    takes one value: iCON Renewed covers refurbished *and* pre-owned stock, so
+    a single value could not express it. Accepts a list or a comma-separated
+    string, which is what a GET query gives.
+    """
+    raw = payload.get(key)
+    if not raw:
+        return []
+    values = raw if isinstance(raw, (list, tuple)) else str(raw).split(',')
+    types = []
+    for value in values:
+        value = str(value).strip().lower()
+        if not value:
+            continue
+        if value not in PHONE_TYPE_KEYS:
+            raise ApiError('Invalid phone type.', 'validation_error')
+        if value not in types:
+            types.append(value)
+    return types
 
 
 def ids_list(value):
     if isinstance(value, str):
         value = value.split(',')
+    if not isinstance(value, (list, tuple)):
+        value = []
     return [i for i in (to_int(v) for v in (value or [])) if i]
 
 
@@ -297,7 +428,90 @@ def ser_store_category(category, with_count=True):
     }
 
 
-def ser_product_card(template):
+def free_to_sell(template, per_variant=None):
+    """Units of a template a buyer could actually order, across its variants.
+
+    ``free_qty`` -- the same measure the product page reports per variant and
+    the checkout re-checks before it takes money -- read in the caller's own
+    context, so the warehouse scoping is the one all three agree on. A card may
+    well say In stock while a particular colour or storage is sold out; what it
+    must never do is say In stock when no variant is available at all.
+
+    Each variant is clamped at zero first: one variant oversold below zero
+    must not cancel out another that is genuinely available.
+
+    ``per_variant`` is a batched reading of ``free_qty`` for a whole page,
+    keyed by variant id; without it the template's own variants are read.
+    """
+    total = 0.0
+    for variant in template.product_variant_ids:
+        if variant.type == 'service':
+            continue
+        free = variant.free_qty if per_variant is None else per_variant.get(variant.id, 0.0)
+        total += max(variant.uom_id.round(free), 0.0)
+    return total
+
+
+def prefetch_free_to_sell(templates):
+    """One batched ``free_qty`` computation for every variant on a page."""
+    variants = templates.product_variant_ids._origin
+    if not variants:
+        return {}
+    return {row['id']: row['free_qty'] for row in variants.read(['free_qty'])}
+
+
+def colour_line(template):
+    """The template's colour attribute line, or an empty recordset.
+
+    Odoo has no "this attribute is the colour" flag, so the product page and
+    the card both ask the same question: a swatch display type, or an
+    attribute named for colour in either spelling. Keeping the rule in one
+    place is what stops the card and the page disagreeing about which options
+    are colours.
+    """
+    for line in template.attribute_line_ids:
+        name = (line.attribute_id.name or '').strip().lower()
+        if line.attribute_id.display_type == 'color' or 'color' in name or 'colour' in name:
+            return line
+    return template.attribute_line_ids[:0]
+
+
+def ser_colours(template, per_variant=None):
+    """The colours a phone can be bought in right now, in attribute order.
+
+    A colour is offered when at least one variant wearing it is free to sell,
+    by the same measure as the card's own In stock. A phone whose Blue is gone
+    but whose Black is not shows one swatch, not two: the card would otherwise
+    promise a colour the product page then refuses.
+    """
+    line = colour_line(template)
+    if not line:
+        return []
+    available = set()
+    for variant in template.product_variant_ids:
+        if variant.type == 'service':
+            continue
+        free = variant.free_qty if per_variant is None else per_variant.get(variant.id, 0.0)
+        if free > 0:
+            available.update(variant.product_template_attribute_value_ids.product_attribute_value_id.ids)
+    return [{
+        'id': value.id,
+        'name': value.name,
+        # No hex on the value: the app draws a neutral swatch rather than
+        # dropping the colour, so the count a buyer sees stays truthful.
+        'color': value.html_color or None,
+    } for value in line.value_ids if value.id in available]
+
+
+def ser_product_card(template, free=None, per_variant=None):
+    # 'id' is a product.template. A cart line is a product.product, and the two
+    # sequences overlap, so a card that is added to the cart under its own id
+    # lands on an unrelated variant -- usually one with no stock. 'variant_id'
+    # is the line to order when there is nothing to choose; where a template
+    # has options the buyer has to pick one on the product page first.
+    variants = template.product_variant_ids
+    if free is None:
+        free = free_to_sell(template, per_variant)
     return {
         'id': template.id, 'name': template.name, 'image': image_url(template),
         'price': money(template.list_price), 'new_price': money(template.new_price),
@@ -305,21 +519,16 @@ def ser_product_card(template):
         'phone_type_label': phone_type_label(template),
         'saving_pct': template.refurb_saving_pct, 'warranty_months': template.refurb_warranty_months,
         'brand': template.device_model_id.brand_id.name or None,
+        'variant_count': len(variants),
+        'variant_id': variants.id if len(variants) == 1 else None,
+        'in_stock': free > 0,
+        'qty_available': int(free),
+        'colors': ser_colours(template, per_variant),
     }
 
 
 def ser_sale_order(order, full=False):
-    posted_invoices = order.invoice_ids.filtered(
-        lambda m: m.state == 'posted' and m.move_type == 'out_invoice'
-    )
-    invoiced_paid = (
-        bool(posted_invoices)
-        and all(inv.payment_state in ('paid', 'in_payment') for inv in posted_invoices)
-        and sum(posted_invoices.mapped('amount_total')) >= order.amount_total - 0.01
-    )
-    paid = bool(order.amount_total) and (
-        order.amount_paid >= order.amount_total or invoiced_paid
-    )
+    paid = bool(order.amount_total) and order._icon_is_fully_paid()
     outgoing = order.picking_ids.filtered(
         lambda p: p.picking_type_code == 'outgoing' and p.state != 'cancel'
     )

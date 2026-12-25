@@ -76,7 +76,6 @@ class _ProductListView extends StatelessWidget {
   }
 
   void _openProduct(BuildContext context, Map<String, dynamic> product) {
-    context.read<ProductListViewModel>().recordProductVisit(product);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -152,15 +151,20 @@ class _ProductListView extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: IconSpace.md),
-                      ),
-                      SliverToBoxAdapter(
-                        child: IconPhoneTypeChipRow(
-                          selectedType: state.phoneType,
-                          onSelected: state.selectPhoneType,
+                      // The condition chips and the gap above them travel
+                      // together, so hiding the row leaves no space behind it.
+                      if (kShowPhoneTypeChips) ...[
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: IconSpace.md),
                         ),
-                      ),
+                        SliverToBoxAdapter(
+                          child: IconPhoneTypeChipRow(
+                            selectedType: state.phoneType,
+                            onSelected: state.selectPhoneType,
+                            allowedTypes: state.phoneTypes,
+                          ),
+                        ),
+                      ],
                       if (state.brands.isNotEmpty) ...[
                         const SliverToBoxAdapter(
                           child: SizedBox(height: IconSpace.md),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Overlaid usage hint banner shown at the bottom of the map before picking a spot.
 class LocationHint extends StatelessWidget {
@@ -12,16 +12,16 @@ class LocationHint extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
     decoration: BoxDecoration(
-      color: AppColors.white.withValues(alpha: 0.95),
+      color: LegacyColors.white.withValues(alpha: 0.95),
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: LegacyColors.border),
     ),
     child: Row(
       children: [
         const Icon(
           Icons.info_outline_rounded,
           size: 16,
-          color: AppColors.textSecondary,
+          color: LegacyColors.textSecondary,
         ),
         const SizedBox(width: 9),
         Expanded(
@@ -30,7 +30,7 @@ class LocationHint extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12.5,
               height: 1.4,
-              color: AppColors.textSecondary,
+              color: LegacyColors.textSecondary,
             ),
           ),
         ),

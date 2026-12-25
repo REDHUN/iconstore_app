@@ -5,8 +5,17 @@ class ShopService {
   final ApiService _api;
   ShopService(this._api);
 
-  Future<Map<String, dynamic>> fetchHome() async =>
-      Map<String, dynamic>.from(await _api.get('/shop/home') as Map);
+  /// The legacy home summary, scoped to the Store tab when the caller knows
+  /// which one it is: its deals, brands and totals are then about the shelf
+  /// the shopper is looking at rather than the whole catalogue.
+  Future<Map<String, dynamic>> fetchHome({
+    List<String> phoneTypes = const [],
+  }) async => Map<String, dynamic>.from(
+    await _api.get('/shop/home', {
+          'phone_types': phoneTypes.isEmpty ? null : phoneTypes.join(','),
+        })
+        as Map,
+  );
 
   Future<Map<String, dynamic>> fetchDynamicHome({
     String? platform,
@@ -70,6 +79,9 @@ class ShopService {
     int page = 1,
     String? query,
     String? phoneType,
+    /// The Store tab's conditions. Sent as one comma-separated value, which is
+    /// what a GET query can carry and what the API parses.
+    List<String> phoneTypes = const [],
     int? brandId,
     int? categoryId,
     int? collectionId,
@@ -81,6 +93,7 @@ class ShopService {
           'page': page,
           'q': query,
           'phone_type': phoneType,
+          'phone_types': phoneTypes.isEmpty ? null : phoneTypes.join(','),
           'brand_id': brandId,
           'category_id': categoryId,
           'collection_id': collectionId,

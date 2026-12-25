@@ -1,0 +1,10 @@
+# The most raw visual values lib/ may hold outside lib/theme/, per
+# category. Written by tool/check_theme_tokens.sh --update at the end
+# of a redesign phase. A number may only ever go down; 0 locks the
+# category for good.
+color_literal=0
+material_colors=0
+hex_string=0
+shadow=13
+font_size=294
+duration=50

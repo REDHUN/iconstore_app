@@ -52,6 +52,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # On-device tests that drive the real app: integration_test/, run by ops/testing/Watch-FlutterE2E.cmd
+  integration_test:
+    sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -87,6 +90,10 @@ flutter:
 
   assets:
     - assets/branding/
+    # The supplied onboarding artwork: SVG (preferred, via flutter_svg) plus
+    # PNG at 1x / 2.0x / 3.0x, 340 x 380. Flutter picks the right PNG density
+    # from the 2.0x/ and 3.0x/ subfolders automatically.
+    - assets/onboarding/
     - assets/gif/
     - assets/illustrations/onboarding/
     - assets/illustrations/onboarding_scenes/

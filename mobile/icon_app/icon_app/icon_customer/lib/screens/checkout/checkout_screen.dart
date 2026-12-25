@@ -132,15 +132,18 @@ class _CheckoutViewState extends State<_CheckoutView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.read<CheckoutViewModel>();
-    final cartSummary = context
-        .select<CartState, (double, double, double, String?)>(
-          (c) =>
-              (c.total, c.exchangeCredit, c.netTotal, c.exchange?.deviceName),
-        );
-    final total = cartSummary.$1;
-    final exchangeCredit = cartSummary.$2;
-    final netTotal = cartSummary.$3;
-    final exchangeDevice = cartSummary.$4;
+    final cartSummary = context.select<CartState, CheckoutTotals>(
+      (c) => (c.total, c.exchangeCredit, c.netTotal, c.exchange?.deviceName),
+    );
+    // Once Place order has been pressed the rows show what was submitted. The
+    // bag is emptied as soon as the server accepts the order, while this
+    // screen is still up — behind Razorpay's sheet for an online order — and
+    // following it there printed a ₹0 total under "Placing order...".
+    final placed = context.select<CheckoutViewModel, CheckoutTotals?>(
+      (m) => m.placedTotals,
+    );
+    final (total, exchangeCredit, netTotal, exchangeDevice) =
+        placed ?? cartSummary;
     final d = IconDesign.of(context);
 
     return Scaffold(

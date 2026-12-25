@@ -26,8 +26,6 @@ SECTION_TYPES = [
     ('condition_grid', 'Shop by Condition Grid'),
     ('video_carousel', 'Video Product Carousel'),
     ('countdown_sale', 'Countdown Flash Sale'),
-    ('recently_viewed', 'Recently Viewed Products'),
-    ('compact_recently_viewed', 'Compact Recently Viewed Carousel'),
     ('recommended_products', 'Recommended Products'),
     ('trust_benefits', 'Trust & Service Benefits'),
     ('trust_indicators', 'Trust Indicators Row'),
@@ -68,6 +66,28 @@ APP_SCREENS = [
     ('notifications', 'Notifications'),
     ('account', 'Account'),
 ]
+
+#: Which ``phone_type`` values each Store home tab is allowed to show.
+#:
+#: The app's Store header carries two tabs — Brand New and iCON Renewed — and
+#: each loads a layout of its own. Without this, a collection that carries no
+#: condition rule of its own resolves the same phones on both, so the Renewed
+#: tab shows sealed stock and the Brand New tab shows refurbished stock. The
+#: scope is applied when the layout is resolved, so it holds whatever an admin
+#: puts in the sections.
+#:
+#: The two tabs are the whole of the Store, and the catalogue holds exactly
+#: two conditions, so between them nothing is unreachable.
+LAYOUT_PHONE_TYPES = {
+    'store_home': ('new',),
+    'store_home_renewed': ('refurbished',),
+}
+
+
+def phone_types_for_layout(layout_key):
+    """The phone types a layout may show, or None when it is not scoped."""
+    return LAYOUT_PHONE_TYPES.get((layout_key or '').strip())
+
 
 VALID_SECTION_TYPE_KEYS = {k for k, _ in SECTION_TYPES}
 VALID_CARD_STYLE_KEYS = {k for k, _ in CARD_STYLES}

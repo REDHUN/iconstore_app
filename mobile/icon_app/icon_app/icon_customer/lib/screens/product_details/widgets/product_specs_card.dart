@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
-import '../../../core/design.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 
-/// Key hardware specifications.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Key hardware specifications: four highlights, then everything else behind
+/// an expander.
 ///
 /// The four a buyer actually compares — screen, chip, camera, battery — are
-/// promoted into a two-column grid with an icon each; everything else stays
-/// behind "All specifications". The old card listed every key the backend
-/// sent as an equal row, so the screen size and the SIM slot carried the same
-/// weight and the page grew by whatever the catalogue happened to fill in.
+/// promoted into a two-column grid with a glyph each; the rest stays behind
+/// "All specifications". The old card listed every key the backend sent as an
+/// equal row, so the screen size and the SIM slot carried the same weight and
+/// the page grew by whatever the catalogue happened to fill in.
+/// ─────────────────────────────────────────────────────────────────────────────
 class ProductSpecsCard extends StatefulWidget {
   final Map specs;
 
@@ -87,19 +90,18 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
+    final colors = context.colors;
+    final text = context.text;
     final rows = widget.specs.entries
         .where((e) => e.value != null && e.value != false)
         .toList();
     if (rows.isEmpty) return const SizedBox.shrink();
 
-    // Promote the comparison specs, keeping the declared order; the rest
-    // fall through to the expander in the order the backend sent them.
+    // Promote the comparison specs, keeping the declared order; the rest fall
+    // through to the expander in the order the backend sent them.
     final promoted = <MapEntry>[];
     for (final want in ProductSpecsCard.highlights) {
-      final hit = rows.where(
-        (e) => '${e.key}'.toLowerCase().contains(want),
-      );
+      final hit = rows.where((e) => '${e.key}'.toLowerCase().contains(want));
       if (hit.isNotEmpty) promoted.add(hit.first);
     }
     final rest = rows.where((e) => !promoted.contains(e)).toList();
@@ -107,16 +109,12 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
     Widget cell(MapEntry e) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: d.imageBackground,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Icon(_iconFor('${e.key}'), size: 16, color: d.textPrimary),
+        Icon(
+          _iconFor('${e.key}'),
+          size: AppSize.icon,
+          color: colors.textSecondary,
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,21 +123,9 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
                 _label('${e.key}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  height: 1.25,
-                  color: AppColors.textSecondary,
-                ),
+                style: text.caption,
               ),
-              Text(
-                '${e.value}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              Text('${e.value}', style: text.bodyStrong),
             ],
           ),
         ),
@@ -154,7 +140,9 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: cell(promoted[i])),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
+            // An odd final item keeps its column rather than stretching
+            // across both, so the grid stays a grid.
             Expanded(
               child: second == null ? const SizedBox.shrink() : cell(second),
             ),
@@ -163,58 +151,52 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: d.card,
-        borderRadius: BorderRadius.circular(IconRadius.xxl),
-        border: Border.all(color: d.border),
-      ),
+    return AppCard(
+      padding: EdgeInsets.zero,
+      radius: AppRadius.panel,
       child: Column(
         children: [
           if (grid.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Eyebrow('Highlights'),
+                  const SizedBox(height: AppSpacing.s12),
                   for (var i = 0; i < grid.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 14),
+                    if (i > 0) const SizedBox(height: AppSpacing.s16),
                     grid[i],
                   ],
                 ],
               ),
             ),
           if (rest.isNotEmpty) ...[
-            if (grid.isNotEmpty) Divider(height: 1, color: d.border),
-            InkWell(
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(grid.isEmpty ? IconRadius.xxl : 0),
-                bottom: Radius.circular(_expanded ? 0 : IconRadius.xxl),
-              ),
+            if (grid.isNotEmpty)
+              Divider(height: AppSize.hairline, color: colors.borderHairline),
+            AppPressable(
               onTap: () => setState(() => _expanded = !_expanded),
+              semanticLabel: 'All specifications',
+              isButton: true,
               child: Semantics(
-                button: true,
                 expanded: _expanded,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s16,
+                    vertical: AppSpacing.s16,
+                  ),
                   child: Row(
                     children: [
-                      const Expanded(
-                        child: Text(
-                          'All specifications',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            height: 1.25,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                      Expanded(
+                        child: Text('All specifications', style: text.label),
                       ),
                       AnimatedRotation(
                         turns: _expanded ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 160),
+                        duration: AppMotion.press,
                         child: Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: d.textSecondary,
+                          size: AppSize.iconLg,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ],
@@ -224,34 +206,27 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
             ),
             if (_expanded)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  0,
+                  AppSpacing.s16,
+                  AppSpacing.s4,
+                ),
                 child: Column(
                   children: [
                     for (final e in rest)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.s12),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              _label('${e.key}'),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                height: 1.3,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
+                            Text(_label('${e.key}'), style: text.bodySmall),
+                            const SizedBox(width: AppSpacing.s16),
                             Expanded(
                               child: Text(
                                 '${e.value}',
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.3,
-                                  color: AppColors.textPrimary,
-                                ),
+                                style: text.bodyStrong,
                               ),
                             ),
                           ],

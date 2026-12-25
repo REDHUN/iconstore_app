@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
 
 /// Device header, pricing summary, inspection checklist card, and workflow action bar for [PickupScreen].
@@ -72,21 +72,21 @@ class PickupPriceCard extends StatelessWidget {
               'Price after inspection',
               (order['inspection_price'] as num?) ?? 0,
               bold: true,
-              color: AppColors.accent,
+              color: LegacyColors.accent,
             ),
           if ((order['final_price'] ?? 0) > 0)
             PriceRow(
               'Final price',
               order['final_price'] as num,
               bold: true,
-              color: AppColors.success,
+              color: LegacyColors.success,
             ),
           if (order['payout_method'] is String)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 'Payout: ${order['payout_method'].toString().toUpperCase()} ${order['upi_id'] is String ? order['upi_id'] : ''}',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: const TextStyle(color: LegacyColors.textSecondary),
               ),
             ),
         ],

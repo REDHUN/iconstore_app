@@ -25,9 +25,15 @@ services:
       - "${ODOO_PORT:-8099}:8069"
     environment:
       HOST: db
+      ODOO_MAX_HTTP_THREADS: ${ODOO_MAX_HTTP_THREADS:-10}
       PORT: 5432
       USER: ${DB_USER:-icon_local}
       PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      ODOO_ADMIN_PASSWORD: ${ODOO_ADMIN_PASSWORD:?Set ODOO_ADMIN_PASSWORD in .env}
+      ODOO_DB_NAME: ${ODOO_DB_NAME:-icon_native_dev}
+      ODOO_WORKERS: ${ODOO_WORKERS:-0}
+      # 1 shows login codes in the app instead of sending them. Development only.
+      ICON_OTP_TEST_MODE: ${ICON_OTP_TEST_MODE:-0}
       # Attachment storage. Empty values leave the choice to the settings page;
       # anything set here wins over the database and is shown there read-only.
       STORAGE_BACKEND: ${STORAGE_BACKEND:-}

@@ -26,6 +26,13 @@ class TestIconAdminUi(HttpCase):
             'password': 'icon_ui_admin',
             'group_ids': [(6, 0, cls.admin_group.ids)],
         })
+        # The drill-down step opens a nonempty card, including on clean installs.
+        model = cls.env['icon.device.model'].create({
+            'name': 'Tour phone', 'brand_id': cls.env.ref('icon_base.brand_apple').id})
+        variant = cls.env['icon.device.variant'].create({
+            'model_id': model.id, 'storage': '128 GB', 'buyback_base_price': 100})
+        cls.env['icon.buyback.order'].create({
+            'partner_id': cls.business_admin.partner_id.id, 'variant_id': variant.id})
 
     def test_the_workspace_works_in_a_browser(self):
         """Landing page, sidebar, collapse, history, badges and drill-down."""

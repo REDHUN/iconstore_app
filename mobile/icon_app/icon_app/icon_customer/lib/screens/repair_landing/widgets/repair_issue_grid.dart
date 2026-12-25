@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/shimmer.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import 'repair_issue_visual.dart';
 import 'repair_step_progress.dart';
 
@@ -27,7 +27,7 @@ class RepairIssueGrid extends StatelessWidget {
     AppHaptics.tap();
     final picked = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: AppColors.background,
+      backgroundColor: LegacyColors.background,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -51,7 +51,7 @@ class RepairIssueGrid extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: LegacyColors.textPrimary,
                       ),
                     ),
                   ),
@@ -62,7 +62,7 @@ class RepairIssueGrid extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.divider),
+            const Divider(height: 1, color: LegacyColors.divider),
             Expanded(
               child: GridView.builder(
                 controller: ctrl,
@@ -96,10 +96,10 @@ class RepairIssueGrid extends StatelessWidget {
       button: true,
       label: name,
       child: Material(
-        color: AppColors.white,
+        color: LegacyColors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border),
+          side: const BorderSide(color: LegacyColors.border),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -117,7 +117,7 @@ class RepairIssueGrid extends StatelessWidget {
                   height: 50,
                   padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
-                    color: AppColors.imageBackground,
+                    color: LegacyColors.imageBackground,
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Center(
@@ -125,7 +125,7 @@ class RepairIssueGrid extends StatelessWidget {
                       issue: issue,
                       size: 40,
                       iconSize: 22,
-                      iconColor: AppColors.primary,
+                      iconColor: LegacyColors.primary,
                       radius: 9,
                     ),
                   ),
@@ -142,7 +142,7 @@ class RepairIssueGrid extends StatelessWidget {
                         fontSize: 11.5,
                         height: 1.2,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: LegacyColors.textPrimary,
                       ),
                     ),
                   ),
@@ -176,9 +176,9 @@ class RepairIssueGrid extends StatelessWidget {
     if (error != null) {
       return Container(
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: LegacyColors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: LegacyColors.border),
         ),
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -186,7 +186,7 @@ class RepairIssueGrid extends StatelessWidget {
             const Text(
               'Could not load repair types.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: LegacyColors.textSecondary),
             ),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
@@ -197,7 +197,7 @@ class RepairIssueGrid extends StatelessWidget {
     if (issues.isEmpty) {
       return const Text(
         'No repair types available yet.',
-        style: TextStyle(color: AppColors.textSecondary),
+        style: TextStyle(color: LegacyColors.textSecondary),
       );
     }
 
@@ -230,7 +230,7 @@ class RepairIssueGrid extends StatelessWidget {
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.primary,
+                foregroundColor: LegacyColors.primary,
                 visualDensity: VisualDensity.compact,
               ),
             ),
@@ -255,10 +255,10 @@ class RepairDescribeButton extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: Material(
-      color: AppColors.white,
+      color: LegacyColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
+        side: const BorderSide(color: LegacyColors.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -271,7 +271,7 @@ class RepairDescribeButton extends StatelessWidget {
               const Icon(
                 Icons.edit_note_outlined,
                 size: 18,
-                color: AppColors.textSecondary,
+                color: LegacyColors.textSecondary,
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -282,8 +282,8 @@ class RepairDescribeButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.5,
                     color: note.isEmpty
-                        ? AppColors.textSecondary
-                        : AppColors.textPrimary,
+                        ? LegacyColors.textSecondary
+                        : LegacyColors.textPrimary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -303,7 +303,7 @@ Future<String?> showRepairNoteSheet(
   final c = TextEditingController(text: initialNote);
   return showModalBottomSheet<String>(
     context: context,
-    backgroundColor: AppColors.background,
+    backgroundColor: LegacyColors.background,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -328,7 +328,7 @@ Future<String?> showRepairNoteSheet(
           const SizedBox(height: 4),
           const Text(
             'Optional. Helps the technician bring the right parts.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: LegacyColors.textSecondary),
           ),
           const SizedBox(height: 14),
           TextField(

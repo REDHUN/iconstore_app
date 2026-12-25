@@ -1,14 +1,21 @@
 """Customer app endpoints."""
+import hashlib
+import json
 import logging
 
+from psycopg2.errors import UniqueViolation
+
 from odoo import _, fields, http
+from odoo.exceptions import ConcurrencyError
 from odoo.fields import Domain
 from odoo.http import request
 
 from odoo.addons.icon_base.controllers.utils import PIN_RE, UPI_RE
-from .base import (ApiError, api_route, ids_list, money, ser_banner, ser_brand, ser_buyback, ser_issue, ser_model,
+from .base import (ApiError, api_route, ids_list, money, prefetch_free_to_sell, ser_banner, ser_brand, ser_buyback,
+                   ser_issue, ser_model,
                    ser_staff_user, ser_product_card, ser_question, ser_repair, ser_repair_price, ser_sale_order,
-                   ser_store, ser_store_category, to_int, image_url, selection_label)
+                   ser_store, ser_store_category, to_date, to_int, to_limit,
+                   to_phone_types, image_url, selection_label)
 from ..models.icon_mobile_otp import normalize_phone
 from odoo.addons.icon_refurb.models.product_template import STOREFRONT_PHONE_TYPE_LABELS
 from .market import ser_listing
@@ -34,7 +41,7 @@ class IconMobileCustomerApi(http.Controller):
 
     def _store_domain(self):
         website = request.env['website'].sudo().get_current_website()
-        return Domain([('phone_type', 'in', ['new', 'used', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]) \
+        return Domain([('phone_type', 'in', ['new', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]) \
             & Domain(website.website_domain())
 
     def _published_model(self, model_id):
@@ -44,7 +51,7 @@ class IconMobileCustomerApi(http.Controller):
         return model
 
     def _address_vals(self, payload, required=True):
-        vals = {k: (payload.get(k) or '').strip() or False for k in ('street', 'street2', 'city', 'zip')}
+        vals = {k: (payload.get(k) or '').strip()[:250] or False for k in ('street', 'street2', 'city', 'zip')}
         vals['state_id'] = to_int(payload.get('state_id')) or False
         if required:
             missing = [k for k in ('street', 'city', 'zip') if not vals[k]]
@@ -55,10 +62,7 @@ class IconMobileCustomerApi(http.Controller):
         return vals
 
     def _check_date(self, value):
-        try:
-            date = fields.Date.to_date(value)
-        except (TypeError, ValueError):
-            date = None
+        date = to_date(value)
         if not date or date < fields.Date.context_today(request.env.user):
             raise ApiError(_('Choose a valid date from today onwards.'), 'validation_error')
         return date
@@ -79,7 +83,7 @@ class IconMobileCustomerApi(http.Controller):
         if staff:
             token = Token.issue(staff, 'staff', payload.get('device_name'), payload.get('platform'))
             return {'token': token, 'role': 'staff', 'user': ser_staff_user(staff), 'is_new': False}
-        user = self._get_or_create_customer(phone, (payload.get('name') or '').strip())
+        user = self._get_or_create_customer(phone, (payload.get('name') or '').strip()[:120])
         token = Token.issue(user, 'customer', payload.get('device_name'), payload.get('platform'))
         return {'token': token, 'role': 'customer', 'user': self._profile(user.partner_id),
                 'is_new': not user.partner_id.email}
@@ -135,9 +139,9 @@ class IconMobileCustomerApi(http.Controller):
         partner = self._partner(session).sudo()
         vals = {}
         if payload.get('name'):
-            vals['name'] = payload['name'].strip()
+            vals['name'] = payload['name'].strip()[:120]
         if 'email' in payload:
-            email = (payload.get('email') or '').strip()
+            email = (payload.get('email') or '').strip()[:254]
             if email and '@' not in email:
                 raise ApiError(_('Enter a valid email address.'), 'validation_error')
             vals['email'] = email or False
@@ -222,7 +226,7 @@ class IconMobileCustomerApi(http.Controller):
             domain &= Domain('series', '=', payload['series'])
         if payload.get('q'):
             domain &= Domain('display_name', 'ilike', payload['q'])
-        limit = min(to_int(payload.get('limit')) or 100, 200)
+        limit = to_limit(payload.get('limit'), 100, 200)
         offset = max(to_int(payload.get('offset')) or 0, 0)
         return [ser_model(m) for m in request.env['icon.device.model'].sudo().search(domain, limit=limit, offset=offset)]
 
@@ -421,17 +425,23 @@ class IconMobileCustomerApi(http.Controller):
         Banner = env['icon.store.banner'].sudo()
         Product = env['product.template'].sudo()
         base_domain = self._store_domain()
+        # Scoped to the Store tab, when the app said which one: everything this
+        # endpoint reports -- deals, brands, the condition counts -- is then
+        # about the shelf the shopper is actually looking at.
+        scope = to_phone_types(payload)
+        if scope:
+            base_domain &= Domain('phone_type', 'in', scope)
         all_products = Product.search(base_domain)
         phone_type = payload.get('phone_type')
         if phone_type:
-            if phone_type not in ('new', 'used', 'refurbished'):
+            if phone_type not in ('new', 'refurbished'):
                 raise ApiError(_('Invalid phone type.'), 'validation_error')
             products = all_products.filtered(lambda p: p.phone_type == phone_type)
         else:
             products = all_products
-        deals = products.sorted(lambda p: (-p.refurb_saving_pct, p.id))[:to_int(payload.get('limit'), 6)]
+        deals = products.sorted(lambda p: (-p.refurb_saving_pct, p.id))[:to_limit(payload.get('limit'), 6, 50)]
         brands = products.mapped('device_model_id.brand_id').sorted('sequence')
-        section_limit = to_int(payload.get('limit'), 6)
+        section_limit = to_limit(payload.get('limit'), 6, 50)
         type_counts = {
             row[0]: row[1]
             for row in Product._read_group(base_domain, groupby=['phone_type'], aggregates=['__count'])
@@ -460,7 +470,6 @@ class IconMobileCustomerApi(http.Controller):
             'phone_types': phone_types,
             'deals': [ser_product_card(p) for p in deals],
             'new_phones': _type_section('new'),
-            'used_phones': _type_section('used'),
             'refurbished_phones': _type_section('refurbished'),
             'brands': [ser_brand(b) for b in brands],
             'total': len(products),
@@ -480,11 +489,23 @@ class IconMobileCustomerApi(http.Controller):
         Banner = request.env['icon.store.banner'].sudo()
         return [ser_banner(b) for b in Banner.search(Banner._live_domain())]
 
+    def _shop_product_cards(self, products):
+        # Free stock for every variant on the page in one computation, so a
+        # card's In stock costs no query per product.
+        per_variant = prefetch_free_to_sell(products)
+        return [ser_product_card(product, per_variant=per_variant) for product in products]
+
     @api_route('/shop/products')
     def shop_products(self, payload, session):
         domain = self._store_domain()
+        # The Store tab the shopper is on, when the app said which: Brand New
+        # searches sealed stock, iCON Renewed searches refurbished and
+        # pre-owned. A single `phone_type` filter still works on top of it.
+        phone_types = to_phone_types(payload)
+        if phone_types:
+            domain &= Domain('phone_type', 'in', phone_types)
         if payload.get('phone_type'):
-            if payload['phone_type'] not in ('new', 'used', 'refurbished'):
+            if payload['phone_type'] not in ('new', 'refurbished'):
                 raise ApiError(_('Invalid phone type.'), 'validation_error')
             domain &= Domain('phone_type', '=', payload['phone_type'])
         if to_int(payload.get('category_id')):
@@ -508,10 +529,12 @@ class IconMobileCustomerApi(http.Controller):
         total = Product.search_count(domain)
         products = Product.search(domain, order=order, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
         brand_domain = self._store_domain()
+        if phone_types:
+            brand_domain &= Domain('phone_type', 'in', phone_types)
         if payload.get('phone_type'):
             brand_domain &= Domain('phone_type', '=', payload['phone_type'])
         brands = Product.search(brand_domain).mapped('device_model_id.brand_id').sorted('sequence')
-        return {'items': [ser_product_card(p) for p in products], 'page': page, 'total': total,
+        return {'items': self._shop_product_cards(products), 'page': page, 'total': total,
                 'has_more': page * PAGE_SIZE < total, 'brands': [ser_brand(b) for b in brands]}
 
     @api_route('/shop/products/<int:product_id>')
@@ -586,26 +609,53 @@ class IconMobileCustomerApi(http.Controller):
             'product_id': variant.id,
             'value_ids': variant.product_template_attribute_value_ids.ids,
             'price': money(variant.lst_price),
-            'in_stock': variant.qty_available > 0,
-            'qty_available': int(variant.qty_available),
+            # free_qty, not qty_available: checkout re-checks what is free to
+            # promise, so a phone already reserved for someone else must not
+            # offer an Add to cart that the order would then refuse.
+            'in_stock': variant.free_qty > 0,
+            'qty_available': int(max(variant.free_qty, 0)),
             'image': v_img,
             'images': v_images,
         }
 
-    @api_route('/shop/orders', methods=('POST',), login=True, app='customer')
+    @api_route('/shop/orders', methods=('POST',), login=True, app='customer', retry_concurrency=True,
+               queue_products=True)
     def shop_order(self, payload, session):
         partner = self._partner(session)
+        Order = request.env['sale.order'].sudo()
+        key = payload.get('idempotency_key')
+        digest = False
+        if key is not None:
+            if not isinstance(key, str) or not key.strip() or len(key) > 128:
+                raise ApiError(_('Invalid checkout reference.'), 'validation_error')
+            digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+            previous = Order.search([('partner_id', '=', partner.id), ('icon_checkout_key', '=', key)], limit=1)
+            if previous:
+                if previous.icon_checkout_digest != digest:
+                    raise ApiError(_('The checkout reference belongs to another cart.'), 'validation_error', 409)
+                return ser_sale_order(previous, full=True)
         lines = payload.get('lines') or []
+        if not isinstance(lines, list) or not all(isinstance(line, dict) for line in lines):
+            raise ApiError(_('Invalid cart.'), 'validation_error')
         Product = request.env['product.product'].sudo()
         order_lines = []
         gross_total = 0.0
+        requested = {}
         for line in lines:
             product = Product.browse(to_int(line.get('product_id'))).exists()
             qty = max(to_int(line.get('qty'), 1), 1)
             if not product or not request.env['product.template'].sudo().search_count(
                     self._store_domain() & Domain('id', '=', product.product_tmpl_id.id)):
                 raise ApiError(_('A product in your cart is no longer available.'), 'validation_error')
-            if product.qty_available < qty:
+            # product.product and product.template ids overlap, so a cart line
+            # built from a template id can resolve to a real but unrelated
+            # variant. When the client says which product the line came from,
+            # a mismatch is a bug in the cart, not an order to place.
+            claimed_template = to_int(line.get('template_id'))
+            if claimed_template and claimed_template != product.product_tmpl_id.id:
+                raise ApiError(_('A product in your cart is no longer available.'), 'validation_error')
+            requested[product.id] = requested.get(product.id, 0) + qty
+            if product.free_qty < requested[product.id]:
                 raise ApiError(_('%s is out of stock.', product.display_name), 'out_of_stock')
             order_lines.append((0, 0, {'product_id': product.id, 'product_uom_qty': qty}))
             gross_total += (product.lst_price or 0.0) * qty
@@ -630,7 +680,10 @@ class IconMobileCustomerApi(http.Controller):
                 }))
             exchange_info = (ex_variant, ex_options)
         address = self._address_vals(payload)
-        partner.sudo().write({k: v for k, v in address.items() if v})
+        changes = {k: v for k, v in address.items() if v and
+                   (partner[k].id if partner._fields[k].type == 'many2one' else partner[k]) != v}
+        if changes:
+            partner.sudo().write(changes)
         payment = payload.get('payment_method') if payload.get('payment_method') in ('online', 'cod') else 'online'
         website = request.env['website'].sudo().get_current_website()
         order_vals = {
@@ -639,7 +692,15 @@ class IconMobileCustomerApi(http.Controller):
             'note': _('Cash on delivery') if payment == 'cod' else False,
             'exchange_credit': exchange_credit,
         }
-        order = request.env['sale.order'].sudo().create(order_vals)
+        if key is not None:
+            order_vals.update(icon_checkout_key=key, icon_checkout_digest=digest)
+        try:
+            order = Order.create(order_vals)
+        except UniqueViolation as exc:
+            if key is not None and exc.diag.constraint_name == 'sale_order_icon_checkout_unique':
+                # A simultaneous request committed this key after our transaction began.
+                raise ConcurrencyError('Concurrent checkout completed') from exc
+            raise
         if exchange_info:
             ex_variant, ex_options = exchange_info
             buyback_vals = {
@@ -694,8 +755,12 @@ class IconMobileCustomerApi(http.Controller):
         if not rzp_order_id:
             return Tx.browse()
         tx = Tx.search([('icon_razorpay_order_id', '=', rzp_order_id)], limit=1)
-        if tx and tx.sale_order_ids and order not in tx.sale_order_ids:
+        if tx and order not in tx.sale_order_ids:
             raise ApiError(_('That payment belongs to another order.'), 'validation_error')
+        if not tx and order.icon_razorpay_order_id != rzp_order_id:
+            # The signature covers the Razorpay order, not ours. A payment made
+            # somewhere else on the same account has a perfectly valid one.
+            raise ApiError(_('That payment was not made for this order.'), 'validation_error')
         return tx
 
     @api_route('/shop/orders/<int:order_id>/razorpay', methods=('POST',), login=True, app='customer')
@@ -705,6 +770,13 @@ class IconMobileCustomerApi(http.Controller):
             raise ApiError(_('This order has already been confirmed.'), 'validation_error')
         if order.amount_total <= 0:
             raise ApiError(_('This order has nothing left to pay.'), 'validation_error')
+        if order._icon_paid_amount():
+            raise ApiError(_('A payment for this order is already being processed.'), 'validation_error')
+        # Nothing is reserved while an order waits for payment, so look again
+        # before taking the money.
+        for product, qty in order._icon_wanted_quantities().items():
+            if product.free_qty < qty:
+                raise ApiError(_('%s is out of stock.', product.display_name), 'out_of_stock')
         return request.env['icon.razorpay'].sudo().create_order(order)
 
     @api_route('/shop/orders/<int:order_id>/razorpay/verify', methods=('POST',), login=True, app='customer')
@@ -730,9 +802,18 @@ class IconMobileCustomerApi(http.Controller):
                 _('We could not verify that payment. If money has left your account it will be '
                   'refunded, or reach out to us with the payment id %s.', payment_id),
                 'payment_unverified')
+        amount = tx.amount if tx else order.icon_razorpay_amount
+        if not (tx and tx.state == 'done') and not gateway.settle_payment(
+                rzp_order_id, payment_id, amount, order.currency_id.name):
+            raise ApiError(
+                _('That payment has not completed. If money has left your account it will be '
+                  'refunded, or reach out to us with the payment id %s.', payment_id),
+                'payment_unverified')
         if tx and tx.state != 'done':
             tx.write({'provider_reference': payment_id})
-            tx._set_done()
+            tx._set_done(extra_allowed_states=('cancel',))
+        elif not tx:
+            order.icon_app_paid_amount = amount
         # Everything after the money is a side effect: reconciliation, the
         # confirmation mail and its PDF, delivery orders. Each runs in its own
         # savepoint, because a server without wkhtmltopdf, or a mail server
@@ -746,7 +827,10 @@ class IconMobileCustomerApi(http.Controller):
             if post_process:
                 self._quietly(post_process, 'post-processing transaction %s' % tx.reference)
         if order.state in ('draft', 'sent'):
-            self._quietly(order.action_confirm, 'confirming order %s' % order.name)
+            if order._icon_is_fully_paid():
+                self._quietly(order.action_confirm, 'confirming order %s' % order.name)
+            if order.state in ('draft', 'sent'):
+                order._icon_flag_for_staff(_('Paid in the app, but the order could not be confirmed.'))
         self._quietly(
             lambda: order.message_post(
                 body=_('Paid in the iCON app through Razorpay (payment %s).', payment_id)),

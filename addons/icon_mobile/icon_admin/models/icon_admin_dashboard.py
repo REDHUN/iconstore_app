@@ -28,8 +28,8 @@ from odoo.exceptions import AccessError
 # Collected" in icon.buyback.order; the labels below follow the model, not the
 # raw keys.
 BUYBACK_OPEN_STATES = ('new', 'scheduled', 'inspected', 'purchased')
-STORE_PHONE_TYPES = ('new', 'used', 'refurbished')
-QC_PHONE_TYPES = ('used', 'refurbished')
+STORE_PHONE_TYPES = ('new', 'refurbished')
+QC_PHONE_TYPES = ('refurbished',)
 REPAIR_OPEN_STATES = ('booked', 'confirmed', 'in_progress', 'ready')
 
 
@@ -626,6 +626,7 @@ class IconAdminDashboard(models.AbstractModel):
         'awaiting_payout': 'urgent',
         'unassigned_repairs': 'urgent',
         'reported_ads': 'urgent',
+        'orders_attention': 'urgent',
         'awaiting_purchase': 'soon',
         'orders_to_confirm': 'soon',
         'qc_pending': 'soon',
@@ -730,6 +731,15 @@ class IconAdminDashboard(models.AbstractModel):
                 'model': 'icon.marketplace.listing',
             },
             {
+                'key': 'orders_attention',
+                'label': 'Paid orders that need a decision',
+                'hint': 'Paid but out of stock, paid twice, or short after a trade-in: restock, refund or collect',
+                'icon': 'fa-exclamation-circle',
+                'action': 'icon_admin.action_icon_admin_customer_order',
+                'domain': [('website_id', '!=', False), ('icon_needs_attention', '!=', False)],
+                'model': 'sale.order',
+            },
+            {
                 'key': 'orders_to_confirm',
                 'label': 'Customer orders to confirm',
                 'hint': 'Placed in the app or the webshop and still a quotation',
@@ -741,7 +751,7 @@ class IconAdminDashboard(models.AbstractModel):
             {
                 'key': 'qc_pending',
                 'label': 'Device units awaiting quality check',
-                'hint': 'Second-hand and refurbished units that cannot be sold until they pass',
+                'hint': 'Refurbished units that cannot be sold until they pass',
                 'icon': 'fa-clipboard',
                 'action': 'icon_admin.action_icon_admin_device_unit',
                 'date_field': False,

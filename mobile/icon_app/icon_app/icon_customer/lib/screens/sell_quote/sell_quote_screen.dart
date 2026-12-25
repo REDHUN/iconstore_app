@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
-import '../../core/colors/app_colors.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/components.dart';
 import '../login/login_screen.dart';
 import '../sell_booking/sell_booking_screen.dart';
+import 'quote_breakdown.dart';
 import 'widgets/sell_quote_summary_card.dart';
 
-class SellQuoteScreen extends StatelessWidget {
+class SellQuoteScreen extends StatefulWidget {
   final Map<String, dynamic> model;
   final Map<String, dynamic> variant;
   final Map<String, dynamic> quote;
   final List<int> optionIds;
+
+  /// What each answer meant, carried from the questionnaire so the breakdown
+  /// can say why the price moved rather than echoing the answers back.
+  final List<QuoteReason> reasons;
+
   final bool exchangeMode;
 
   const SellQuoteScreen({
@@ -21,12 +29,39 @@ class SellQuoteScreen extends StatelessWidget {
     required this.variant,
     required this.quote,
     required this.optionIds,
+    this.reasons = const [],
     this.exchangeMode = false,
   });
 
   @override
+  State<SellQuoteScreen> createState() => _SellQuoteScreenState();
+}
+
+class _SellQuoteScreenState extends State<SellQuoteScreen> {
+  /// Open to begin with: the reasons are the point of the screen, and a
+  /// seller surprised by the figure should not have to go looking for them.
+  bool _showWorking = true;
+
+  @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    final breakdown = QuoteBreakdown.of(
+      widget.quote,
+      baseLabel: 'Max price for ${widget.variant['name']}',
+      reasons: widget.reasons,
+    );
+    final price = breakdown.total;
+
+    // In exchange mode the credit is being spent on a phone already in the
+    // bag, so the bag is where the "after exchange" figure comes from.
+    final cart = context.watch<CartState>();
+    final buying = widget.exchangeMode && cart.items.isNotEmpty
+        ? cart.items.first
+        : null;
+
     return Scaffold(
+      backgroundColor: colors.surface,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -34,38 +69,54 @@ class SellQuoteScreen extends StatelessWidget {
             'Your price',
             eyebrow: 'Step 4 of 4',
             back: true,
-            bottom: StepProgress(step: 4),
+            bottom: StepProgress(labels: StepProgress.sell, currentIndex: 3),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.s16,
+                AppSpacing.page,
+                AppSpacing.s32,
+              ),
               children: [
                 SellQuoteSummaryCard(
-                  model: model,
-                  variant: variant,
-                  quote: quote,
+                  model: widget.model,
+                  variant: widget.variant,
+                  price: price,
                 ),
-                const SizedBox(height: 16),
-                const GroupLabel('How we got here'),
-                SellQuoteDeductionsCard(quote: quote),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                if (buying != null) ...[
+                  const SizedBox(height: AppSpacing.s12),
+                  ExchangeEffectRow(
+                    productName: buying.name,
+                    productImage: buying.image,
+                    productPrice: buying.price,
+                    credit: price,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceDeep,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Text(
-                    'The final price is confirmed after a quick check at pickup. Remove your iCloud / Google account before handing over the phone.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: AppColors.textSecondary,
+                ],
+                const SizedBox(height: AppSpacing.s24),
+                Row(
+                  children: [
+                    const Expanded(child: Eyebrow('How we got here')),
+                    TextAction(
+                      label: _showWorking ? 'Hide' : 'Show',
+                      trailingIcon: _showWorking
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      onPressed: () =>
+                          setState(() => _showWorking = !_showWorking),
                     ),
-                  ),
+                  ],
+                ),
+                if (_showWorking) ...[
+                  const SizedBox(height: AppSpacing.s12),
+                  SellQuoteDeductionsCard(breakdown: breakdown),
+                ],
+                const SizedBox(height: AppSpacing.s12),
+                const AppNotice(
+                  'The final price is confirmed after a quick check at '
+                  'pickup. Remove your iCloud or Google account before '
+                  'pickup.',
                 ),
               ],
             ),
@@ -73,38 +124,51 @@ class SellQuoteScreen extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: BottomAction(
-        child: FilledButton(
-          onPressed: () async {
-            final offered = ((quote['price'] as num?) ?? 0).toDouble();
-            if (exchangeMode) {
-              Navigator.pop(
-                context,
-                ExchangeSelection(
-                  variantId: variant['id'] as int,
-                  deviceName: '${model['display_name']} (${variant['name']})',
-                  optionIds: optionIds,
-                  quotedPrice: offered,
-                ),
-              );
-              return;
-            }
-            if (!await ensureLoggedIn(context) || !context.mounted) return;
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => SellBookingScreen(
-                  variant: variant,
-                  quote: quote,
-                  optionIds: optionIds,
-                ),
-              ),
-            );
-          },
-          child: Text(
-            exchangeMode
-                ? 'Apply ${inr((quote['price'] as num?) ?? 0)} exchange credit'
-                : 'Sell for ${inr((quote['price'] as num?) ?? 0)}',
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PrimaryButton(
+              label: widget.exchangeMode
+                  ? 'Apply ${inr(price)} exchange credit'
+                  : 'Sell for ${inr(price)}',
+              onPressed: () => _confirm(context, price),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            // A way back into the answers that does not look like a mistake
+            // has been made: the quote is only as good as what was said about
+            // the phone, and sellers do get a question wrong.
+            TextAction(
+              label: 'Recheck my answers',
+              onPressed: () => Navigator.maybePop(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirm(BuildContext context, num price) async {
+    if (widget.exchangeMode) {
+      Navigator.pop(
+        context,
+        ExchangeSelection(
+          variantId: widget.variant['id'] as int,
+          deviceName:
+              '${widget.model['display_name']} (${widget.variant['name']})',
+          optionIds: widget.optionIds,
+          quotedPrice: price.toDouble(),
+        ),
+      );
+      return;
+    }
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SellBookingScreen(
+          variant: widget.variant,
+          quote: widget.quote,
+          optionIds: widget.optionIds,
         ),
       ),
     );

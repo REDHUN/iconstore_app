@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class IconRepairPrice(models.Model):
@@ -25,6 +26,11 @@ class IconRepairPrice(models.Model):
     _model_issue_quality_uniq = models.Constraint(
         'UNIQUE(model_id, issue_id, part_quality)',
         'A price already exists for this model, issue and part quality.')
+
+    @api.constrains('price')
+    def _check_price(self):
+        if any(price.price < 0 for price in self):
+            raise ValidationError(_('A repair price cannot be negative.'))
 
     @api.depends('issue_id')
     def _compute_defaults(self):

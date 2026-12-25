@@ -115,7 +115,7 @@ class IconStoreCategory(models.Model):
     color = fields.Char('Tile colour', default='#F4F4F2',
                         help='Hex colour behind the category image in the app.')
 
-    phone_type = fields.Selection([('new', 'New'), ('used', 'Second-hand'),
+    phone_type = fields.Selection([('new', 'New'),
                                    ('refurbished', 'Refurbished')], string='Phone Type')
 
     # What the category selects from the phone catalog
@@ -145,7 +145,7 @@ class IconStoreCategory(models.Model):
 
     def _compute_product_count(self):
         Product = self.env['product.template'].sudo()
-        base = [('phone_type', 'in', ['new', 'used', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]
+        base = [('phone_type', 'in', ['new', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]
         for category in self:
             category.product_count = Product.search_count(base + category._product_domain())
 
@@ -162,5 +162,5 @@ class IconStoreCategory(models.Model):
             'name': self.name,
             'res_model': 'product.template',
             'view_mode': 'kanban,list,form',
-            'domain': [('phone_type', 'in', ['new', 'used', 'refurbished'])] + self._product_domain(),
+            'domain': [('phone_type', 'in', ['new', 'refurbished'])] + self._product_domain(),
         }

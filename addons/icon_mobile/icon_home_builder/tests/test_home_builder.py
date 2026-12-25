@@ -69,8 +69,8 @@ class TestHomeBuilder(LocalAttachmentsMixin, TransactionCase):
             'sale_ok': True,
         })
         cls.prod_galaxy = cls.env['product.template'].create({
-            'name': 'HB Samsung Galaxy S24 (Used)',
-            'phone_type': 'used',
+            'name': 'HB Samsung Galaxy S24 (Renewed)',
+            'phone_type': 'refurbished',
             'device_model_id': cls.model_galaxy.id,
             'list_price': 14500,
             'new_price': 69900,
@@ -416,7 +416,7 @@ class TestHomeBuilder(LocalAttachmentsMixin, TransactionCase):
     )
     APP_NEEDS_PRODUCTS = ('product_carousel', 'recommended_products', 'product_grid')
     #: Filled from the customer's own phone, so the server cannot tell.
-    APP_DECIDES_ON_THE_PHONE = ('recently_viewed', 'search_bar')
+    APP_DECIDES_ON_THE_PHONE = ('search_bar',)
 
     def _app_draws_something(self, sec):
         """Whether a customer would see anything at all for this payload section."""

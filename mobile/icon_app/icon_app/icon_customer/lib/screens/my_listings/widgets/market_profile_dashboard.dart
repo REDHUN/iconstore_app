@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Seller hub header + overlapping quick-sell card shown at the top of
 /// [MyListingsScreen], with optional overview/performance strip when the
@@ -63,7 +63,7 @@ class MarketProfileDashboard extends StatelessWidget {
             Container(
               padding: EdgeInsets.fromLTRB(16, topPad + 10, 16, 62),
               decoration: const BoxDecoration(
-                color: AppColors.accent,
+                color: LegacyColors.accent,
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(28),
                 ),
@@ -88,7 +88,7 @@ class MarketProfileDashboard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.onAccent,
+                            color: LegacyColors.onAccent,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -109,7 +109,7 @@ class MarketProfileDashboard extends StatelessWidget {
                         height: 56,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.primary,
+                          color: LegacyColors.primary,
                         ),
                         alignment: Alignment.center,
                         child: initial != null
@@ -118,12 +118,12 @@ class MarketProfileDashboard extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.accent,
+                                  color: LegacyColors.accent,
                                 ),
                               )
                             : const Icon(
                                 Icons.person_outline_rounded,
-                                color: AppColors.accent,
+                                color: LegacyColors.accent,
                                 size: 26,
                               ),
                       ),
@@ -139,7 +139,7 @@ class MarketProfileDashboard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.onAccent,
+                                color: LegacyColors.onAccent,
                                 letterSpacing: -0.4,
                               ),
                             ),
@@ -155,7 +155,7 @@ class MarketProfileDashboard extends StatelessWidget {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primary,
+                                      color: LegacyColors.primary,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: const Row(
@@ -164,7 +164,7 @@ class MarketProfileDashboard extends StatelessWidget {
                                         Icon(
                                           Icons.check_rounded,
                                           size: 12,
-                                          color: AppColors.white,
+                                          color: LegacyColors.white,
                                         ),
                                         SizedBox(width: 4),
                                         Text(
@@ -172,7 +172,7 @@ class MarketProfileDashboard extends StatelessWidget {
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
-                                            color: AppColors.white,
+                                            color: LegacyColors.white,
                                           ),
                                         ),
                                       ],
@@ -184,7 +184,7 @@ class MarketProfileDashboard extends StatelessWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.white.withValues(
+                                    color: LegacyColors.white.withValues(
                                       alpha: 0.48,
                                     ),
                                     borderRadius: BorderRadius.circular(999),
@@ -196,7 +196,7 @@ class MarketProfileDashboard extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.onAccent,
+                                      color: LegacyColors.onAccent,
                                     ),
                                   ),
                                 ),
@@ -233,8 +233,8 @@ class MarketProfileDashboard extends StatelessWidget {
                         value: chatsCount,
                         label: 'Chats to\nanswer',
                         icon: Icons.chat_bubble_outline_rounded,
-                        iconBg: AppColors.pastelMint,
-                        iconColor: AppColors.primary,
+                        iconBg: LegacyColors.pastelMint,
+                        iconColor: LegacyColors.primary,
                         highlightDot: chatsCount > 0,
                         onTap: onOpenChats,
                       ),
@@ -245,8 +245,8 @@ class MarketProfileDashboard extends StatelessWidget {
                         value: activeCount,
                         label: 'Active\nlistings',
                         icon: Icons.local_offer_outlined,
-                        iconBg: AppColors.pastelBlue,
-                        iconColor: AppColors.primary,
+                        iconBg: LegacyColors.pastelBlue,
+                        iconColor: LegacyColors.primary,
                         onTap: onTapActiveListings,
                       ),
                     ),
@@ -256,8 +256,8 @@ class MarketProfileDashboard extends StatelessWidget {
                         value: renewCount,
                         label: 'Listings\nto renew',
                         icon: Icons.autorenew_rounded,
-                        iconBg: AppColors.pastelPeach,
-                        iconColor: AppColors.warning,
+                        iconBg: LegacyColors.pastelPeach,
+                        iconColor: LegacyColors.warning,
                         highlightDot: renewCount > 0,
                         onTap: onTapRenew,
                       ),
@@ -297,7 +297,7 @@ class _HeaderCircleButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.white.withValues(alpha: 0.42),
+        color: LegacyColors.white.withValues(alpha: 0.42),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -308,7 +308,7 @@ class _HeaderCircleButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Icon(icon, size: 20, color: AppColors.onAccent),
+                Icon(icon, size: 20, color: LegacyColors.onAccent),
                 if (badge > 0)
                   Positioned(
                     top: 6,
@@ -319,7 +319,7 @@ class _HeaderCircleButton extends StatelessWidget {
                         vertical: 1,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: LegacyColors.primary,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -327,7 +327,7 @@ class _HeaderCircleButton extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.white,
+                          color: LegacyColors.white,
                         ),
                       ),
                     ),
@@ -355,12 +355,12 @@ class _QuickSellCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: LegacyColors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: LegacyColors.border),
         boxShadow: const [
           BoxShadow(
-            color: AppColors.shadowSubtle,
+            color: LegacyColors.shadowSubtle,
             blurRadius: 18,
             offset: Offset(0, 8),
           ),
@@ -374,21 +374,18 @@ class _QuickSellCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: LegacyColors.textPrimary,
               letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 3),
           const Text(
             'Free to post. Buyers near you can chat with you.',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12.5, color: LegacyColors.textSecondary),
           ),
           const SizedBox(height: 14),
           Material(
-            color: AppColors.fill,
+            color: LegacyColors.fill,
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -403,7 +400,7 @@ class _QuickSellCard extends StatelessWidget {
                     Icon(
                       Icons.smartphone_rounded,
                       size: 18,
-                      color: AppColors.textSecondary,
+                      color: LegacyColors.textSecondary,
                     ),
                     SizedBox(width: 10),
                     Expanded(
@@ -411,7 +408,7 @@ class _QuickSellCard extends StatelessWidget {
                         'Your phone model, e.g. iPhone 13',
                         style: TextStyle(
                           fontSize: 13.5,
-                          color: AppColors.textSecondary,
+                          color: LegacyColors.textSecondary,
                         ),
                       ),
                     ),
@@ -433,7 +430,7 @@ class _QuickSellCard extends StatelessWidget {
                   child: Container(
                     height: 68,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: LegacyColors.primary,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Column(
@@ -442,7 +439,7 @@ class _QuickSellCard extends StatelessWidget {
                         Icon(
                           Icons.photo_camera_outlined,
                           size: 20,
-                          color: AppColors.accent,
+                          color: LegacyColors.accent,
                         ),
                         SizedBox(height: 4),
                         Text(
@@ -450,7 +447,7 @@ class _QuickSellCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.accent,
+                            color: LegacyColors.accent,
                           ),
                         ),
                       ],
@@ -470,10 +467,10 @@ class _QuickSellCard extends StatelessWidget {
                     child: Container(
                       height: 68,
                       decoration: BoxDecoration(
-                        color: AppColors.white,
+                        color: LegacyColors.white,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppColors.border,
+                          color: LegacyColors.border,
                           width: 1.2,
                         ),
                       ),
@@ -483,7 +480,7 @@ class _QuickSellCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary,
+                          color: LegacyColors.textSecondary,
                         ),
                       ),
                     ),
@@ -499,8 +496,8 @@ class _QuickSellCard extends StatelessWidget {
               onCreateListing();
             },
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.white,
+              backgroundColor: LegacyColors.primary,
+              foregroundColor: LegacyColors.white,
               minimumSize: const Size.fromHeight(48),
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -521,7 +518,7 @@ class _QuickSellCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Material(
-            color: AppColors.fill,
+            color: LegacyColors.fill,
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -540,13 +537,13 @@ class _QuickSellCard extends StatelessWidget {
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: AppColors.accent,
+                        color: LegacyColors.accent,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
                         Icons.bolt_rounded,
                         size: 20,
-                        color: AppColors.onAccent,
+                        color: LegacyColors.onAccent,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -559,7 +556,7 @@ class _QuickSellCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: LegacyColors.textPrimary,
                             ),
                           ),
                           SizedBox(height: 1),
@@ -567,7 +564,7 @@ class _QuickSellCard extends StatelessWidget {
                             'Sell to iCON with free pickup',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: AppColors.textSecondary,
+                              color: LegacyColors.textSecondary,
                             ),
                           ),
                         ],
@@ -576,7 +573,7 @@ class _QuickSellCard extends StatelessWidget {
                     const Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: AppColors.textSecondary,
+                      color: LegacyColors.textSecondary,
                     ),
                   ],
                 ),
@@ -611,7 +608,7 @@ class _OverviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.white,
+      color: LegacyColors.white,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -620,7 +617,7 @@ class _OverviewTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: LegacyColors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -654,7 +651,7 @@ class _OverviewTile extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: LegacyColors.textPrimary,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -664,7 +661,7 @@ class _OverviewTile extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11.5,
                   height: 1.2,
-                  color: AppColors.textSecondary,
+                  color: LegacyColors.textSecondary,
                 ),
               ),
             ],
@@ -691,9 +688,9 @@ class _PerformanceStrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: LegacyColors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: LegacyColors.border),
       ),
       child: Row(
         children: [
@@ -711,7 +708,7 @@ class _PerformanceStrip extends StatelessWidget {
     width: 1,
     height: 26,
     margin: const EdgeInsets.symmetric(horizontal: 10),
-    color: AppColors.divider,
+    color: LegacyColors.divider,
   );
 
   Widget _metric(String label, int value) => Expanded(
@@ -722,7 +719,7 @@ class _PerformanceStrip extends StatelessWidget {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: LegacyColors.textPrimary,
           ),
         ),
         const SizedBox(height: 2),
@@ -730,7 +727,7 @@ class _PerformanceStrip extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: 11.5,
-            color: AppColors.textSecondary,
+            color: LegacyColors.textSecondary,
           ),
         ),
       ],

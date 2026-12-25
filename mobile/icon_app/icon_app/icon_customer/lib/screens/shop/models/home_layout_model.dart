@@ -379,6 +379,36 @@ List<Map<String, dynamic>> _listable(List<Map<String, dynamic>> products) {
   ];
 }
 
+/// Which phone conditions each Store home tab is allowed to show.
+///
+/// The server scopes the layout it sends (see `LAYOUT_PHONE_TYPES` in
+/// `home_constants.py`), and this is the same rule held on the phone: a layout
+/// cached by an older build, or sent by a server that has not been updated
+/// yet, still cannot put refurbished stock under Brand New.
+///
+/// The two tabs are the whole Store, and the catalogue holds exactly two
+/// conditions, so between them nothing is unreachable.
+const Map<String, List<String>> kLayoutPhoneTypes = {
+  'store_home': ['new'],
+  'store_home_renewed': ['refurbished'],
+};
+
+/// The phone type of a product payload, or null when it did not say.
+String? _phoneTypeOf(Map<String, dynamic> map) {
+  final raw = _asStr(map['phone_type']);
+  return raw?.toLowerCase();
+}
+
+/// Whether a product belongs on a tab scoped to [types].
+///
+/// A payload that carries no `phone_type` is kept: an older server that does
+/// not send the field would otherwise empty the page.
+bool _inScope(Map<String, dynamic> map, Set<String> types) {
+  if (types.isEmpty) return true;
+  final type = _phoneTypeOf(map);
+  return type == null || types.contains(type);
+}
+
 class HomeSectionModel {
   final int id;
   final String type;
@@ -432,6 +462,53 @@ class HomeSectionModel {
     );
   }
 
+  /// This section with everything outside [types] taken out.
+  ///
+  /// Covers the three ways a phone reaches the page: a product list, an item
+  /// that carries a product (the featured offer), and a tile that points at a
+  /// condition (Shop by Condition, a category tile scoped to one type).
+  HomeSectionModel scopedTo(Set<String> types) {
+    if (types.isEmpty) return this;
+
+    final keptProducts = [
+      for (final p in products)
+        if (_inScope(p, types)) p,
+    ];
+    final keptItems = [
+      for (final item in items)
+        if (_inScope(item, types) &&
+            (item['product'] is! Map ||
+                _inScope(
+                  Map<String, dynamic>.from(item['product'] as Map),
+                  types,
+                )))
+          item,
+    ];
+
+    if (keptProducts.length == products.length &&
+        keptItems.length == items.length) {
+      return this;
+    }
+
+    return HomeSectionModel(
+      id: id,
+      type: type,
+      sequence: sequence,
+      title: title,
+      subtitle: subtitle,
+      collectionId: collectionId,
+      // The count came from the unscoped catalogue; once rows are dropped the
+      // only honest total is what is left.
+      totalProducts: keptProducts.length,
+      imageUrl: imageUrl,
+      campaign: campaign,
+      action: action,
+      config: config,
+      items: keptItems,
+      products: keptProducts,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type,
@@ -453,6 +530,8 @@ class HomeLayoutResponse {
   final int schemaVersion;
   final int layoutVersion;
   final String layoutKey;
+  /// The phone conditions this layout may show, empty when it is not scoped.
+  final List<String> phoneTypes;
   final String platform;
   final String minAppVersion;
   final DateTime? serverTime;
@@ -465,6 +544,7 @@ class HomeLayoutResponse {
     this.schemaVersion = 1,
     this.layoutVersion = 1,
     this.layoutKey = 'store_home',
+    this.phoneTypes = const [],
     this.platform = 'all',
     this.minAppVersion = '1.0.0',
     this.serverTime,
@@ -490,9 +570,35 @@ class HomeLayoutResponse {
     Map<String, dynamic> map, {
     DateTime? fetchedAtUtc,
   }) {
+    final layoutKey = _asStr(map['layout_key']) ?? 'store_home';
+    // The server's own scope when it sent one, and the rule held here when it
+    // did not -- an app talking to an older backend still gets a clean tab.
+    final rawTypes = map['phone_types'];
+    final phoneTypes = <String>[
+      if (rawTypes is List)
+        for (final t in rawTypes)
+          if (_asStr(t) != null) '$t'.trim().toLowerCase(),
+    ];
+    final scope = (phoneTypes.isNotEmpty
+            ? phoneTypes
+            : (kLayoutPhoneTypes[layoutKey] ?? const <String>[]))
+        .toSet();
+
     final rawSections = _asMapList(map['sections']);
-    final sections = [for (final s in rawSections) HomeSectionModel.fromJson(s)]
-      ..sort((a, b) => a.sequence.compareTo(b.sequence));
+    final sections = <HomeSectionModel>[];
+    for (final raw in rawSections) {
+      final parsed = HomeSectionModel.fromJson(raw);
+      final scoped = parsed.scopedTo(scope);
+      // A section the scope emptied is dropped; one that never carried a
+      // phone is left exactly as it was, so this cannot quietly change what
+      // an unscoped page shows.
+      if (identical(scoped, parsed) ||
+          scoped.products.isNotEmpty ||
+          scoped.items.isNotEmpty) {
+        sections.add(scoped);
+      }
+    }
+    sections.sort((a, b) => a.sequence.compareTo(b.sequence));
 
     final fetched =
         _parseServerDateTime(_asStr(map['fetched_at'])) ??
@@ -502,7 +608,8 @@ class HomeLayoutResponse {
     return HomeLayoutResponse(
       schemaVersion: _asInt(map['schema_version'], 1),
       layoutVersion: _asInt(map['layout_version'], 1),
-      layoutKey: _asStr(map['layout_key']) ?? 'store_home',
+      layoutKey: layoutKey,
+      phoneTypes: scope.toList(),
       platform: _asStr(map['platform']) ?? 'all',
       minAppVersion: _asStr(map['min_app_version']) ?? '1.0.0',
       serverTime: _parseServerDateTime(_asStr(map['server_time'])),
@@ -517,6 +624,7 @@ class HomeLayoutResponse {
     'schema_version': schemaVersion,
     'layout_version': layoutVersion,
     'layout_key': layoutKey,
+    if (phoneTypes.isNotEmpty) 'phone_types': phoneTypes,
     'platform': platform,
     'min_app_version': minAppVersion,
     if (serverTime != null) 'server_time': serverTime!.toIso8601String(),

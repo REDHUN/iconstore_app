@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 
 /// Bottom message composer bar with multiline field and send action.
 class ChatComposer extends StatelessWidget {
@@ -41,7 +41,7 @@ class ChatComposer extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Material(
-          color: AppColors.primary,
+          color: LegacyColors.primary,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -54,12 +54,12 @@ class ChatComposer extends StatelessWidget {
                       padding: EdgeInsets.all(15),
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.accent,
+                        color: LegacyColors.accent,
                       ),
                     )
                   : const Icon(
                       Icons.send_rounded,
-                      color: AppColors.accent,
+                      color: LegacyColors.accent,
                       size: 20,
                     ),
             ),

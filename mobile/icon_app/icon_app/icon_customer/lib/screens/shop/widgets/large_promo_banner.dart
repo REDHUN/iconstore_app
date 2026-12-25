@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../core/format.dart';
 import '../models/home_layout_model.dart';
@@ -94,7 +94,7 @@ class LargePromoBannerSection extends StatelessWidget {
     final onLight = start.computeLuminance() > 0.55;
     final fg = iconHexColor(
       item?['text_color'] ?? cfg.textColor,
-      onLight ? IconPalette.textPrimary : AppColors.white,
+      onLight ? IconPalette.textPrimary : LegacyColors.white,
     );
     final ctaBg = onLight ? IconPalette.primary : IconPalette.accent;
     final ctaFg = onLight ? IconPalette.onPrimary : IconPalette.onAccent;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/animations/animated_illustration.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../core/colors/legacy_colors.dart';
 import 'onboarding_fade_up.dart';
 import 'onboarding_scenes.dart';
 
@@ -42,7 +42,7 @@ class OnboardingScenePage extends StatelessWidget {
                 height: 1.18,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.9,
-                color: AppColors.textPrimary,
+                color: LegacyColors.textPrimary,
               ),
             ),
           ),
@@ -56,7 +56,7 @@ class OnboardingScenePage extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 height: 1.5,
-                color: AppColors.textSecondary,
+                color: LegacyColors.textSecondary,
               ),
             ),
           ),

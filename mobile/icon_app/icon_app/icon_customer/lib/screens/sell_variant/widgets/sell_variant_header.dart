@@ -1,82 +1,102 @@
 import 'package:flutter/material.dart';
 
-import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 
-/// Model hero card and variant tile widgets for the Sell Variant selection screen.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// The phone being sold, kept in view while its storage is chosen.
+///
+/// Small and horizontal rather than a tall hero: this is a reminder of a
+/// decision already taken, and the decision still to take is the list under
+/// it. "Change model" is here rather than only in the back arrow, because a
+/// seller who picked the wrong phone should not have to guess that going back
+/// is how they fix it.
+/// ─────────────────────────────────────────────────────────────────────────────
 class SellVariantHeader extends StatelessWidget {
   final Map<String, dynamic> model;
+  final VoidCallback? onChange;
 
-  const SellVariantHeader({super.key, required this.model});
+  const SellVariantHeader({super.key, required this.model, this.onChange});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Column(
-      children: [
-        NetImage(model['image']?.toString(), height: 170),
-        const SizedBox(height: 12),
-        Text(
-          '${model['display_name']}',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.4,
+  Widget build(BuildContext context) {
+    final text = context.text;
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      radius: AppRadius.panel,
+      child: Row(
+        children: [
+          SizedBox(
+            width: AppSize.swatch * 2,
+            child: AppImagePanel(
+              url: model['image']?.toString(),
+              radius: AppRadius.small,
+              emptyLabel: '',
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(width: AppSpacing.s16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Selling', style: text.bodySmall),
+                Text(
+                  '${model['display_name']}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall,
+                ),
+                if (onChange != null) ...[
+                  const SizedBox(height: AppSpacing.s4),
+                  TextAction(label: 'Change model', onPressed: onChange),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
+/// One storage option, with what it can fetch.
 class SellVariantTile extends StatelessWidget {
   final Map<String, dynamic> variant;
+  final bool selected;
   final VoidCallback onTap;
 
   const SellVariantTile({
     super.key,
     required this.variant,
     required this.onTap,
+    this.selected = false,
   });
 
+  /// The storage this option names, for the button that continues with it.
+  static String labelOf(Map<String, dynamic> variant) {
+    final storage = '${variant['storage'] ?? ''}'.trim();
+    if (storage.isNotEmpty && storage != 'false') return storage;
+    return '${variant['name'] ?? ''}'.trim();
+  }
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: SelectTile(
-      title: '${variant['name']}',
-      selected: false,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Text(
-                'Get up to',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
-              Text(
-                inr((variant['max_price'] as num?) ?? 0),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.success,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 6),
-          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-        ],
+  Widget build(BuildContext context) {
+    final ram = '${variant['ram'] ?? ''}'.trim();
+    final max = (variant['max_price'] as num?) ?? 0;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+      child: RadioCard(
+        title: labelOf(variant),
+        subtitle: ram.isEmpty || ram == 'false' ? null : '$ram RAM',
+        trailingCaption: 'Get up to',
+        trailing: inr(max),
+        selected: selected,
+        onTap: onTap,
       ),
-      onTap: onTap,
-    ),
-  );
+    );
+  }
 }

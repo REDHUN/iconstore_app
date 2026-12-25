@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../repositories/repair_repository.dart';
 import '../repair_brand/repair_select_brand_screen.dart';
@@ -171,7 +171,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: LegacyColors.background,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -209,7 +209,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
-                    color: AppColors.textPrimary,
+                    color: LegacyColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -217,7 +217,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                   'Pick the device that needs a repair.',
                   style: TextStyle(
                     fontSize: 13.5,
-                    color: AppColors.textSecondary,
+                    color: LegacyColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -253,7 +253,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            color: LegacyColors.textPrimary,
                           ),
                         ),
                       ),
@@ -262,7 +262,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                           onPressed: () => _selectSeries(null),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            foregroundColor: AppColors.primary,
+                            foregroundColor: LegacyColors.primary,
                           ),
                           child: const Text(
                             'All series',
@@ -288,11 +288,13 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                       final s = _series[i];
                       final on = _selectedSeries == s;
                       return Material(
-                        color: on ? AppColors.primary : AppColors.white,
+                        color: on ? LegacyColors.primary : LegacyColors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
-                            color: on ? AppColors.primary : AppColors.border,
+                            color: on
+                                ? LegacyColors.primary
+                                : LegacyColors.border,
                           ),
                         ),
                         clipBehavior: Clip.antiAlias,
@@ -310,8 +312,8 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
                                   color: on
-                                      ? AppColors.white
-                                      : AppColors.textPrimary,
+                                      ? LegacyColors.white
+                                      : LegacyColors.textPrimary,
                                 ),
                               ),
                             ),
@@ -330,7 +332,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: LegacyColors.textPrimary,
                         ),
                       ),
                     ),
@@ -339,7 +341,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                         '${_models.length} models',
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: AppColors.textSecondary,
+                          color: LegacyColors.textSecondary,
                         ),
                       ),
                   ],
@@ -371,15 +373,15 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                       horizontal: 20,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.white,
+                      color: LegacyColors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: LegacyColors.border),
                     ),
                     child: Column(
                       children: [
                         const Text(
                           'No models found for this filter.',
-                          style: TextStyle(color: AppColors.textSecondary),
+                          style: TextStyle(color: LegacyColors.textSecondary),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton(
@@ -433,10 +435,10 @@ class _ModelTileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final img = model['image']?.toString();
     return Material(
-      color: AppColors.white,
+      color: LegacyColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: const BorderSide(color: LegacyColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -462,7 +464,7 @@ class _ModelTileCard extends StatelessWidget {
                   fontSize: 12,
                   height: 1.25,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
+                  color: LegacyColors.textPrimary,
                 ),
               ),
             ],

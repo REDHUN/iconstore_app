@@ -22,6 +22,7 @@ from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 from odoo.addons.icon_mobile_api.controllers import base as api_base, customer as api_customer
+from odoo.addons.icon_mobile_api.controllers.base import ApiError
 from odoo.addons.icon_mobile_api.controllers.customer import PAGE_SIZE
 
 from .common import LocalAttachmentsMixin
@@ -59,8 +60,8 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
             'sale_ok': True,
         })
         cls.phone_b = cls.env['product.template'].create({
-            'name': 'HBR Apple iPhone 14 Plus Used',
-            'phone_type': 'used',
+            'name': 'HBR Apple iPhone 14 Plus Renewed',
+            'phone_type': 'refurbished',
             'device_model_id': model.id,
             'list_price': 35999,
             'new_price': 79900,
@@ -128,6 +129,99 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
         snapshot = json.loads(layout.active_version_id.snapshot_json)
         return self.env['icon.home.builder.serializer'].resolve_snapshot(
             snapshot, is_preview=False)
+
+    def test_store_tabs_only_show_the_phones_they_are_named_for(self):
+        """Brand New and iCON Renewed are two layouts, and neither leaks.
+
+        The collection behind the section names no condition, which is the
+        case that was wrong: both tabs resolved the same three phones, so the
+        Renewed tab offered sealed stock and the Brand New tab offered
+        refurbished stock.
+        """
+        sealed = self.env['product.template'].create({
+            'name': 'HBR Apple iPhone 15 Sealed',
+            'phone_type': 'new',
+            'device_model_id': self.phone_a.device_model_id.id,
+            'list_price': 79900,
+            'new_price': 79900,
+            'is_published': True,
+            'sale_ok': True,
+        })
+        self.collection.write({
+            'line_ids': [(0, 0, {'product_tmpl_id': sealed.id})],
+        })
+
+        def served(key):
+            # The seeded layouts already hold (key, 'all'), which is unique;
+            # these stand for the same tab on one platform.
+            layout = self._layout(key, platform='android')
+            self._section(layout, section_type='product_carousel',
+                          collection_id=self.collection.id)
+            layout.action_publish()
+            payload = self._serve(layout)
+            return [
+                p['phone_type']
+                for sec in payload['sections']
+                for p in sec.get('products') or []
+            ]
+
+        brand_new = served('store_home')
+        self.assertTrue(brand_new, 'the Brand New tab still has its sealed phone')
+        self.assertEqual(set(brand_new), {'new'})
+
+        renewed = served('store_home_renewed')
+        self.assertTrue(renewed)
+        self.assertNotIn('new', renewed)
+        self.assertEqual(set(renewed), {'refurbished'})
+
+    def test_a_hand_picked_phone_is_scoped_to_the_tab_as_well(self):
+        """An admin pinning a phone to a section does not override the tab."""
+        layout = self._layout('store_home', platform='android')
+        self._section(layout, section_type='product_grid',
+                      product_tmpl_ids=[(6, 0, [self.phone_a.id, self.phone_b.id])])
+        layout.action_publish()
+        payload = self._serve(layout)
+        products = [p for sec in payload['sections'] for p in sec.get('products') or []]
+        self.assertEqual(products, [], 'no refurbished phone reaches the Brand New tab')
+
+    def test_shop_by_condition_offers_only_the_tab_own_conditions(self):
+        layout = self._layout('store_home_renewed', platform='android')
+        self._section(layout, section_type='condition_grid')
+        layout.action_publish()
+        payload = self._serve(layout)
+        tiles = [
+            item['phone_type']
+            for sec in payload['sections']
+            for item in sec.get('items') or []
+        ]
+        self.assertEqual(set(tiles), {'refurbished'})
+
+    def test_published_cards_read_current_price_visibility_and_inventory(self):
+        layout = self._layout('hbr_current_stock')
+        self._section(layout, section_type='product_carousel', collection_id=self.collection.id)
+        layout.action_publish()
+
+        def cards():
+            # A card's stock is free_qty, which Odoo caches per environment and
+            # does not invalidate on a bare quant write. Every request serves
+            # from its own environment, so start each reading from a cold cache
+            # the way a second request would.
+            self.env.invalidate_all()
+            return {p['id']: p for section in self._serve(layout)['sections'] for p in section['products']}
+
+        original = cards()[self.phone_a.id]
+        variant = self.phone_a.product_variant_id
+        lot = self.env['stock.lot'].create({
+            'name': '123456789120001', 'product_id': variant.id, 'company_id': self.env.company.id})
+        self.env['stock.quant']._update_available_quantity(
+            variant, self.env.ref('stock.stock_location_stock'), 1, lot_id=lot)
+        self.phone_a.list_price = original['price'] + 100
+        current = cards()[self.phone_a.id]
+        self.assertEqual(current['price'], self.phone_a.list_price)
+        self.assertEqual(current['qty_available'], original['qty_available'] + 1)
+        self.assertEqual(current['saving_pct'], self.phone_a.refurb_saving_pct)
+        self.phone_a.is_published = False
+        self.assertNotIn(self.phone_a.id, cards())
 
     # ------------------------------------------------------------------
     # 1. a section with a picture of its own
@@ -598,9 +692,10 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
         cheap = self.api._paginate_collection(
             self.collection, {'page': 1, 'max_price': 36000})
         self.assertEqual([item['id'] for item in cheap['items']], [self.phone_b.id])
-        used = self.api._paginate_collection(
-            self.collection, {'page': 1, 'phone_type': 'used'})
-        self.assertEqual([item['id'] for item in used['items']], [self.phone_b.id])
+        apple_renewed = self.api._paginate_collection(
+            self.collection, {'page': 1, 'phone_type': 'refurbished', 'brand_id': self.brand.id})
+        self.assertEqual([item['id'] for item in apple_renewed['items']],
+                         [self.phone_a.id, self.phone_b.id])
 
         res = unwrap(home_api.IconShopProductsExtended.shop_products)(
             self.shop_api, {'collection_id': collection.id, 'q': 'Plus'}, None)
@@ -611,6 +706,63 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
         wide = unwrap(home_api.IconShopProductsExtended.shop_products)(
             self.shop_api, {'collection_id': collection.id, 'limit': 1}, None)
         self.assertEqual(len(wide['items']), min(3, PAGE_SIZE))
+
+    def test_a_search_is_scoped_to_the_tab_it_was_opened_from(self):
+        """Search is its own screen, so the tab travels with the request.
+
+        A shopper on iCON Renewed who searches "iPhone" must not be offered
+        sealed stock, and the brand chips beside the results must describe
+        the phones that can actually come back.
+        """
+        sealed = self.env['product.template'].create({
+            'name': 'HBR Apple iPhone 15 Sealed Search',
+            'phone_type': 'new',
+            'device_model_id': self.phone_a.device_model_id.id,
+            'list_price': 79900,
+            'new_price': 79900,
+            'is_published': True,
+            'sale_ok': True,
+        })
+
+        def search(**extra):
+            payload = dict({'q': 'HBR Apple iPhone'}, **extra)
+            res = unwrap(home_api.IconShopProductsExtended.shop_products)(
+                self.shop_api, payload, None)
+            return {item['phone_type'] for item in res['items']}
+
+        self.assertEqual(search(phone_types='refurbished'), {'refurbished'})
+        self.assertEqual(search(phone_types='new'), {'new'})
+        self.assertIn(sealed.phone_type, search())
+
+        # A list is accepted as well as the comma-separated form a GET carries.
+        self.assertEqual(search(phone_types=['refurbished']), {'refurbished'})
+
+    def test_an_unknown_condition_in_a_search_is_refused(self):
+        with self.assertRaises(ApiError):
+            unwrap(home_api.IconShopProductsExtended.shop_products)(
+                self.shop_api, {'phone_types': 'brand-new'}, None)
+
+    def test_paging_a_section_cannot_reach_past_its_own_tab(self):
+        """The scope comes off the layout key, not off the request."""
+        sealed = self.env['product.template'].create({
+            'name': 'HBR Apple iPhone 15 Sealed Paging',
+            'phone_type': 'new',
+            'device_model_id': self.phone_a.device_model_id.id,
+            'list_price': 79900,
+            'new_price': 79900,
+            'is_published': True,
+            'sale_ok': True,
+        })
+        layout = self._layout('store_home_renewed', platform='ios')
+        section = self._section(
+            layout, name='Renewed paging', section_type='product_grid',
+            title='Renewed', product_tmpl_ids=[(6, 0, (self.phone_a + sealed).ids)])
+        layout.action_publish()
+
+        res = unwrap(home_api.IconHomeBuilderApi.section_products)(
+            self.api, {'layout_key': 'store_home_renewed', 'platform': 'ios'},
+            None, section.id)
+        self.assertEqual([item['id'] for item in res['items']], [self.phone_a.id])
 
     def test_15_an_unknown_platform_falls_back_to_the_default_layout(self):
         """Two endpoints whitelisted the platform; the third did not."""
@@ -771,9 +923,9 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
         """The condition tiles come from ``phone_type``, not from Items.
 
         An admin drops the section in and publishes; there is no row to type.
-        So an empty section must still resolve to the full set of three, in the
-        order a shopper reads them, each carrying the ``condition`` action the
-        app already knows how to open.
+        So an empty section must still resolve to every condition the store
+        sells, in the order a shopper reads them, each carrying the
+        ``condition`` action the app already knows how to open.
         """
         layout = self._layout('hbr_condition')
         section = self._section(layout, section_type='condition_grid',
@@ -784,13 +936,11 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
         self.assertEqual(
             [(i['phone_type'], i['title'], i['subtitle']) for i in resolved['items']],
             [('new', 'Brand New', 'Factory sealed'),
-             ('refurbished', 'iCON Renewed', 'Quality tested & certified'),
-             ('used', 'Pre-Owned', 'Budget-friendly used phones')])
+             ('refurbished', 'iCON Renewed', 'Quality tested & certified')])
         self.assertEqual(
             [i['action'] for i in resolved['items']],
             [{'type': 'condition', 'phone_type': 'new', 'title': 'Brand New'},
-             {'type': 'condition', 'phone_type': 'refurbished', 'title': 'iCON Renewed'},
-             {'type': 'condition', 'phone_type': 'used', 'title': 'Pre-Owned'}])
+             {'type': 'condition', 'phone_type': 'refurbished', 'title': 'iCON Renewed'}])
         self.assertTrue(
             resolved_draws_something(resolved),
             'a section nobody has to fill in must never be reported as empty')

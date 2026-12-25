@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/animations/animated_button.dart';
 import '../../common/widgets/animations/animated_page_indicator.dart';
-import '../../core/colors/app_colors.dart';
+import '../../core/colors/legacy_colors.dart';
 import '../../core/motion.dart';
 import 'onboarding_view_model.dart';
 import 'widgets/onboarding_scene_page.dart';
@@ -68,7 +68,7 @@ class _OnboardingViewState extends State<_OnboardingView> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: LegacyColors.background,
         body: SafeArea(
           child: Column(
             children: [

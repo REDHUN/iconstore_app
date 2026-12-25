@@ -17,7 +17,6 @@ AUTO_PRESETS = [
     ('featured', 'Featured Products'),
     ('discounted', 'Discounted Products'),
     ('refurbished', 'Refurbished Devices'),
-    ('used', 'Second-hand Devices'),
     ('new', 'New Devices'),
     ('brand', 'Brand-specific Products'),
     ('category', 'Category-specific Products'),
@@ -46,7 +45,7 @@ class IconProductCollectionLine(models.Model):
     sequence = fields.Integer(default=10)
     product_tmpl_id = fields.Many2one(
         'product.template', string='Product', required=True, ondelete='cascade',
-        domain="[('phone_type', 'in', ('new', 'used', 'refurbished')), ('sale_ok', '=', True)]",
+        domain="[('phone_type', 'in', ('new', 'refurbished')), ('sale_ok', '=', True)]",
     )
     promo_label = fields.Char('Optional Badge', help='Optional tag shown on this product in this collection.')
     list_price = fields.Float(related='product_tmpl_id.list_price', string='Price', readonly=True)
@@ -84,7 +83,6 @@ class IconProductCollection(models.Model):
     category_ids = fields.Many2many('icon.store.category', string='Store Categories')
     phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Condition / Phone Type')
     condition_grade = fields.Selection([
@@ -117,7 +115,7 @@ class IconProductCollection(models.Model):
     def _base_store_domain(self):
         website = self.env['website'].sudo().get_current_website()
         domain = Domain([
-            ('phone_type', 'in', ('new', 'used', 'refurbished')),
+            ('phone_type', 'in', ('new', 'refurbished')),
             ('sale_ok', '=', True),
             ('is_published', '=', True),
         ])
@@ -134,8 +132,6 @@ class IconProductCollection(models.Model):
         if not effective_phone_type:
             if self.auto_preset == 'refurbished':
                 effective_phone_type = 'refurbished'
-            elif self.auto_preset == 'used':
-                effective_phone_type = 'used'
             elif self.auto_preset == 'new':
                 effective_phone_type = 'new'
 
@@ -201,8 +197,15 @@ class IconProductCollection(models.Model):
         return preset_defaults.get(self.auto_preset, 'latest')
 
     def resolve_products(self, limit=None, offset=0, brand_id=None, phone_type=None,
-                         min_price=None, max_price=None, sort_override=None):
-        """Resolve real published products for this collection, returning (recordset, total, promo_map)."""
+                         min_price=None, max_price=None, sort_override=None,
+                         phone_types=None):
+        """Resolve real published products for this collection, returning (recordset, total, promo_map).
+
+        ``phone_types`` is a hard scope applied on top of the collection's own
+        rules -- the Store home tabs pass theirs, so a collection that names no
+        condition still resolves only the phones that belong on the tab asking
+        for it. It narrows; it never widens what the collection already allows.
+        """
         self.ensure_one()
         Product = self.env['product.template'].sudo()
         promo_map = {}
@@ -222,6 +225,8 @@ class IconProductCollection(models.Model):
                 domain &= Domain('device_model_id.brand_id', '=', brand_id)
             if phone_type:
                 domain &= Domain('phone_type', '=', phone_type)
+            if phone_types:
+                domain &= Domain('phone_type', 'in', list(phone_types))
             if min_price is not None:
                 domain &= Domain('list_price', '>=', min_price)
             if max_price is not None:
@@ -238,6 +243,8 @@ class IconProductCollection(models.Model):
                 domain &= Domain('device_model_id.brand_id', '=', brand_id)
             if phone_type:
                 domain &= Domain('phone_type', '=', phone_type)
+            if phone_types:
+                domain &= Domain('phone_type', 'in', list(phone_types))
             if min_price is not None:
                 domain &= Domain('list_price', '>=', min_price)
             if max_price is not None:

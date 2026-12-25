@@ -15,6 +15,21 @@
         exactly as before for everyone who still uses it.
     -->
 
+    <record id="view_icon_admin_order_form_attention" model="ir.ui.view">
+        <field name="name">sale.order.form.icon.attention</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0 d-flex align-items-center gap-3" role="alert"
+                     invisible="not icon_needs_attention">
+                    <field name="icon_needs_attention" readonly="1" nolabel="1"/>
+                    <button name="action_icon_attention_done" type="object" string="Handled" class="btn-secondary"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
     <record id="view_icon_admin_customer_order_search" model="ir.ui.view">
         <field name="name">sale.order.search.icon.admin</field>
         <field name="model">sale.order</field>
@@ -29,6 +44,7 @@
                 <filter name="icon_confirmed" string="Confirmed" domain="[('state', '=', 'sale')]"/>
                 <filter name="icon_cancelled" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
                 <separator/>
+                <filter name="icon_attention" string="Needs Attention" domain="[('icon_needs_attention', '!=', False)]"/>
                 <filter name="icon_from_app" string="From the App" domain="[('client_order_ref', '=', 'iCON App')]"/>
                 <separator/>
                 <filter name="icon_unpaid" string="Not Fully Invoiced"

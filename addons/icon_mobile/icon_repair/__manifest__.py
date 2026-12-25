@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Phone Repair',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Online repair booking with fixed prices per model and issue, technicians and warranty',
     'description': """
 Phone repair for the iCON store
