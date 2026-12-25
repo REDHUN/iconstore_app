@@ -24,6 +24,13 @@ class TilePicture extends StatelessWidget {
   /// a phone means nothing when the phone is missing.
   final Widget? overlay;
 
+  /// Shown until the picture arrives, where an empty space would look broken.
+  final Widget? placeholder;
+
+  /// The width to decode at, for a picture whose box changes size while it is on
+  /// show. Left out, it is the width it is drawn at.
+  final double? decodeWidth;
+
   const TilePicture(
     this.url, {
     super.key,
@@ -31,6 +38,8 @@ class TilePicture extends StatelessWidget {
     this.alignment = Alignment.center,
     this.fallback,
     this.overlay,
+    this.placeholder,
+    this.decodeWidth,
   });
 
   @override
@@ -41,7 +50,7 @@ class TilePicture extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, box) {
-        final width = box.maxWidth;
+        final width = decodeWidth ?? box.maxWidth;
         final pixels = width.isFinite && width > 0
             ? (width * MediaQuery.devicePixelRatioOf(context)).round()
             : null;
@@ -67,10 +76,15 @@ class TilePicture extends StatelessWidget {
                     children: [child, if (arrived) overlay!],
                   );
             if (ready) return shown;
-            return AnimatedOpacity(
+            final picture = AnimatedOpacity(
               opacity: arrived ? 1 : 0,
               duration: AppMotion.of(context, AppMotion.standard),
               child: shown,
+            );
+            if (placeholder == null) return picture;
+            return Stack(
+              fit: StackFit.expand,
+              children: [if (!arrived) placeholder!, picture],
             );
           },
         );

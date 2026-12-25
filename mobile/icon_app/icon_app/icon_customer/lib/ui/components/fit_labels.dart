@@ -24,6 +24,21 @@ TextScaler fitLabels(
   return TextScaler.linear(scaler.scale(size) / size * room / widest * 0.99);
 }
 
+/// The text size at which no word in [labels] is wider than [room], for a label
+/// that may wrap. A word broken in the middle is harder to read than a slightly
+/// smaller one.
+TextScaler fitWords(
+  BuildContext context, {
+  required Iterable<String> labels,
+  required TextStyle style,
+  required double room,
+}) => fitLabels(
+  context,
+  labels: labels.expand((label) => label.split(RegExp(r'\s+'))),
+  style: style,
+  room: room,
+);
+
 /// How wide [label] comes out on one line.
 double labelWidth(
   BuildContext context,

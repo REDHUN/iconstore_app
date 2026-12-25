@@ -41,4 +41,5 @@ export 'soft_glow.dart';
 export 'step_progress.dart';
 export 'sticky_action_bar.dart';
 export 'tile_picture.dart';
+export 'trust_columns.dart';
 export 'underline_tabs.dart';

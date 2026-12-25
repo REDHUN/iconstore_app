@@ -4,18 +4,22 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_states.dart';
+import '../../common/widgets/shimmer.dart';
 import '../../core/format.dart';
+import '../../state/auth_state.dart';
 import '../../state/cart_state.dart';
 import '../../theme/theme.dart';
 import '../../ui/components/components.dart';
 import '../cart/cart_screen.dart';
+import '../login/login_screen.dart';
 import '../shop/widgets/renewed_explainer_sheet.dart';
 import 'product_details_view_model.dart';
+import 'widgets/more_phones.dart';
 import 'widgets/product_exchange_card.dart';
-import 'widgets/product_hero.dart';
 import 'widgets/product_included_tiles.dart';
 import 'widgets/product_options_card.dart';
 import 'widgets/product_specs_card.dart';
+import 'widgets/product_stage.dart';
 import 'widgets/product_summary.dart';
 
 class ProductScreen extends StatelessWidget {
@@ -43,43 +47,10 @@ class _ProductView extends StatefulWidget {
 }
 
 class _ProductViewState extends State<_ProductView> {
-  final ScrollController _scroll = ScrollController();
-
-  /// How far the name has faded into the bar, 0 to 1.
-  double _titleShown = 0;
-
   /// Saved for later. Held on the screen rather than in a store: nothing
   /// behind this page persists a shop wishlist yet, so the heart remembers
   /// the tap and nothing more.
   bool _saved = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    // The name appears in the bar only once the hero has scrolled past it, so
-    // the top of the page stays as uncluttered as the design asks while a long
-    // page never loses track of which phone it is about.
-    final next = ((_scroll.offset - _fadeStart) / _fadeRun).clamp(0.0, 1.0);
-    if ((next - _titleShown).abs() > 0.01) {
-      setState(() => _titleShown = next);
-    }
-  }
-
-  /// Where the name starts fading in, and over how far. Expressed in the
-  /// spacing scale so the two move together with everything else.
-  static const _fadeStart = AppSpacing.s48 * 3;
-  static const _fadeRun = AppSpacing.s48 + AppSpacing.s12;
-
-  @override
-  void dispose() {
-    _scroll.removeListener(_onScroll);
-    _scroll.dispose();
-    super.dispose();
-  }
 
   Future<void> _share(Map<String, dynamic> product) async {
     final name = displayName(product['name']);
@@ -138,248 +109,306 @@ class _ProductViewState extends State<_ProductView> {
     );
   }
 
+  void _openBag() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const CartScreen()),
+  );
+
+  void _addToBag(ProductDetailsViewModel vm) {
+    final p = vm.product!;
+    final variant = vm.selectedVariant!;
+    AppHaptics.light();
+    context.read<CartState>().add(
+      CartItem(
+        productId: variant['product_id'] as int,
+        templateId: (p['id'] as num?)?.toInt(),
+        name: vm.variantName,
+        image: vm.gallery.isEmpty ? null : vm.gallery.first.url,
+        price: (variant['price'] as num).toDouble(),
+      ),
+    );
+  }
+
+  /// "Notify me", and the same button a second time.
+  Future<void> _notifyMe(ProductDetailsViewModel vm) async {
+    final wanted = !vm.isWaiting;
+    if (wanted && !context.read<AuthState>().loggedIn) {
+      if (!await ensureLoggedIn(context) || !mounted) return;
+      // Somebody who asked last week and had been signed out since is already
+      // on the list.
+      await vm.checkAlerts();
+      if (!mounted || vm.isWaiting) return;
+    }
+    final problem = await vm.setAlert(wanted);
+    if (!mounted) return;
+    AppHaptics.light();
+    showAppToast(
+      context,
+      problem != null
+          ? '$problem'
+          : wanted
+          ? "We'll tell you when it is back in stock"
+          : "We won't send you a message about this phone",
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<ProductDetailsViewModel>(
       builder: (context, vm, _) {
-        final colors = context.colors;
-        final text = context.text;
         final p = vm.product;
-        final variant = vm.selectedVariant;
-        final price = vm.price;
-        final inStock = vm.inStock;
-        final saving = vm.saving;
+        final failed = vm.error != null && p == null;
 
-        return Scaffold(
-          backgroundColor: colors.surface,
-          body: CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                automaticallyImplyLeading: false,
-                titleSpacing: 0,
-                backgroundColor: colors.surface,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                scrolledUnderElevation: 0,
-                systemOverlayStyle: SystemUiOverlayStyle.dark,
-                toolbarHeight: AppSize.control + AppSpacing.s12,
-                // A hairline instead of the elevation shadow Material draws
-                // when content scrolls under a pinned bar: the palette has no
-                // drop shadows in it.
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(AppSize.hairline),
-                  child: Opacity(
-                    opacity: _titleShown,
-                    child: Container(
-                      height: AppSize.hairline,
-                      color: colors.borderHairline,
-                    ),
-                  ),
-                ),
-                title: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.page,
-                  ),
-                  child: Row(
-                    children: [
-                      IconCircleButton(
-                        icon: Icons.arrow_back_rounded,
-                        semanticLabel: 'Back',
-                        onPressed: () => Navigator.maybePop(context),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.s8,
-                          ),
-                          child: p == null
-                              ? const SizedBox.shrink()
-                              : Opacity(
-                                  opacity: _titleShown,
-                                  child: Text(
-                                    displayName(p['name']),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: text.label,
-                                  ),
-                                ),
-                        ),
-                      ),
-                      if (p != null) ...[
-                        IconCircleButton(
-                          icon: Icons.ios_share_rounded,
-                          semanticLabel: 'Share',
-                          onPressed: () => _share(p),
-                        ),
-                        HeartButton(
-                          saved: _saved,
-                          onChanged: (v) => setState(() => _saved = v),
-                        ),
-                      ],
-                      Selector<CartState, int>(
-                        selector: (_, cart) => cart.count,
-                        builder: (context, count, _) => IconCircleButton(
-                          icon: Icons.shopping_cart_outlined,
-                          semanticLabel: 'Cart',
-                          count: count,
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const CartScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Builder(
-                  builder: (context) {
-                    if (vm.loading && p == null) {
-                      return const IconSkeletonLoader(IconSkeleton.detail);
-                    }
-                    if (vm.error != null && p == null) {
-                      return IconErrorState(error: vm.error, onRetry: vm.load);
-                    }
-                    if (p == null) return const SizedBox.shrink();
-
-                    final specs = (p['specs'] as Map?) ?? const {};
-                    final attributes = (p['attributes'] as List?) ?? const [];
-                    final hasGrades = _grades(p).isNotEmpty;
-
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.page,
-                        AppSpacing.s8,
-                        AppSpacing.page,
-                        AppSpacing.s32,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ProductHero(
-                            urls: vm.galleryUrls,
-                            savingPct: vm.savingPct,
-                            heroTag: widget.heroTag,
-                          ),
-                          const SizedBox(height: AppSpacing.s20),
-                          ProductSummary(
-                            product: p,
-                            price: price,
-                            mrp: vm.mrp,
-                            chosenNames: vm.chosenNames,
-                            unphotographedColour: vm.galleryMatchesColour
-                                ? null
-                                : vm.selectedColourName,
-                          ),
-                          if (attributes.isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.s20),
-                            ProductOptionsCard(
-                              attributes: attributes,
-                              chosen: vm.chosen,
-                              isAvailable: vm.isAvailable,
-                              onSelect: vm.pickOption,
-                              onGradeGuide: hasGrades
-                                  ? () => _openGradeGuide(p)
-                                  : null,
-                            ),
-                          ],
-                          if (variant == null || !inStock) ...[
-                            const SizedBox(height: AppSpacing.s12),
-                            AppNotice(
-                              variant == null
-                                  ? 'That combination is not available. Try '
-                                        'another storage or colour.'
-                                  : 'That combination is sold out. Try another '
-                                        'storage or colour.',
-                              tone: NoticeTone.warning,
-                            ),
-                          ],
-                          const SizedBox(height: AppSpacing.s12),
-                          const ProductExchangeCard(),
-                          if (specs.values.any(
-                            (v) => v != null && v != false,
-                          )) ...[
-                            const SizedBox(height: AppSpacing.s12),
-                            ProductSpecsCard(specs: specs),
-                          ],
-                          const SizedBox(height: AppSpacing.s16),
-                          // The promises close the page. They are reassurance
-                          // rather than a thing to decide on, so they sit
-                          // after the choices and the specification, where a
-                          // reader who has worked their way down finishes on
-                          // them.
-                          ProductIncludedTiles(
-                            warrantyMonths: (p['warranty_months'] ?? 0) as int,
-                            batteryHealth: _batteryHealth(p, specs),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-          bottomNavigationBar: p == null
+        return NavySheetScaffold(
+          topBar: (context, solid) => _bar(context, vm, solid),
+          backdrop: failed
               ? null
-              : Selector<CartState, int>(
-                  selector: (_, cart) {
-                    final pid = variant?['product_id'];
-                    if (pid == null) return 0;
-                    for (final item in cart.items) {
-                      if (item.productId == pid) return item.qty;
-                    }
-                    return 0;
-                  },
-                  builder: (context, qtyInCart, _) {
-                    final inBag = inStock && qtyInCart > 0;
-                    return StickyActionBar(
-                      amount: inr(price),
-                      note: saving > 0 ? 'You save ${inr(saving)}' : null,
-                      actionIcon: !inStock
-                          ? null
-                          : inBag
-                          ? Icons.shopping_bag_outlined
-                          : Icons.shopping_cart_outlined,
-                      actionLabel: !inStock
-                          ? 'Sold out'
-                          : inBag
-                          ? 'Go to bag ($qtyInCart)'
-                          : 'Add to cart',
-                      onAction: !inStock
-                          ? null
-                          : inBag
-                          ? () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const CartScreen(),
-                              ),
-                            )
-                          : () {
-                              AppHaptics.light();
-                              context.read<CartState>().add(
-                                CartItem(
-                                  productId: variant!['product_id'] as int,
-                                  templateId: (p['id'] as num?)?.toInt(),
-                                  name: vm.variantName,
-                                  image: vm.galleryUrls.isEmpty
-                                      ? null
-                                      : vm.galleryUrls.first,
-                                  price: (variant['price'] as num).toDouble(),
-                                ),
-                              );
-                            },
-                    );
-                  },
+              : const SoftGlow(
+                  light: GlowLight.blueDark,
+                  child: SizedBox.expand(),
                 ),
+          header: failed
+              ? const SizedBox(height: AppSpacing.s8)
+              : ProductStage(
+                  photos: p == null ? null : vm.gallery,
+                  name: displayName(p?['name']),
+                  shownIn: vm.shownIn,
+                  heroTag: widget.heroTag,
+                ),
+          slivers: [
+            SliverToBoxAdapter(
+              child: failed
+                  ? IconErrorState(error: vm.error, onRetry: vm.load)
+                  : p == null
+                  ? const ShimmerDetail(showHero: false)
+                  : _sheet(context, vm, p),
+            ),
+          ],
+          bottomBar: p == null ? null : _buyBar(context, vm),
         );
       },
     );
   }
+
+  Widget _bar(BuildContext context, ProductDetailsViewModel vm, bool solid) {
+    final p = vm.product;
+    return Padding(
+      // The icons line up with the page's edge; their tap areas run past it.
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.page - (AppSize.minTap - AppSize.iconLg) / 2,
+      ),
+      child: Row(
+        children: [
+          _BarIcon(
+            glyph: AppGlyph.arrowLeft,
+            label: 'Back',
+            onTap: () => Navigator.maybePop(context),
+          ),
+          Expanded(
+            child: p == null
+                ? const SizedBox.shrink()
+                // The name appears once the sheet has reached the bar, so the
+                // stage stays clear and a long page never loses track of which
+                // phone it is about.
+                : AnimatedOpacity(
+                    opacity: solid ? 1 : 0,
+                    duration: AppMotion.of(context, AppMotion.standard),
+                    child: ExcludeSemantics(
+                      excluding: !solid,
+                      child: Text(
+                        displayName(p['name']),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.cardTitle,
+                      ),
+                    ),
+                  ),
+          ),
+          if (p != null) ...[
+            _BarIcon(
+              glyph: AppGlyph.share,
+              label: 'Share',
+              onTap: () => _share(p),
+            ),
+            HeartButton(
+              saved: _saved,
+              onPhoto: false,
+              onChanged: (v) => setState(() => _saved = v),
+            ),
+          ],
+          Selector<CartState, int>(
+            selector: (_, cart) => cart.count,
+            builder: (context, count, _) => MotionGlyphButton(
+              motion: GlyphMotion.bag,
+              semanticLabel: count > 0
+                  ? 'Bag, $count ${count == 1 ? 'item' : 'items'}'
+                  : 'Bag',
+              count: count,
+              onPressed: _openBag,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sheet(
+    BuildContext context,
+    ProductDetailsViewModel vm,
+    Map<String, dynamic> p,
+  ) {
+    final specs = (p['specs'] as Map?) ?? const {};
+    final attributes = (p['attributes'] as List?) ?? const [];
+    final variant = vm.selectedVariant;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: AppSpacing.pageH,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ProductSummary(
+                  product: p,
+                  price: vm.price,
+                  mrp: vm.mrp,
+                  savingPct: vm.savingPct,
+                  chosenNames: vm.chosenNames,
+                  soldOut: variant != null && !vm.inStock,
+                ),
+                if (attributes.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s32),
+                  ProductOptionsCard(
+                    attributes: attributes,
+                    chosen: vm.chosen,
+                    isAvailable: vm.isAvailable,
+                    onSelect: vm.pickOption,
+                    onGradeGuide: _grades(p).isEmpty
+                        ? null
+                        : () => _openGradeGuide(p),
+                  ),
+                ],
+                if (!vm.inStock) ...[
+                  const SizedBox(height: AppSpacing.s24),
+                  AppNotice(_soldOutNote(vm), tone: NoticeTone.soldOut),
+                ],
+                const SizedBox(height: AppSpacing.s32),
+                const ProductExchangeCard(),
+                if (specs.values.any((v) => v != null && v != false)) ...[
+                  const SizedBox(height: AppSpacing.s32),
+                  ProductSpecsCard(specs: specs),
+                ],
+                const SizedBox(height: AppSpacing.s20),
+                // The promises close the page. They are reassurance rather than
+                // a thing to decide on, so they sit after the choices and the
+                // specification, where a reader who has worked their way down
+                // finishes on them.
+                ProductIncludedTiles(
+                  warrantyMonths: (p['warranty_months'] ?? 0) as int,
+                  batteryHealth: _batteryHealth(p, specs),
+                ),
+              ],
+            ),
+          ),
+          if (vm.more.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s32),
+            MorePhones(
+              products: vm.more,
+              onTap: (other) => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProductScreen(productId: other['id'] as int),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _soldOutNote(ProductDetailsViewModel vm) {
+    if (vm.selectedVariant == null) {
+      return 'That combination is not available. Try another choice.';
+    }
+    final ask = !vm.canAsk
+        ? ''
+        : vm.isWaiting
+        ? ' We will tell you when it is back.'
+        : ' Tap Notify me and we will tell you when it is back.';
+    return vm.anyInStock
+        ? 'This choice is sold out. Try another one.$ask'
+        : 'This phone is sold out.$ask';
+  }
+
+  Widget _buyBar(BuildContext context, ProductDetailsViewModel vm) {
+    return Selector<CartState, int>(
+      selector: (_, cart) {
+        final pid = vm.selectedVariant?['product_id'];
+        if (pid == null) return 0;
+        for (final item in cart.items) {
+          if (item.productId == pid) return item.qty;
+        }
+        return 0;
+      },
+      builder: (context, qty, _) {
+        final amount = inr(vm.price);
+        final note = vm.saving > 0 ? 'You save ${inr(vm.saving)}' : null;
+        if (vm.inStock) {
+          final inBag = qty > 0;
+          return StickyActionBar(
+            amount: amount,
+            note: note,
+            actionIcon: AppGlyph.bag,
+            actionLabel: inBag ? 'Go to bag ($qty)' : 'Add to bag',
+            onAction: inBag ? _openBag : () => _addToBag(vm),
+          );
+        }
+        // An older server cannot tell anybody anything, and a combination that
+        // does not exist will never be back.
+        if (!vm.canAsk) {
+          return StickyActionBar(
+            amount: amount,
+            note: note,
+            actionLabel: 'Sold out',
+          );
+        }
+        return StickyActionBar(
+          amount: amount,
+          note: note,
+          actionIcon: vm.isWaiting ? AppGlyph.check : AppGlyph.bell,
+          actionLabel: vm.isWaiting ? "We'll tell you" : 'Notify me',
+          actionSemantics: vm.isWaiting
+              ? "We'll tell you when it is back. Tap to cancel"
+              : 'Notify me when it is back in stock',
+          done: vm.isWaiting,
+          busy: vm.alertBusy,
+          onAction: () => _notifyMe(vm),
+        );
+      },
+    );
+  }
+}
+
+/// A plain icon on the bar: drawn at 24, tapped at 48.
+class _BarIcon extends StatelessWidget {
+  final AppGlyph glyph;
+  final String label;
+  final VoidCallback onTap;
+
+  const _BarIcon({
+    required this.glyph,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    onTap: onTap,
+    semanticLabel: label,
+    child: Center(widthFactor: 1, heightFactor: 1, child: AppIcon(glyph)),
+  );
 }

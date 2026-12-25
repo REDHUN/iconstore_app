@@ -106,6 +106,12 @@ class ShopRepository {
   Future<Map<String, dynamic>> fetchProductDetail(int productId) =>
       _service.fetchProductDetail(productId);
 
+  Future<List<int>> fetchStockAlerts() => _service.fetchStockAlerts();
+  Future<void> createStockAlert(int productId) =>
+      _service.createStockAlert(productId);
+  Future<void> cancelStockAlert(int productId) =>
+      _service.cancelStockAlert(productId);
+
   Future<Map<String, dynamic>> placeOrder(Map<String, dynamic> payload) =>
       _service.placeOrder(payload);
 

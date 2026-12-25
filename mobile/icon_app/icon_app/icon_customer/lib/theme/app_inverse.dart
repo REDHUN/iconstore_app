@@ -88,6 +88,8 @@ extension AppColorsInverse on AppColors {
       accent: accentSoft,
       accentSoft: accent,
       accentWash: mix(ground, accentSoft, 0.18),
+      // The red of the saved heart, lifted until it can be seen on navy.
+      danger: mix(danger, ink, 0.45),
       illustrationInk: ink,
       shimmerBase: mix(ground, ink, 0.10),
       shimmerHighlight: mix(ground, ink, 0.18),

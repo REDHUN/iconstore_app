@@ -6,6 +6,7 @@ import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../state/auth_state.dart';
 import '../login/login_screen.dart';
+import '../product_details/product_details_screen.dart';
 import '../repair_detail/repair_detail_screen.dart';
 import '../sell_request_detail/sell_request_detail_screen.dart';
 import 'notifications_view_model.dart';
@@ -55,6 +56,8 @@ class _NotificationsView extends StatelessWidget {
     return switch (n['res_model']) {
       'icon.buyback.order' => SellRequestDetail(id: resId),
       'icon.repair.booking' => RepairDetail(id: resId),
+      // "Back in stock": the id is the phone, not the variant.
+      'product.template' => ProductScreen(productId: resId),
       _ => null,
     };
   }

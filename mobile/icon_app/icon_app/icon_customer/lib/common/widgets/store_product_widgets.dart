@@ -17,7 +17,7 @@ class CartButton extends StatelessWidget {
     final count = context.select<CartState, int>((c) => c.count);
     return IconActionButton(
       Icons.shopping_cart_outlined,
-      tooltip: 'Cart',
+      tooltip: 'Bag',
       badge: count,
       onDark: onDark,
       onTap: () => Navigator.push(

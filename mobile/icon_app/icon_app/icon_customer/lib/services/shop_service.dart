@@ -109,6 +109,22 @@ class ShopService {
         await _api.get('/shop/products/$productId') as Map,
       );
 
+  /// The variants this customer has asked to be told about, by product id.
+  Future<List<int>> fetchStockAlerts() async {
+    final data = await _api.get('/shop/stock-alerts') as Map;
+    return ((data['product_ids'] as List?) ?? const []).cast<int>();
+  }
+
+  /// Asks to be told when the variant [productId] is back. Asking twice is not
+  /// an error.
+  Future<void> createStockAlert(int productId) async {
+    await _api.post('/shop/stock-alerts', {'product_id': productId});
+  }
+
+  Future<void> cancelStockAlert(int productId) async {
+    await _api.post('/shop/stock-alerts/$productId/cancel');
+  }
+
   Future<Map<String, dynamic>> placeOrder(Map<String, dynamic> payload) async =>
       Map<String, dynamic>.from(
         await _api.post('/shop/orders', payload) as Map,

@@ -12,6 +12,7 @@ import 'screens/chat_thread/chat_thread_screen.dart';
 import 'screens/jobs/jobs_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/product_details/product_details_screen.dart';
 import 'screens/repair_detail/repair_detail_screen.dart';
 import 'screens/sell_request_detail/sell_request_detail_screen.dart';
 import 'screens/shell/main_shell_screen.dart';
@@ -120,6 +121,8 @@ class _IconAppState extends State<IconApp> {
       'icon.marketplace.thread' when resId != null => ChatThreadScreen(
         threadId: resId,
       ),
+      // "Back in stock": the id is the phone, not the variant.
+      'product.template' when resId != null => ProductScreen(productId: resId),
       _ => const NotificationsScreen(),
     };
     _navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => page));

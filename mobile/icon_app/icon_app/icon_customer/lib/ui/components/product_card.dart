@@ -426,7 +426,7 @@ class ProductCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: _TintedPanel(
+          child: TintedPhotoPanel(
             photo: product['image'] as String?,
             // Only a photo the server has checked is laid bare on the colour.
             bare: product['image_is_cutout'] == true,
@@ -513,19 +513,24 @@ class ProductCard extends StatelessWidget {
 /// brings its own white with it, and that white is given an edge and round
 /// corners, so that it is a card on the panel and not a box that failed to cut
 /// out.
-class _TintedPanel extends StatelessWidget {
+class TintedPhotoPanel extends StatelessWidget {
   final String? photo;
   final bool bare;
   final Object? tint;
   final GlowLight? light;
   final bool soldOut;
 
-  const _TintedPanel({
+  /// Round a bare photo. The default leaves the corner clear for the heart.
+  final EdgeInsets insets;
+
+  const TintedPhotoPanel({
+    super.key,
     required this.photo,
     required this.bare,
     required this.tint,
     required this.light,
     required this.soldOut,
+    this.insets = AppHome.panelPhoto,
   });
 
   @override
@@ -551,7 +556,7 @@ class _TintedPanel extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (bare || (photo ?? '').isEmpty)
-                Padding(padding: AppHome.panelPhoto, child: picture)
+                Padding(padding: insets, child: picture)
               else
                 Container(
                   key: const ValueKey('photo card'),

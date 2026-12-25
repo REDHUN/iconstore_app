@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
 import 'app_pressable.dart';
+import 'fit_labels.dart';
 
 /// One colour a phone is sold in, as the catalogue sends it.
 ///
@@ -38,71 +41,58 @@ class ProductColour {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The round colour swatches on a product page.
+/// The round colour swatches on a product page, each with its name under it.
 ///
-/// 40 px each, inside a 48 px target, laid out in a row that wraps. The chosen
-/// one wears a ring rather than a tick, because a tick over a dark swatch is
-/// invisible and over a light one it is ugly. An unavailable colour keeps its
-/// place — dimmed, with a rule through it — rather than vanishing, which would
-/// leave a shopper wondering whether they imagined it.
-///
-/// The name under the row is the only place a colour is named, so it stays
-/// even though the other attributes read their value off the chosen tile.
+/// The chosen one wears a ring rather than a tick, because a tick over a dark
+/// swatch is invisible and over a light one it is ugly. An unavailable colour
+/// keeps its place, with a line through it, rather than vanishing, which would
+/// leave a shopper wondering whether they imagined it. It can still be tapped:
+/// what happens then is the page's business.
 /// ─────────────────────────────────────────────────────────────────────────────
 class ColourSwatchPicker extends StatelessWidget {
   final List<ProductColour> colours;
+
+  /// Which one wears the ring. Below zero, none does.
   final int selectedIndex;
   final ValueChanged<int> onChanged;
-  final bool showSelectedLabel;
 
   const ColourSwatchPicker({
     super.key,
     required this.colours,
     required this.selectedIndex,
     required this.onChanged,
-    this.showSelectedLabel = true,
   });
 
   @override
   Widget build(BuildContext context) {
     if (colours.isEmpty) return const SizedBox.shrink();
-    final colors = context.colors;
-    final selected = selectedIndex.clamp(0, colours.length - 1);
-    final chosen = colours[selected];
+    // As wide as the ring, or as the longest word in any name: "Natural
+    // Titanium" takes two lines, and no word is ever broken.
+    final name = context.text.caption.copyWith(fontWeight: FontWeight.w600);
+    final scaler = MediaQuery.textScalerOf(context);
+    var width = AppProduct.colourRing;
+    for (final colour in colours) {
+      for (final word in colour.name.split(' ')) {
+        width = math.max(
+          width,
+          labelWidth(context, word, name, scaler).ceilToDouble(),
+        );
+      }
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      spacing: AppSpacing.s24,
+      runSpacing: AppSpacing.s16,
       children: [
-        Wrap(
-          // The gap is small because each swatch already carries 4 px of
-          // target around it on every side: 4 + 4 + 4 reads as the 12 the
-          // design asks for.
-          spacing: AppSpacing.s4,
-          runSpacing: AppSpacing.s4,
-          children: [
-            for (var i = 0; i < colours.length; i++)
-              _Swatch(
-                colour: colours[i],
-                selected: i == selected,
-                onTap: colours[i].available ? () => onChanged(i) : null,
-              ),
-          ],
-        ),
-        if (showSelectedLabel) ...[
-          const SizedBox(height: AppSpacing.s8),
-          Padding(
-            // Lines the name up with the first swatch rather than with the edge
-            // of its target.
-            padding: const EdgeInsets.only(left: AppSpacing.s4),
-            child: Text(
-              chosen.available ? chosen.name : '${chosen.name} · Sold out',
-              style: context.text.bodySmall.copyWith(
-                color: chosen.available ? colors.textSecondary : colors.danger,
-              ),
+        for (var i = 0; i < colours.length; i++)
+          SizedBox(
+            width: width,
+            child: _Swatch(
+              colour: colours[i],
+              selected: i == selectedIndex,
+              onTap: () => onChanged(i),
             ),
           ),
-        ],
       ],
     );
   }
@@ -111,49 +101,50 @@ class ColourSwatchPicker extends StatelessWidget {
 class _Swatch extends StatelessWidget {
   final ProductColour colour;
   final bool selected;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
-  const _Swatch({required this.colour, required this.selected, this.onTap});
+  const _Swatch({
+    required this.colour,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppPressable(
-      onTap: onTap,
-      semanticLabel: [
-        colour.name,
-        if (!colour.available) 'out of stock',
-      ].join(', '),
-      isButton: false,
-      // A fixed box, not a Center: a Center takes whatever width it is
-      // offered, and inside the Wrap that was the full row — which put every
-      // swatch on a line of its own, centred, instead of side by side. The box
-      // is the 48 px target; the swatch inside it stays 40.
-      child: SizedBox(
-        height: AppSize.minTap,
-        width: AppSize.minTap,
-        child: Center(
-          child: AnimatedContainer(
-            duration: AppMotion.of(context, AppMotion.standard),
-            curve: AppMotion.curve,
-            height: AppSize.swatch,
-            width: AppSize.swatch,
-            padding: EdgeInsets.all(selected ? 3 : 0),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected ? colors.actionPrimary : AppPalette.transparent,
-                width: selected ? 2 : 0,
+    return Semantics(
+      selected: selected,
+      child: AppPressable(
+        onTap: onTap,
+        semanticLabel: [
+          colour.name,
+          if (!colour.available) 'sold out',
+        ].join(', '),
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: AppMotion.of(context, AppMotion.standard),
+              curve: AppMotion.curve,
+              height: AppProduct.colourRing,
+              width: AppProduct.colourRing,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? colors.accentSoft : AppPalette.transparent,
+                  width: AppProduct.ring,
+                ),
               ),
-            ),
-            child: Stack(
-              children: [
-                // Dimmed rather than greyed out: the colour is still the fact
-                // the shopper is reading, and a sold-out swatch that has lost
-                // its colour cannot be recognised as the one they wanted.
-                Opacity(
-                  opacity: colour.available ? 1 : 0.4,
+              child: SizedBox.square(
+                dimension: AppProduct.colour,
+                child: CustomPaint(
+                  foregroundPainter: colour.available
+                      ? null
+                      // The line is a neutral, not the danger red: nothing has
+                      // gone wrong, and a row with four red marks on it reads
+                      // as a page of errors rather than a page of choices.
+                      : _SlashPainter(colors.textSecondary, colors.surface),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: colour.fill(colors),
@@ -163,51 +154,54 @@ class _Swatch extends StatelessWidget {
                         width: AppSize.hairline,
                       ),
                     ),
-                    child: const SizedBox.expand(),
                   ),
                 ),
-                if (!colour.available)
-                  Positioned.fill(
-                    child: CustomPaint(
-                      // The rule is a neutral, not the danger red: nothing has
-                      // gone wrong, and a card with four red marks on it reads
-                      // as a page of errors rather than a page of choices. The
-                      // one red left is the word under the row.
-                      painter: _SlashPainter(colors.textSecondary),
-                    ),
-                  ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              colour.name,
+              textAlign: TextAlign.center,
+              style: context.text.caption.copyWith(
+                color: selected ? colors.textPrimary : colors.textSecondary,
+                fontWeight: selected ? FontWeight.w600 : null,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// The diagonal rule across an unavailable swatch, corner to corner inside
-/// the circle rather than edge to edge, so it reads as crossing the colour
-/// instead of cutting the ring.
+/// The diagonal line across a colour that is sold out, corner to corner inside
+/// the circle. It has a light edge, or it would be lost on a dark colour.
 class _SlashPainter extends CustomPainter {
-  final Color color;
-  const _SlashPainter(this.color);
+  final Color ink;
+  final Color edge;
+  const _SlashPainter(this.ink, this.edge);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    const inset = 6.0;
-    canvas.drawLine(
-      Offset(inset, size.height - inset),
-      Offset(size.width - inset, inset),
-      paint,
-    );
+    final inset = size.width * (1 - math.sqrt1_2) / 2;
+    final from = Offset(inset, size.height - inset);
+    final to = Offset(size.width - inset, inset);
+    for (final (color, width) in [
+      (edge, AppProduct.slashEdge),
+      (ink, AppProduct.slash),
+    ]) {
+      canvas.drawLine(
+        from,
+        to,
+        Paint()
+          ..color = color
+          ..strokeWidth = width,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(_SlashPainter old) => old.color != color;
+  bool shouldRepaint(_SlashPainter old) => old.ink != ink || old.edge != edge;
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────

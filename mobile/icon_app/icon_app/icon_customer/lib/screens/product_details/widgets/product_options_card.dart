@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/theme.dart';
-import '../../../ui/components/components.dart';
 import 'product_attribute_selector.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// Every variant choice — condition, storage, colour — inside one card.
+/// Every variant choice — condition, storage, colour, and whatever else the
+/// catalogue asks — one under the other on the sheet.
 ///
-/// Each attribute used to be a loose block on the page background, so three
-/// attributes read as three unrelated questions. Grouping them says what is
-/// true: these choices together pick one phone, and the price in the bar below
+/// These choices together pick one phone, and the price in the bar below
 /// answers all of them at once.
 /// ─────────────────────────────────────────────────────────────────────────────
 class ProductOptionsCard extends StatelessWidget {
@@ -40,44 +38,26 @@ class ProductOptionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (attributes.isEmpty) return const SizedBox.shrink();
-    final colors = context.colors;
-
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s16),
-      radius: AppRadius.panel,
-      child: Column(
-        // Stretch, not the default centre: each attribute block takes the
-        // card's full width so its heading and options start on the same left
-        // edge. Left to shrink-wrap, a two-option row centred itself and the
-        // headings drifted with it.
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < attributes.length; i++) ...[
-            if (i > 0) ...[
-              const SizedBox(height: AppSpacing.s16),
-              Divider(height: AppSize.hairline, color: colors.borderHairline),
-              const SizedBox(height: AppSpacing.s16),
-            ],
-            Builder(
-              builder: (_) {
-                final attr = Map<String, dynamic>.from(attributes[i] as Map);
-                final grade = isGrade(attr['name']);
-                return ProductAttributeSelector(
-                  attribute: attr,
-                  chosenValueId: chosen[attr['id']],
-                  isAvailable: isAvailable,
-                  onSelect: onSelect,
-                  guideLabel: grade && onGradeGuide != null
-                      ? 'Grade guide'
-                      : null,
-                  onGuide: grade ? onGradeGuide : null,
-                );
-              },
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, raw) in attributes.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.s32),
+          _selector(Map<String, dynamic>.from(raw as Map)),
         ],
-      ),
+      ],
+    );
+  }
+
+  Widget _selector(Map<String, dynamic> attribute) {
+    final guided = isGrade(attribute['name']) && onGradeGuide != null;
+    return ProductAttributeSelector(
+      attribute: attribute,
+      chosenValueId: chosen[attribute['id']],
+      isAvailable: isAvailable,
+      onSelect: onSelect,
+      guideLabel: guided ? 'Grade guide' : null,
+      onGuide: guided ? onGradeGuide : null,
     );
   }
 }

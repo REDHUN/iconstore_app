@@ -4,26 +4,20 @@ import '../../../common/widgets/common.dart';
 import '../../../core/format.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
+import '../../../ui/components/fit_labels.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// One attribute of the device — condition, storage, colour — as a labelled
-/// heading with its options beneath.
-///
-/// The heading is the attribute's name and, on the condition attribute, the
-/// link to the grade guide — nothing else. It used to carry the chosen value
-/// too, which read as a third column crowded between the two and said what the
-/// filled tile directly beneath it had already said. The colour row is the one
-/// exception: a swatch cannot name itself, so that name sits under the row.
+/// One attribute of the device — condition, storage, colour — as a heading with
+/// its options beneath.
 ///
 /// Each option carries a second line saying what it costs: "Base price",
 /// "+₹1,800", or "Sold out". That second line is the whole point of the
 /// control — a shopper choosing storage is choosing a price, and making them
 /// tap to find out which turns one decision into four.
 ///
-/// The name sits above the options rather than in a left column. A fixed label
-/// column lines the attributes up neatly but charges every row ~84 dp for the
-/// privilege, and on a 360 dp phone that was enough to break the colour
-/// swatches onto a second line while leaving the storage row half empty.
+/// An option that is sold out can still be tapped. Tapping it moves to a
+/// combination that is in stock when there is one, and when there is none it is
+/// how a customer asks to be told about exactly that phone.
 /// ─────────────────────────────────────────────────────────────────────────────
 class ProductAttributeSelector extends StatelessWidget {
   final Map<String, dynamic> attribute;
@@ -54,148 +48,92 @@ class ProductAttributeSelector extends StatelessWidget {
         .toList();
     if (values.isEmpty) return const SizedBox.shrink();
 
-    final isColour = values.any((v) => v['color'] is String);
     bool can(Map<String, dynamic> v) =>
         chosenValueId == v['id'] || isAvailable(attrId, v['id'] as int);
+    void pick(Map<String, dynamic> v) {
+      AppHaptics.tap();
+      onSelect(attrId, v['id'] as int);
+    }
 
-    final selected = values.indexWhere((v) => v['id'] == chosenValueId);
-    final colours = isColour
-        ? [for (final v in values) _colourOf(v, can(v))]
-        : const <ProductColour>[];
-    final chosenColour = isColour && colours.isNotEmpty
-        ? colours[(selected < 0 ? 0 : selected).clamp(0, colours.length - 1)]
-        : null;
+    final title = Semantics(
+      header: true,
+      child: Text('${attribute['name']}', style: context.text.sectionSmall),
+    );
+    final guided = guideLabel != null && onGuide != null;
 
-    final heading = Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (chosenColour != null) ...[
-          Eyebrow('${attribute['name']}'),
-          const SizedBox(width: AppSpacing.s8),
-          Flexible(
-            child: Text(
-              chosenColour.available
-                  ? '· ${chosenColour.name}'
-                  : '· ${chosenColour.name} · Sold out',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.bodySmall.copyWith(
-                color: chosenColour.available
-                    ? context.colors.textSecondary
-                    : context.colors.danger,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ] else ...[
-          Expanded(child: Eyebrow('${attribute['name']}')),
-          if (guideLabel != null && onGuide != null) ...[
-            const SizedBox(width: AppSpacing.s8),
-            AppPressable(
-              onTap: onGuide,
-              enforceMinTap: false,
-              semanticLabel: guideLabel,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s8 + 2,
-                  vertical: AppSpacing.s4,
+        if (guided)
+          Row(
+            children: [
+              Expanded(child: title),
+              const SizedBox(width: AppSpacing.s8),
+              TextAction(label: guideLabel!, onPressed: onGuide),
+            ],
+          )
+        else
+          title,
+        SizedBox(height: guided ? AppSpacing.s4 : AppSpacing.s12),
+        if (values.any((v) => v['color'] is String))
+          ColourSwatchPicker(
+            colours: [
+              for (final v in values)
+                ProductColour(
+                  id: v['id'] as int?,
+                  name: '${v['name'] ?? ''}',
+                  hex: v['color'] as String?,
+                  available: can(v),
                 ),
-                decoration: BoxDecoration(
-                  color: context.colors.surfaceMuted,
-                  borderRadius: AppRadius.chipR,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 14,
-                      color: context.colors.actionPrimary,
-                    ),
-                    const SizedBox(width: AppSpacing.s4),
-                    Text(
-                      guideLabel!,
-                      style: context.text.caption.copyWith(
-                        color: context.colors.actionPrimary,
-                        fontWeight: FontWeight.w600,
+            ],
+            selectedIndex: values.indexWhere((v) => v['id'] == chosenValueId),
+            onChanged: (i) => pick(values[i]),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, box) {
+              final scaler = fitWords(
+                context,
+                labels: values.map((v) => '${v['name']}'),
+                style: context.text.button,
+                room: (box.maxWidth - AppSpacing.grid) / 2 - _OptionTile.edges,
+              );
+              Widget tile(Map<String, dynamic> v) => _OptionTile(
+                label: '${v['name']}',
+                scaler: scaler,
+                note: _noteFor(v, can(v)),
+                selected: chosenValueId == v['id'],
+                onTap: () => pick(v),
+              );
+              return Column(
+                children: [
+                  for (var i = 0; i < values.length; i += 2) ...[
+                    if (i > 0) const SizedBox(height: AppSpacing.grid),
+                    // The two in a row are as tall as the taller: at a large
+                    // text setting one label wraps, and a row of
+                    // ragged-bottomed buttons looks broken.
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: tile(values[i])),
+                          const SizedBox(width: AppSpacing.grid),
+                          Expanded(
+                            child: i + 1 < values.length
+                                ? tile(values[i + 1])
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ],
-    );
-
-    final Widget options;
-    if (isColour) {
-      options = ColourSwatchPicker(
-        colours: colours,
-        selectedIndex: selected < 0 ? 0 : selected,
-        showSelectedLabel: false,
-        onChanged: (i) {
-          AppHaptics.tap();
-          onSelect(attrId, values[i]['id'] as int);
-        },
-      );
-    } else {
-      final tiles = [
-        for (final v in values)
-          _OptionTile(
-            label: '${v['name']}',
-            note: _noteFor(v, can(v)),
-            selected: chosenValueId == v['id'],
-            available: can(v),
-            onTap: () {
-              AppHaptics.tap();
-              onSelect(attrId, v['id'] as int);
+                ],
+              );
             },
           ),
-      ];
-      // Up to three choices split the row evenly, which is how the design
-      // shows condition and storage. Past three, equal columns would each be
-      // too narrow for "Excellent" plus "+₹1,600", so they wrap at their own
-      // widths instead.
-      options = tiles.length <= 3
-          // IntrinsicHeight, so the three cells match the tallest of them
-          // rather than each shrink-wrapping: at a large text setting one
-          // label wraps and a row of ragged-bottomed buttons looks broken.
-          ? IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < tiles.length; i++) ...[
-                    if (i > 0) const SizedBox(width: AppSpacing.s8),
-                    Expanded(child: tiles[i]),
-                  ],
-                ],
-              ),
-            )
-          : Wrap(
-              spacing: AppSpacing.s8,
-              runSpacing: AppSpacing.s8,
-              children: tiles,
-            );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        heading,
-        const SizedBox(height: AppSpacing.s12),
-        options,
       ],
     );
   }
-
-  ProductColour _colourOf(Map<String, dynamic> v, bool available) =>
-      ProductColour(
-        id: v['id'] as int?,
-        name: '${v['name'] ?? ''}',
-        hex: v['color'] as String?,
-        available: available,
-      );
 
   /// What this option costs on top, or that it cannot be had.
   ///
@@ -210,83 +148,56 @@ class ProductAttributeSelector extends StatelessWidget {
 
 class _OptionTile extends StatelessWidget {
   final String label;
+  final TextScaler scaler;
   final String note;
   final bool selected;
-  final bool available;
   final VoidCallback onTap;
 
   const _OptionTile({
     required this.label,
+    required this.scaler,
     required this.note,
     required this.selected,
-    required this.available,
     required this.onTap,
   });
+
+  /// What is not words, from one side to the other.
+  static const edges = (AppSpacing.s16 + AppProduct.ring) * 2;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = context.text;
 
-    final fill = selected
-        ? colors.surfaceSelected
-        : (available ? colors.surface : colors.surfaceMuted);
-    final edge = selected
-        ? colors.actionPrimary
-        : (available ? colors.border : colors.borderHairline);
-    final ink = selected
-        ? colors.actionPrimary
-        : (available ? colors.textPrimary : colors.textDisabled);
-    final noteInk = selected
-        ? colors.actionPrimary.withValues(alpha: 0.85)
-        : (available ? colors.textTertiary : colors.textDisabled);
-
-    return AppPressable(
-      onTap: available ? onTap : null,
-      semanticLabel: '$label, $note',
-      isButton: true,
-      child: Semantics(
-        selected: selected,
-        enabled: available,
+    return Semantics(
+      selected: selected,
+      child: AppPressable(
+        onTap: onTap,
+        semanticLabel: '$label, $note',
         child: AnimatedContainer(
-          duration: AppMotion.micro,
+          duration: AppMotion.of(context, AppMotion.micro),
           curve: AppMotion.curve,
-          constraints: const BoxConstraints(minHeight: AppSize.minTap),
+          constraints: const BoxConstraints(minHeight: AppProduct.option),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s12,
-            vertical: AppSpacing.s8 + 2,
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s12,
           ),
           decoration: BoxDecoration(
-            color: fill,
+            color: selected ? colors.surface : colors.surfaceMuted,
             borderRadius: AppRadius.panelR,
             border: Border.all(
-              color: edge,
-              width: selected ? 1.5 : AppSize.hairline,
+              color: selected ? colors.accentSoft : colors.surfaceMuted,
+              width: AppProduct.ring,
             ),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: text.label.copyWith(
-                  color: ink,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  decoration: available ? null : TextDecoration.lineThrough,
-                  decorationColor: ink,
-                ),
-              ),
-              const SizedBox(height: 2),
+              Text(label, textScaler: scaler, style: text.button),
               Text(
                 note,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: text.caption.copyWith(color: noteInk),
+                style: text.caption.copyWith(color: colors.textSecondary),
               ),
             ],
           ),

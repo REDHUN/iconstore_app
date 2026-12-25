@@ -11,6 +11,9 @@ enum NoticeTone {
   /// that has sold out, an offer that expires.
   warning,
 
+  /// The phone chosen cannot be bought at the moment.
+  soldOut,
+
   /// Something has gone wrong, or is not allowed.
   danger,
 }
@@ -50,6 +53,11 @@ class AppNotice extends StatelessWidget {
         colors.warningWash,
         colors.warning,
         Icons.error_outline_rounded,
+      ),
+      NoticeTone.soldOut => (
+        colors.accentWash,
+        colors.accent,
+        Icons.info_outline_rounded,
       ),
       NoticeTone.danger => (
         colors.dangerWash,
