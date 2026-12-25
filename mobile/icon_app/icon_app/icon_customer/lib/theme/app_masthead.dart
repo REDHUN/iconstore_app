@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'app_colors.dart';
+import 'app_palette.dart';
 import 'app_radius.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -43,6 +44,44 @@ class AppMasthead {
   /// The line under the chosen one.
   static const underline = 2.0;
 
+  /// The logo, the bell and the bag.
+  static const logoRow = 56.0;
+
+  // The hero: one tall card in the middle, one either side.
+  static const heroCard = Size(230, heroCardHeight);
+  static const heroCardHeight = 276.0;
+
+  /// From the middle of one card to the middle of the next.
+  static const heroStep = 236.0;
+  static const heroNeighbourScale = 0.90;
+  static const heroNeighbourStrength = 0.55;
+
+  /// Between the header and the card.
+  static const heroGap = 18.0;
+  static const heroButton = 44.0;
+
+  /// How far the picture behind the masthead is blurred.
+  static const heroBlur = 44.0;
+
+  /// And how much larger than the masthead it is drawn.
+  static const heroSpread = 1.2;
+
+  /// Under the hero card: one of the two shadows in the app.
+  static const lift = [
+    BoxShadow(
+      color: AppPalette.heroShadow,
+      blurRadius: 32,
+      spreadRadius: -8,
+      offset: Offset(0, 14),
+    ),
+  ];
+
+  // Which hero card is showing.
+  static const dash = 12.0;
+  static const dashOpen = 28.0;
+  static const dashHeight = 3.0;
+  static Color dashRest(Color ink) => ink.withValues(alpha: 0.45);
+
   // The folder is a pane of glass over whatever is behind it: white, strongest
   // where the light would catch it and almost gone at the foot.
   static const _fillTop = 0.17;
@@ -60,6 +99,50 @@ class AppMasthead {
       _fade(ink, _edgeTop, _edgeBottom);
 
   static Color rule(Color ink) => ink.withValues(alpha: _rule);
+
+  /// The search field on the masthead. A palette whose chrome is white has no
+  /// dark to look through, and gets its ordinary fill.
+  static Color field(AppColors c) => c.surface.computeLuminance() < 0.5
+      ? AppPalette.nightGlass
+      : c.surfaceMuted;
+
+  /// The dark over the hero picture.
+  ///
+  /// Strong behind the tabs and the search, weakest round the card so its light
+  /// shows, and strong again behind the words. The three heights are in the
+  /// masthead's own pixels, because large type moves the words and the dark has
+  /// to go with them. At the design size these are the approved stops: 0, 26,
+  /// 36, 47, 66, 79 and 100 per cent.
+  static LinearGradient veil({
+    required double headerEnd,
+    required double titleTop,
+    required double height,
+  }) {
+    double between(double t) => headerEnd + (titleTop - headerEnd) * t;
+    Color dark(double strength) => AppPalette.night.withValues(alpha: strength);
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: [
+        0,
+        headerEnd * 0.70 / height,
+        headerEnd * 0.97 / height,
+        between(0.24) / height,
+        between(0.69) / height,
+        titleTop / height,
+        1,
+      ],
+      colors: [
+        dark(0.90),
+        dark(0.91),
+        dark(0.84),
+        dark(0.50),
+        dark(0.46),
+        dark(0.74),
+        dark(0.90),
+      ],
+    );
+  }
 
   static LinearGradient _fade(Color c, double from, double to) =>
       LinearGradient(

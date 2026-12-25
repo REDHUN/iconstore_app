@@ -26,6 +26,9 @@ class AppRadius {
   /// Hero surfaces: the quote card, the flagships tile.
   static const hero = 24.0;
 
+  /// A tall card on the home masthead.
+  static const heroCard = 26.0;
+
   /// The white sheet drawn up over a navy block.
   static const sheet = 28.0;
 
@@ -37,6 +40,7 @@ class AppRadius {
   static const cardR = BorderRadius.all(Radius.circular(card));
   static const panelR = BorderRadius.all(Radius.circular(panel));
   static const heroR = BorderRadius.all(Radius.circular(hero));
+  static const heroCardR = BorderRadius.all(Radius.circular(heroCard));
   static const smallR = BorderRadius.all(Radius.circular(small));
 
   /// A bottom sheet is rounded at the top only.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
 import 'app_pressable.dart';
 import 'app_surface.dart';
+import 'auto_advance.dart';
 
 /// One campaign banner, as the home builder sends it.
 class BannerSlide {
@@ -63,21 +64,18 @@ class BannerCarousel extends StatefulWidget {
 }
 
 class _BannerCarouselState extends State<BannerCarousel>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AutoAdvance {
   PageController? _page;
-  late final AnimationController _progress = AnimationController(
-    vsync: this,
-    duration: widget.hold,
-  );
-
   int _index = 0;
-  bool _running = false;
 
-  /// True while the shopper has hold of the carousel.
-  ///
-  /// The clock stops then: a banner that slides away under the thumb is the
-  /// carousel taking the page back off whoever is reading it.
-  bool _held = false;
+  @override
+  int get slideCount => widget.slides.length;
+
+  @override
+  Duration get slideHold => widget.hold;
+
+  @override
+  void advance() => _goTo((_index + 1) % widget.slides.length);
 
   /// The controller, built once the width is known: the viewport fraction is
   /// what lines the active banner up with the page gutter while letting the
@@ -112,33 +110,6 @@ class _BannerCarouselState extends State<BannerCarousel>
   /// so neither neighbour sits closer than the other.
   double get _gap => widget.peek * 2;
 
-  @override
-  void initState() {
-    super.initState();
-    _progress.addStatusListener(_onProgress);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Decided here rather than in initState because it depends on MediaQuery,
-    // and a shopper can turn "remove animations" on while the app is open.
-    final shouldRun = !context.reducedMotion && widget.slides.length > 1;
-    if (shouldRun == _running) return;
-    _running = shouldRun;
-    if (shouldRun) {
-      _progress.forward(from: 0);
-    } else {
-      _progress.stop();
-      _progress.value = 0;
-    }
-  }
-
-  void _onProgress(AnimationStatus status) {
-    if (status != AnimationStatus.completed || !mounted || _held) return;
-    _goTo((_index + 1) % widget.slides.length);
-  }
-
   void _goTo(int index) {
     _page?.animateToPage(
       index,
@@ -147,30 +118,15 @@ class _BannerCarouselState extends State<BannerCarousel>
     );
   }
 
-  /// Stops the clock while a finger is down and restarts it on release, so the
-  /// banner a shopper stopped on gets its full hold.
-  bool _onScroll(ScrollNotification note) {
-    if (note is ScrollStartNotification && note.dragDetails != null) {
-      _held = true;
-      if (_running) _progress.stop();
-    } else if (note is ScrollEndNotification) {
-      _held = false;
-      if (_running) _progress.forward(from: 0);
-    }
-    return false;
-  }
-
   /// A swipe restarts the clock: a shopper who just moved the carousel
   /// themselves should get the full five seconds on what they landed on.
   void _onPageChanged(int index) {
     setState(() => _index = index);
-    if (_running) _progress.forward(from: 0);
+    restartClock();
   }
 
   @override
   void dispose() {
-    _progress.removeStatusListener(_onProgress);
-    _progress.dispose();
     _page?.dispose();
     super.dispose();
   }
@@ -194,9 +150,8 @@ class _BannerCarouselState extends State<BannerCarousel>
             final banner = constraints.maxWidth - widget.gutter * 2;
             return SizedBox(
               height: banner / widget.aspectRatio,
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                child: PageView.builder(
+              child: holdWhileTouched(
+                PageView.builder(
                   controller: controller,
                   onPageChanged: _onPageChanged,
                   // One banner is not a carousel: letting it scroll gives a
@@ -237,7 +192,7 @@ class _BannerCarouselState extends State<BannerCarousel>
           _Dots(
             count: widget.slides.length,
             index: _index,
-            progress: _running ? _progress : null,
+            progress: slideProgress,
             onSelect: _goTo,
           ),
       ],

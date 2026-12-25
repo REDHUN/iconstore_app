@@ -3,6 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
 
+/// The action a banner carries. Newer payloads nest it under `action`; the
+/// older ones name the target with a flat `category_id` / `brand_id` /
+/// `product_id`, and both are still served.
+NavActionModel bannerAction(Map<String, dynamic> b) {
+  if (b['action'] is Map) return NavActionModel.fromJson(b['action']);
+  return NavActionModel(
+    type: '${b['action'] ?? 'products'}',
+    targetId: (b['category_id'] ?? b['brand_id'] ?? b['product_id']) as int?,
+    title: b['headline']?.toString(),
+    url: b['url']?.toString(),
+  );
+}
+
 /// The campaign banners at the top of the home page.
 ///
 /// Image-only: the headline, the sub-head and the button the section used to
@@ -22,19 +35,6 @@ class BannerCarouselSection extends StatelessWidget {
     required this.section,
     required this.onAction,
   });
-
-  /// The action a banner carries. Newer payloads nest it under `action`; the
-  /// older ones name the target with a flat `category_id` / `brand_id` /
-  /// `product_id`, and both are still served.
-  NavActionModel _actionFor(Map<String, dynamic> b) {
-    if (b['action'] is Map) return NavActionModel.fromJson(b['action']);
-    return NavActionModel(
-      type: '${b['action'] ?? 'products'}',
-      targetId: (b['category_id'] ?? b['brand_id'] ?? b['product_id']) as int?,
-      title: b['headline']?.toString(),
-      url: b['url']?.toString(),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +60,7 @@ class BannerCarouselSection extends StatelessWidget {
               '${b['headline'] ?? b['title'] ?? 'Offer'}'.trim(),
               '${b['subtitle'] ?? ''}'.trim(),
             ].where((s) => s.isNotEmpty).join('. '),
-            onTap: () => onAction(_actionFor(b)),
+            onTap: () => onAction(bannerAction(b)),
           ),
       ],
     );

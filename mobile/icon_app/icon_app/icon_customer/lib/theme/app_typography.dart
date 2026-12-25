@@ -63,6 +63,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// as a label rather than as text.
   final TextStyle eyebrow;
 
+  /// STORE beside the mark on the masthead: capitals, widely spaced, light.
+  final TextStyle serviceWord;
+
   /// Running text.
   final TextStyle body;
 
@@ -113,6 +116,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.sectionSmall,
     required this.cardTitle,
     required this.eyebrow,
+    required this.serviceWord,
     required this.body,
     required this.bodySmall,
     required this.bodyStrong,
@@ -160,6 +164,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       sectionSmall: base(displayFamily, 20, 26, 600, -0.4, c.textPrimary),
       cardTitle: base(displayFamily, 17, 22, 600, -0.2, c.textPrimary),
       eyebrow: base(textFamily, 11, 16, 700, 1.4, c.accent),
+      serviceWord: base(textFamily, 15, 20, 400, 3.9, c.textPrimary),
       body: base(textFamily, 15, 22, 400, 0.0, c.textSecondary),
       bodySmall: base(textFamily, 14, 20, 400, 0.0, c.textSecondary),
       bodyStrong: base(textFamily, 15, 22, 500, 0.0, c.textPrimary),
@@ -195,6 +200,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     TextStyle? sectionSmall,
     TextStyle? cardTitle,
     TextStyle? eyebrow,
+    TextStyle? serviceWord,
     TextStyle? body,
     TextStyle? bodySmall,
     TextStyle? bodyStrong,
@@ -218,6 +224,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       sectionSmall: sectionSmall ?? this.sectionSmall,
       cardTitle: cardTitle ?? this.cardTitle,
       eyebrow: eyebrow ?? this.eyebrow,
+      serviceWord: serviceWord ?? this.serviceWord,
       body: body ?? this.body,
       bodySmall: bodySmall ?? this.bodySmall,
       bodyStrong: bodyStrong ?? this.bodyStrong,
@@ -247,6 +254,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       sectionSmall: s(sectionSmall, other.sectionSmall),
       cardTitle: s(cardTitle, other.cardTitle),
       eyebrow: s(eyebrow, other.eyebrow),
+      serviceWord: s(serviceWord, other.serviceWord),
       body: s(body, other.body),
       bodySmall: s(bodySmall, other.bodySmall),
       bodyStrong: s(bodyStrong, other.bodyStrong),

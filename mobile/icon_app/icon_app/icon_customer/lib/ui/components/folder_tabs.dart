@@ -32,12 +32,17 @@ class FolderTabs extends StatelessWidget {
   /// What is on the panel: the logo row, the condition tabs, the search field.
   final Widget child;
 
+  /// The page the tabs stand on, when there is no panel between the two. The
+  /// open tab is then a piece of that page rather than a pane of glass.
+  final Color? page;
+
   const FolderTabs({
     super.key,
     required this.tabs,
     required this.selectedIndex,
     required this.onChanged,
     required this.child,
+    this.page,
   });
 
   /// The height of the tabs alone, at the text size in [context].
@@ -63,6 +68,7 @@ class FolderTabs extends StatelessWidget {
                 count: tabs.length,
                 tabHeight: tabHeight,
                 ink: colors.textPrimary,
+                page: page,
               ),
             ),
           ),
@@ -129,6 +135,13 @@ class FolderTabs extends StatelessWidget {
   ) {
     final colors = context.colors;
     final tab = tabs[index];
+    // On a tab cut from the page the ink is the page's own.
+    final onPage = open && page != null;
+    final ink = !open
+        ? colors.textSecondary
+        : onPage
+        ? colors.textOnInverse
+        : colors.textPrimary;
 
     return Semantics(
       button: true,
@@ -151,16 +164,18 @@ class FolderTabs extends StatelessWidget {
                     AppIcon(
                       tab.glyph,
                       size: AppSize.iconTab,
-                      color: open ? colors.accent : colors.textSecondary,
+                      color: !open
+                          ? colors.textSecondary
+                          : onPage
+                          ? colors.accentSoft
+                          : colors.accent,
                     ),
                     const SizedBox(width: AppSpacing.s8),
                     Text(
                       tab.label,
                       maxLines: 1,
                       textScaler: scaler,
-                      style: context.text.label.copyWith(
-                        color: open ? colors.textPrimary : colors.textSecondary,
-                      ),
+                      style: context.text.label.copyWith(color: ink),
                     ),
                   ],
                 ),
@@ -178,24 +193,36 @@ class _FolderPainter extends CustomPainter {
   final int count;
   final double tabHeight;
   final Color ink;
+  final Color? page;
 
   const _FolderPainter({
     required this.index,
     required this.count,
     required this.tabHeight,
     required this.ink,
+    required this.page,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    final page = this.page;
     final path = AppMasthead.folder(
-      size,
+      // The page has no bottom corners to round here; they are below the edge.
+      page == null ? size : size + const Offset(0, AppMasthead.sheetRadius),
       index: index,
       count: count,
       gutter: AppSpacing.page,
       tabHeight: tabHeight,
     );
     final box = Offset.zero & size;
+    if (page != null) {
+      canvas
+        ..save()
+        ..clipRect(box)
+        ..drawPath(path, Paint()..color = page)
+        ..restore();
+      return;
+    }
     canvas
       ..drawPath(
         path,
@@ -215,5 +242,6 @@ class _FolderPainter extends CustomPainter {
       old.index != index ||
       old.count != count ||
       old.tabHeight != tabHeight ||
-      old.ink != ink;
+      old.ink != ink ||
+      old.page != page;
 }

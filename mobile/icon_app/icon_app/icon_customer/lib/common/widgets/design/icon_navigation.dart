@@ -5,7 +5,7 @@ import '../../../ui/components/components.dart';
 import '../common.dart' show AppHaptics;
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// Navigation chrome: the service switcher, the app header, the search bar and
+/// Navigation chrome: the service tabs, the app header, the search bar and
 /// the bottom bar. All presentational — the owning screen supplies the state
 /// and the callbacks.
 ///
@@ -17,206 +17,159 @@ import '../common.dart' show AppHaptics;
 
 /// How much taller the header's chrome is than its design size.
 ///
-/// One figure for the switcher, the search bar and the collapsing header that
-/// reserves room for both. [AppMasthead.scaleOf] works it out, so the folder
+/// One figure for the tabs, the search bar and the collapsing header that
+/// reserves room for them. [AppMasthead.scaleOf] works it out, so the folder
 /// tabs in `lib/ui/components/` are measured with the same ruler.
 double chromeScale(BuildContext context) => AppMasthead.scaleOf(context);
 
-/// Whether the Buy / Sell / Repair service switcher is shown.
-///
-/// Hidden for now at the customer's request. Flip this back to `true` to
-/// bring the segmented control back in the Store header and in [ServiceBar];
-/// nothing else has to change.
-const bool kShowServiceSwitcher = false;
-
-/// The three service modes the app is organised around.
-/// The label on each is the *verb*, not the department: Buy / Sell / Repair.
-/// "Store" and "Marketplace" named the shelves from the inside — a shopper
-/// reads three nouns and has to work out which one sells them a phone. The
-/// bronze word in the header still names the service, so nothing is lost.
+/// The three service modes the app is organised around, named as they are on the
+/// bottom bar and in the header, so one word means one place.
 enum IconService {
-  store('Buy', Icons.shopping_cart_outlined, Icons.shopping_cart_rounded),
-  marketplace('Sell', Icons.currency_rupee_rounded, Icons.currency_rupee),
-  repair('Repair', Icons.handyman_outlined, Icons.handyman_rounded);
+  store('Store', AppGlyph.store),
+  marketplace('Marketplace', AppGlyph.tag),
+  repair('Repair', AppGlyph.repair);
 
-  const IconService(this.label, this.icon, this.activeIcon);
+  const IconService(this.label, this.glyph);
 
   final String label;
-  final IconData icon;
-  final IconData activeIcon;
+  final AppGlyph glyph;
 
-  /// The bronze word that sits beside the mark in the header for this service.
-  String get wordmark => switch (this) {
-    IconService.store => 'STORE',
-    IconService.marketplace => 'MARKETPLACE',
-    IconService.repair => 'REPAIR',
-  };
+  /// The word that sits beside the mark in the header for this service.
+  String get wordmark => label.toUpperCase();
 }
 
-/// Compact segmented control: Store | Marketplace | Repair.
+/// The Store / Marketplace / Repair folder tabs, with [child] on the panel they
+/// open.
 ///
-/// One black pill slides between the three tabs rather than three pills fading
-/// in and out, so the switch reads as a single control and the eye follows the
-/// movement. [SegmentedSwitcher] is the thing that draws it; this keeps the
-/// index-based API the shell and the home screen already call.
-class IconServiceSwitcher extends StatelessWidget {
+/// One adapter for the Store's header and for the bar above the other two, so
+/// the three services always show the same tabs in the same order.
+class IconServiceTabs extends StatelessWidget {
   final int activeIndex;
   final ValueChanged<int> onSelect;
 
-  const IconServiceSwitcher({
+  /// The page under the tabs, when they stand directly on it.
+  final Color? page;
+
+  final Widget child;
+
+  const IconServiceTabs({
     super.key,
     required this.activeIndex,
     required this.onSelect,
+    required this.child,
+    this.page,
   });
 
-  /// The control's total height at normal text size, exposed so a sliver
-  /// header can size itself. [heightOf] is what it actually measures.
-  static const height = AppSize.control;
-
-  /// The control's height at the current text scale.
-  ///
-  /// Capped at 1.6x, matching [IconSearchBar] and the collapsing header, so
-  /// the three cannot disagree about how tall the header is.
-  static double heightOf(BuildContext context) => height * scaleOf(context);
-
-  /// The text scale the control lays itself out at, clamped.
-  static double scaleOf(BuildContext context) => chromeScale(context);
-
   @override
-  Widget build(BuildContext context) {
-    const services = IconService.values;
-    final active = activeIndex.clamp(0, services.length - 1);
-
-    return SegmentedSwitcher(
-      semanticGroupLabel: 'Service',
-      accentSelectedIcon: true,
-      height: heightOf(context),
-      selectedIndex: active,
-      onChanged: (i) {
-        if (i != active) AppHaptics.tap();
-        onSelect(i);
-      },
-      items: [
-        for (final s in services) SegmentItem(label: s.label, icon: s.icon),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => FolderTabs(
+    tabs: [
+      for (final s in IconService.values)
+        FolderTab(label: s.label, glyph: s.glyph),
+    ],
+    selectedIndex: activeIndex,
+    page: page,
+    onChanged: (i) {
+      if (i != activeIndex) AppHaptics.tap();
+      onSelect(i);
+    },
+    child: child,
+  );
 }
 
-/// The app header: the iCON mark, a hairline divider, the bronze service word,
-/// and the notification / cart / profile actions.
+/// The app header: the iCON mark, the service word, the bell and the bag.
 ///
 /// The mark carries the "iCON" wordmark, so the word beside it is only what
-/// follows — STORE, MARKETPLACE, REPAIR — set in the accent as part of the
-/// lockup rather than as a word running on from the mark.
+/// follows — STORE, MARKETPLACE, REPAIR — set as part of the lockup rather than
+/// as a word running on from the mark.
+///
+/// There is no account button: Account is on the bottom bar of both layouts.
 class IconAppHeader extends StatelessWidget {
   final String title;
-  final IconData markIcon;
-
-  final int notificationCount;
   final int cartCount;
 
-  /// Shows an unread dot on the bell without a number on it.
+  /// Shows an unread dot on the bell.
   final bool hasNotifications;
 
-  final VoidCallback? onNotifications;
-  final VoidCallback? onCart;
-  final VoidCallback? onProfile;
+  final VoidCallback onNotifications;
+  final VoidCallback onCart;
 
   const IconAppHeader({
     super.key,
     required this.title,
-    this.markIcon = Icons.storefront_rounded,
-    this.notificationCount = 0,
+    required this.onNotifications,
+    required this.onCart,
     this.hasNotifications = false,
     this.cartCount = 0,
-    this.onNotifications,
-    this.onCart,
-    this.onProfile,
   });
 
-  /// The header's content height, exposed so a sliver can size itself.
-  static const height = AppSize.minTap;
+  /// The row's height at the text size in [context].
+  static double heightOf(BuildContext context) =>
+      AppMasthead.logoRow * chromeScale(context);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final label = title.startsWith('iCON ') ? title.substring(5).trim() : title;
 
     return SizedBox(
-      height: height,
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/branding/icon_logo.png',
-                  height: AppSize.logo,
-                  filterQuality: FilterQuality.high,
-                  color: colors.textPrimary,
-                  semanticLabel: 'iCON',
-                ),
-                if (label.isNotEmpty) ...[
-                  const SizedBox(width: AppSpacing.s12),
-                  Flexible(
-                    // Read as the word, not as five letters: some screen
-                    // readers spell an all-caps string out.
-                    child: Semantics(
-                      header: true,
-                      label: label,
-                      excludeSemantics: true,
-                      child: Text(
-                        label.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        // Set in the same ink as the mark and separated by
-                        // tracking alone. A divider and a bronze word made the
-                        // service read as a second, competing title; wide
-                        // letterspacing at the mark's own weight makes
-                        // "iCON STORE" one lockup, which is what it is.
-                        style: context.text.eyebrow.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w400,
-                          letterSpacing: 3.2,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+      height: heightOf(context),
+      child: Padding(
+        // The bag's tap area runs into the gutter so that the bag itself, not
+        // the empty square round it, lines up with everything below.
+        padding: const EdgeInsets.only(
+          left: AppSpacing.page,
+          right: AppSpacing.page - (AppSize.minTap - AppSize.iconLg) / 2,
+        ),
+        child: Row(
+          children: [
+            Image.asset(
+              'assets/branding/icon_logo.png',
+              height: AppSize.logoMasthead,
+              filterQuality: FilterQuality.high,
+              color: colors.textPrimary,
+              semanticLabel: 'iCON',
             ),
-          ),
-          if (onNotifications != null)
-            IconCircleButton(
-              icon: Icons.notifications_none_rounded,
-              semanticLabel: notificationCount > 0
-                  ? 'Notifications, $notificationCount unread'
+            const SizedBox(width: AppSpacing.s12),
+            Expanded(
+              // Read as the word, not as five letters: some screen readers
+              // spell an all-caps string out.
+              child: Semantics(
+                header: true,
+                label: title,
+                excludeSemantics: true,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: AppMasthead.maxTextScale,
+                  child: Text(
+                    title.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    // Set in the same ink as the mark and separated by
+                    // tracking alone, so "iCON STORE" is one lockup and not a
+                    // mark with a competing title beside it.
+                    style: context.text.serviceWord,
+                  ),
+                ),
+              ),
+            ),
+            MotionGlyphButton(
+              motion: GlyphMotion.bell,
+              semanticLabel: hasNotifications
+                  ? 'Notifications, new'
                   : 'Notifications',
-              dot: hasNotifications || notificationCount > 0,
+              dot: hasNotifications,
               onPressed: onNotifications,
             ),
-          if (onCart != null) ...[
-            const SizedBox(width: AppSpacing.s8),
-            IconCircleButton(
-              icon: Icons.shopping_bag_outlined,
-              semanticLabel: cartCount > 0
-                  ? 'Cart, $cartCount items'
-                  : 'Cart, empty',
-              count: cartCount > 0 ? cartCount : null,
+            MotionGlyphButton(
+              motion: GlyphMotion.bag,
+              semanticLabel: switch (cartCount) {
+                0 => 'Bag, empty',
+                1 => 'Bag, 1 item',
+                _ => 'Bag, $cartCount items',
+              },
+              count: cartCount,
               onPressed: onCart,
             ),
           ],
-          if (onProfile != null) ...[
-            const SizedBox(width: AppSpacing.s8),
-            IconCircleButton(
-              icon: Icons.person_outline_rounded,
-              semanticLabel: 'Account',
-              onPressed: onProfile,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -237,9 +190,6 @@ class IconSearchBar extends StatelessWidget {
   final VoidCallback? onClear;
   final VoidCallback? onVoice;
 
-  /// Overrides the filter button's fill, for a field on the navy masthead.
-  final Color? filterColor;
-
   final int filterCount;
   final bool readOnly;
   final bool autofocus;
@@ -257,7 +207,6 @@ class IconSearchBar extends StatelessWidget {
     this.onFilter,
     this.onClear,
     this.onVoice,
-    this.filterColor,
     this.filterCount = 0,
     this.readOnly = false,
     this.autofocus = false,
@@ -291,7 +240,6 @@ class IconSearchBar extends StatelessWidget {
       onClear: onClear,
       onFilter: onFilter,
       onVoice: onVoice,
-      filterColor: filterColor,
       activeFilterCount: filterCount,
     );
   }

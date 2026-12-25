@@ -38,13 +38,6 @@ class SearchField extends StatelessWidget {
   /// search screen's job either way.
   final VoidCallback? onVoice;
 
-  /// Overrides the filter button's fill.
-  ///
-  /// The home page's field sits on the navy masthead, where the palette's
-  /// [AppColors.accent] — picked to read on white — goes muddy. The screen
-  /// passes the inverse accent; everywhere else this stays null.
-  final Color? filterColor;
-
   /// How many filters are on, shown on the filter button. A shopper who has
   /// filtered and forgotten needs to see that the list they are looking at is
   /// not the whole list.
@@ -62,7 +55,6 @@ class SearchField extends StatelessWidget {
     this.autofocus = false,
     this.onFilter,
     this.onVoice,
-    this.filterColor,
     this.activeFilterCount = 0,
   });
 
@@ -185,11 +177,7 @@ class SearchField extends StatelessWidget {
       children: [
         Expanded(child: searchPart),
         const SizedBox(width: AppSpacing.s8),
-        _FilterButton(
-          count: activeFilterCount,
-          onTap: onFilter!,
-          color: filterColor,
-        ),
+        _FilterButton(count: activeFilterCount, onTap: onFilter!),
       ],
     );
   }
@@ -200,15 +188,14 @@ class SearchField extends StatelessWidget {
 class _FilterButton extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
-  final Color? color;
 
-  const _FilterButton({required this.count, required this.onTap, this.color});
+  const _FilterButton({required this.count, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final active = count > 0;
-    final fill = color ?? colors.accent;
+    final fill = colors.accent;
 
     return AppPressable(
       onTap: onTap,

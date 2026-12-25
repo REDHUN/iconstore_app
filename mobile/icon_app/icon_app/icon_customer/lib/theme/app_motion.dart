@@ -63,6 +63,10 @@ class AppMotion {
   /// how long the active dot takes to fill.
   static const bannerHold = Duration(seconds: 5);
 
+  /// The masthead taking the colour of the next hero picture. Slower than the
+  /// card, so the light follows the phone rather than switching with it.
+  static const heroFade = Duration(milliseconds: 900);
+
   /// How long a toast stays. Long enough to read "Saved to Wishlist · View"
   /// and reach the action, short enough not to sit over the next tap.
   static const toast = Duration(seconds: 4);

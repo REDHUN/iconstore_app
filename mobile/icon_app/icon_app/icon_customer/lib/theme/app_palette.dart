@@ -59,8 +59,9 @@ class AppPalette {
   static const shimmerHigh = Color(0xFFF7F7FA);
 
   // Translucent values. None of these is a drop shadow — the redesign has no
-  // shadows; they are scrims, washes and one map-pin shadow that sits on a
-  // Google map rather than on app chrome.
+  // shadows but two, under the hero card and the product photo; the rest are
+  // scrims, washes and one map-pin shadow that sits on a Google map rather than
+  // on app chrome.
   static const transparent = Color(0x00000000);
   static const white60 = Color(0x99FFFFFF);
   static const inkWash12 = Color(0x1F0A0A0B);
@@ -68,6 +69,7 @@ class AppPalette {
   static const inkWash40 = Color(0x660A0A0B);
   static const inkWash54 = Color(0x8A0A0A0B);
   static const mapPinShadow = Color(0x47000000);
+  static const heroShadow = Color(0x59000000);
 
   /// The ground the pre-redesign splash GIF is baked on. It is not a palette
   /// colour and nothing else may use it: it exists so the splash mark does not
@@ -234,6 +236,11 @@ class AppPalette {
   static const navyDeep = Color(0xFF16284C);
   static const navyInk = Color(0xFF111C36);
   static const navyNight = Color(0xFF0B1430);
+
+  /// Laid over a hero picture so that white words can be read on it, and the
+  /// dark glass of the search field on the masthead.
+  static const night = Color(0xFF070C1C);
+  static const nightGlass = Color(0x57050918);
   static const navyTint05 = Color(0xFFF5F7FC);
   static const navyTint10 = Color(0xFFEDF1F9);
   static const navyTint20 = Color(0xFFE4E9F3);

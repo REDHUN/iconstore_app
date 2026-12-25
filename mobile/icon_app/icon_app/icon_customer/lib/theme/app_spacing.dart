@@ -104,4 +104,7 @@ class AppSize {
   /// own proportions: tall enough to read beside the bronze service word,
   /// short enough that the header stays one 48 dp row.
   static const logo = 22.0;
+
+  /// The same mark on the home masthead.
+  static const logoMasthead = 25.0;
 }

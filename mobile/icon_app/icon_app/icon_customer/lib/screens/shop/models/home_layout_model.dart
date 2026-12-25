@@ -250,6 +250,10 @@ class HomeSectionConfig {
     this.raw = const {},
   });
 
+  /// The look this section was given in the admin panel, or null to keep the
+  /// one it has always had. Null from an older server.
+  String? get displayStyle => _asStr(raw['display_style']);
+
   /// Half the gap between two sections, when the layout does not say.
   ///
   /// Each section pads itself top and bottom, so two adjacent sections put
