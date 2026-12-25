@@ -13,7 +13,7 @@ enum NavStyle {
   /// One bottom bar, always present: Store, Market, Repair, Sell, Account.
   oneBar,
 
-  /// The original: a Home/Search/Profile bar, a segmented service switcher
+  /// The original: a Home/Search/Profile bar, the service tabs
   /// above Store, Marketplace and Repair, and a five-slot bar of the
   /// marketplace's own that replaces the shell's while Market is open.
   classic,

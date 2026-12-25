@@ -5,6 +5,12 @@ without unpicking anything.
 
 Written for Flutter developers working in `icon_customer`.
 
+> The redesign of December 2026 changed the app from green and lime to navy and
+> orange, and added the soft lights and three small icon animations as Lottie
+> files (`assets/lottie/`, drawn by `SoftGlow` and `MotionGlyphButton`). New code
+> takes its durations from `AppMotion` in `lib/theme/`. The illustrations
+> described below have **not** been redrawn: they are still green and lime.
+
 ---
 
 ## 1. What exists
@@ -15,7 +21,7 @@ Written for Flutter developers working in `icon_customer`.
 | Design tokens (colour, type, spacing) | `lib/core/design.dart` — see `design_system.md` |
 | Illustration source (generator) | `tool/generate_illustrations.py` |
 | Illustration output (SVG) | `assets/illustrations/`, `assets/branding/` |
-| Reusable animated widgets | `lib/shared/widgets/` |
+| Reusable animated widgets | `lib/common/widgets/animations/` |
 | Splash + onboarding | `lib/screens/onboarding/` |
 | Onboarding completion flag | `AppPrefs` in `lib/core/app_prefs.dart` |
 
@@ -58,7 +64,7 @@ be touched.
 
 `reducedMotion(context)` reports the platform setting (iOS *Reduce Motion*,
 Android *Remove animations*). `motionOf(context, d)` collapses a duration to
-zero when it is on. Every widget in `lib/shared/widgets/` already honours it:
+zero when it is on. Every widget in `lib/common/widgets/animations/` already honours it:
 illustrations render in their resting pose, confetti does not draw, entrances
 return their child directly.
 
@@ -86,12 +92,15 @@ The palette lives at the top of the generator and mirrors `IconPalette` in
 garments), `LIME #C8F531` (accent), `CREAM #F2FBD6` (soft accent surface),
 `INK #111111`, `MIST #EAEAEA` (border), `SLATE #9CA3AF`, `SKIN #EBC9A6`.
 
+**Those are the colours of the old look.** `IconPalette` has since moved to navy
+and orange and the generator has not, so running it as it is writes green
+pictures again. Changing its palette is a design decision that has not been made.
+
 Keep the two in step. The illustrations sit on the app's own screens, so a
 near-miss between the two palettes reads as two brands rather than one: change
 a value, run the generator, commit the regenerated SVGs.
 
-`ORANGE` is now an alias of `GREEN`. The warm accent was folded into the green
-system, so nothing in the app — artwork included — is orange any more. The
+`ORANGE` is an alias of `GREEN` in the generator. The
 `prop_spark_orange.svg` file name is kept because widgets reference it; only
 its fill changed.
 
@@ -298,8 +307,7 @@ Honest list, so nobody goes looking:
   `IconColors.ink`, so switching to `ThemeMode.system` today gives a
   half-converted app. The switch is a per-screen colour audit, not a theme
   change.
-- Marketplace and Repair screens keep the older ink/lime styling; only the
-  Store has moved to the brand green system.
+- The empty, error and success illustrations keep the old green and lime.
 - Success animations for the smaller events (account created, phone verified,
   profile updated, seller verified, listing marked sold) are not wired;
   `SuccessPulse` is there for them.

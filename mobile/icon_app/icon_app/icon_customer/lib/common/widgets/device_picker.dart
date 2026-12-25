@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../core/format.dart';
 import '../../theme/theme.dart';
 import '../../ui/components/components.dart';
+import '../../ui/components/fit_labels.dart';
 import '../../repositories/catalog_repository.dart';
 import 'common.dart';
 import 'shimmer.dart';
@@ -143,8 +143,17 @@ class DevicePickerViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _disposed = false;
+
+  /// An answer that arrives after the page was left has nobody to tell.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     searchController.dispose();
     super.dispose();
   }
@@ -183,32 +192,8 @@ class _DevicePickerBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<DevicePickerViewModel>(
       builder: (context, vm, _) {
-        final colors = context.colors;
         final brand = vm.selectedBrand;
         final showModels = vm.showingModels;
-        final header = brand == null
-            ? PageHeader(
-                title,
-                eyebrow: vm.isSell ? 'Step 1 of 4' : null,
-                onBack: showModels ? vm.clearBrand : null,
-                bottom: vm.isSell
-                    ? const StepProgress(
-                        labels: StepProgress.sell,
-                        currentIndex: 0,
-                      )
-                    : null,
-              )
-            : PageHeader(
-                'Which ${brand['name']} phone?',
-                eyebrow: vm.isSell ? 'Step 2 of 4' : 'Choose your model',
-                onBack: vm.clearBrand,
-                bottom: vm.isSell
-                    ? const StepProgress(
-                        labels: StepProgress.sell,
-                        currentIndex: 1,
-                      )
-                    : null,
-              );
 
         return PopScope(
           canPop: brand == null && !showModels,
@@ -216,19 +201,28 @@ class _DevicePickerBody extends StatelessWidget {
             if (!didPop) vm.clearBrand();
           },
           child: Scaffold(
-            backgroundColor: colors.surface,
+            backgroundColor: context.colors.surface,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                header,
+                PageHeader(
+                  brand == null ? title : 'Which ${brand['name']} phone?',
+                  navy: true,
+                  eyebrow: brand == null
+                      ? (vm.isSell ? 'Step 1 of 4' : null)
+                      : (vm.isSell ? 'Step 2 of 4' : 'Choose your model'),
+                  onBack: brand != null || showModels ? vm.clearBrand : null,
+                  bottom: vm.isSell
+                      ? StepProgress(
+                          labels: StepProgress.sell,
+                          currentIndex: brand == null ? 0 : 1,
+                        )
+                      : null,
+                ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.s16,
-                    AppSpacing.page,
-                    0,
-                  ),
+                  padding: AppSpacing.pageH,
                   child: SearchField(
+                    filled: true,
                     controller: vm.searchController,
                     hint: brand == null
                         ? 'Search your model, e.g. iPhone 13'
@@ -240,7 +234,7 @@ class _DevicePickerBody extends StatelessWidget {
                 Expanded(
                   child: showModels
                       ? _ModelList(onModel: onModel)
-                      : _BrandGrid(onModel: onModel),
+                      : _BrandPage(onModel: onModel),
                 ),
               ],
             ),
@@ -251,84 +245,96 @@ class _DevicePickerBody extends StatelessWidget {
   }
 }
 
-class _BrandGrid extends StatelessWidget {
+/// "Get up to ₹67,000", or nothing: a phone nobody has priced yet is not worth
+/// nought.
+String? _upTo(Map<String, dynamic> model) {
+  final price = model['max_buyback_price'];
+  return price is num && price > 0 ? inr(price) : null;
+}
+
+/// A phone, with the outline of one until its picture arrives.
+class _PhonePicture extends StatelessWidget {
+  final Object? url;
+
+  const _PhonePicture(this.url);
+
+  @override
+  Widget build(BuildContext context) => TilePicture(
+    url?.toString(),
+    fallback: Center(
+      child: AppIcon(
+        AppGlyph.phone,
+        color: AppHome.halo(context.colors.textPrimary),
+      ),
+    ),
+  );
+}
+
+/// Step 1: the phones everybody is selling, the brands, and what happens next.
+class _BrandPage extends StatelessWidget {
   final void Function(BuildContext context, Map<String, dynamic> model) onModel;
-  const _BrandGrid({required this.onModel});
+  const _BrandPage({required this.onModel});
+
+  static const _padding = EdgeInsets.only(
+    top: AppSpacing.s32,
+    bottom: AppSpacing.s32,
+  );
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<DevicePickerViewModel>();
-    if (vm.brandsLoading) return const ShimmerBrandGrid();
     if (vm.brandsError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Text(
-            '${vm.brandsError}',
-            textAlign: TextAlign.center,
-            style: context.text.body,
-          ),
+      return ErrorView(vm.brandsError!, onRetry: vm.init);
+    }
+    if (vm.brandsLoading) {
+      return Shimmer(
+        child: ListView(
+          padding: _padding,
+          children: [
+            const Padding(
+              padding: AppSpacing.pageH,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ShimmerLine(width: 180, height: 20),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            _BrandGrid(
+              count: AppExchange.brandColumns * 2,
+              builder: (_) => const ShimmerBox(radius: AppRadius.panelR),
+            ),
+          ],
         ),
       );
     }
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.s24,
-        AppSpacing.page,
-        AppSpacing.s32,
-      ),
+      padding: _padding,
       children: [
         if (vm.popular.isNotEmpty) ...[
-          const Eyebrow('Popular right now'),
-          const SizedBox(height: AppSpacing.s12),
-          // A rail rather than a wrap: these are shortcuts past the brand
-          // grid, and a block of them that reflows to three rows stops
-          // reading as a shortcut.
-          SizedBox(
-            height: AppSize.chip + AppSpacing.s16,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.zero,
-              itemCount: vm.popular.length,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s8),
-              itemBuilder: (_, i) {
-                final m = Map<String, dynamic>.from(vm.popular[i] as Map);
-                return _PopularPill(
-                  model: m,
-                  onTap: () {
-                    AppHaptics.tap();
-                    onModel(context, m);
-                  },
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s24),
+          const _Heading('Popular right now'),
+          _PopularRail(models: vm.popular, onModel: onModel),
+          const SizedBox(height: AppSpacing.s32),
         ],
-        const Eyebrow('Choose your brand'),
-        const SizedBox(height: AppSpacing.s12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: AppSpacing.s12,
-            crossAxisSpacing: AppSpacing.s12,
-            mainAxisExtent: 88,
-          ),
-          itemCount: vm.brands.length,
-          itemBuilder: (_, i) => _BrandTile(
-            brand: Map<String, dynamic>.from(vm.brands[i] as Map),
-            onTap: () {
-              AppHaptics.tap();
-              vm.selectBrand(Map<String, dynamic>.from(vm.brands[i] as Map));
+        if (vm.brands.isNotEmpty) ...[
+          const _Heading('Choose your brand'),
+          _BrandGrid(
+            count: vm.brands.length,
+            builder: (i) {
+              final brand = Map<String, dynamic>.from(vm.brands[i] as Map);
+              return _BrandTile(
+                brand: brand,
+                onTap: () {
+                  AppHaptics.tap();
+                  vm.selectBrand(brand);
+                },
+              );
             },
           ),
-        ),
+        ],
         if (vm.isSell) ...[
-          const SizedBox(height: AppSpacing.s24),
+          const SizedBox(height: AppSpacing.s32),
+          const _Heading('How it works'),
           const _HowSellingWorks(),
         ],
       ],
@@ -336,47 +342,143 @@ class _BrandGrid extends StatelessWidget {
   }
 }
 
-/// A shortcut straight to a model everybody is selling this week.
-class _PopularPill extends StatelessWidget {
-  final Map<String, dynamic> model;
-  final VoidCallback onTap;
+class _Heading extends StatelessWidget {
+  final String words;
+  const _Heading(this.words);
 
-  const _PopularPill({required this.model, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.page,
+      0,
+      AppSpacing.page,
+      AppSpacing.s16,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(words, style: context.text.sectionSmall),
+    ),
+  );
+}
+
+/// Shortcuts straight to a model. A rail rather than a wrap: a block of them
+/// that reflows to three rows stops reading as a shortcut past the brands.
+class _PopularRail extends StatelessWidget {
+  final List<dynamic> models;
+  final void Function(BuildContext context, Map<String, dynamic> model) onModel;
+
+  const _PopularRail({required this.models, required this.onModel});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: AppSpacing.pageH,
+    // Never more than four, so they can all be built, and all be as tall as the
+    // tallest.
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, raw) in models.indexed) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.s12),
+            _PopularCard(
+              model: Map<String, dynamic>.from(raw as Map),
+              onTap: (model) {
+                AppHaptics.tap();
+                onModel(context, model);
+              },
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _PopularCard extends StatelessWidget {
+  final Map<String, dynamic> model;
+  final ValueChanged<Map<String, dynamic>> onTap;
+
+  const _PopularCard({required this.model, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return AppPressable(
-      onTap: onTap,
-      semanticLabel: '${model['display_name']}',
-      isButton: true,
+    final text = context.text;
+    final name = '${model['display_name']}';
+    final up = _upTo(model);
+
+    return AppPressableCard(
+      onTap: () => onTap(model),
+      semanticLabel: up == null ? name : '$name, get up to $up',
       child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.s8,
-          AppSpacing.s8,
-          AppSpacing.s16,
-          AppSpacing.s8,
+        width: AppExchange.popularCard.width,
+        constraints: BoxConstraints(minHeight: AppExchange.popularCard.height),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s8,
         ),
         decoration: BoxDecoration(
-          borderRadius: AppRadius.chipR,
+          borderRadius: AppRadius.panelR,
           border: Border.all(color: colors.border, width: AppSize.hairline),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: AppSize.icon + AppSpacing.s8,
-              child: AppImagePanel(
-                url: model['image']?.toString(),
-                bordered: false,
-                emptyLabel: '',
+            SizedBox.fromSize(
+              size: AppExchange.popularPhoto,
+              child: _PhonePicture(model['image']),
+            ),
+            const SizedBox(width: AppSpacing.s12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.buttonSmall,
+                  ),
+                  if (up != null)
+                    Text(
+                      'Get up to $up',
+                      style: text.caption.copyWith(color: colors.textSecondary),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(width: AppSpacing.s8),
-            Text('${model['display_name']}', style: context.text.label),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Four to a row, or three where the type is too large for four.
+class _BrandGrid extends StatelessWidget {
+  final int count;
+  final Widget Function(int index) builder;
+
+  const _BrandGrid({required this.count, required this.builder});
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = AppMasthead.scaleOf(context);
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: AppSpacing.pageH,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: scale < AppExchange.largeText
+            ? AppExchange.brandColumns
+            : AppExchange.brandColumnsLargeText,
+        mainAxisSpacing: AppSpacing.grid,
+        crossAxisSpacing: AppSpacing.grid,
+        mainAxisExtent: AppExchange.brand * scale,
+      ),
+      itemCount: count,
+      itemBuilder: (_, i) => builder(i),
     );
   }
 }
@@ -389,69 +491,89 @@ class _BrandTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final logo = brand['logo'];
+    final name = '${brand['name']}';
+    final style = context.text.caption.copyWith(color: colors.textPrimary);
     // The first tile used to be painted dark and have its logo forced white
     // with a srcIn filter. It marked nothing — the first brand is not
     // selected or recommended — and the filter flattened any logo that was
     // not a transparent glyph into a solid white rectangle, which is what
     // Apple's became. Every brand is shown the same way.
-    return AppCard(
+    return AppPressableCard(
       onTap: onTap,
-      semanticLabel: '${brand['name']}',
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Expanded(
-            child: logo is String && logo.isNotEmpty
-                ? Image(image: CachedNetworkImageProvider(logo))
-                : const SizedBox.shrink(),
+      semanticLabel: name,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s4,
+          vertical: AppSpacing.s12,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: AppRadius.panelR,
+          border: Border.all(color: colors.border, width: AppSize.hairline),
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) => Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (logo is String && logo.isNotEmpty) ...[
+                SizedBox(
+                  height: AppExchange.brandLogo,
+                  child: TilePicture(logo),
+                ),
+                const SizedBox(height: AppSpacing.s8),
+              ],
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                // Small enough for its longest word. A name of two words that
+                // still does not fit ends in dots: shrunk to one line it could
+                // not be read.
+                textScaler: fitWords(
+                  context,
+                  labels: [name],
+                  style: style,
+                  room: box.maxWidth,
+                ),
+                style: style,
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.s4),
-          Text(
-            '${brand['name']}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.caption,
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
+/// Step 2: the phones of one brand, or the ones a search found.
 class _ModelList extends StatelessWidget {
   final void Function(BuildContext context, Map<String, dynamic> model) onModel;
   const _ModelList({required this.onModel});
 
+  static const _padding = EdgeInsets.fromLTRB(
+    AppSpacing.page,
+    AppSpacing.s12,
+    AppSpacing.page,
+    AppSpacing.s32,
+  );
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<DevicePickerViewModel>();
-    final colors = context.colors;
 
     if (vm.modelsLoading) {
-      return const ShimmerList(
-        count: 6,
-        itemHeight: 72,
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.s16,
-          AppSpacing.page,
-          AppSpacing.s24,
+      return Shimmer(
+        child: ListView.separated(
+          padding: _padding,
+          itemCount: 8,
+          separatorBuilder: (_, _) => const _RowRule(),
+          itemBuilder: (_, _) => const _RowSkeleton(),
         ),
       );
     }
     if (vm.modelsError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Text(
-            '${vm.modelsError}',
-            textAlign: TextAlign.center,
-            style: context.text.body,
-          ),
-        ),
-      );
+      return ErrorView(vm.modelsError!, onRetry: vm.loadModels);
     }
 
     final tabs = vm.seriesOptions;
@@ -462,14 +584,12 @@ class _ModelList extends StatelessWidget {
       children: [
         if (tabs.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.s16),
+            padding: const EdgeInsets.only(top: AppSpacing.s12),
             child: SizedBox(
-              height: AppSize.chip,
+              height: AppSize.minTap,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.page,
-                ),
+                padding: AppSpacing.pageH,
                 itemCount: tabs.length + 1,
                 separatorBuilder: (_, _) =>
                     const SizedBox(width: AppSpacing.s8),
@@ -478,6 +598,7 @@ class _ModelList extends StatelessWidget {
                   final value = i == 0 ? null : tabs[i - 1];
                   return AppFilterChip(
                     label: label,
+                    filled: true,
                     state: vm.series == value
                         ? AppChipState.selected
                         : AppChipState.unselected,
@@ -502,51 +623,67 @@ class _ModelList extends StatelessWidget {
                     ),
                   ),
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.s16,
-                    AppSpacing.page,
-                    AppSpacing.s32,
-                  ),
-                  children: [
-                    // One card with ruled rows, not a stack of cards: these
-                    // are one list to run an eye down, and a border around
-                    // each row turns scanning into reading.
-                    AppCard(
-                      padding: EdgeInsets.zero,
-                      radius: AppRadius.panel,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < models.length; i++) ...[
-                            if (i > 0)
-                              Divider(
-                                height: AppSize.hairline,
-                                color: colors.borderHairline,
-                              ),
-                            _ModelRow(
-                              model: Map<String, dynamic>.from(
-                                models[i] as Map,
-                              ),
-                              isSell: vm.isSell,
-                              onTap: () {
-                                AppHaptics.tap();
-                                onModel(
-                                  context,
-                                  Map<String, dynamic>.from(models[i] as Map),
-                                );
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+              // Ruled rows with no box round them: this is one list to run an
+              // eye down, and a border turns scanning into reading.
+              : ListView.separated(
+                  padding: _padding,
+                  itemCount: models.length,
+                  separatorBuilder: (_, _) => const _RowRule(),
+                  itemBuilder: (_, i) {
+                    final model = Map<String, dynamic>.from(models[i] as Map);
+                    return _ModelRow(
+                      model: model,
+                      isSell: vm.isSell,
+                      onTap: () {
+                        AppHaptics.tap();
+                        onModel(context, model);
+                      },
+                    );
+                  },
                 ),
         ),
       ],
     );
   }
+}
+
+class _RowRule extends StatelessWidget {
+  const _RowRule();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+    height: AppSize.hairline,
+    thickness: AppSize.hairline,
+    color: context.colors.borderHairline,
+  );
+}
+
+class _RowSkeleton extends StatelessWidget {
+  const _RowSkeleton();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: AppExchange.modelRow,
+    child: Row(
+      children: [
+        ShimmerBox(
+          width: AppExchange.modelTile.width,
+          height: AppExchange.modelTile.height,
+          radius: AppRadius.buttonR,
+        ),
+        const SizedBox(width: AppSpacing.s16),
+        const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ShimmerLine(width: 170, height: 15),
+            SizedBox(height: AppSpacing.s8),
+            ShimmerLine(width: 110, height: 12),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 class _ModelRow extends StatelessWidget {
@@ -565,50 +702,68 @@ class _ModelRow extends StatelessWidget {
     final colors = context.colors;
     final text = context.text;
     final name = '${model['display_name']}';
-    final up = inr(model['max_buyback_price']);
+    final up = _upTo(model);
 
     return AppPressable(
       onTap: onTap,
-      semanticLabel: isSell
-          ? '$name, get up to $up'
-          : '$name, see repair prices',
+      semanticLabel: !isSell
+          ? '$name, see repair prices'
+          : up == null
+          ? name
+          : '$name, get up to $up',
       isButton: true,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppExchange.modelRow),
         child: Row(
           children: [
-            SizedBox(
-              width: AppSize.iconCircle + AppSpacing.s16,
-              child: AppImagePanel(
-                url: model['image'] as String?,
-                radius: AppRadius.small,
-                emptyLabel: '',
+            Container(
+              width: AppExchange.modelTile.width,
+              height: AppExchange.modelTile.height,
+              padding: AppExchange.modelPhoto,
+              decoration: BoxDecoration(
+                color: colors.surfaceMuted,
+                borderRadius: AppRadius.buttonR,
               ),
+              child: _PhonePicture(model['image']),
             ),
-            const SizedBox(width: AppSpacing.s12),
+            const SizedBox(width: AppSpacing.s16),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: text.productName, maxLines: 2),
-                  const SizedBox(height: AppSpacing.s4),
-                  if (isSell)
-                    Text.rich(
-                      TextSpan(
-                        text: 'Get up to ',
-                        children: [TextSpan(text: up, style: text.bodyStrong)],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.buttonSmall,
+                    ),
+                    if (!isSell)
+                      Text('See repair prices', style: text.bodySmall)
+                    else if (up != null)
+                      Text.rich(
+                        TextSpan(
+                          text: 'Get up to ',
+                          children: [
+                            TextSpan(
+                              text: up,
+                              style: text.label.copyWith(color: colors.success),
+                            ),
+                          ],
+                        ),
+                        style: text.bodySmall,
                       ),
-                      style: text.bodySmall,
-                    )
-                  else
-                    Text('See repair prices', style: text.bodySmall),
-                ],
+                  ],
+                ),
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: AppSize.iconLg,
-              color: colors.textTertiary,
+            const SizedBox(width: AppSpacing.s8),
+            AppIcon(
+              AppGlyph.chevronRight,
+              size: AppSize.icon,
+              color: colors.textSecondary,
             ),
           ],
         ),
@@ -617,12 +772,10 @@ class _ModelRow extends StatelessWidget {
   }
 }
 
-/// ─────────────────────────────────────────────────────────────────────────────
-/// Three numbered steps on a connecting line: quote, pickup, payment.
+/// Three numbered steps: quote, pickup, payment.
 ///
 /// It answers the question a first-time seller actually has — what happens
 /// after I tap — before they have committed to anything.
-/// ─────────────────────────────────────────────────────────────────────────────
 class _HowSellingWorks extends StatelessWidget {
   const _HowSellingWorks();
 
@@ -636,67 +789,44 @@ class _HowSellingWorks extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = context.text;
+    final bullet = AppExchange.bullet * AppMasthead.scaleOf(context);
 
-    Widget bullet(int i) => Container(
-      width: AppSize.icon + AppSpacing.s16,
-      height: AppSize.icon + AppSpacing.s16,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colors.surfaceInverse,
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        '${i + 1}',
-        style: text.buttonSmall.copyWith(color: colors.textOnInverse),
-      ),
-    );
-
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s16),
-      radius: AppRadius.panel,
+    return Padding(
+      padding: AppSpacing.pageH,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Eyebrow('How it works'),
-          const SizedBox(height: AppSpacing.s16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < _steps.length; i++)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          bullet(i),
-                          // The line reaches to the next bullet, so the three
-                          // read as one journey rather than three facts.
-                          if (i < _steps.length - 1)
-                            Expanded(
-                              child: Container(
-                                height: AppSize.hairline,
-                                color: colors.border,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.s8),
-                      Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.s8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_steps[i].$1, style: text.label),
-                            Text(_steps[i].$2, style: text.caption),
-                          ],
-                        ),
-                      ),
-                    ],
+          for (final (i, step) in _steps.indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.s20),
+            MergeSemantics(
+              child: Row(
+                children: [
+                  Container(
+                    width: bullet,
+                    height: bullet,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceInverse,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: text.label.copyWith(color: colors.textOnInverse),
+                    ),
                   ),
-                ),
-            ],
-          ),
+                  const SizedBox(width: AppSpacing.s16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(step.$1, style: text.buttonSmall),
+                        Text(step.$2, style: text.bodySmall),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -20,7 +20,7 @@ import 'widgets/service_bar.dart';
 /// Top-level customer shell, in whichever navigation layout is set.
 ///
 /// [NavStyle.oneBar] is the default: one bottom bar, always present, never
-/// swapped, with the segmented service switcher above the three services so
+/// swapped, with the folder tabs above the three services so
 /// both ways of changing service are available at the same time.
 /// [NavStyle.classic] is the original three-layer arrangement, kept because the
 /// user asked for both. Account offers the switch.
@@ -185,7 +185,7 @@ class _OneBar extends StatelessWidget {
   );
 }
 
-/// The original: a Home/Search/Profile bar, a segmented service switcher, and
+/// The original: a Home/Search/Profile bar, the service tabs, and
 /// a marketplace that brings a five-slot bar of its own.
 class _Classic extends StatelessWidget {
   final MainShellViewModel state;

@@ -45,7 +45,7 @@ class AppSpacing {
 class AppSize {
   const AppSize._();
 
-  /// Search field, segmented switcher, tab bar.
+  /// Search field, tab bar.
   static const control = 48.0;
 
   /// Primary button.

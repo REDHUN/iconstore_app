@@ -68,7 +68,7 @@ class AppPrefs {
   // ── Which navigation layout the shell draws ───────────────────────────────
 
   /// 0 = one bar (Store/Market/Repair/Sell/Account), 1 = the classic layout
-  /// (Home/Search/Profile with the segmented service switcher and the
+  /// (Home/Search/Profile with the service tabs and the
   /// marketplace's own bar). Defaults to 0.
   static Future<int> navStyle() async {
     try {

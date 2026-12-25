@@ -28,6 +28,7 @@ export 'folder_tabs.dart';
 export 'heart_button.dart';
 export 'masthead_search.dart';
 export 'motion_glyph.dart';
+export 'navy_header.dart';
 export 'navy_sheet_scaffold.dart';
 export 'option_row.dart';
 export 'pill_button.dart';

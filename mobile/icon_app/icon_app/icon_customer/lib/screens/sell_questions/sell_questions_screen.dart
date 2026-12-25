@@ -101,6 +101,7 @@ class _SellQuestionsView extends StatelessWidget {
                     'Step 3 of 4 \u00b7 ${model['display_name']} \u00b7 '
                     '${variant['name']}',
                 back: true,
+                navy: true,
                 bottom: const StepProgress(
                   labels: StepProgress.sell,
                   currentIndex: 2,
@@ -118,7 +119,7 @@ class _SellQuestionsView extends StatelessWidget {
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.page,
-                          AppSpacing.s16,
+                          0,
                           AppSpacing.page,
                           AppSpacing.s32,
                         ),

@@ -410,6 +410,11 @@ class PageHeader extends StatelessWidget {
   /// title and the content and belongs to neither.
   final bool? divider;
 
+  /// The header of the exchange and sell flow: white on navy, with the page
+  /// under it a white sheet. It ends with the gap the sheet's content needs, so
+  /// the content below starts at nought.
+  final bool navy;
+
   const PageHeader(
     this.title, {
     super.key,
@@ -420,10 +425,103 @@ class PageHeader extends StatelessWidget {
     this.actions = const [],
     this.bottom,
     this.divider,
+    this.navy = false,
   });
+
+  Widget _onNavy(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light.copyWith(
+      statusBarColor: AppPalette.transparent,
+      systemNavigationBarColor: context.colors.surface,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+    child: NavyHeader(
+      top: MediaQuery.paddingOf(context).top,
+      child: Builder(
+        builder: (context) {
+          final text = context.text;
+          final canPop = back || onBack != null;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(
+              0,
+              AppSpacing.s12,
+              AppSpacing.page,
+              AppSpacing.s32,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    // The arrow stands on the gutter; the room it can be
+                    // tapped in reaches past it.
+                    if (canPop)
+                      Padding(
+                        padding: const EdgeInsets.only(left: AppSpacing.s8),
+                        child: AppPressable(
+                          onTap: onBack ?? () => Navigator.maybePop(context),
+                          semanticLabel: 'Back',
+                          child: const SizedBox(
+                            width: AppSize.minTap,
+                            child: Center(child: AppIcon(AppGlyph.arrowLeft)),
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(width: AppSpacing.page),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (eyebrow != null)
+                            Text(
+                              eyebrow!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall,
+                            ),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textScaler: MediaQuery.textScalerOf(context)
+                                  .clamp(
+                                    maxScaleFactor: AppExchange.maxTitleScale,
+                                  ),
+                              style: text.flowTitle,
+                            ),
+                          ),
+                          if (subtitle != null)
+                            Text(subtitle!, style: text.bodySmall),
+                        ],
+                      ),
+                    ),
+                    for (final a in actions) ...[
+                      const SizedBox(width: AppSpacing.s8),
+                      a,
+                    ],
+                  ],
+                ),
+                if (bottom != null)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.page,
+                      top: AppSpacing.s20,
+                    ),
+                    child: bottom,
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    if (navy) return _onNavy(context);
     final canPop = back || onBack != null;
     final colors = context.colors;
     final text = context.text;

@@ -90,6 +90,7 @@ class _SellVariantViewState extends State<_SellVariantView> {
                 'Choose variant',
                 eyebrow: 'Step 2 of 4',
                 back: true,
+                navy: true,
                 bottom: StepProgress(
                   labels: StepProgress.sell,
                   currentIndex: 1,
@@ -108,7 +109,7 @@ class _SellVariantViewState extends State<_SellVariantView> {
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.page,
-                      AppSpacing.s16,
+                      0,
                       AppSpacing.page,
                       AppSpacing.s32,
                     ),

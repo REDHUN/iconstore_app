@@ -77,12 +77,18 @@ class _SellBookingViewState extends State<_SellBookingView> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeader('Book pickup', eyebrow: 'Get paid', back: true),
+            const PageHeader(
+              'Book pickup',
+              eyebrow: 'Step 4 of 4',
+              back: true,
+              navy: true,
+              bottom: StepProgress(labels: StepProgress.sell, currentIndex: 3),
+            ),
             Expanded(
               child: Form(
                 key: _form,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   children: [
                     SegmentedButton<String>(
                       segments: const [

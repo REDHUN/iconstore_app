@@ -9,7 +9,7 @@ import 'colors/legacy_colors.dart';
 /// spacing, radius and elevation.
 /// ─────────────────────────────────────────────────────────────────────────────
 
-/// The iCON palette. Dark green and lime on pure white.
+/// The iCON palette under its old names. Navy and orange on pure white.
 class IconPalette {
   const IconPalette._();
 

@@ -69,13 +69,14 @@ class _SellQuoteScreenState extends State<SellQuoteScreen> {
             'Your price',
             eyebrow: 'Step 4 of 4',
             back: true,
+            navy: true,
             bottom: StepProgress(labels: StepProgress.sell, currentIndex: 3),
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                AppSpacing.s16,
+                0,
                 AppSpacing.page,
                 AppSpacing.s32,
               ),

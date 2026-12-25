@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
+import 'app_glyph.dart';
 import 'app_pressable.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -43,6 +44,10 @@ class SearchField extends StatelessWidget {
   /// not the whole list.
   final int activeFilterCount;
 
+  /// Filled and without an edge, for a field standing by itself on a white
+  /// sheet, where the ordinary white one is only an outline.
+  final bool filled;
+
   const SearchField({
     super.key,
     this.controller,
@@ -56,6 +61,7 @@ class SearchField extends StatelessWidget {
     this.onFilter,
     this.onVoice,
     this.activeFilterCount = 0,
+    this.filled = false,
   });
 
   /// The field's height at the text scale in [context].
@@ -64,13 +70,16 @@ class SearchField extends StatelessWidget {
   /// the clear glyph with it. The field grows with the type it contains — and
   /// stops growing at 1.6x, past which an ever-taller search field costs more
   /// of the page than it returns.
-  static double heightOf(BuildContext context) {
+  static double heightOf(
+    BuildContext context, {
+    double base = AppSize.control,
+  }) {
     final style = context.text.body;
     final scale =
         (MediaQuery.textScalerOf(context).scale(style.fontSize!) /
                 style.fontSize!)
             .clamp(1.0, 1.6);
-    return AppSize.control * scale;
+    return base * scale;
   }
 
   @override
@@ -80,24 +89,34 @@ class SearchField extends StatelessWidget {
     final hasText = (controller?.text ?? '').isNotEmpty;
 
     final field = Container(
-      height: heightOf(context),
+      height: filled
+          ? heightOf(context, base: AppExchange.search)
+          : heightOf(context),
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: filled ? colors.surfaceMuted : colors.surface,
         // A stadium, not a soft square: on the masthead the field is the one
         // white shape in a row of navy, and a pill is what tells it apart
         // from the square filter button sitting right beside it.
         borderRadius: AppRadius.chipR,
-        border: Border.all(color: colors.border, width: AppSize.hairline),
+        border: filled
+            ? null
+            : Border.all(color: colors.border, width: AppSize.hairline),
       ),
       child: Row(
         children: [
-          const SizedBox(width: AppSpacing.s12),
-          Icon(
-            Icons.search_rounded,
-            size: AppSize.icon,
-            color: colors.textTertiary,
-          ),
-          const SizedBox(width: AppSpacing.s8),
+          if (filled) ...const [
+            SizedBox(width: AppSpacing.s16),
+            AppIcon(AppGlyph.search, size: AppSize.icon),
+            SizedBox(width: AppSpacing.s12),
+          ] else ...[
+            const SizedBox(width: AppSpacing.s12),
+            Icon(
+              Icons.search_rounded,
+              size: AppSize.icon,
+              color: colors.textTertiary,
+            ),
+            const SizedBox(width: AppSpacing.s8),
+          ],
           Expanded(
             child: readOnly
                 ? Align(

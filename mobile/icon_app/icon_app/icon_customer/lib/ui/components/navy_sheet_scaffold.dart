@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/theme.dart';
+import 'navy_header.dart';
 
 /// Draws the bar over a [NavySheetScaffold]. [solid] turns true once the page
 /// has scrolled far enough for the white sheet to reach the bar.
@@ -9,7 +10,8 @@ typedef NavyBarBuilder = Widget Function(BuildContext context, bool solid);
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// A navy block at the top of the page with a rounded white sheet drawn up over
-/// the foot of it. The product page and the exchange flow are both this.
+/// the foot of it: the product page. The steps of the exchange flow look the
+/// same but keep their header in place, so they use [NavyHeader] by itself.
 ///
 /// The navy scrolls away with the page and the sheet follows it up. [topBar],
 /// when there is one, stays: clear while it is over the navy, solid navy once
@@ -135,48 +137,15 @@ class _NavySheetScaffoldState extends State<NavySheetScaffold> {
   }
 
   Widget _navy(BuildContext context) {
-    final colors = context.colors;
     final top =
         MediaQuery.paddingOf(context).top +
         (widget.topBar == null ? 0 : NavySheetScaffold.barHeightOf(context));
 
-    return DecoratedBox(
+    return NavyHeader(
       key: _headerKey,
-      decoration: BoxDecoration(gradient: AppMasthead.ground(colors)),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          if (widget.backdrop != null) Positioned.fill(child: widget.backdrop!),
-          Padding(
-            padding: EdgeInsets.only(
-              top: top,
-              bottom: AppMasthead.sheetOverlap,
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              child: InverseColors(
-                ground: colors.surfaceInverse,
-                child: widget.header,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            // One pixel into the sheet below. The header can end on a fraction
-            // of a pixel, and two soft edges meeting there let a line of navy
-            // through.
-            bottom: -AppSize.hairline,
-            height: AppMasthead.sheetOverlap + AppSize.hairline,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: AppMasthead.sheetR,
-              ),
-            ),
-          ),
-        ],
-      ),
+      top: top,
+      backdrop: widget.backdrop,
+      child: widget.header,
     );
   }
 
