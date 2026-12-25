@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -247,6 +249,32 @@ class _PhotoResponse implements HttpClientResponse {
 class _PhotoHeaders implements HttpHeaders {
   @override
   noSuchMethod(Invocation invocation) => null;
+}
+
+/// Puts a picture in the image cache under [url], as though it had arrived.
+///
+/// The home page's pictures are kept on the phone's disk, which a test does not
+/// have. [width] is how wide the picture is drawn, since that is what it is
+/// decoded at and so part of its name in the cache.
+Future<void> havePicture(
+  WidgetTester tester,
+  String url, {
+  required double width,
+}) async {
+  await tester.runAsync(() async {
+    final image = await decodeImageFromList(_testPhoto);
+    final key = await ResizeImage(
+      CachedNetworkImageProvider(url),
+      width: width.round(),
+    ).obtainKey(ImageConfiguration.empty);
+    imageCache.putIfAbsent(
+      key,
+      () => OneFrameImageStreamCompleter(
+        SynchronousFuture(ImageInfo(image: image)),
+      ),
+    );
+  });
+  addTearDown(imageCache.clear);
 }
 
 /// One product-card payload, shaped exactly as `ser_product_card` sends it.

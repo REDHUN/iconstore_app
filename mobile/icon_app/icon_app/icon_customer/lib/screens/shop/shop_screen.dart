@@ -419,6 +419,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                 onAction: (action) => _handleNavAction(context, action),
                 onOpenSearch: () => _openSearch(context),
                 onOpenFilter: () => _openList(context, title: 'All phones'),
+                onSheet: skip == 0 ? null : index,
               ),
             ),
           );

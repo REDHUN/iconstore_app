@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../state/wishlist_controller.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
+import 'home_heading.dart';
 import 'wishlist_card.dart';
 
 /// Reusable horizontal product shelf: a header, then cards that scroll
@@ -21,6 +24,10 @@ class ProductCarouselSection extends StatelessWidget {
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
 
+  /// Draws the cards of the new home design: the photo on its brand's tint, the
+  /// words straight on the page.
+  final bool tinted;
+
   const ProductCarouselSection({
     super.key,
     required this.section,
@@ -29,6 +36,7 @@ class ProductCarouselSection extends StatelessWidget {
     required this.onAction,
     this.overrideProducts,
     this.heroPrefix = 'sec',
+    this.tinted = false,
   });
 
   @override
@@ -46,15 +54,27 @@ class ProductCarouselSection extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context).width;
     final peekWidth = ((screen - AppSpacing.page * 2 - AppSpacing.grid) / 2.08)
         .clamp(144.0, 200.0);
-    final cardWidth = (cfg.cardWidth != null && cfg.cardWidth! > 0)
-        ? cfg.cardWidth!.clamp(132.0, 320.0)
-        : peekWidth;
-    final extent = ProductCard.extentFor(context, cardWidth);
+    final named = cfg.cardWidth != null && cfg.cardWidth! > 0;
+    final tint = tinted
+        ? ProductCardTint.of(
+            context,
+            products.take(count),
+            width: named
+                ? cfg.cardWidth!.clamp(132.0, 320.0)
+                : math.min(AppHome.shelfCard, peekWidth),
+          )
+        : null;
+    final cardWidth =
+        tint?.width ?? (named ? cfg.cardWidth!.clamp(132.0, 320.0) : peekWidth);
+    final extent =
+        tint?.heightOf(context) ?? ProductCard.extentFor(context, cardWidth);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (cfg.showHeader && (section.title ?? '').isNotEmpty) ...[
+        if (tint != null)
+          HomeHeading(section: section, onAction: onAction)
+        else if (cfg.showHeader && (section.title ?? '').isNotEmpty) ...[
           SectionHeader(
             title: section.title!,
             subtitle: section.subtitle,
@@ -85,6 +105,7 @@ class ProductCarouselSection extends StatelessWidget {
                     product: p,
                     saved: favourited,
                     onSavedChanged: onChanged,
+                    tint: tint,
                     onTap: () => onProductTap(p, scope),
                   ),
                 ),

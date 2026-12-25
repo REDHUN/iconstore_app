@@ -38,6 +38,10 @@ class AppPressable extends StatefulWidget {
 
   final HitTestBehavior behavior;
 
+  /// Told when a finger goes down on this and when it lifts or slides away, for
+  /// a surface that answers a press with more than its size.
+  final ValueChanged<bool>? onHighlight;
+
   const AppPressable({
     super.key,
     required this.child,
@@ -48,6 +52,7 @@ class AppPressable extends StatefulWidget {
     this.isButton = true,
     this.enforceMinTap = true,
     this.behavior = HitTestBehavior.opaque,
+    this.onHighlight,
   });
 
   @override
@@ -62,6 +67,7 @@ class _AppPressableState extends State<AppPressable> {
   void _set(bool down) {
     if (!_enabled || _down == down) return;
     setState(() => _down = down);
+    widget.onHighlight?.call(down);
   }
 
   @override

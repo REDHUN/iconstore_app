@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The type scale. Two families, twenty-one roles, no ad-hoc sizes.
+/// The type scale. Two families, twenty-two roles, no ad-hoc sizes.
 ///
 /// A widget asks for `context.text.price`, never for a `fontSize`. Sizes are in
 /// logical pixels and scale with the platform text-size setting — nothing here
@@ -84,6 +84,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// The selling price on a product page.
   final TextStyle priceLarge;
 
+  /// The selling price under a tinted home card, where the photo is the point.
+  final TextStyle priceSmall;
+
   /// The struck-through MRP beside a price.
   final TextStyle priceWas;
 
@@ -123,6 +126,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.productName,
     required this.price,
     required this.priceLarge,
+    required this.priceSmall,
     required this.priceWas,
     required this.caption,
     required this.label,
@@ -171,6 +175,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       productName: base(textFamily, 15, 20, 500, -0.1, c.textPrimary),
       price: base(textFamily, 19, 24, 700, -0.4, c.textPrimary),
       priceLarge: base(textFamily, 30, 36, 700, -0.7, c.textPrimary),
+      priceSmall: base(textFamily, 16, 22, 600, -0.2, c.textPrimary),
       // textTertiary, not textDisabled. The struck MRP is content — the number
       // the saving is measured against — and at 13px textDisabled lands at
       // 3.25:1 on white, under the 4.5:1 floor. It is not a disabled control,
@@ -207,6 +212,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     TextStyle? productName,
     TextStyle? price,
     TextStyle? priceLarge,
+    TextStyle? priceSmall,
     TextStyle? priceWas,
     TextStyle? caption,
     TextStyle? label,
@@ -231,6 +237,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       productName: productName ?? this.productName,
       price: price ?? this.price,
       priceLarge: priceLarge ?? this.priceLarge,
+      priceSmall: priceSmall ?? this.priceSmall,
       priceWas: priceWas ?? this.priceWas,
       caption: caption ?? this.caption,
       label: label ?? this.label,
@@ -261,6 +268,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
       productName: s(productName, other.productName),
       price: s(price, other.price),
       priceLarge: s(priceLarge, other.priceLarge),
+      priceSmall: s(priceSmall, other.priceSmall),
       priceWas: s(priceWas, other.priceWas),
       caption: s(caption, other.caption),
       label: s(label, other.label),

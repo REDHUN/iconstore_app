@@ -4,12 +4,16 @@ import '../../../common/widgets/common.dart' show NetImage;
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
+import 'brand_rail.dart';
+import 'home_heading.dart';
 
 /// Shop by brand: a row of logo tiles that scrolls sideways.
 ///
 /// A rail rather than a grid. The catalogue carries more brands than fit a
 /// phone's width, and a 4x2 grid of them was both the tallest block on the
 /// home page and a promise that those eight were all there was.
+///
+/// A layout that asks for `rail` gets [BrandRail], which drops the names.
 class BrandGridSection extends StatelessWidget {
   final HomeSectionModel section;
   final ValueChanged<NavActionModel> onAction;
@@ -25,6 +29,21 @@ class BrandGridSection extends StatelessWidget {
   /// the row two weights of brand and looked like a rendering fault.
   static const _tile = 64.0;
 
+  static String _nameOf(Map<String, dynamic> item) =>
+      '${item['title'] ?? item['name'] ?? ''}'.trim();
+
+  static String? _logoOf(Map<String, dynamic> item) =>
+      (item['image_url'] ?? item['logo']) as String?;
+
+  static NavActionModel _actionOf(Map<String, dynamic> item) =>
+      item['action'] is Map
+      ? NavActionModel.fromJson(item['action'])
+      : NavActionModel(
+          type: 'brand',
+          targetId: (item['brand_id'] ?? item['id']) as int?,
+          title: _nameOf(item),
+        );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -34,9 +53,31 @@ class BrandGridSection extends StatelessWidget {
 
     final cfg = section.config;
     final count = items.length.clamp(0, cfg.limit);
+    if (cfg.displayStyle == 'rail') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HomeHeading(section: section, onAction: onAction),
+          BrandRail(
+            brands: [
+              for (final item in items.take(count))
+                (
+                  name: _nameOf(item),
+                  logo: _logoOf(item),
+                  onTap: () => onAction(_actionOf(item)),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    // Rounded up: a line of type is laid out on whole pixels, and at large
+    // sizes the part of one that was missing here drew an overflow stripe.
     final labelLine =
-        MediaQuery.textScalerOf(context).scale(text.caption.fontSize!) *
-        (text.caption.height ?? 1.2);
+        (MediaQuery.textScalerOf(context).scale(text.caption.fontSize!) *
+                (text.caption.height ?? 1.2))
+            .ceilToDouble();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,19 +103,12 @@ class BrandGridSection extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
             itemBuilder: (_, i) {
               final item = items[i];
-              final name = '${item['title'] ?? item['name'] ?? ''}'.trim();
-              final logo = (item['image_url'] ?? item['logo']) as String?;
+              final name = _nameOf(item);
+              final logo = _logoOf(item);
               final hasLogo = logo != null && logo.isNotEmpty;
-              final action = item['action'] is Map
-                  ? NavActionModel.fromJson(item['action'])
-                  : NavActionModel(
-                      type: 'brand',
-                      targetId: (item['brand_id'] ?? item['id']) as int?,
-                      title: name,
-                    );
 
               return AppPressable(
-                onTap: () => onAction(action),
+                onTap: () => onAction(_actionOf(item)),
                 semanticLabel: name,
                 child: SizedBox(
                   width: _tile,

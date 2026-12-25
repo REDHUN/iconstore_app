@@ -6,6 +6,7 @@
 library;
 
 export 'app_colors.dart';
+export 'app_home.dart';
 export 'app_illustration.dart';
 export 'app_inverse.dart';
 export 'app_masthead.dart';

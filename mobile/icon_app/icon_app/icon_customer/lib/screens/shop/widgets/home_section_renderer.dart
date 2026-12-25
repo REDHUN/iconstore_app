@@ -1,24 +1,31 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/design/icon_navigation.dart';
 import '../../../core/design.dart';
 import '../../../state/wishlist_controller.dart';
+import '../../../theme/theme.dart';
 import '../models/home_layout_model.dart';
 import 'announcement_strip.dart';
 import 'banner_carousel_section.dart';
 import 'brand_grid.dart';
 import 'budget_grid.dart';
+import 'budget_steps.dart';
 import 'condition_grid_section.dart';
 import 'countdown_sale_section.dart';
 import 'editorial_featured_section.dart';
 import 'featured_product_card.dart';
+import 'home_heading.dart';
 import 'large_promo_banner.dart';
 import 'mixed_category_grid.dart';
 import 'product_carousel_section.dart';
 import 'product_grid_section.dart';
 import 'promotional_strip.dart';
+import 'quality_checks_section.dart';
 import 'renewed_panel_section.dart';
 import 'ranked_product_list_section.dart';
+import 'service_links_section.dart';
 import 'trust_benefits_section.dart';
 import 'video_carousel.dart';
 
@@ -40,6 +47,19 @@ class HomeSectionRenderer extends StatelessWidget {
   final VoidCallback? onOpenSearch;
   final VoidCallback? onOpenFilter;
 
+  /// Where this section is on the white sheet of a page that opens with the
+  /// hero, counting from 0. Null on every other home page.
+  ///
+  /// It is also how a section that has no `display_style` of its own — a shelf,
+  /// the categories, the trust strip — knows which design it is part of. A
+  /// layout from before the hero keeps the looks it was made with, even from a
+  /// server that already sends the new colours.
+  ///
+  /// On the sheet the sections keep the design's own distance from each other,
+  /// not the layout's: every layout carries the 8 dp padding of the old page,
+  /// whether or not anyone chose it.
+  final int? onSheet;
+
   const HomeSectionRenderer({
     super.key,
     required this.section,
@@ -49,6 +69,7 @@ class HomeSectionRenderer extends StatelessWidget {
     required this.onAction,
     this.onOpenSearch,
     this.onOpenFilter,
+    this.onSheet,
   });
 
   static const Set<String> supportedTypes = {
@@ -73,6 +94,8 @@ class HomeSectionRenderer extends StatelessWidget {
     'recommended_products',
     'trust_benefits',
     'trust_indicators',
+    'quality_checks',
+    'service_links',
     'spacer_divider',
   };
 
@@ -109,6 +132,7 @@ class HomeSectionRenderer extends StatelessWidget {
           wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
+          tinted: onSheet != null,
         );
 
       case 'compact_product_carousel':
@@ -121,6 +145,7 @@ class HomeSectionRenderer extends StatelessWidget {
           wishlist: wishlist,
           onProductTap: onProductTap,
           onAction: onAction,
+          tinted: onSheet != null,
         );
 
       case 'renewed_panel':
@@ -158,7 +183,11 @@ class HomeSectionRenderer extends StatelessWidget {
 
       case 'mixed_category_grid':
         if (section.items.isEmpty) return const SizedBox.shrink();
-        body = MixedCategoryGridSection(section: section, onAction: onAction);
+        body = MixedCategoryGridSection(
+          section: section,
+          onAction: onAction,
+          tall: onSheet != null,
+        );
 
       case 'promotional_strip':
         body = PromotionalStripSection(section: section, onAction: onAction);
@@ -206,7 +235,21 @@ class HomeSectionRenderer extends StatelessWidget {
       case 'trust_benefits':
       case 'trust_indicators':
         if (section.items.isEmpty) return const SizedBox.shrink();
-        body = TrustBenefitsSection(section: section);
+        body = TrustBenefitsSection(
+          section: section,
+          columns: onSheet != null,
+          ruleAbove: onSheet != 0,
+        );
+
+      case 'quality_checks':
+        if (QualityChecksSection.checksOf(section).isEmpty) {
+          return const SizedBox.shrink();
+        }
+        body = QualityChecksSection(section: section, onAction: onAction);
+
+      case 'service_links':
+        if (section.items.isEmpty) return const SizedBox.shrink();
+        body = ServiceLinksSection(section: section, onAction: onAction);
 
       case 'spacer_divider':
         return Column(
@@ -229,9 +272,39 @@ class HomeSectionRenderer extends StatelessWidget {
         return const SizedBox.shrink();
     }
 
+    final place = onSheet;
+    var above = cfg.paddingTop;
+    var below = cfg.paddingBottom;
+    if (place != null) {
+      above = place == 0 ? AppHome.lead : AppHome.gap / 2;
+      below = AppHome.gap / 2;
+    }
+    // The new heading brings some white of its own above its words.
+    if (_hasHomeHeading) {
+      above = math.max(0, above - HomeHeading.slackOf(context));
+    }
+
     return Padding(
-      padding: EdgeInsets.only(top: cfg.paddingTop, bottom: cfg.paddingBottom),
+      padding: EdgeInsets.only(top: above, bottom: below),
       child: body,
     );
+  }
+
+  /// Whether this section opens with a [HomeHeading].
+  bool get _hasHomeHeading {
+    if (!HomeHeading.shownFor(section)) return false;
+    return switch (section.type) {
+      'service_links' => true,
+      'brand_grid' => section.config.displayStyle == 'rail',
+      'budget_grid' =>
+        section.config.displayStyle == 'steps' &&
+            BudgetSteps.fits(section.items.length),
+      'mixed_category_grid' =>
+        onSheet != null || section.config.displayStyle == 'feature',
+      'product_carousel' ||
+      'recommended_products' ||
+      'compact_product_carousel' => onSheet != null,
+      _ => false,
+    };
   }
 }

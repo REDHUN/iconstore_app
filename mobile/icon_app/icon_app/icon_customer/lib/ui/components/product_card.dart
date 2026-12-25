@@ -1,13 +1,91 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/product_condition.dart';
 import '../../theme/theme.dart';
+import 'app_glyph.dart';
 import 'app_surface.dart';
 import 'colour_swatch_picker.dart';
 import 'condition_line.dart';
+import 'fit_labels.dart';
 import 'heart_button.dart';
 import 'price_block.dart';
+import 'soft_glow.dart';
+import 'tile_picture.dart';
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// The home page's dress for a [ProductCard]: the photo on a panel in its
+/// brand's tint with a soft light behind it, and the words straight on the page.
+///
+/// One of these dresses a whole shelf. It is worked out from every phone on the
+/// shelf, because the cards beside each other have to keep their prices on one
+/// line: if one name needs two lines, they all leave room for two, and if no
+/// phone has a colour to name, none of them leaves a gap for it.
+/// ─────────────────────────────────────────────────────────────────────────────
+@immutable
+class ProductCardTint {
+  final double width;
+  final int nameLines;
+  final bool detail;
+
+  const ProductCardTint._({
+    required this.width,
+    required this.nameLines,
+    required this.detail,
+  });
+
+  /// The dress for [products] on cards [width] wide. A phone whose brand has no
+  /// tint, or whose server does not send one, gets the plain pale panel.
+  factory ProductCardTint.of(
+    BuildContext context,
+    Iterable<Map<String, dynamic>> products, {
+    required double width,
+  }) {
+    return ProductCardTint._(
+      width: width,
+      nameLines: products.fold(
+        1,
+        (most, p) => math.max(
+          most,
+          linesOf(
+            context,
+            displayName(p['name']),
+            context.text.productName,
+            width: width,
+            // Large type gets a third line, or "iPhone 17 Pro" loses its "Pro".
+            max: ProductCard.stacksPrice(context) ? 3 : 2,
+          ),
+        ),
+      ),
+      detail: products.any((p) => ProductCard._detailOf(p) != null),
+    );
+  }
+
+  /// How tall the card is, photo and words, at the text size in [context].
+  double heightOf(BuildContext context) {
+    return width / AppHome.panelAspect +
+        AppSpacing.s12 +
+        _wordsHeightOf(context) +
+        AppSpacing.s4 +
+        priceHeightOf(context);
+  }
+
+  /// Rounded up line by line, because type is laid out on whole pixels.
+  double _wordsHeightOf(BuildContext context) =>
+      _lineOf(context, context.text.productName).ceilToDouble() * nameLines +
+      (detail ? _lineOf(context, context.text.caption).ceilToDouble() : 0);
+
+  static double priceHeightOf(BuildContext context) =>
+      _lineOf(context, context.text.priceSmall) +
+      (ProductCard.stacksPrice(context)
+          ? AppSpacing.s4 + _lineOf(context, context.text.priceWas)
+          : 0);
+
+  static double _lineOf(BuildContext context, TextStyle style) =>
+      MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+}
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// One phone, as every grid, rail and shelf in the app shows it.
@@ -52,6 +130,9 @@ class ProductCard extends StatelessWidget {
   /// How tall the photograph is relative to its width.
   final double imageAspectRatio;
 
+  /// The home page's tinted look. Null, everywhere else, is the white card.
+  final ProductCardTint? tint;
+
   const ProductCard({
     super.key,
     required this.product,
@@ -60,6 +141,7 @@ class ProductCard extends StatelessWidget {
     this.onSavedChanged,
     this.onNotifyMe,
     this.imageAspectRatio = 1,
+    this.tint,
   });
 
   /// The height of everything below the photograph, at the text scale in
@@ -153,13 +235,24 @@ class ProductCard extends StatelessWidget {
     return (((mrp - _price) / mrp) * 100).round();
   }
 
-  List<ProductColour> get _colours {
+  List<ProductColour> get _colours => _coloursOf(product);
+
+  static List<ProductColour> _coloursOf(Map<String, dynamic> product) {
     final raw = product['colors'];
     if (raw is! List) return const [];
     return raw
         .whereType<Map>()
         .map((m) => ProductColour.fromJson(Map<String, dynamic>.from(m)))
         .toList();
+  }
+
+  /// The small line under the name on a tinted card: the phone's colour, or how
+  /// many it comes in. Null when the server names none.
+  static String? _detailOf(Map<String, dynamic> product) {
+    final colours = _coloursOf(product);
+    if (colours.length > 1) return '${colours.length} colours';
+    final name = colours.isEmpty ? '' : colours.single.name.trim();
+    return name.isEmpty ? null : name;
   }
 
   static double _priceRowHeight(BuildContext context) {
@@ -181,124 +274,127 @@ class ProductCard extends StatelessWidget {
     // colours when there is no score to show.
     final rating = _rating;
 
-    final card = AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The photograph takes every pixel the words do not, and gives them
-          // back when the words need more — at 1.3x text it shrinks rather
-          // than pushing the price off the bottom of the tile. Everything
-          // below it reserves a fixed number of lines, so the blocks under the
-          // photo are the same height on every card in a row and the prices
-          // land on one line.
-          Flexible(
-            child: AspectRatio(
-              aspectRatio: imageAspectRatio,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: AppImagePanel(
-                      url: product['image'] as String?,
-                      aspectRatio: imageAspectRatio,
-                      bordered: false,
-                      radius: AppRadius.small,
+    final tint = this.tint;
+    final card = tint != null
+        ? _tinted(context, tint, name)
+        : AppCard(
+            padding: const EdgeInsets.all(AppSpacing.s8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The photograph takes every pixel the words do not, and gives them
+                // back when the words need more — at 1.3x text it shrinks rather
+                // than pushing the price off the bottom of the tile. Everything
+                // below it reserves a fixed number of lines, so the blocks under the
+                // photo are the same height on every card in a row and the prices
+                // land on one line.
+                Flexible(
+                  child: AspectRatio(
+                    aspectRatio: imageAspectRatio,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: AppImagePanel(
+                            url: product['image'] as String?,
+                            aspectRatio: imageAspectRatio,
+                            bordered: false,
+                            radius: AppRadius.small,
+                          ),
+                        ),
+                        if (!_inStock)
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            child: _Tag(
+                              label: 'Sold out',
+                              background: colors.surfaceSelected,
+                              // textTertiary, not textDisabled: "Sold out" is the
+                              // one word on this card that decides whether the tap
+                              // is worth making, and grey40 on silver10 is 3.1:1.
+                              // The tag is not a disabled control, it is a fact.
+                              foreground: colors.textTertiary,
+                            ),
+                          )
+                        // The discount, in the corner of the photograph rather than
+                        // beside the price. It is the reason the card is worth a
+                        // tap, so it belongs where the eye already is; and a phone
+                        // that cannot be bought has no discount worth announcing,
+                        // which is why "Sold out" takes the corner instead.
+                        else if (_savingPct > 0)
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            child: _Tag(
+                              label: '$_savingPct% Off',
+                              background: colors.accentWash,
+                              foreground: colors.accent,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  if (!_inStock)
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      child: _Tag(
-                        label: 'Sold out',
-                        background: colors.surfaceSelected,
-                        // textTertiary, not textDisabled: "Sold out" is the
-                        // one word on this card that decides whether the tap
-                        // is worth making, and grey40 on silver10 is 3.1:1.
-                        // The tag is not a disabled control, it is a fact.
-                        foreground: colors.textTertiary,
-                      ),
-                    )
-                  // The discount, in the corner of the photograph rather than
-                  // beside the price. It is the reason the card is worth a
-                  // tap, so it belongs where the eye already is; and a phone
-                  // that cannot be bought has no discount worth announcing,
-                  // which is why "Sold out" takes the corner instead.
-                  else if (_savingPct > 0)
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      child: _Tag(
-                        label: '$_savingPct% Off',
-                        background: colors.accentWash,
-                        foreground: colors.accent,
-                      ),
-                    ),
-                ],
-              ),
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                _Lines(
+                  style: text.productName,
+                  count: 2,
+                  child: Text(
+                    name.isEmpty ? 'Unnamed phone' : name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.productName,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s4 + 2),
+                SizedBox(
+                  height: ConditionLine.chipHeightOf(context),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConditionLine.of(product, chip: true),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                SizedBox(
+                  height: _priceRowHeight(context),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: _inStock
+                        ? PriceBlock(
+                            price: _price,
+                            // A "From" price carries no MRP on a card. The MRP
+                            // belongs to one variant and the floor price belongs to
+                            // another, so striking one through with the other says
+                            // something the catalogue did not — and on a 160 dp
+                            // tile "From ₹62,999 ₹79,900" does not fit a line
+                            // anyway, so the card was truncating the figure the
+                            // shopper came for in order to show a figure that was
+                            // not strictly true.
+                            mrp: _priceVaries ? null : _mrp,
+                            savingPct: _savingPct,
+                            from: _priceVaries,
+                            stacked: stacksPrice(context),
+                            // The figure is already on the photograph.
+                            showPercentOff: false,
+                          )
+                        : _NotifyMe(onTap: onNotifyMe),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                // Reserved whether or not there is anything to put in it, so a card
+                // with neither a rating nor a second colour keeps the row's shape
+                // and its neighbour's price stays level.
+                SizedBox(
+                  height: AppSize.swatchSm,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: rating != null
+                        ? _RatingRow(rating: rating)
+                        : ColourSwatchRow(colours: colours),
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          _Lines(
-            style: text.productName,
-            count: 2,
-            child: Text(
-              name.isEmpty ? 'Unnamed phone' : name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: text.productName,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s4 + 2),
-          SizedBox(
-            height: ConditionLine.chipHeightOf(context),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: ConditionLine.of(product, chip: true),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          SizedBox(
-            height: _priceRowHeight(context),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: _inStock
-                  ? PriceBlock(
-                      price: _price,
-                      // A "From" price carries no MRP on a card. The MRP
-                      // belongs to one variant and the floor price belongs to
-                      // another, so striking one through with the other says
-                      // something the catalogue did not — and on a 160 dp
-                      // tile "From ₹62,999 ₹79,900" does not fit a line
-                      // anyway, so the card was truncating the figure the
-                      // shopper came for in order to show a figure that was
-                      // not strictly true.
-                      mrp: _priceVaries ? null : _mrp,
-                      savingPct: _savingPct,
-                      from: _priceVaries,
-                      stacked: stacksPrice(context),
-                      // The figure is already on the photograph.
-                      showPercentOff: false,
-                    )
-                  : _NotifyMe(onTap: onNotifyMe),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          // Reserved whether or not there is anything to put in it, so a card
-          // with neither a rating nor a second colour keeps the row's shape
-          // and its neighbour's price stays level.
-          SizedBox(
-            height: AppSize.swatchSm,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: rating != null
-                  ? _RatingRow(rating: rating)
-                  : ColourSwatchRow(colours: colours),
-            ),
-          ),
-        ],
-      ),
-    );
+          );
 
     return Stack(
       children: [
@@ -316,9 +412,76 @@ class ProductCard extends StatelessWidget {
             child: HeartButton(
               saved: saved,
               itemName: name,
+              onPhoto: tint == null,
               onChanged: onSavedChanged,
             ),
           ),
+      ],
+    );
+  }
+
+  Widget _tinted(BuildContext context, ProductCardTint tint, String name) {
+    final text = context.text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: _TintedPanel(
+            photo: product['image'] as String?,
+            // Only a photo the server has checked is laid bare on the colour.
+            bare: product['image_is_cutout'] == true,
+            tint: product['card_tint'],
+            light: GlowLight.fromServer(product['glow']),
+            soldOut: !_inStock,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        // As tall as the longest on the shelf, with the slack under the words:
+        // a short name keeps its colour beside it, and the prices stay level.
+        SizedBox(
+          height: tint._wordsHeightOf(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name.isEmpty ? 'Unnamed phone' : name,
+                maxLines: tint.nameLines,
+                overflow: TextOverflow.ellipsis,
+                style: text.productName,
+              ),
+              if (_detailOf(product) case final detail?)
+                Text(
+                  detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.caption,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s4),
+        SizedBox(
+          height: ProductCardTint.priceHeightOf(context),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: _inStock
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topLeft,
+                    child: PriceBlock(
+                      price: _price,
+                      // As on the white card: a "From" price has no one MRP.
+                      mrp: _priceVaries ? null : _mrp,
+                      savingPct: _savingPct,
+                      from: _priceVaries,
+                      size: PriceSize.small,
+                      stacked: stacksPrice(context),
+                      showPercentOff: false,
+                    ),
+                  )
+                : _NotifyMe(onTap: onNotifyMe),
+          ),
+        ),
       ],
     );
   }
@@ -341,6 +504,80 @@ class ProductCard extends StatelessWidget {
       if (_rating == null && _colours.length > 1)
         'in ${_colours.length} colours',
     ].join(', ');
+  }
+}
+
+/// The photo of a tinted card, on its brand's colour.
+///
+/// A photo with a transparent background stands on the colour itself. Any other
+/// brings its own white with it, and that white is given an edge and round
+/// corners, so that it is a card on the panel and not a box that failed to cut
+/// out.
+class _TintedPanel extends StatelessWidget {
+  final String? photo;
+  final bool bare;
+  final Object? tint;
+  final GlowLight? light;
+  final bool soldOut;
+
+  const _TintedPanel({
+    required this.photo,
+    required this.bare,
+    required this.tint,
+    required this.light,
+    required this.soldOut,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final picture = TilePicture(
+      photo,
+      fallback: Center(
+        child: AppIcon(
+          AppGlyph.phone,
+          size: AppSize.control,
+          color: AppHome.halo(colors.textPrimary),
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: AppRadius.panelR,
+      child: ColoredBox(
+        color: AppPalette.fromHex(tint, colors.surfaceMuted),
+        child: SoftGlow(
+          light: light,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (bare || (photo ?? '').isEmpty)
+                Padding(padding: AppHome.panelPhoto, child: picture)
+              else
+                Container(
+                  key: const ValueKey('photo card'),
+                  margin: const EdgeInsets.all(AppSpacing.s12),
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: AppRadius.smallR,
+                  ),
+                  child: picture,
+                ),
+              if (soldOut)
+                Positioned(
+                  left: AppSpacing.s12,
+                  top: AppSpacing.s12,
+                  child: _Tag(
+                    label: 'Sold out',
+                    background: colors.surfaceSelected,
+                    foreground: colors.textTertiary,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

@@ -205,7 +205,7 @@ class _Draft:
                 'item_ids': self._items([{'title': title, 'subtitle': text} for title, text, _point in CHECKS])}),
             ('More from iCON', 'service_links', {
                 'title': 'More from iCON', **plain, 'item_ids': self._items([
-                    {'title': 'Sell your old phone', 'subtitle': "See what's worth before you upgrade.",
+                    {'title': 'Sell your old phone', 'subtitle': "See what it's worth before you upgrade.",
                      'cta_label': 'Check its value', 'image_1920': _picture('tiles/sell_phone.png'),
                      'bg_color': '#17294D', 'bg_color_end': '#0B1430', 'text_color': '#FFFFFF',
                      'action_type': 'screen', 'action_screen': 'sell'},

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
+import 'budget_steps.dart';
+import 'home_heading.dart';
 
 /// Shop by budget: a row of price chips — Under ₹10k, Under ₹15k, Under ₹20k.
 ///
@@ -11,6 +13,8 @@ import '../models/home_layout_model.dart';
 /// a picture and a sub-head for a fact that fits in three words, and the six
 /// pastels were the last colours in the app that answered to nothing in the
 /// palette.
+///
+/// A layout that asks for `steps` gets [BudgetSteps] instead.
 class BudgetGridSection extends StatelessWidget {
   final HomeSectionModel section;
   final ValueChanged<NavActionModel> onAction;
@@ -21,12 +25,45 @@ class BudgetGridSection extends StatelessWidget {
     required this.onAction,
   });
 
+  static NavActionModel _actionOf(Map<String, dynamic> item) =>
+      item['action'] is Map
+      ? NavActionModel.fromJson(item['action'])
+      : NavActionModel(
+          type: 'price_range',
+          minPrice: (item['min_price'] as num?)?.toDouble(),
+          maxPrice: (item['max_price'] as num?)?.toDouble(),
+          title: '${item['title'] ?? ''}'.trim(),
+        );
+
   @override
   Widget build(BuildContext context) {
     final items = section.items;
     if (items.isEmpty) return const SizedBox.shrink();
 
     final cfg = section.config;
+
+    if (cfg.displayStyle == 'steps' && BudgetSteps.fits(items.length)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HomeHeading(section: section, onAction: onAction),
+          BudgetSteps(
+            steps: [
+              for (final item in items)
+                (
+                  words: item['subtitle'] is String
+                      ? (item['subtitle'] as String).trim()
+                      : '',
+                  amount: '${item['title'] ?? ''}'.trim(),
+                  ground: item['bg_color'],
+                  ink: item['text_color'],
+                  onTap: () => onAction(_actionOf(item)),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -53,16 +90,10 @@ class BudgetGridSection extends StatelessWidget {
             itemBuilder: (_, i) {
               final item = items[i];
               final title = '${item['title'] ?? ''}'.trim();
-              final action = item['action'] is Map
-                  ? NavActionModel.fromJson(item['action'])
-                  : NavActionModel(
-                      type: 'price_range',
-                      minPrice: (item['min_price'] as num?)?.toDouble(),
-                      maxPrice: (item['max_price'] as num?)?.toDouble(),
-                      title: title,
-                    );
-
-              return AppFilterChip(label: title, onTap: () => onAction(action));
+              return AppFilterChip(
+                label: title,
+                onTap: () => onAction(_actionOf(item)),
+              );
             },
           ),
         ),

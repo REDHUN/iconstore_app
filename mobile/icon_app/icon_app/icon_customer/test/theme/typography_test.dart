@@ -15,6 +15,7 @@ void main() {
     for (final style in [
       text.price,
       text.priceLarge,
+      text.priceSmall,
       text.priceWas,
       text.displayHero,
     ]) {

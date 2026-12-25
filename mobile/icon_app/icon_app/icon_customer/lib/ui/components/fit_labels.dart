@@ -41,3 +41,24 @@ double labelWidth(
   painter.dispose();
   return width;
 }
+
+/// How many lines [words] take in [width], no more than [max].
+int linesOf(
+  BuildContext context,
+  String words,
+  TextStyle style, {
+  required double width,
+  required int max,
+  TextScaler? scaler,
+}) {
+  if (words.isEmpty) return 0;
+  final painter = TextPainter(
+    text: TextSpan(text: words, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: scaler ?? MediaQuery.textScalerOf(context),
+    maxLines: max,
+  )..layout(maxWidth: width);
+  final lines = painter.computeLineMetrics().length;
+  painter.dispose();
+  return lines;
+}

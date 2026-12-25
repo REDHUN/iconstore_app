@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
+import 'app_glyph.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// The wishlist heart.
@@ -25,7 +26,8 @@ class HeartButton extends StatefulWidget {
   /// in a grid of twelve cards says nothing about which one.
   final String? itemName;
 
-  /// A white disc behind the glyph, for a heart on a photograph.
+  /// A white disc behind the glyph, for a heart on a photograph. Off, it is the
+  /// bare line heart of the design, for a corner the photograph keeps clear.
   final bool onPhoto;
 
   const HeartButton({
@@ -80,12 +82,16 @@ class _HeartButtonState extends State<HeartButton>
       duration: AppMotion.of(context, AppMotion.micro),
       transitionBuilder: (child, animation) =>
           ScaleTransition(scale: animation, child: child),
-      child: Icon(
-        widget.saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-        key: ValueKey(widget.saved),
-        size: AppSize.icon,
-        color: widget.saved ? colors.danger : colors.textSecondary,
-      ),
+      child: widget.onPhoto || widget.saved
+          ? Icon(
+              widget.saved
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              key: ValueKey(widget.saved),
+              size: widget.onPhoto ? AppSize.icon : AppSize.iconLg,
+              color: widget.saved ? colors.danger : colors.textSecondary,
+            )
+          : const AppIcon(AppGlyph.heart, key: ValueKey(false)),
     );
 
     return Semantics(

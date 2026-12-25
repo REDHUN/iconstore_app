@@ -146,9 +146,6 @@ class HeroCarousel extends StatefulWidget {
   static const titleTop =
       AppMasthead.heroGap + AppMasthead.heroCardHeight + AppSpacing.s16;
 
-  static double _buttonHeight(BuildContext context) =>
-      AppMasthead.heroButton * AppMasthead.scaleOf(context);
-
   /// The hero's full height at the text size in [context]. The same for all of
   /// [slides], so a card with no button does not make the page jump.
   static double heightOf(BuildContext context, List<HeroSlide> slides) =>
@@ -160,8 +157,8 @@ class HeroCarousel extends StatefulWidget {
         context.text.bodySmall,
         _subtitleLines(context, slides),
       ) +
-      AppSpacing.s12 +
-      _buttonHeight(context) +
+      AppSpacing.s8 +
+      PillButton.heightOf(context) +
       AppSpacing.s16 +
       AppMasthead.sheetOverlap;
 
@@ -322,9 +319,9 @@ class _HeroCarouselState extends State<HeroCarousel>
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.s12),
+          const SizedBox(height: AppSpacing.s8),
           SizedBox(
-            height: HeroCarousel._buttonHeight(context),
+            height: PillButton.heightOf(context),
             child: Padding(
               padding: AppSpacing.pageH,
               child: Row(
@@ -334,7 +331,7 @@ class _HeroCarouselState extends State<HeroCarousel>
                       alignment: Alignment.centerLeft,
                       child: slide.button == null
                           ? null
-                          : _HeroButton(
+                          : PillButton(
                               label: slide.button!,
                               onTap: () => widget.onAction(slide.action),
                             ),
@@ -479,52 +476,6 @@ class _NoPicture extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _HeroButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _HeroButton({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return AppPressable(
-      onTap: onTap,
-      semanticLabel: label,
-      enforceMinTap: false,
-      child: Container(
-        height: HeroCarousel._buttonHeight(context),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
-        decoration: BoxDecoration(
-          color: colors.actionPrimary,
-          borderRadius: AppRadius.chipR,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.label.copyWith(
-                  color: colors.onActionPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s8),
-            AppIcon(
-              AppGlyph.arrowRight,
-              size: AppSize.iconTab,
-              color: colors.onActionPrimary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Which card is showing and how long it has left. Not a control: at this size

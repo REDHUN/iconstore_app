@@ -5,6 +5,9 @@ import '../../theme/theme.dart';
 
 /// How big a price is drawn.
 enum PriceSize {
+  /// 16 px. Under a tinted home card.
+  small,
+
   /// 19 px. A product card, a list row.
   card,
 
@@ -93,6 +96,7 @@ class PriceBlock extends StatelessWidget {
     final text = context.text;
 
     final priceStyle = switch (size) {
+      PriceSize.small => text.priceSmall,
       PriceSize.card => text.price,
       PriceSize.page => text.priceLarge,
       PriceSize.hero => text.displayHero,
@@ -191,7 +195,21 @@ class PriceBlock extends StatelessWidget {
               amount,
               const SizedBox(height: AppSpacing.s4),
               secondary,
-            ] else
+            ] else if (size == PriceSize.small)
+              // Both at their own width. The small card draws the line a touch
+              // smaller when two long prices will not fit it, so that neither
+              // figure is ever cut.
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  amount,
+                  const SizedBox(width: AppSpacing.s8),
+                  secondary,
+                ],
+              )
+            else
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
