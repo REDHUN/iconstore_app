@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-27 — The app's colours from Odoo
+
+### Added (Odoo, `icon_home_builder` 19.0.1.12.0)
+
+* **App Management → App Theme.** Choose four colours: main, accent, page background and text. Save as many themes as
+  you like and switch one on. A phone beside the colours shows the Store page at once.
+* The page says when words would be hard to read, and refuses a dark page background or a text colour nobody could read.
+* `GET /api/v1/app/theme` gives the app the four colours, or `null`.
+
+### Added (customer app)
+
+* The app works out all its other shades from the four colours and keeps the theme for the next start, also with no
+  internet. With no theme on, it looks as before.
+* Every page follows the theme: Store, the product page, Marketplace and its map, Repair, Sell, the cart, checkout,
+  orders, Account, login, chat, stores and location.
+* With a pale main colour, such as yellow, the buttons are yellow with dark words. Dark blocks, icons and links take a
+  darker shade of it, so that they can still be read.
+* A theme does not change red for errors, green for savings, the dots of a phone's condition, the logo, the opening
+  screens and the drawings.
+
 ## 2026-12-27 — The new Marketplace, list and map
 
 ### Changed (customer app)

@@ -71,6 +71,15 @@ Two fields in `GET /api/v1/home`, for the page that `layout_key` asks for. They 
 - `header_revision` is only to be compared, never read. It changes with every save of the header and when another header, or none, becomes the live one. `GET /api/v1/home/version` sends it too, because the page's own version does not change with the header.
 - `GET /api/v1/home/header/<id>/<key>/picture` and `.../animation` need no login. They answer only while the header is switched on. The key is made from the file, so an address never shows another file and may be kept for a year.
 
+### `GET /api/v1/app/theme`
+Since 19.0.1.12.0. The colours switched on under App Theme. No login. On its own and not in `/home`, because the app may open on Marketplace or Repair.
+
+```json
+{"theme": {"main_color": "#7A1F2B", "accent_color": "#B45309", "page_color": "#FFFBF2", "text_color": "#2A1215"}}
+```
+
+`"theme": null` when none is on. The app asks at each start, when it comes back to the front, and every five minutes. It works out every other shade itself (`lib/theme/app_theme_colors.dart`); the preview in Odoo has the same steps in `static/src/theme_preview/theme_colors.js`, so change both together.
+
 ### What a home section may carry since `icon_home_builder` 19.0.1.6.0
 Everything here is additional. No field was renamed or removed, and an older app ignores what it does not know.
 
@@ -144,6 +153,19 @@ from a real device, and "Recommended for You" cannot know the customer.
 An animation may contain drawn shapes only: no pictures, fonts, web addresses or expressions, at most 60 frames a second and 12 seconds.
 
 `tools/build_app_headers.py` adds three to start with: Plain light, New Year and Winter. It prints what it would do, saves only with `--apply`, always switched off, and never changes one whose name is already there.
+
+### App Theme
+**App Management → App Theme** changes the colours of the whole app. It needs no publishing, and phones follow within five minutes.
+
+1. Press **New** and give it a name, such as "Onam".
+2. Choose the four colours. Click a box, or type a code such as `#7A1F2B` beside it. The phone on the right follows at once.
+3. Read the yellow box, if there is one: it says which words would be hard to read.
+4. Press **Use in the app**. The theme that was on goes off. **Switch off** gives the app its own navy and orange again.
+
+- **Main colour**: buttons and dark blocks. **Accent colour**: small marks. **Page background**: behind the cards, which stay white, so it has to be very light. **Text colour**: names and prices.
+- Every page of the app follows. Red for errors, green for savings, the logo, the opening screens and the drawings do not change.
+- A pale main colour, such as yellow, is for the buttons. Dark blocks, icons and links use a darker shade of it.
+- A header, a banner or a section with colours of its own keeps them.
 
 ### Page settings
 The gear in the studio opens the page's own form, for the things that are not needed every day:

@@ -40,9 +40,10 @@ goes up.
 ### The old names
 
 `IconPalette`, `IconColors`, `IconBrand`, `IconType`, `IconSpace` and
-`LegacyColors` are aliases that point into `lib/theme/`. About eighty files still
-use them. They are **deprecated**: do not add a use. They are constants, so a
-widget reading them cannot follow a change of palette or be drawn on navy.
+`LegacyColors` are aliases that point into `lib/theme/`. They are **deprecated**:
+do not add a use. No screen reads the colours among them any more, because they
+are constants and cannot follow a theme from the shop. For the older widgets
+there are `IconDesign.of(context)` and `context.iconType`, which do.
 
 ---
 
@@ -72,6 +73,32 @@ Green is not a brand colour here. It means money saved or a thing done.
 The tint of a phone card (`card_tint`) and its light (`glow`) come from the
 server. Read a tint with `AppPalette.fromHex(value, fallback)`; without one, use
 `surfaceMuted` and no light.
+
+### The shop's own colours
+
+The shop can choose four colours in Odoo (App Theme): main, accent, page and
+text. `AppThemeColors.of` makes the other roles from them, in the steps our navy
+takes, and moves a shade until words on it can be read. `StoreTheme` asks the
+shop, keeps the answer for the next start, and `AppThemeScope` draws the app in
+it. With no theme the app is `midnightNavyTangerineLight`, exactly.
+
+So a role from `context.colors` follows the shop, and a constant does not. The
+old names of section 1 and `AppPalette` in a screen are constants.
+`success`, `danger` and `warning` never follow: they say something.
+
+A theme can bring a pale main colour or a dark accent, so choose by what you
+draw, not only by the colour. In our own colours each of these is the plain role:
+
+| `context.colors` | For |
+|---|---|
+| `mainBlock`, `blockWell` | a card filled with the main colour that has quiet words, and a disc on it |
+| `mainInk` | the main colour as a line, an icon or a link on the page |
+| `onActionPrimary`, `onAccent`, `wordsOn(ground)` | words on a fill |
+| `markOn(ground)`, `mainOn(ground)`, `inkOn(ground)` | a tick, an icon or a word on a coloured ground |
+
+The page behind the cards is `pageGround`; a card or a sheet that lies on it is
+`surface`, which stays white. The Marketplace's own colours are in
+`context.market`, and the sky of the product page in `AppProduct.sky(colors)`.
 
 ### On navy
 
