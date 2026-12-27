@@ -45,6 +45,32 @@ Returns the currently published layout snapshot hydrated with live prices, stock
 ### `GET /api/v1/home/version`
 Lightweight cache-validation endpoint returning `schema_version`, `layout_version`, `layout_key`, `min_app_version`, `cache_ttl`, `published_date`, and `server_time`.
 
+### The app header
+Two fields in `GET /api/v1/home`, for the page that `layout_key` asks for. They come from **App Header** (section 4), are worked out when the app asks, and are never stored in a published layout.
+
+```json
+"header_revision": "12-20261226153000123456",
+"header": {
+  "id": 12,
+  "style": "light",
+  "top_color": "#D3DFF4",
+  "bottom_color": "#F6F9FE",
+  "text_color": null,
+  "selected_text_color": null,
+  "icon_color": "#7A1020",
+  "highlight_color": null,
+  "image": "https://.../api/v1/home/header/12/<key>/picture",
+  "animation": "https://.../api/v1/home/header/12/<key>/animation",
+  "date_end": "2027-01-04 18:30:00"
+}
+```
+
+- No header on: `"header": null` and `"header_revision": ""`. `image`, `animation` and `date_end` are `null` when there is none, and `animation` also when it is switched off. `date_end` is in UTC.
+- `text_color`, `icon_color` and `highlight_color` (since 19.0.1.9.0) are `null` when the admin left them to the app, which then uses its own colour for the style. `selected_text_color` (since 19.0.1.10.0) is for the open tab and the chosen page; without it they are drawn in `text_color`.
+- The app shows a header with its own words, icons, bell, bag and search field on top. An address or a colour it cannot read gets the app's own instead.
+- `header_revision` is only to be compared, never read. It changes with every save of the header and when another header, or none, becomes the live one. `GET /api/v1/home/version` sends it too, because the page's own version does not change with the header.
+- `GET /api/v1/home/header/<id>/<key>/picture` and `.../animation` need no login. They answer only while the header is switched on. The key is made from the file, so an address never shows another file and may be kept for a year.
+
 ### What a home section may carry since `icon_home_builder` 19.0.1.6.0
 Everything here is additional. No field was renamed or removed, and an older app ignores what it does not know.
 
@@ -101,6 +127,25 @@ the phone.
 The phone is drawn from the same payload the app receives, but it is a drawing: fonts and spacing differ a little
 from a real device, and "Recommended for You" cannot know the customer.
 
+### App Header
+**App Management → App Header** changes the look of the top of the app: colours, a picture, an animation and the days it shows. It is not part of a page, so it needs no publishing. Phones follow within a few minutes. The line under the studio's title says which header is on, and **Change** opens the headers of that page.
+
+**Each page has its own header.** Brand New and iCON Renewed are set apart: open the page in the studio, press **Change**, then **New**, and the header is already set to that page. A header with **Show on: Both** is one header for the two pages, so a change to it shows on both, and the studio says "also on iCON Renewed". Press **Separate for each page** to make two of it, one for each page, with the same look and the same dates. If it was on, both are on.
+
+1. Press **New**, or open one and press **Duplicate**. Either way it starts switched off.
+2. Choose the page, the style and the colours, and add a picture (1236 × 930, up to 1 MB) and an animation (Lottie `.json`, 412 × 262, up to 200 KB) if you like. The phone on the right follows as you type.
+   **Text colour**, **Selected text colour**, **Icon colour** and **Highlight colour** start as the app's own colours. Click a box to choose another; **Use the app's own colour** goes back. They change the names, the name of the open tab and the chosen page, the logo and icons, and the icon of the open tab with the line under the chosen page.
+3. Read the yellow box, if there is one. It warns and does not stop you. A file the app could not show is refused when you save.
+4. Set the dates, or leave them empty for every day.
+5. Press **Use in the app**. **Switch off** takes it down at once.
+
+**When more than one is on for a page**, one with dates that is running now is shown before one without dates. After that, a page's own header goes before one for both pages. If two are still equal, the one that started last is shown, then the newest.
+
+An animation may contain drawn shapes only: no pictures, fonts, web addresses or expressions, at most 60 frames a second and 12 seconds.
+
+`tools/build_app_headers.py` adds three to start with: Plain light, New Year and Winter. It prints what it would do, saves only with `--apply`, always switched off, and never changes one whose name is already there.
+
+### Page settings
 The gear in the studio opens the page's own form, for the things that are not needed every day:
 - **Earlier versions**: click **Restore** to go back to an earlier version, without affecting orders, inventory, or
   catalog data. Restore **publishes** that version and **deletes** every section it does not contain, including

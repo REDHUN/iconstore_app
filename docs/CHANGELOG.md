@@ -1,5 +1,326 @@
 # Changelog
 
+## 2026-12-27 — The new Marketplace, list and map
+
+### Changed (customer app)
+
+* The Marketplace wears the shop's header. The tabs, the title, the search and the filters scroll away with the list,
+  and a white bar with the search and the filters comes when you scroll down.
+* New filter buttons: Price, Brand, Bill + Box and iCON inspected. A cross on a button removes that filter. The number
+  on the filter button counts the filters that are on; the order of the list is not counted any more.
+* New card: a larger photo, the condition with a coloured dot, the price first, the papers in green. It is also used in
+  "Your ads" and in Saved. A catalogue picture is shown whole; a seller's photo fills the area.
+* "Sell your phone here" stands after the fourth phone, and "Buy safely" at the end.
+* The map has softer colours, pins with the phone's photo and price, and one pin for phones that are too close to each
+  other. All phones of the map are in a row of cards at the bottom. Swipe a card and the map goes to its pin; tap a pin
+  and its card comes.
+* The map opens so that the chosen distance fits, and goes to a new place when you choose one.
+* "Search this area" comes only after you move the map yourself.
+* The map can not be tilted any more, because pins that stand apart would then lie on each other.
+
+### Fixed (customer app)
+
+* Google's name on the map was covered. It is free now, as Google asks.
+* Two filters pressed quickly one after the other could show every phone twice.
+* Coming back from a phone keeps your place in the list.
+* With no internet the list and the map no longer say that there are 0 phones.
+
+## 2026-12-27 — No heart on the shop's product cards
+
+### Removed (customer app)
+
+* The heart on the product cards of the Store tab and of the "All phones" list. It never saved anything: a marked phone
+  was forgotten when the page closed. The heart in the Marketplace stays, because it fills the Saved list.
+* The preview in Home Page Studio does not draw it either.
+
+### Changed (customer app)
+
+* On the coloured cards the phone is now in the middle of its panel. It used to sit lower, to leave room for the heart.
+
+## 2026-12-27 — The new app logo and app icon
+
+### Changed (customer app)
+
+* `assets/branding/icon_logo.png` is the clean logo, three times larger as a file. It is the same size on the screen.
+* The app has a new icon on Android and iPhone. On Android 8 and later the phone cuts it to its own shape, and from
+  Android 13 it can be shown in one colour.
+* The app is called "iCON" on the iPhone too. It was "Icon Customer". The app's id is the same.
+
+## 2026-12-27 — A tool that adds test ads to the Marketplace
+
+### Added
+
+* `tools/add_test_ads.py` adds 16 made-up ads by four sellers called "Test Seller", 12 of them within 25 km of
+  Alappuzha. Each says that it is a test and not for sale, has a phone number of zeros, and is not marked as inspected.
+  It prints first and saves only with `--apply`. Run it with `--remove --apply` before the shop opens.
+
+## 2026-12-27 — Lists show the phones of the tab that is open
+
+### Fixed
+
+* After opening iCON Renewed and going back to Brand New, "All phones", the other lists and the search went on showing
+  renewed phones, and the other way round. They now follow the tab that is open.
+
+## 2026-12-27 — What is out of stock, on the product page
+
+### Changed
+
+* A colour that is out of stock has a dark photo with "Out of stock" across it. Before, the photo was faded with a thin
+  line through it.
+* A storage, condition or other option shows its price under a thin line, with the saving and the struck MRP above it,
+  or "Out of stock" in red. The chosen option says so as well.
+* The saving on an option is measured against the one MRP the phone has, as the large price is. An option that costs as
+  much as that MRP or more shows only its price.
+* The page says "Out of stock" everywhere. An option that is out of stock can still be tapped.
+
+## 2026-12-27 — A header for Brand New and a header for iCON Renewed
+
+### Added
+
+* **Change** in Home Page Studio opens the headers of the page that is open, and a new one is already set to that page.
+  **App Header** in the menu lists all of them by page.
+* **Separate for each page** makes two headers from one that is for both pages, with the same look, files and dates.
+  They are on if it was on.
+* The studio says when the header of a page is also on the other page.
+
+### Changed
+
+* A page's own header now goes before one for both pages. Before, the newest was shown. One with dates that is running
+  still goes before one without. What the app is sent has not changed, and the app needs no update.
+
+### Fixed
+
+* A starter section that staff had deleted came back in the draft of the page at every update of the module. It now
+  stays deleted.
+
+## 2026-12-27 — A tool that adds sections to the iCON Renewed page
+
+### Added
+
+* `tools/build_renewed_page.py` adds eight sections to the draft of the iCON Renewed page: the hero, the trust row, Shop
+  by Brand, the 15 checks, Shop by Budget, Under ₹45,000, Renewed iPhones and More from iCON. It prints first, saves
+  only with `--apply`, never publishes, and leaves the section that is there in its place.
+* Its tiles open seven new lists of refurbished phones only. The app also shows brand new phones when a tile opens a
+  brand or a price range.
+* The warranty and the number of checks are read from the shop. The present section promised 12 months of warranty while
+  every refurbished phone had 6; its text is corrected in the draft.
+
+## 2026-12-27 — A tool that adds refurbished phones
+
+### Added
+
+* `tools/add_refurbished_phones.py` adds refurbished phones from `tools/refurbished_phones/phones.json`: iPhone 12, 13,
+  13 Pro, 14, 14 Pro, 15, 15 Pro, 16 and 16 Pro, Galaxy S23 and S23 Ultra, 507 variants by condition, storage and
+  colour. It only prints unless `--apply` is given, and leaves alone a model that already has a refurbished phone.
+* Prices follow what Cashify asked for the same phones on that day. Odoo adds one amount for the condition and one for
+  the storage, so a price can differ from Cashify's by up to 500 rupees. No stock is added.
+* `tools/add_specifications.py` also fills in the launch price and specifications of these phones.
+* The pictures are the makers' own, as WebP with a transparent background. Permission to use them is still to be
+  confirmed.
+* `tools/add_test_stock.py` also covers refurbished phones: the unit gets the grade of its variant, no battery health,
+  and a pending quality check, so Odoo refuses to ship it.
+
+### Fixed
+
+* The product page asked Cloudflare for the photo of every variant only to see whether there was one. A phone with 60
+  variants took 11 seconds to open; it now takes well under one.
+
+## 2026-12-26 — Exchange prices, and a message when there are none
+
+### Added
+
+* `tools/add_exchange_prices.py` adds storage sizes with a **Max Buyback Price** for 39 popular phones, from
+  `tools/exchange_prices.json`. It prints first and saves only with `--apply`. A price that staff typed stays.
+
+### Changed (customer app)
+
+* The exchange, sell and repair pages say "Not available right now" when the shop has no brand to offer, instead of
+  leaving a gap. "Try again" asks the shop again.
+* A condition question with two long answers, such as "Yes, valid bill available" and "No", shows them as two rows. In
+  the small Yes / No switch the long one was shrunk until it could not be read.
+* The label of the main button gets slightly smaller when it does not fit, instead of losing its end.
+
+## 2026-12-26 — Larger phones on the product cards
+
+### Changed (customer app)
+
+* The phone is drawn larger on every product card: the home page, the flash sale, the best sellers, "More phones to look
+  at", search and the product list. Cards in the product list are 50 taller to make room.
+* This is for photos with a transparent background, which have clear room round the phone in the file. A photo with a
+  background of its own keeps its margin, or gets a little more room.
+* The heart in the product list is no longer cut off at the edge.
+* The logos in **Shop by Brand** are twice as large, in the same circles.
+
+## 2026-12-26 — New welcome screens
+
+### Changed (customer app)
+
+* The four welcome screens have new pictures under the pale blue sky of the splash, and the words on a white panel. The
+  words themselves are the same, and so are Skip, Next, Get started and swiping.
+* The people come in from the side and the small things float a little. With reduced motion nothing moves.
+* On short phones and with large text the pictures get smaller. Sideways they are on the left and the panel on the right.
+* The welcome screens are shown once again, not at every start. A line in `lib/core/app_prefs.dart` had them always on
+  since 2026-12-08.
+* The label of a navy button no longer runs over the button at the very largest text sizes.
+
+### Removed (customer app)
+
+* `assets/illustrations/onboarding_scenes/`, the green pictures.
+
+## 2026-12-26 — A new splash screen
+
+### Changed (customer app)
+
+* The logo draws itself under a pale blue sky, with STORE under it and "Buy · Sell · Repair" at the foot. It plays once
+  and rests. The splash still lasts 1.8 seconds, and a thin orange line still shows when the app takes long to start.
+* The phone's own first screen has the same colour as the splash, also at night. Android 12 and newer no longer show the
+  app's icon before it, so only one logo is seen.
+* With reduced motion, or when the animation cannot be read, the finished logo is shown.
+
+### Removed (customer app)
+
+* `assets/gif/splash_screen.gif` and its folder.
+
+## 2026-12-26 — A light product page
+
+### Changed (customer app)
+
+* The phone stands on light sky blue instead of navy, with dark clock and signal. Back, share, heart and bag are in
+  white circles. The bar turns white with the phone's name when the page is scrolled.
+* The small photos under the phone are larger, on white, with an orange ring round the one on show.
+* Colours with photos are one row that slides, on taller tiles tinted with the colour. The name of the chosen one is
+  beside **Colour**, and the row comes before **Storage**. Without photos the round swatches stay.
+* **Storage** and the other choices show the whole price with that choice, instead of "Base price" or "+₹2,400".
+* The exchange card is light peach.
+
+### Unchanged
+
+* Prices, stock, the bag, "Notify me" and the exchange itself. The exchange pages stay navy. Nothing changed in Odoo.
+
+## 2026-12-26 — A colour for the selected name in the app header (`icon_home_builder` 19.0.1.10.0)
+
+### Added
+
+* **App Header** has **Selected text colour**: the name of the open tab, such as Store, and of the chosen page, such as
+  Brand New. Left empty, it is the same as **Text colour**. `/api/v1/home` sends it as `selected_text_color`, or `null`.
+
+## 2026-12-26 — Text and icon colours of the app header (`icon_home_builder` 19.0.1.9.0)
+
+### Added
+
+* **App Header** has three more colours, each optional: **Text colour** (the names), **Icon colour** (the logo, bell,
+  bag and icons) and **Highlight colour** (the icon of the open tab and the line under the chosen page). Until one is
+  chosen, and after **Use the app's own colour**, the app uses its own.
+* The phone on the form follows them, and the yellow box warns when one would be hard to see.
+* `/api/v1/home` sends `text_color`, `icon_color` and `highlight_color` inside `header`, or `null`.
+* The customer app draws them. Older app versions ignore them.
+
+## 2026-12-26 — The app draws the header chosen in Odoo
+
+### Added (customer app)
+
+* The top of the home page wears the colours, picture, animation and style of the header that is on in **App Header**.
+  A light header has dark words and icons, and dark clock and signal. Marketplace and Repair wear the same one, without
+  the animation.
+* Brand New and iCON Renewed can each have their own, and fade from one to the other. A page that has never been
+  published wears its header too.
+* A header switched on in Odoo shows after a pull down, and by itself within about five minutes. One that is over goes
+  by itself, also without internet. The picture and the animation are kept on the phone.
+* A picture or an animation that is missing, broken or too large is left out, and the rest of the header is drawn.
+
+### Unchanged
+
+* With no header on, and with an older server, the app looks exactly as it did. The product page and the exchange pages
+  stay navy.
+
+## 2026-12-26 — The app header is chosen in Odoo (`icon_home_builder` 19.0.1.8.0)
+
+### Added
+
+* **App Header**, next to Home Page Studio (managers only): the top of the app can have its own colours, picture,
+  Lottie animation, light or dark style, and dates, for Brand New, iCON Renewed or both. A new header is off until
+  somebody presses **Use in the app**. It is not part of a page and needs no publishing.
+* The form shows the header on a phone while it is being changed, refuses files the app could not show, and warns
+  when names would be hard to read or two headers share the same dates.
+* `/api/v1/home` sends `header` and `header_revision`, and `/api/v1/home/version` sends `header_revision`. With no
+  header on they are `null` and `""`. The app draws the header from a later app version on; today's ignores it.
+* Home Page Studio says which header is on, and every phone preview draws it.
+* `tools/build_app_headers.py` adds three to start with, switched off: Plain light, New Year and Winter.
+
+### Changed
+
+* The phone previews in Odoo have the solid blue header the app has now.
+
+## 2026-12-26 — Colours shown as photos
+
+### Changed (customer app)
+
+* On a product page each colour is now a small photo of the phone in that colour, four in a row, with its name under it.
+  The photo is the first one attached to a variant in that colour.
+* A colour without a photo keeps its coloured circle, and a phone with no colour photos looks as it did before.
+* A sold-out colour is a faded photo with a line through it, and can still be tapped.
+
+## 2026-12-26 — A blue home header
+
+### Changed (customer app)
+
+* The open tab and the panel under it are a solid blue on a near-black top, as in the design. They were glass, which
+  took the colour of the hero photo behind it: behind a grey or copper phone the header turned grey.
+* The tab icons are lightly tinted inside, and the open tab's icon is a softer orange.
+* Marketplace and Repair have the same near-black behind their tabs.
+
+## 2026-12-26 — Launch prices and specifications
+
+### Added
+
+* `tools/add_specifications.py` fills in the launch price and up to 17 specifications of the 18 phones in the shop,
+  from `tools/new_phones/specifications.json`, which names the page behind each launch price and specification. It
+  only prints unless `--apply` is given, fills in only what is empty, and says where a figure typed by staff differs.
+
+### Fixed (customer app)
+
+* A camera of 10.8 megapixels is shown whole in the product page's highlights.
+
+## 2026-12-26 — 17 brand new phones
+
+### Added
+
+* `tools/add_new_phones.py` adds brand new phones from `tools/new_phones/phones.json`: 17 phones released since
+  2024 from Apple, Samsung, Motorola and Google, 105 variants by storage and colour, with no Condition. It only
+  prints unless `--apply` is given, and leaves alone a model that already has a brand new phone.
+* Prices are those on the makers' own Indian shops on that day. No stock is added.
+* The pictures are the makers' own, as WebP with a transparent background. Permission to use them is still to be
+  confirmed.
+
+## 2026-12-26 — Bigger, sharper photos on the product page
+
+`icon_mobile_api` 19.0.1.8.1.
+
+### Added
+
+* `large` on every photo in `gallery` of `/shop/products/<id>`: the same photo at 1024 pixels. `url` and
+  `images` are as before.
+
+### Changed (customer app)
+
+* The product page has no moving light behind the phone, and shows the photo about 40% larger.
+* Small photos under it take the place of the "2 / 3" counter. Tap one to go to it.
+* Colour circles have a soft finish and an edge in their own colour. A sold-out one is slightly faded with one
+  thin line, in place of the double line.
+
+## 2026-12-26 — Adding a phone to stock by hand
+
+`icon_refurb` 19.0.1.6.1, `icon_admin` 19.0.1.2.1.
+
+### Fixed
+
+* On the page behind *Quantity On Hand*, a new row is no longer saved before its IMEI is chosen. It used to
+  save as soon as the user clicked outside it, and stock then locked the empty IMEI box. A row that was
+  already saved without an IMEI can now be given one, and takes no quantity until it has.
+* The same page has its *New* button when the phone was opened from *Store Phones*.
+* *Device Units (IMEI)* no longer shows *Pending* on new phones, and its *QC Pending* filter leaves them out.
+  Only refurbished phones are checked. A failed unit still says so, whatever its type.
+
 ## 2026-12-25 — Back end for the new app design
 
 Additions only: no API field was renamed or removed, and layouts without the new settings are served as

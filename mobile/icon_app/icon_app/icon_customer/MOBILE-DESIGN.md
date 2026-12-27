@@ -348,7 +348,7 @@ Worth recording so a later pass does not "fix" it:
 
 ## 7. Checks before shipping a screen
 
-1. The four commands in `docs/design_system.md` section 10 pass.
+1. The four commands in `docs/design_system.md` section 11 pass.
 2. Gutter is `AppSpacing.page`; gaps come from the 4 dp scale.
 3. Text styles come from `context.text`. No ad-hoc `fontSize`.
 4. Colours come from `context.colors`. No raw values outside `lib/theme/`.

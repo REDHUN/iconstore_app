@@ -7,8 +7,8 @@ Written for Flutter developers working in `icon_customer`.
 
 > The redesign of December 2026 changed the app from green and lime to navy and
 > orange, and added the soft lights and three small icon animations as Lottie
-> files (`assets/lottie/`, drawn by `SoftGlow` and `MotionGlyphButton`). New code
-> takes its durations from `AppMotion` in `lib/theme/`. The illustrations
+> files (`assets/lottie/`, drawn by `SoftGlow` and `MotionGlyphButton`). The
+> splash is one too: see §5. New code takes its durations from `AppMotion` in `lib/theme/`. The illustrations
 > described below have **not** been redrawn: they are still green and lime.
 
 ---
@@ -22,7 +22,8 @@ Written for Flutter developers working in `icon_customer`.
 | Illustration source (generator) | `tool/generate_illustrations.py` |
 | Illustration output (SVG) | `assets/illustrations/`, `assets/branding/` |
 | Reusable animated widgets | `lib/common/widgets/animations/` |
-| Splash + onboarding | `lib/screens/onboarding/` |
+| Splash | `lib/screens/splash/`, measurements in `lib/theme/app_splash.dart` |
+| Onboarding | `lib/screens/onboarding/`, measurements and movement in `lib/theme/app_welcome.dart` |
 | Onboarding completion flag | `AppPrefs` in `lib/core/app_prefs.dart` |
 
 Only one new dependency was added: `flutter_svg`. Everything that moves is a
@@ -213,19 +214,63 @@ For something smaller — a sheet, a dialog — use `SuccessPulse`.
 
 ## 5. Splash and onboarding
 
-`SplashScreen` plays a ~1.3 s sequence (symbol pops → settles → wordmark fades
-in → lime highlight wipes out) and calls `onFinished` only when **both** the
-animation has played and `ready` is true. `_Launcher` in `main.dart` holds it
-there until `AuthState` has restored the session and the onboarding flag has
-been read, so there is never a flash of the wrong screen and the splash never
-pads the launch.
+`SplashScreen` lasts 1.8 s and calls `onFinished` only when **both** that time
+is over and `ready` is true. `_LauncherView` in `main.dart` holds it there until
+`AuthState` has restored the session and the onboarding flag has been read, so
+there is never a flash of the wrong screen.
 
-Onboarding is four scenes in a `PageView` with swipe, Skip, Next and Get
+| From | What happens |
+|---|---|
+| 0 | The plain ground, `AppSplash.ground`. The sky fades in over 300 ms |
+| 0 – 1.8 s | The logo draws itself once, then rests: `assets/lottie/splash_logo.json` |
+| 1.45 s | "Buy · Sell · Repair" fades in over 400 ms |
+| 1.8 s | The app opens, if it is ready |
+| 2.5 s | If it is not, a thin moving line shows until it is |
+
+- The logo's file is read when the splash opens. If it is ready late, the logo
+  comes in where it would have been by then; the splash does not get longer.
+- With reduced motion, and when the file cannot be read, the splash shows
+  `assets/branding/splash_logo_still.png`.
+- The word STORE is part of the animation and of the still logo.
+- The phone draws a plain screen of its own before the first of ours. Its colour
+  is written in `android/app/src/main/res/values/colors.xml` and in
+  `ios/Runner/Base.lproj/LaunchScreen.storyboard`. **Change `splashGround` and
+  you must change both**, or the change of screen is seen as a flash.
+- Android 12 and newer would show the app's icon there. `values-v31` and
+  `values-night-v31` leave it out, so that only one logo is seen.
+
+Onboarding is four pages in a `PageView` with swipe, Skip, Next and Get
 started. Completion is stored by `AppPrefs.setOnboardingComplete()` under
 `onboarding_complete_v1`.
 
-- **To change the copy or the compositions**: `_scenes` at the top of
-  `onboarding_screen.dart`.
+The sky, the round background, the logo, the white panel, the dots and the
+button stand still. Only the pictures and the words change. A page undoes the
+sliding of the pager, and moves its own parts by how far it is from the open
+page (`_pager.page`), so they follow the finger and also work with Next:
+
+| Part | Comes in | Gone at |
+|---|---|---|
+| Person | 150 from the side | 0.8 of a page |
+| Words | 28 from the side | 0.45, so two headings are never read together |
+| Small things | 14 from below | 0.18, which is about 240 ms after Next |
+
+- Small things float 4 up and 4 down, each in its own time and from its own
+  start. Only on the open page, and not while the app is in the background.
+- With reduced motion nothing floats or slides: a page is there or it is not.
+- `WelcomeLayout` puts everything in its place, from the bottom up: the button,
+  the dots, the words, and then the pictures in the room that is left under the
+  logo. The round background and the pictures always have one scale, 1.5 at the
+  most. The panel is as high as the longest of the four texts needs. When the
+  pictures would get too small, the words scroll instead.
+- On a screen that is wider than high, the pictures are on the left and the
+  panel on the right.
+- The heading keeps its two lines. With very large type it grows only as far as
+  they fit; the text under it grows all the way.
+- The pictures are `assets/illustrations/welcome/*.webp`. They are read at the
+  size they are shown: those of page 1 while the splash plays, and those of the
+  next page while the one before it is open. One that cannot be read is left out.
+- **To change the words**: `onboarding_scenes.dart`.
+- **To move a picture or change its float**: `AppWelcome.pages`.
 - **To show onboarding again to existing users**: bump the key suffix in
   `AppPrefs` (`onboarding_complete_v2`).
 - **To test it locally**: uninstall the app, or clear its app data.
@@ -268,7 +313,7 @@ confirmation picks it up.
 
 ```bash
 flutter analyze        # expect the 11 pre-existing style infos, no errors
-flutter test           # 28 tests, including test/motion_test.dart
+flutter test
 python tool/generate_illustrations.py   # regenerate assets
 ```
 
@@ -286,9 +331,8 @@ print("ok")
 PY
 ```
 
-`test/motion_test.dart` covers the splash hand-off (both branches), the four
-onboarding scenes, all eleven empty states, the confirmation screen, the tick
-painter, the favourite toggle, the cart badge and the stagger's timer hygiene.
+`test/screens/splash/splash_screen_test.dart` covers the splash, and
+`test/screens/onboarding/onboarding_screen_test.dart` the welcome screens.
 
 ---
 
