@@ -27,7 +27,7 @@
         <field name="name">icon.repair.booking.kanban</field>
         <field name="model">icon.repair.booking</field>
         <field name="arch" type="xml">
-            <kanban default_group_by="state" class="o_kanban_small_column" quick_create="false" sample="1">
+            <kanban default_group_by="state" records_draggable="false" class="o_kanban_small_column" quick_create="false" sample="1">
                 <field name="currency_id"/>
                 <templates>
                     <t t-name="card">
@@ -70,9 +70,9 @@
                 <header>
                     <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'booked'"/>
                     <button name="action_start" type="object" string="Start Repair" class="btn-primary" invisible="state != 'confirmed'"/>
-                    <button name="action_create_sale_order" type="object" string="Create Quotation"
+                    <button name="action_create_sale_order" type="object" groups="sales_team.group_sale_salesman" string="Create Quotation"
                             invisible="sale_order_id or state in ('cancel', 'done')"/>
-                    <button name="action_create_repair_order" type="object" string="Create Repair Order"
+                    <button name="action_create_repair_order" type="object" groups="stock.group_stock_user" string="Create Repair Order"
                             invisible="repair_order_id or state in ('cancel', 'done')"
                             help="Create a standard Repair order to consume spare parts from inventory"/>
                     <button name="action_ready" type="object" string="Mark Ready" class="btn-primary" invisible="state != 'in_progress'"/>
@@ -83,11 +83,11 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_sale_order" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        <button name="action_view_sale_order" type="object" groups="sales_team.group_sale_salesman" class="oe_stat_button" icon="fa-file-text-o"
                                 invisible="not sale_order_id">
                             <div class="o_stat_info"><span class="o_stat_text">Quotation</span></div>
                         </button>
-                        <button name="action_view_repair_order" type="object" class="oe_stat_button" icon="fa-wrench"
+                        <button name="action_view_repair_order" type="object" groups="stock.group_stock_user" class="oe_stat_button" icon="fa-wrench"
                                 invisible="not repair_order_id">
                             <div class="o_stat_info"><span class="o_stat_text">Repair Order</span></div>
                         </button>
@@ -102,7 +102,7 @@
                             <field name="source"/>
                         </group>
                         <group string="Customer">
-                            <field name="partner_id"/>
+                            <field name="partner_id" readonly="state not in ('booked', 'confirmed')"/>
                             <field name="phone" widget="phone"/>
                             <field name="email" widget="email"/>
                         </group>

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../theme/theme.dart';
 import '../market_view_model.dart';
 
 Future<void> showSavedSearchesSheet(
@@ -11,7 +11,7 @@ Future<void> showSavedSearchesSheet(
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.white,
+    backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
@@ -77,7 +77,12 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          12,
+          AppSpacing.page,
+          20,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,24 +92,27 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: context.colors.borderHairline,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Saved search alerts',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.colors.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Get notified when a matching phone is posted or drops in price.',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(
+                fontSize: 13,
+                color: context.colors.textSecondary,
+              ),
             ),
             const SizedBox(height: 14),
             if (_loading)
@@ -118,22 +126,22 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
                 child: Text(
                   '$_error',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.error),
+                  style: TextStyle(color: context.colors.danger),
                 ),
               )
             else if (_items.isEmpty)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.fill,
+                  color: context.colors.surfaceMuted,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Text(
+                child: Text(
                   'No saved alerts yet. Search or apply filters, then tap "Save alert".',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
               )
@@ -148,23 +156,23 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
                     final s = Map<String, dynamic>.from(_items[i] as Map);
                     final id = s['id'] as int;
                     return Material(
-                      color: AppColors.white,
+                      color: context.colors.surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
-                        side: const BorderSide(color: AppColors.border),
+                        side: BorderSide(color: context.colors.borderHairline),
                       ),
                       child: ListTile(
                         leading: Container(
                           width: 36,
                           height: 36,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primarySoft,
+                          decoration: BoxDecoration(
+                            color: context.colors.surfaceSelected,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.notifications_active_outlined,
                             size: 18,
-                            color: AppColors.primary,
+                            color: context.colors.mainInk,
                           ),
                         ),
                         title: Text(
@@ -177,10 +185,15 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
                           ),
                         ),
                         trailing: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline_rounded,
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
+                          // Named for the search it deletes: a screen reader
+                          // moving down this list would otherwise hear
+                          // "Delete" six times with nothing to tell them apart.
+                          tooltip: 'Delete saved search ${s['name'] ?? ''}'
+                              .trim(),
                           onPressed: () => _delete(id),
                         ),
                         onTap: () async {

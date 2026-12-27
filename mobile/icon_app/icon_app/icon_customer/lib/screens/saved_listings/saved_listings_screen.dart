@@ -4,13 +4,13 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/marketplace_widgets.dart';
-import '../../common/widgets/shimmer.dart';
 import '../../core/design.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
 import '../listing_details/listing_details_screen.dart';
 import '../login/login_screen.dart';
 import '../market/market_view_model.dart';
+import '../../theme/app_spacing.dart';
 
 /// The shortlist of ads the user tapped the heart on.
 ///
@@ -68,7 +68,7 @@ class _SavedListingsView extends StatelessWidget {
                       },
                     )
                   : vm.loading && vm.items.isEmpty
-                  ? const ShimmerMarketGrid()
+                  ? const SingleChildScrollView(child: ListingCardsLoading())
                   : vm.error != null && vm.items.isEmpty
                   ? ErrorView(vm.error!, onRetry: vm.load)
                   : vm.items.isEmpty
@@ -82,35 +82,39 @@ class _SavedListingsView extends StatelessWidget {
                     )
                   : RefreshIndicator(
                       onRefresh: vm.load,
-                      child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: IconSpace.grid,
-                              crossAxisSpacing: IconSpace.grid,
-                              mainAxisExtent: ListingCard.gridExtent,
-                            ),
-                        itemCount: vm.items.length,
-                        itemBuilder: (_, i) {
-                          final item = Map<String, dynamic>.from(
-                            vm.items[i] as Map,
-                          );
-                          return ListingCard(
-                            listing: item,
-                            onTap: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ListingScreen(
-                                    listingId: item['id'] as int,
+                      child: LayoutBuilder(
+                        builder: (context, box) => GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.page,
+                            8,
+                            AppSpacing.page,
+                            24,
+                          ),
+                          gridDelegate: listingGrid(
+                            context,
+                            box.maxWidth - AppSpacing.page * 2,
+                          ),
+                          itemCount: vm.items.length,
+                          itemBuilder: (_, i) {
+                            final item = Map<String, dynamic>.from(
+                              vm.items[i] as Map,
+                            );
+                            return ListingCard(
+                              listing: item,
+                              onTap: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ListingScreen(
+                                      listingId: item['id'] as int,
+                                    ),
                                   ),
-                                ),
-                              );
-                              vm.load();
-                            },
-                          );
-                        },
+                                );
+                                vm.load();
+                              },
+                            );
+                          },
+                        ),
                       ),
                     ),
             ),

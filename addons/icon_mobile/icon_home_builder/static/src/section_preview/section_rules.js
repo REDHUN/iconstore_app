@@ -26,8 +26,6 @@ export const FAMILIES = {
     product_carousel: "cards",
     compact_product_carousel: "cards",
     recommended_products: "cards",
-    recently_viewed: "cards",
-    compact_recently_viewed: "cards",
     countdown_sale: "cards",
     video_carousel: "cards",
     product_grid: "grid",
@@ -40,7 +38,20 @@ export const FAMILIES = {
     featured_product: "featured",
     trust_benefits: "trust",
     trust_indicators: "trust",
+    quality_checks: "checks",
+    service_links: "services",
     spacer_divider: "spacer",
+};
+
+/**
+ * The families a `display_style` turns a type into. These are the styles in
+ * `home_constants.DISPLAY_STYLES`, which refuses to save any other.
+ */
+export const STYLE_FAMILIES = {
+    banner_carousel: { hero_card: "hero" },
+    brand_grid: { rail: "logos" },
+    budget_grid: { steps: "steps" },
+    mixed_category_grid: { feature: "feature" },
 };
 
 /**
@@ -52,7 +63,14 @@ export const FAMILIES = {
  * and warning about empty Items for them is simply wrong -- see
  * `ALTERNATIVE_SOURCE` below.
  */
-export const NEEDS_ITEMS = ["budget_grid", "video_carousel", "trust_benefits", "trust_indicators"];
+export const NEEDS_ITEMS = [
+    "budget_grid",
+    "video_carousel",
+    "trust_benefits",
+    "trust_indicators",
+    "quality_checks",
+    "service_links",
+];
 
 /**
  * Types that take their content from somewhere other than Items, and the
@@ -90,11 +108,93 @@ export const NEEDS_PRODUCTS = [
     "ranked_product_list",
 ];
 
-const FALLBACK_BG = "#F4F2EF";
-const FALLBACK_FG = "#1A1A18";
+const FALLBACK_BG = "#FFFFFF";
+const FALLBACK_FG = "#111C36";
+
+/**
+ * The kinds as somebody building a page thinks of them, not as the app does.
+ *
+ * Twenty-odd names in one flat list have to be read through every time. Five
+ * questions -- phones, pictures, ways to browse, trust, spacing -- are answered
+ * at a glance, and the icon is what a row in the studio is recognised by.
+ */
+export const KIND_GROUPS = [
+    { key: "phones", label: _t("Phones") },
+    { key: "pictures", label: _t("Banners and offers") },
+    { key: "browse", label: _t("Ways to browse") },
+    { key: "trust", label: _t("Trust and services") },
+    { key: "page", label: _t("Messages and spacing") },
+];
+
+export const KIND_LOOKS = {
+    product_carousel: { group: "phones", icon: "fa-mobile" },
+    compact_product_carousel: { group: "phones", icon: "fa-ellipsis-h" },
+    product_grid: { group: "phones", icon: "fa-th-large" },
+    ranked_product_list: { group: "phones", icon: "fa-trophy" },
+    recommended_products: { group: "phones", icon: "fa-magic" },
+    featured_product: { group: "phones", icon: "fa-star" },
+    editorial_featured_collection: { group: "phones", icon: "fa-heart" },
+    video_carousel: { group: "phones", icon: "fa-play" },
+    banner_carousel: { group: "pictures", icon: "fa-picture-o" },
+    large_promo_banner: { group: "pictures", icon: "fa-bullhorn" },
+    promotional_strip: { group: "pictures", icon: "fa-tag" },
+    countdown_sale: { group: "pictures", icon: "fa-bolt" },
+    mixed_category_grid: { group: "browse", icon: "fa-th" },
+    brand_grid: { group: "browse", icon: "fa-apple" },
+    budget_grid: { group: "browse", icon: "fa-inr" },
+    condition_grid: { group: "browse", icon: "fa-exchange" },
+    trust_benefits: { group: "trust", icon: "fa-shield" },
+    trust_indicators: { group: "trust", icon: "fa-check" },
+    quality_checks: { group: "trust", icon: "fa-check-square-o" },
+    service_links: { group: "trust", icon: "fa-wrench" },
+    announcement_strip: { group: "page", icon: "fa-info" },
+    search_bar: { group: "page", icon: "fa-search" },
+    spacer_divider: { group: "page", icon: "fa-arrows-v" },
+};
+
+/** Never empty: a kind this file has not heard of still gets a row. */
+export function kindLook(type) {
+    return KIND_LOOKS[type] || { group: "page", icon: "fa-square-o" };
+}
+
+/** Which of the app's two home pages a payload fills. */
+export function isRenewedPage(payload) {
+    const types = payload?.phone_types || [];
+    return types.length === 1 && types[0] === "refurbished";
+}
+
+/**
+ * The saving the app prints on a card, or 0 for none.
+ *
+ * `new_price` is the list price and `price` is what the customer pays, so a
+ * saving exists only when the former is the larger. Rounded as the app does.
+ */
+export function savingPercent(product) {
+    const was = Number(product.new_price || 0);
+    const now = Number(product.price || 0);
+    return was > now && was ? Math.round(((was - now) / was) * 100) : 0;
+}
+
+/** Prices, in the format the app shows them. */
+export function rupees(value) {
+    if (value === null || value === undefined) {
+        return "";
+    }
+    return "₹" + Number(value).toLocaleString("en-IN");
+}
+
+/** The chosen display style, or "" -- also while the JSON is half typed. */
+export function displayStyle(data) {
+    try {
+        return JSON.parse(data.config_json || "{}")?.display_style || "";
+    } catch {
+        return "";
+    }
+}
 
 export function family(data) {
-    return FAMILIES[data.section_type] || "cards";
+    const styled = STYLE_FAMILIES[data.section_type]?.[displayStyle(data)];
+    return styled || FAMILIES[data.section_type] || "cards";
 }
 
 /**
@@ -171,18 +271,39 @@ export function headerVisible(data) {
     return Boolean(data.show_header && String(data.title || "").trim());
 }
 
+/** Kinds whose link opens the full list of phones when nothing else is set. */
+const OPENS_ALL_PHONES = [
+    "product_carousel",
+    "compact_product_carousel",
+    "product_grid",
+    "ranked_product_list",
+    "editorial_featured_collection",
+    "recommended_products",
+];
+
+/**
+ * Whether tapping the section goes anywhere.
+ *
+ * This mirrors `icon.home.section._effective_action`: left on None, a section
+ * with a collection opens that collection and a row of phones opens them all.
+ * Reading `action_type` alone told people their link was hidden while
+ * customers were tapping it.
+ */
+export function hasAction(data) {
+    return Boolean(
+        (data.action_type && data.action_type !== "none") ||
+            isSet(data.collection_id) ||
+            OPENS_ALL_PHONES.includes(data.section_type)
+    );
+}
+
 /**
  * The app only draws "See all" when the link also has somewhere to go --
  * `showViewAll && action.type != 'none'` in ProductCarouselSection. Showing it
  * here when it will not be there would be a lie worth avoiding.
  */
 export function viewAllVisible(data) {
-    return Boolean(
-        data.show_view_all &&
-            data.action_type &&
-            data.action_type !== "none" &&
-            headerVisible(data)
-    );
+    return Boolean(data.show_view_all && hasAction(data) && headerVisible(data));
 }
 
 export function viewAllLabel(data) {
@@ -210,7 +331,7 @@ export function countOf(value) {
 }
 
 /** A timestamp in milliseconds from a luxon DateTime or an ISO string. */
-function timestamp(value) {
+export function timestamp(value) {
     if (!value) {
         return null;
     }
@@ -249,7 +370,7 @@ export function skipped(data) {
     }
     // announcement_strip.dart: shrinks when there is no text to print.
     if (type === "announcement_strip" && !hasTitle && !items) {
-        found.push(_t("An announcement strip with no text is skipped. Fill in Title."));
+        found.push(_t("An announcement strip with no text is skipped. Fill in Heading."));
     }
     if (NEEDS_ITEMS.includes(type) && !items) {
         found.push(
@@ -299,13 +420,13 @@ export function skipped(data) {
  */
 export function problems(data) {
     const found = skipped(data);
-    if (data.show_view_all && data.action_type === "none" && headerVisible(data)) {
+    if (data.show_view_all && !hasAction(data) && headerVisible(data)) {
         found.push(
-            _t("“See all” stays hidden until you set where tapping it goes, under “Where tapping it goes”.")
+            _t("“See all” stays hidden until you set where tapping it goes, under “When tapped”.")
         );
     }
     if (data.show_header && !String(data.title || "").trim() && data.section_type !== "spacer_divider") {
-        found.push(_t("“Show a heading” is on but Title is empty, so no heading is drawn."));
+        found.push(_t("“Show a heading” is on but Heading is empty, so no heading is drawn."));
     }
     return found;
 }
@@ -325,14 +446,11 @@ export function schedule(data) {
 }
 
 /**
- * Recently-viewed is filled from the customer's own history, so whether it
- * appears cannot be known from the builder at all. Saying so is better than
- * drawing a confident preview of something that may never show.
+ * Recommended products are chosen on the phone, so whether the section appears
+ * cannot be known from the builder at all. Saying so is better than drawing a
+ * confident preview of something that may never show.
  */
 export function personalNote(data) {
-    if (data.section_type === "recently_viewed") {
-        return _t("Each customer sees their own recently viewed phones. It is hidden for anyone who has not looked at one yet.");
-    }
     if (data.section_type === "recommended_products") {
         return _t("The app chooses these phones itself, from what sells best. There is nothing to pick here — the heading and the styling below are what you control.");
     }
@@ -380,6 +498,12 @@ export const PREVIEW_FIELDS = [
     { name: "date_end", type: "datetime" },
     // Cheaper than the image itself, which the rules only need a yes/no from.
     { name: "has_image", type: "boolean" },
+    { name: "card_width", type: "float" },
+    { name: "show_ranking", type: "boolean" },
+    { name: "show_discount", type: "boolean" },
+    { name: "editorial_label", type: "char" },
+    // Holds `display_style`, which decides what the sketch looks like.
+    { name: "config_json", type: "text" },
 ];
 
 /** Just the names, for an ORM read. */
@@ -412,3 +536,85 @@ export const STUDIO_FIELD_NAMES = [
     "category_ids",
     "brand_ids",
 ];
+
+// ----------------------------------------------------------------------
+// The section as it stands in the form, before anybody saves it
+// ----------------------------------------------------------------------
+
+/**
+ * A form's live `record.data` in the shape an ORM read has.
+ *
+ * The studio keeps its rows from a read. Handing it the same shape means the
+ * row, the warnings and the phone all follow the form while it is being
+ * edited, through the very same rules, instead of saying what was true when
+ * the page was opened.
+ */
+export function plainData(data) {
+    const plain = {};
+    for (const { name, type } of PREVIEW_FIELDS) {
+        const value = data[name];
+        if (type === "many2one") {
+            plain[name] = value && !Array.isArray(value)
+                ? [value.id, value.display_name || ""] : value || false;
+        } else if (type === "datetime") {
+            plain[name] = value && value.toUTC
+                ? value.toUTC().toFormat("yyyy-MM-dd HH:mm:ss") : value || false;
+        } else {
+            plain[name] = value ?? false;
+        }
+    }
+    for (const { name } of CONTENT_FIELDS) {
+        if (name in data) {
+            // Only how many there are: that is all any rule asks.
+            plain[name] = Array.from({ length: countOf(data[name]) }, (_, index) => index + 1);
+        }
+    }
+    return plain;
+}
+
+/**
+ * A section of the resolved payload, wearing what the form says right now.
+ *
+ * Only what the browser can know is laid over it: words, colours, columns and
+ * switches. The phones, banners and pictures stay as the server resolved them,
+ * because choosing those is the server's work and guessing at it here would
+ * show a page nobody will ever get. They catch up when the section is saved.
+ */
+export function withDraft(section, data) {
+    if (!section || !data || section.type !== data.section_type) {
+        return section;
+    }
+    let extra = {};
+    try {
+        extra = JSON.parse(data.config_json || "{}") || {};
+    } catch {
+        // Half typed. The last saved settings stand until it parses.
+    }
+    const pick = (value, fallback = null) => value || fallback;
+    const goes = section.action?.type && section.action.type !== "none" ? section.action.type : "products";
+    return {
+        ...section,
+        name: pick(data.name, section.name),
+        title: pick(data.title),
+        subtitle: pick(data.subtitle),
+        action: { ...section.action, type: hasAction(data) ? goes : "none" },
+        config: {
+            ...section.config,
+            show_header: Boolean(data.show_header),
+            show_view_all: Boolean(data.show_view_all),
+            view_all_label: pick(data.view_all_label, "View all"),
+            columns: data.column_count,
+            card_width: pick(data.card_width),
+            show_ranking: data.show_ranking !== false,
+            show_discount: data.show_discount !== false,
+            editorial_label: pick(data.editorial_label),
+            bg_color: pick(data.bg_color),
+            bg_color_end: pick(data.bg_color_end),
+            text_color: pick(data.text_color),
+            aspect_ratio: data.aspect_ratio,
+            divider_height: data.divider_height,
+            show_divider_line: Boolean(data.show_divider_line),
+            ...extra,
+        },
+    };
+}

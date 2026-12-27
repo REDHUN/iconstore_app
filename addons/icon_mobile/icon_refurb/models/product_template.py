@@ -11,7 +11,6 @@ from odoo import api, fields, models
 STOREFRONT_PHONE_TYPE_LABELS = {
     'new': 'Brand New',
     'refurbished': 'iCON Renewed',
-    'used': 'Pre-Owned',
 }
 
 
@@ -21,7 +20,6 @@ class ProductTemplate(models.Model):
     is_refurbished = fields.Boolean('Refurbished Device', index=True)
     phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Phone Type', compute='_compute_phone_type', store=True,
         readonly=False, index=True,
@@ -32,7 +30,7 @@ class ProductTemplate(models.Model):
         # Populate existing refurbished products when the module is upgraded.
         for product in self:
             product.phone_type = ('refurbished' if product.is_refurbished else
-                                  product.phone_type if product.phone_type in ('new', 'used') else False)
+                                  product.phone_type if product.phone_type == 'new' else False)
 
     @api.model
     def _phone_type_values(self, values):

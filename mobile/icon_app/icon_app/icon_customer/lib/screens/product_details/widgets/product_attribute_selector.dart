@@ -1,23 +1,45 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
-import '../../../core/design.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
+import '../../../ui/components/fit_labels.dart';
+import '../product_details_view_model.dart';
 
-/// One attribute of the device — condition, storage, colour — as a heading
-/// with its options beneath.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// One attribute of the device — condition, storage, colour — as a heading with
+/// its options beneath.
 ///
-/// The name sits above the chips rather than in a left column. A fixed label
-/// column lines the attributes up neatly but charges every row ~84 dp for
-/// the privilege, and on a 360 dp phone that was enough to break the colour
-/// swatches onto a second line while leaving the storage row half empty.
-/// Full width per attribute keeps each set of choices on one line.
+/// Under a thin line, each option says what the phone costs with it, "₹99,900",
+/// and what is saved on it, or "Out of stock". That is the whole point of the
+/// control — a shopper choosing storage is choosing a price, and making them
+/// tap to find out which turns one decision into four.
+///
+/// An option that is out of stock can still be tapped. Tapping it moves to a
+/// combination that is in stock when there is one, and when there is none it is
+/// how a customer asks to be told about exactly that phone.
+/// ─────────────────────────────────────────────────────────────────────────────
 class ProductAttributeSelector extends StatelessWidget {
   final Map<String, dynamic> attribute;
   final int? chosenValueId;
   final bool Function(int attrId, int valueId) isAvailable;
   final void Function(int attrId, int valueId) onSelect;
+
+  /// The photograph of the phone in one colour, when there is one.
+  final ProductPhoto? Function(int valueId)? photoOf;
+
+  /// What the phone costs with an option. Null when it is not sold like that.
+  final num? Function(int attrId, int valueId)? priceOf;
+
+  /// The MRP, and how far a price is under it in per cent.
+  final num mrp;
+  final int Function(num price)? savingOn;
+
+  /// Shown at the end of the heading row: the grade guide on the condition
+  /// attribute, nothing on the others.
+  final String? guideLabel;
+  final VoidCallback? onGuide;
 
   const ProductAttributeSelector({
     super.key,
@@ -25,6 +47,12 @@ class ProductAttributeSelector extends StatelessWidget {
     required this.chosenValueId,
     required this.isAvailable,
     required this.onSelect,
+    this.photoOf,
+    this.priceOf,
+    this.mrp = 0,
+    this.savingOn,
+    this.guideLabel,
+    this.onGuide,
   });
 
   @override
@@ -33,248 +61,231 @@ class ProductAttributeSelector extends StatelessWidget {
     final values = ((attribute['values'] as List?) ?? const [])
         .map((v) => Map<String, dynamic>.from(v as Map))
         .toList();
-    final isColor = values.any((v) => v['color'] is String);
+    if (values.isEmpty) return const SizedBox.shrink();
 
-    final options = <Widget>[
-      for (final value in values)
-        if (isColor)
-          _ColorChip(
-            attrId: attrId,
-            value: value,
-            selected: chosenValueId == value['id'],
-            available:
-                chosenValueId == value['id'] ||
-                isAvailable(attrId, value['id'] as int),
-            onSelect: onSelect,
-          )
-        else
-          _OptionChip(
-            attrId: attrId,
-            value: value,
-            selected: chosenValueId == value['id'],
-            available:
-                chosenValueId == value['id'] ||
-                isAvailable(attrId, value['id'] as int),
-            onSelect: onSelect,
-          ),
-    ];
+    // The chosen one as well: a phone nobody can buy must not look like one
+    // that is there.
+    bool can(Map<String, dynamic> v) => isAvailable(attrId, v['id'] as int);
+    void pick(Map<String, dynamic> v) {
+      AppHaptics.tap();
+      onSelect(attrId, v['id'] as int);
+    }
 
-    // The chosen colour is named in the heading, because a swatch alone does
-    // not say which of three greys you picked.
-    final selected = values.firstWhere(
-      (v) => v['id'] == chosenValueId,
-      orElse: () => <String, dynamic>{},
+    final heading = Semantics(
+      header: true,
+      child: Text('${attribute['name']}', style: context.text.sectionSmall),
     );
+    final swatches = values.any((v) => v['color'] is String);
+    final colours = [
+      if (swatches)
+        for (final v in values) _colour(v, available: can(v)),
+    ];
+    final chosen = values.indexWhere((v) => v['id'] == chosenValueId);
+    // Photos have no words under them, so the chosen one is named up here.
+    final title = chosen >= 0 && colours.any((c) => c.photo != null)
+        ? Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.s8,
+            children: [
+              heading,
+              Text(
+                colours[chosen].name,
+                style: context.text.label.copyWith(
+                  color: AppProduct.mark(context.colors),
+                ),
+              ),
+            ],
+          )
+        : heading;
+    final guided = guideLabel != null && onGuide != null;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text.rich(
-          TextSpan(
-            text: '${attribute['name']}',
+        if (guided)
+          Row(
             children: [
-              if (isColor && selected['name'] != null)
-                TextSpan(
-                  text: '  ${selected['name']}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
+              Expanded(child: title),
+              const SizedBox(width: AppSpacing.s8),
+              TextAction(label: guideLabel!, onPressed: onGuide),
             ],
+          )
+        else
+          title,
+        SizedBox(height: guided ? AppSpacing.s4 : AppSpacing.s12),
+        if (swatches)
+          ColourSwatchPicker(
+            colours: colours,
+            selectedIndex: chosen,
+            onChanged: (i) => pick(values[i]),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, box) {
+              final scaler = fitWords(
+                context,
+                labels: values.map((v) => '${v['name']}'),
+                style: context.text.button,
+                room: (box.maxWidth - AppSpacing.grid) / 2 - _OptionTile.edges,
+              );
+              Widget tile(Map<String, dynamic> v) => _OptionTile(
+                label: '${v['name']}',
+                scaler: scaler,
+                offer: can(v) ? _offer(v) : null,
+                selected: chosenValueId == v['id'],
+                onTap: () => pick(v),
+              );
+              return Column(
+                children: [
+                  for (var i = 0; i < values.length; i += 2) ...[
+                    if (i > 0) const SizedBox(height: AppSpacing.grid),
+                    // The two in a row are as tall as the taller: at a large
+                    // text setting one label wraps, and a row of
+                    // ragged-bottomed buttons looks broken.
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: tile(values[i])),
+                          const SizedBox(width: AppSpacing.grid),
+                          Expanded(
+                            child: i + 1 < values.length
+                                ? tile(values[i + 1])
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            height: 1.25,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: options),
       ],
     );
   }
-}
 
-class _OptionChip extends StatelessWidget {
-  final int attrId;
-  final Map<String, dynamic> value;
-  final bool selected;
-  final bool available;
-  final void Function(int attrId, int valueId) onSelect;
+  ProductColour _colour(Map<String, dynamic> v, {required bool available}) {
+    final photo = photoOf?.call(v['id'] as int);
+    return ProductColour(
+      id: v['id'] as int?,
+      name: '${v['name'] ?? ''}',
+      hex: v['color'] as String?,
+      available: available,
+      photo: photo?.url,
+      cutout: photo?.cutout ?? false,
+    );
+  }
 
-  const _OptionChip({
-    required this.attrId,
-    required this.value,
-    required this.selected,
-    required this.available,
-    required this.onSelect,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    final extra = (value['price_extra'] ?? 0) as num;
-
-    // Second line: what the option costs on top, or that it cannot be had.
-    final String? note = !available
-        ? 'Sold out'
-        : (extra > 0 ? '+${inr(extra)}' : null);
-
-    final fg = selected ? AppColors.white : d.textPrimary;
-    final noteColor = selected
-        ? d.accent
-        : (available ? d.textSecondary : d.textSecondary);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: available,
-      child: Opacity(
-        opacity: available ? 1 : 0.55,
-        child: Material(
-          color: selected ? d.primary : d.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(IconRadius.md),
-            side: BorderSide(
-              color: selected ? d.primary : d.border,
-              width: selected ? 1.5 : 1,
-            ),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(IconRadius.md),
-            onTap: () {
-              AppHaptics.tap();
-              onSelect(attrId, value['id'] as int);
-            },
-            child: ConstrainedBox(
-              // Every chip clears the 44 dp target even when it is a single
-              // short line like "64 GB".
-              constraints: const BoxConstraints(minWidth: 62, minHeight: 44),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 13,
-                  vertical: 6,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${value['name']}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
-                        color: fg,
-                      ),
-                    ),
-                    if (note != null) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        note,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          height: 1.2,
-                          color: noteColor,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+  /// What the phone costs with this option.
+  ///
+  /// The whole price, as the server has it for that phone, so that nobody has
+  /// to add up. Where there is none, what the option costs on top.
+  _Offer _offer(Map<String, dynamic> v) {
+    final price = priceOf?.call(attribute['id'] as int, v['id'] as int);
+    if (price != null && price > 0) {
+      final saving = savingOn?.call(price) ?? 0;
+      return (price: inr(price), saving: saving, was: inr(mrp));
+    }
+    final extra = (v['price_extra'] ?? 0) as num;
+    return (
+      price: extra > 0 ? '+${inr(extra)}' : 'Base price',
+      saving: 0,
+      was: '',
     );
   }
 }
 
-class _ColorChip extends StatelessWidget {
-  final int attrId;
-  final Map<String, dynamic> value;
-  final bool selected;
-  final bool available;
-  final void Function(int attrId, int valueId) onSelect;
+/// The price of an option, how far it is under the MRP in per cent, and the MRP.
+typedef _Offer = ({String price, int saving, String was});
 
-  const _ColorChip({
-    required this.attrId,
-    required this.value,
+class _OptionTile extends StatelessWidget {
+  final String label;
+  final TextScaler scaler;
+
+  /// Null when it is out of stock.
+  final _Offer? offer;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _OptionTile({
+    required this.label,
+    required this.scaler,
+    required this.offer,
     required this.selected,
-    required this.available,
-    required this.onSelect,
+    required this.onTap,
   });
+
+  /// What is not words, from one side to the other.
+  static const edges = (AppSpacing.s16 + AppProduct.ring) * 2;
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    final color = AppColors.fromHex(
-      value['color']?.toString(),
-      d.textSecondary,
-    );
+    final colors = context.colors;
+    final text = context.text;
+    final offer = this.offer;
+    final saves = offer != null && offer.saving > 0;
+
     return Semantics(
-      button: true,
       selected: selected,
-      enabled: available,
-      child: Opacity(
-        opacity: available ? 1 : 0.55,
-        child: Material(
-          color: d.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(IconRadius.pill),
-            side: BorderSide(
-              color: selected ? d.primary : d.border,
-              width: selected ? 1.75 : 1,
+      child: AppPressable(
+        onTap: onTap,
+        semanticLabel: [
+          label,
+          offer?.price ?? 'out of stock',
+          if (saves) ...['was ${offer.was}', '${offer.saving}% off'],
+        ].join(', '),
+        child: AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.micro),
+          curve: AppMotion.curve,
+          constraints: const BoxConstraints(minHeight: AppProduct.option),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s12,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? colors.surface : colors.surfaceMuted,
+            borderRadius: AppRadius.panelR,
+            border: Border.all(
+              color: selected ? colors.accentSoft : colors.surfaceMuted,
+              width: AppProduct.ring,
             ),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(IconRadius.pill),
-            onTap: () {
-              AppHaptics.tap();
-              onSelect(attrId, value['id'] as int);
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(7, 5, 13, 5),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.swatchOutline),
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      '${value['name']}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        height: 1.2,
-                        color: d.textPrimary,
-                        decoration: available ? null : TextDecoration.lineThrough,
-                      ),
-                    ),
-                  ],
-                ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                textScaler: scaler,
+                style: selected
+                    ? text.button
+                    : text.button.copyWith(fontWeight: FontWeight.w500),
               ),
-            ),
+              Divider(
+                height: AppSpacing.s16 + AppSize.hairline,
+                thickness: AppSize.hairline,
+                color: colors.border,
+              ),
+              if (offer == null)
+                Text(
+                  'Out of stock',
+                  style: text.label.copyWith(color: colors.danger),
+                )
+              else ...[
+                if (saves)
+                  Wrap(
+                    spacing: AppSpacing.s4,
+                    children: [
+                      Text(
+                        '↓${offer.saving}%',
+                        style: text.label.copyWith(color: colors.success),
+                      ),
+                      Text(offer.was, style: text.priceWas),
+                    ],
+                  ),
+                Text(offer.price, style: text.button),
+              ],
+            ],
           ),
         ),
       ),

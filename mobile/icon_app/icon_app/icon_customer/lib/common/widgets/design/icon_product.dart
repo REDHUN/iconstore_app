@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
 import '../../../core/product_condition.dart';
-import '../animations/animated_favourite_button.dart';
+import '../../../theme/theme.dart';
 import '../common.dart' show AppHaptics, NetImage;
 import 'icon_primitives.dart';
 
@@ -13,22 +12,22 @@ import 'icon_primitives.dart';
 /// Product presentation: reusable card styles, rail, and responsive grid.
 /// ─────────────────────────────────────────────────────────────────────────────
 
-/// The painted diameter of the wishlist heart on a product card.
-const double _kHeartSize = 32.0;
-
-/// Half the difference between the heart's paint and its touch area.
-const double _kHeartTapInset = (IconSize.minTap - _kHeartSize) / 2;
-
-/// The strip along the top of the photo that the discount badge and the heart
-/// sit in.
+/// The strip along the top of the photo that the discount badge sits in.
 ///
 /// The photo starts below it rather than behind it. Product shots are supplied
 /// by the catalogue and some of them fill their frame edge to edge, so an
-/// overlay laid straight on top landed on the phone itself — the badge reading
-/// over a screenshot of a home screen. Giving the overlays a lane of their own
-/// costs every card the same sliver of photo, which is the point: the photos
-/// stay the same size as each other.
+/// badge laid straight on top landed on the phone itself — the badge reading
+/// over a screenshot of a home screen. Every card gives up the same sliver of
+/// photo, with a badge or without, which is the point: the photos stay the same
+/// size as each other.
 const double _kOverlayLane = 22.0;
+
+/// The same lane over a cut-out. The file has clear room above the phone, which
+/// makes up the rest of it.
+const double _kCutoutLane = 14.0;
+
+/// Between the photo and the edge of its panel.
+const double _kPanelInset = 6.0;
 
 enum IconProductCardStyle {
   standard,
@@ -59,8 +58,6 @@ class IconProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
   final IconProductCardStyle style;
   final VoidCallback? onTap;
-  final bool wishlisted;
-  final ValueChanged<bool>? onWishlist;
   final Widget? action;
   final bool coverImage;
   final String? footnote;
@@ -73,8 +70,6 @@ class IconProductCard extends StatelessWidget {
     required this.product,
     this.style = IconProductCardStyle.standard,
     this.onTap,
-    this.wishlisted = false,
-    this.onWishlist,
     this.action,
     this.coverImage = false,
     this.footnote,
@@ -86,11 +81,11 @@ class IconProductCard extends StatelessWidget {
   /// Consistent main-axis height per card style for grids and horizontal rails,
   /// at normal text size. Use [extentFor] to lay a card out; this is its base.
   static double heightForStyle(IconProductCardStyle style) => switch (style) {
-    IconProductCardStyle.compact => 242.0,
+    IconProductCardStyle.compact => 292.0,
     IconProductCardStyle.horizontal => 128.0,
     IconProductCardStyle.featured => 142.0,
-    IconProductCardStyle.premium => 276.0,
-    IconProductCardStyle.discount => 266.0,
+    IconProductCardStyle.premium => 326.0,
+    IconProductCardStyle.discount => 316.0,
     IconProductCardStyle.video => 266.0,
     IconProductCardStyle.standard => IconSize.productCard,
   };
@@ -105,7 +100,7 @@ class IconProductCard extends StatelessWidget {
   /// The height of everything under the photograph, at [scaler].
   ///
   /// Measured from the rows [_buildVertical] lays out — the name on two lines,
-  /// the condition chip, the storage, the rating, the footnote and the two
+  /// the condition chip, the colour dots, the rating, the footnote and the two
   /// prices — rather than guessed as a fraction of the card, so the figure
   /// follows the font and the platform text-size setting instead of drifting
   /// from them. The fixed gaps and the rating glyph do not scale and are added
@@ -134,6 +129,10 @@ class IconProductCard extends StatelessWidget {
         text(11, 1.2) +
         5 // condition chip, and its padding
         +
+        5 +
+        _ColourSwatches
+            ._size // the colour dots; they do not scale with text
+            +
         3 +
         text(11, 1.35) // rating
         +
@@ -193,6 +192,41 @@ class IconProductCard extends StatelessWidget {
     return (s.isEmpty || s == 'null' || s == 'false') ? null : s;
   }
 
+  /// The colours the phone can be bought in, as the API sends them.
+  ///
+  /// Only the ones in stock arrive here, so the row is a promise the product
+  /// page can keep. A colour with no hex still counts: it is drawn as a
+  /// neutral swatch rather than dropped, so the number of dots stays honest.
+  static List<_Swatch> _colours(Map<String, dynamic> p) {
+    final raw = p['colors'];
+    if (raw is! List) return const [];
+    final out = <_Swatch>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      final name = _str(entry['name']) ?? '';
+      if (name.isEmpty) continue;
+      out.add(_Swatch(name: name, color: _hex(_str(entry['color']))));
+    }
+    return out;
+  }
+
+  /// `#rrggbb` as sent by Odoo's colour attribute, or null when unusable.
+  static Color? _hex(String? value) {
+    if (value == null) return null;
+    final digits = value.replaceFirst('#', '').trim();
+    if (digits.length != 6 && digits.length != 8) return null;
+    final parsed = int.tryParse(digits, radix: 16);
+    if (parsed == null) return null;
+    return Color(digits.length == 6 ? 0xff000000 | parsed : parsed);
+  }
+
+  /// How far the photo goes past the panel's inset, on each side.
+  ///
+  /// A cut-out has clear room round the phone in the file, so the inset would
+  /// only make the phone smaller. The badge keeps the inset.
+  double get _photoOutset =>
+      product['image_is_cutout'] == true && !coverImage ? _kPanelInset : 0;
+
   static num _num(Object? v) => v is num ? v : (num.tryParse('$v') ?? 0);
 
   @override
@@ -215,15 +249,11 @@ class IconProductCard extends StatelessWidget {
     final ratingCount = _num(p['rating_count']);
     final inStock = p['in_stock'] != false;
     final promoLabel = _str(p['promo_label']);
-    final storage = _str(p['storage']);
     final tag = _conditionTag(p);
+    final colors = _colours(p);
 
     final isPremium = style == IconProductCardStyle.premium;
     final isVideo = style == IconProductCardStyle.video;
-
-    /// Whether anything sits in the lane along the top of the photo.
-    final hasTopOverlay =
-        saving > 0 || promoLabel != null || onWishlist != null;
 
     return IconCard(
       onTap: onTap,
@@ -237,18 +267,21 @@ class IconProductCard extends StatelessWidget {
           Expanded(
             child: IconImagePanel(
               radius: IconRadius.lg,
-              color: AppColors.transparent,
-              padding: EdgeInsets.all(isVideo ? 0 : 6),
+              color: AppPalette.transparent,
+              padding: EdgeInsets.all(isVideo ? 0 : _kPanelInset),
               child: Stack(
+                clipBehavior: Clip.none,
                 children: [
                   Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
+                    left: isVideo ? 0 : -_photoOutset,
+                    right: isVideo ? 0 : -_photoOutset,
+                    bottom: isVideo ? 0 : -_photoOutset,
                     // A full-bleed photo keeps the whole panel; a product shot
-                    // on white starts below the overlay lane.
-                    top: (coverImage || isVideo || !hasTopOverlay)
+                    // on white starts below the badge's lane.
+                    top: (coverImage || isVideo)
                         ? 0
+                        : _photoOutset > 0
+                        ? _kCutoutLane
                         : _kOverlayLane,
                     child: LayoutBuilder(
                       builder: (_, c) => _maybeHero(
@@ -272,12 +305,14 @@ class IconProductCard extends StatelessWidget {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.88),
+                              color: context.colors.actionPrimary.withValues(
+                                alpha: 0.88,
+                              ),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.play_arrow_rounded,
-                              color: AppColors.white,
+                              color: context.colors.onActionPrimary,
                               size: 24,
                             ),
                           ),
@@ -302,20 +337,6 @@ class IconProductCard extends StatelessWidget {
                       top: -2,
                       child: IconBadge.primary(promoLabel),
                     ),
-                  if (onWishlist != null)
-                    Positioned(
-                      // The heart paints 32 and accepts a tap across
-                      // [IconSize.minTap]; the extra hit area overflows
-                      // symmetrically, so the anchor moves out by half of it
-                      // to leave the visible circle where it has always been.
-                      right: -2 - _kHeartTapInset,
-                      top: -2 - _kHeartTapInset,
-                      child: AnimatedFavouriteButton(
-                        value: wishlisted,
-                        size: _kHeartSize,
-                        onChanged: onWishlist,
-                      ),
-                    ),
                   if (!inStock)
                     Positioned(
                       left: 0,
@@ -326,13 +347,13 @@ class IconProductCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.errorSoft,
+                          color: context.colors.dangerWash,
                           borderRadius: BorderRadius.circular(IconRadius.sm),
                         ),
                         child: Text(
                           'Out of stock',
                           style: IconType.badge.copyWith(
-                            color: AppColors.error,
+                            color: context.colors.danger,
                           ),
                         ),
                       ),
@@ -347,55 +368,38 @@ class IconProductCard extends StatelessWidget {
             displayName(p['name']),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: IconType.title.copyWith(
+            style: context.iconType.title.copyWith(
               fontSize: style == IconProductCardStyle.compact ? 13.5 : 15,
             ),
           ),
 
-          if (tag != null || storage != null) ...[
+          if (tag != null) ...[
             const SizedBox(height: 5),
-            // One row, never two. This used to be a [Wrap], which dropped the
-            // storage onto its own line at a large text setting — so the
-            // condition chip sat at a different height on one card than on the
-            // card beside it, and the card's own height became unpredictable.
-            // The storage gives way by ellipsising instead; the chip, which is
-            // the more important of the two, always keeps its place.
-            LayoutBuilder(
-              builder: (context, box) => Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (tag != null) Flexible(child: _conditionChip(d, tag)),
-                  if (tag != null && storage != null) const SizedBox(width: 6),
-                  if (storage != null)
-                    // Laid out before the chip and bounded, so the chip gets
-                    // everything the storage does not need. Two Flexibles
-                    // split the row down the middle instead, whatever each
-                    // one's words came to, which is what cut "iCON Renewed"
-                    // down to "iCON Renew..." beside a "128 GB" that had room
-                    // to spare. The chip is the one that must not be cut: it
-                    // is the condition the phone is sold in.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
-                      child: Text(
-                        storage,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: IconType.caption.copyWith(
-                          fontSize: 11,
-                          color: d.textSecondary,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+            // The condition the phone is sold in, on a line of its own. The
+            // storage used to share this row; it is read on the product page
+            // now, where it is picked, so the card is not quoting one variant's
+            // size for a phone sold in several. Flexible keeps a long label
+            // ellipsising inside the card rather than overflowing it.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [Flexible(child: _conditionChip(d, tag))],
             ),
+          ],
+
+          if (colors.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            _ColourSwatches(colors: colors),
           ],
 
           if (rating > 0) ...[
             const SizedBox(height: 3),
             Row(
               children: [
-                Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
+                Icon(
+                  Icons.star_rounded,
+                  size: 13,
+                  color: context.colors.warning,
+                ),
                 const SizedBox(width: 2),
                 // Flexible, because "4.6 (1,248)" at a large text setting is
                 // wider than a card in a two-up grid. Without it the row
@@ -407,7 +411,7 @@ class IconProductCard extends StatelessWidget {
                         : rating.toStringAsFixed(1),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(
+                    style: context.iconType.caption.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: d.textPrimary,
@@ -424,7 +428,7 @@ class IconProductCard extends StatelessWidget {
               footnote!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: IconType.caption.copyWith(
+              style: context.iconType.caption.copyWith(
                 fontSize: 11.5,
                 color: d.textSecondary,
               ),
@@ -453,7 +457,7 @@ class IconProductCard extends StatelessWidget {
                           inr(price),
                           maxLines: 1,
                           softWrap: false,
-                          style: IconType.price.copyWith(
+                          style: context.iconType.price.copyWith(
                             fontSize: style == IconProductCardStyle.compact
                                 ? 16.5
                                 : 18,
@@ -466,7 +470,7 @@ class IconProductCard extends StatelessWidget {
                         inr(was),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: IconType.priceWas.copyWith(
+                        style: context.iconType.priceWas.copyWith(
                           fontSize: 12,
                           color: d.textSecondary,
                           decorationColor: d.textSecondary,
@@ -500,25 +504,30 @@ class IconProductCard extends StatelessWidget {
       onTap: onTap,
       borderColor: isFeatured ? d.primary.withValues(alpha: 0.28) : d.border,
       color: isFeatured
-          ? AppColors.primarySoft.withValues(alpha: 0.45)
+          ? context.colors.surfaceSelected.withValues(alpha: 0.45)
           : d.card,
       padding: const EdgeInsets.all(IconSpace.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            width: isFeatured ? 108 : 94,
+            width: isFeatured ? 116 : 98,
             height: isFeatured ? 116 : 98,
             child: IconImagePanel(
-              color: AppColors.transparent,
-              padding: const EdgeInsets.all(6),
+              color: AppPalette.transparent,
+              padding: const EdgeInsets.all(_kPanelInset),
               child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  Positioned.fill(
+                  Positioned(
+                    left: -_photoOutset,
+                    top: -_photoOutset,
+                    right: -_photoOutset,
+                    bottom: -_photoOutset,
                     child: _maybeHero(
                       NetImage(
                         p['image'] as String?,
-                        height: isFeatured ? 104 : 86,
+                        height: (isFeatured ? 104 : 86) + _photoOutset * 2,
                         fit: coverImage ? BoxFit.cover : BoxFit.contain,
                         bleed: coverImage,
                       ),
@@ -548,7 +557,7 @@ class IconProductCard extends StatelessWidget {
                   displayName(p['name']),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: IconType.product.copyWith(fontSize: 15),
+                  style: context.iconType.product.copyWith(fontSize: 15),
                 ),
                 if (tag != null) ...[
                   const SizedBox(height: 4),
@@ -565,10 +574,12 @@ class IconProductCard extends StatelessWidget {
                         children: [
                           Text(
                             inr(price),
-                            style: IconType.price.copyWith(fontSize: 18),
+                            style: context.iconType.price.copyWith(
+                              fontSize: 18,
+                            ),
                           ),
                           if (was > price)
-                            Text(inr(was), style: IconType.priceWas),
+                            Text(inr(was), style: context.iconType.priceWas),
                         ],
                       ),
                     ),
@@ -617,6 +628,79 @@ class IconProductCard extends StatelessWidget {
       heroTag == null ? child : Hero(tag: heroTag!, child: child);
 }
 
+/// One colour a phone is available in: its name, and its swatch if Odoo has one.
+@immutable
+class _Swatch {
+  final String name;
+  final Color? color;
+
+  const _Swatch({required this.name, this.color});
+}
+
+/// The colours a phone can be bought in, as a row of dots.
+///
+/// A card's job is to say "it comes in these" at a glance, not to be a picker:
+/// the dots are not tappable, and the colour is chosen on the product page
+/// where the price and stock for each one are known. Past [_maxDots] the rest
+/// are counted rather than drawn, so the row never pushes the price off a
+/// narrow card.
+class _ColourSwatches extends StatelessWidget {
+  final List<_Swatch> colors;
+
+  const _ColourSwatches({required this.colors});
+
+  // Four dots rather than five: at this size five plus a "+N" would fill the
+  // whole width of the narrowest grid card.
+  static const _maxDots = 4;
+  static const _size = 20.0;
+  static const _gap = 6.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = IconDesign.of(context);
+    final shown = colors.take(_maxDots).toList();
+    final extra = colors.length - shown.length;
+    return Semantics(
+      label: colors.length == 1
+          ? 'Available in ${colors.first.name}'
+          : 'Available in ${colors.length} colours: '
+                '${colors.map((c) => c.name).join(', ')}',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          for (final swatch in shown) ...[
+            Container(
+              width: _size,
+              height: _size,
+              decoration: BoxDecoration(
+                // A phone with no hex on its colour still gets a dot, drawn in
+                // the card's own border colour so it reads as "a colour we
+                // have not got a chip for" rather than as black.
+                color: swatch.color ?? d.border,
+                shape: BoxShape.circle,
+                // White and silver are all but invisible on a white card, so
+                // every dot carries a hairline ring rather than only the pale
+                // ones -- a ring that comes and goes by colour makes a row of
+                // dots look misaligned.
+                border: Border.all(color: d.border, width: 1),
+              ),
+            ),
+            const SizedBox(width: _gap),
+          ],
+          if (extra > 0)
+            Text(
+              '+$extra',
+              style: context.iconType.caption.copyWith(
+                fontSize: 11.5,
+                color: d.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The square add-to-cart control on a product card.
 class IconAddToCartButton extends StatelessWidget {
   final bool inCart;
@@ -640,7 +724,7 @@ class IconAddToCartButton extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: inCart ? IconPalette.accent : d.primary,
+        color: inCart ? context.colors.accent : d.primary,
         borderRadius: BorderRadius.circular(IconRadius.md),
       ),
       child: AnimatedSwitcher(
@@ -651,7 +735,7 @@ class IconAddToCartButton extends StatelessWidget {
           inCart ? Icons.check_rounded : Icons.shopping_cart_outlined,
           key: ValueKey(inCart),
           size: inCart ? 19 : 17,
-          color: inCart ? IconPalette.onAccent : d.onPrimary,
+          color: inCart ? context.colors.onAccent : d.onPrimary,
         ),
       ),
     );

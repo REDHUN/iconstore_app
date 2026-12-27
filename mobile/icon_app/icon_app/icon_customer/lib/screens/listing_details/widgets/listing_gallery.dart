@@ -1,165 +1,288 @@
-import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/app_colors.dart';
-import '../../../core/design.dart';
-import '../../../state/market_state.dart';
-import '../../login/login_screen.dart';
+import '../../../common/widgets/listing_picture.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 
-/// Top photo gallery with page dots, fullscreen viewer, save heart, and report trigger.
+/// Says what kind of picture the photo at [url] turned out to be.
+typedef ShapeKnown = void Function(String url, PictureShape shape);
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// The photos of an ad, from the top of the screen down to under the sheet.
+///
+/// A picture from the catalogue has a clear ground: the phone stands on the blue,
+/// whole, with a light behind it and nothing on top of it. A seller's own photo
+/// fills the area. [ListingPicture] says which is which.
+/// ─────────────────────────────────────────────────────────────────────────────
 class ListingGallery extends StatelessWidget {
-  final int listingId;
-  final Map<String, dynamic> listing;
-  final int activeIndex;
+  final List<String> photos;
+
+  /// What the photos are of, for a screen reader.
+  final String name;
+  final int index;
   final ValueChanged<int> onPageChanged;
-  final VoidCallback onReport;
+  final ShapeKnown onShape;
 
   const ListingGallery({
     super.key,
-    required this.listingId,
-    required this.listing,
-    required this.activeIndex,
+    required this.photos,
+    required this.name,
+    required this.index,
     required this.onPageChanged,
-    required this.onReport,
+    required this.onShape,
   });
 
   @override
   Widget build(BuildContext context) {
-    final images = ((listing['images'] as List?) ?? const []).cast<Map>();
-    final top = MediaQuery.of(context).padding.top;
-
-    return SizedBox(
-      height: 340 + top,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: images.isEmpty
-                ? const ListingPhoto(null, radius: BorderRadius.zero)
-                : PageView.builder(
-                    itemCount: images.length,
-                    onPageChanged: onPageChanged,
-                    itemBuilder: (_, i) => GestureDetector(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => PhotoViewerScreen(
-                            urls: [for (final m in images) '${m['url']}'],
-                            initial: i,
-                          ),
-                        ),
-                      ),
-                      child: ListingPhoto(
-                        '${images[i]['url']}',
-                        radius: BorderRadius.zero,
-                      ),
-                    ),
-                  ),
+    if (photos.isEmpty) return const _NoPhoto();
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          itemCount: photos.length,
+          onPageChanged: onPageChanged,
+          itemBuilder: (_, i) => Semantics(
+            image: true,
+            button: true,
+            label: photos.length == 1
+                ? 'Photo of $name'
+                : 'Photo ${i + 1} of ${photos.length} of $name',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PhotoViewerScreen(urls: photos, initial: i),
+                ),
+              ),
+              child: _Photo(
+                photos[i],
+                key: ValueKey(photos[i]),
+                aboveDots: photos.length > 1,
+                onShape: onShape,
+              ),
+            ),
           ),
-          // The photo is full-bleed on purpose, which puts the clock and the
-          // battery on top of whatever a seller happened to photograph.
-          // They were legible against the pale studio shots in the demo data
-          // and would have disappeared against a dark one. This scrim only
-          // covers the status bar and the control row, and fades out before
-          // the photo proper.
+        ),
+        if (photos.length > 1)
           Positioned(
-            top: 0,
             left: 0,
             right: 0,
-            height: top + IconSize.minTap + IconSpace.lg,
+            bottom: AppListing.overlap + AppListing.dotsFoot,
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppColors.black.withValues(alpha: 0.28),
-                      AppColors.transparent,
-                    ],
-                  ),
-                ),
+              child: Center(
+                child: _Dots(count: photos.length, open: index),
               ),
             ),
           ),
-          Positioned(
-            top: top + 12,
-            left: 20,
-            right: 20,
-            child: Row(
-              children: [
-                CircleIconButton(
-                  Icons.arrow_back,
-                  tooltip: 'Back',
-                  onTap: () => Navigator.maybePop(context),
-                ),
-                const Spacer(),
-                if (listing['is_mine'] != true) ...[
-                  _ListingSaveButton(listingId: listingId),
-                  const SizedBox(width: 8),
-                  CircleIconButton(
-                    Icons.flag_outlined,
-                    tooltip: 'Report',
-                    onTap: onReport,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (images.length > 1)
-            Positioned(
-              bottom: 14,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < images.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == activeIndex ? 18 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: i == activeIndex
-                            ? AppColors.white
-                            : AppColors.white60,
-                        borderRadius: BorderRadius.circular(3),
-                        boxShadow: const [
-                          BoxShadow(color: AppColors.black26, blurRadius: 4),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-class _ListingSaveButton extends StatelessWidget {
-  final int listingId;
+class _Photo extends StatefulWidget {
+  final String url;
+  final bool aboveDots;
+  final ShapeKnown onShape;
 
-  const _ListingSaveButton({required this.listingId});
+  const _Photo(
+    this.url, {
+    super.key,
+    required this.aboveDots,
+    required this.onShape,
+  });
+
+  @override
+  State<_Photo> createState() => _PhotoState();
+}
+
+class _PhotoState extends State<_Photo> {
+  /// Null until it is known. Only the blue is shown until then, so that a photo
+  /// never changes size in front of the buyer.
+  PictureShape? _shape;
+
+  @override
+  void initState() {
+    super.initState();
+    _ask();
+  }
+
+  Future<void> _ask() async {
+    final shape =
+        await ListingPicture.shapeOf(widget.url) ?? PictureShape.photo;
+    if (!mounted) return;
+    setState(() => _shape = shape);
+    widget.onShape(widget.url, shape);
+  }
+
+  Widget _image(BoxFit fit, double width) => Image(
+    image: ResizeImage(
+      ListingPicture.picture(widget.url),
+      width: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+    ),
+    fit: fit,
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
+    errorBuilder: (_, _, _) => const _NoPhoto(),
+    frameBuilder: (context, child, frame, ready) => ready
+        ? child
+        : AnimatedOpacity(
+            opacity: frame == null ? 0 : 1,
+            duration: AppMotion.of(context, AppMotion.standard),
+            child: child,
+          ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final saved = context.select<MarketState, bool>(
-      (m) => m.isSaved(listingId),
-    );
-    return CircleIconButton(
-      saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-      tooltip: saved ? 'Saved' : 'Save this phone',
-      onTap: () async {
-        if (!await ensureLoggedIn(context) || !context.mounted) return;
-        context.read<MarketState>().toggleSaved(listingId);
+    final shape = _shape;
+    if (shape == null) return const SizedBox.expand();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final area = box.biggest;
+        if (!shape.clear) {
+          return SizedBox.expand(
+            child: _image(BoxFit.cover, area.width * AppMarket.photoRead),
+          );
+        }
+        final stand = _stand(context, area);
+        final place = shape.placeIn(stand);
+        final size = area.height / AppListing.stage;
+        final radius = AppListing.lightRadius * size;
+        final phone = shape.phone.width * place.width;
+        final shade = Size(
+          phone * AppListing.shadeWidth,
+          AppListing.shadeHeight * size,
+        );
+        return Stack(
+          children: [
+            Positioned(
+              left: area.width / 2 - radius,
+              top: AppListing.lightAt * size - radius,
+              width: radius * 2,
+              height: radius * 2,
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: AppListing.light),
+              ),
+            ),
+            Positioned(
+              left: (area.width - shade.width) / 2,
+              top: stand.bottom - shade.height / 2,
+              width: shade.width,
+              height: shade.height,
+              child: CustomPaint(
+                painter: _FootShade(AppListing.footShade(context.colors)),
+              ),
+            ),
+            Positioned.fromRect(
+              rect: place,
+              child: _image(BoxFit.fill, place.width),
+            ),
+          ],
+        );
       },
     );
   }
+
+  /// Where the phone stands: in the middle, clear of the buttons over it and of
+  /// the dots under it.
+  Rect _stand(BuildContext context, Size area) {
+    final size = area.height / AppListing.stage;
+    var foot = AppListing.phoneFoot * size;
+    if (widget.aboveDots && foot < AppListing.phoneFootDots) {
+      foot = AppListing.phoneFootDots;
+    }
+    final free =
+        MediaQuery.paddingOf(context).top +
+        (SheetScaffold.barHeightOf(context) + AppListing.barDisc) / 2 +
+        AppListing.phoneTop;
+    final bottom = area.height - foot;
+    final top = bottom - AppListing.phone * size;
+    return Rect.fromLTRB(
+      AppListing.phoneSide,
+      top < free ? free : top,
+      area.width - AppListing.phoneSide,
+      bottom,
+    );
+  }
+}
+
+/// What a phone standing on the blue leaves under it.
+class _FootShade extends CustomPainter {
+  final Color color;
+
+  const _FootShade(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawOval(
+    Offset.zero & size,
+    Paint()
+      ..color = color
+      ..maskFilter = const MaskFilter.blur(
+        BlurStyle.normal,
+        AppListing.shadeBlur,
+      ),
+  );
+
+  @override
+  bool shouldRepaint(_FootShade old) => old.color != color;
+}
+
+/// An ad without a photo, or with one that cannot be read: a drawn phone on the
+/// blue.
+class _NoPhoto extends StatelessWidget {
+  const _NoPhoto();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Padding(
+      padding: EdgeInsets.only(
+        top: MediaQuery.paddingOf(context).top,
+        bottom: AppListing.overlap,
+      ),
+      child: Center(
+        child: PhoneMock(
+          height: AppListing.noPhoto * box.maxHeight / AppListing.stage,
+        ),
+      ),
+    ),
+  );
+}
+
+class _Dots extends StatelessWidget {
+  final int count;
+  final int open;
+
+  const _Dots({required this.count, required this.open});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: AppListing.dotsPad,
+    decoration: const BoxDecoration(
+      color: AppListing.dotsGround,
+      borderRadius: AppRadius.chipR,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < count; i++)
+          AnimatedContainer(
+            duration: AppMotion.of(context, AppListing.bar),
+            margin: const EdgeInsets.symmetric(horizontal: AppListing.dotSide),
+            width: i == open ? AppListing.dotOpen : AppListing.dot,
+            height: AppListing.dot,
+            decoration: BoxDecoration(
+              color: i == open
+                  ? context.market.mark
+                  : AppListing.dotRest(context.colors),
+              borderRadius: AppListing.dotR,
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class PhotoViewerScreen extends StatelessWidget {
@@ -174,7 +297,7 @@ class PhotoViewerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.black,
+    backgroundColor: context.colors.textPrimary,
     body: Stack(
       children: [
         PageView.builder(
@@ -192,6 +315,7 @@ class PhotoViewerScreen extends StatelessWidget {
           child: CircleIconButton(
             Icons.close,
             dark: true,
+            tooltip: 'Close photo',
             onTap: () => Navigator.pop(context),
           ),
         ),

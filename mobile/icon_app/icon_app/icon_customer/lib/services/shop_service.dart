@@ -5,8 +5,17 @@ class ShopService {
   final ApiService _api;
   ShopService(this._api);
 
-  Future<Map<String, dynamic>> fetchHome() async =>
-      Map<String, dynamic>.from(await _api.get('/shop/home') as Map);
+  /// The legacy home summary, scoped to the Store tab when the caller knows
+  /// which one it is: its deals, brands and totals are then about the shelf
+  /// the shopper is looking at rather than the whole catalogue.
+  Future<Map<String, dynamic>> fetchHome({
+    List<String> phoneTypes = const [],
+  }) async => Map<String, dynamic>.from(
+    await _api.get('/shop/home', {
+          'phone_types': phoneTypes.isEmpty ? null : phoneTypes.join(','),
+        })
+        as Map,
+  );
 
   Future<Map<String, dynamic>> fetchDynamicHome({
     String? platform,
@@ -31,6 +40,10 @@ class ShopService {
         })
         as Map,
   );
+
+  /// The colours switched on under App Theme: `{'theme': {…}}`, or null in it.
+  Future<Map<String, dynamic>> fetchAppTheme() async =>
+      Map<String, dynamic>.from(await _api.get('/app/theme') as Map);
 
   Future<Map<String, dynamic>> fetchCollectionProducts(
     int collectionId, {
@@ -70,6 +83,10 @@ class ShopService {
     int page = 1,
     String? query,
     String? phoneType,
+
+    /// The Store tab's conditions. Sent as one comma-separated value, which is
+    /// what a GET query can carry and what the API parses.
+    List<String> phoneTypes = const [],
     int? brandId,
     int? categoryId,
     int? collectionId,
@@ -81,6 +98,7 @@ class ShopService {
           'page': page,
           'q': query,
           'phone_type': phoneType,
+          'phone_types': phoneTypes.isEmpty ? null : phoneTypes.join(','),
           'brand_id': brandId,
           'category_id': categoryId,
           'collection_id': collectionId,
@@ -95,6 +113,22 @@ class ShopService {
       Map<String, dynamic>.from(
         await _api.get('/shop/products/$productId') as Map,
       );
+
+  /// The variants this customer has asked to be told about, by product id.
+  Future<List<int>> fetchStockAlerts() async {
+    final data = await _api.get('/shop/stock-alerts') as Map;
+    return ((data['product_ids'] as List?) ?? const []).cast<int>();
+  }
+
+  /// Asks to be told when the variant [productId] is back. Asking twice is not
+  /// an error.
+  Future<void> createStockAlert(int productId) async {
+    await _api.post('/shop/stock-alerts', {'product_id': productId});
+  }
+
+  Future<void> cancelStockAlert(int productId) async {
+    await _api.post('/shop/stock-alerts/$productId/cancel');
+  }
 
   Future<Map<String, dynamic>> placeOrder(Map<String, dynamic> payload) async =>
       Map<String, dynamic>.from(

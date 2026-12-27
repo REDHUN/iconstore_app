@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
 /// List item card rendering either a staff pickup or repair job.
 class JobCard extends StatelessWidget {
@@ -70,8 +70,8 @@ class JobCard extends StatelessWidget {
                     ),
                     Text(
                       '${job['customer'] ?? ''} · ${job['city'] is String ? job['city'] : ''}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: context.colors.textSecondary,
                         fontSize: 12,
                       ),
                     ),

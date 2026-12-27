@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_home_builder.HeaderPreview">
+        <div class="o_ihp_preview">
+            <div class="o_ihp_stage">
+                <IconPhone sections="state.sections" header="look" renewed="page === 'renewed'" size="'form'"/>
+            </div>
+            <p class="o_ihp_foot">How it will look. Customers see it only after you press <b>Use in the app</b>.</p>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,236 @@
+[
+  {
+    "brand": "Apple",
+    "model": "iPhone 12",
+    "launch_price": 79900,
+    "price_source": "https://www.digit.in/news/mobile-phones/apple-iphone-12-and-iphone-12-mini-officially-launched-in-india-price-specifications-and-availabilit-56810.html",
+    "spec_source": "https://support.apple.com/en-in/111876",
+    "specs": {
+      "os": "iOS 14 at launch",
+      "processor": "A14 Bionic",
+      "display": "6.1\" Super Retina XDR OLED",
+      "rear_camera": "12 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "2815 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.0",
+      "Weight": "162 g",
+      "Size": "146.7 x 71.5 x 7.4 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 13",
+    "launch_price": 79900,
+    "price_source": "https://www.gizmochina.com/2021/09/15/apple-iphone-13-series-india-pricing/",
+    "spec_source": "https://support.apple.com/en-in/111872",
+    "specs": {
+      "os": "iOS 15 at launch",
+      "processor": "A15 Bionic",
+      "display": "6.1\" Super Retina XDR OLED",
+      "rear_camera": "12 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3240 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.0",
+      "Weight": "173 g",
+      "Size": "146.7 x 71.5 x 7.65 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 13 Pro",
+    "launch_price": 119900,
+    "price_source": "https://www.gizmochina.com/2021/09/15/apple-iphone-13-series-india-pricing/",
+    "spec_source": "https://support.apple.com/en-in/111871",
+    "specs": {
+      "os": "iOS 15 at launch",
+      "processor": "A15 Bionic",
+      "display": "6.1\" Super Retina XDR OLED, 120Hz",
+      "rear_camera": "12 MP + 12 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3095 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.0",
+      "Weight": "204 g",
+      "Size": "146.7 x 71.5 x 7.65 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 14 Pro",
+    "launch_price": 129900,
+    "price_source": "https://www.digit.in/news/mobile-phones/iphone-14-14-plus-iphone-14-pro-and-14-pro-max-india-price-revealed-all-you-need-to-know-65128.html",
+    "spec_source": "https://support.apple.com/en-in/111849",
+    "specs": {
+      "os": "iOS 16 at launch",
+      "processor": "A16 Bionic",
+      "display": "6.1\" Super Retina XDR OLED, 120Hz",
+      "rear_camera": "48 MP + 12 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3200 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.3",
+      "Weight": "206 g",
+      "Size": "147.5 x 71.5 x 7.85 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 15",
+    "launch_price": 79900,
+    "price_source": "https://www.businesstoday.in/technology/news/story/apple-iphone-15-iphone-15-pro-india-price-availability-features-all-you-need-to-know-398146-2023-09-13",
+    "spec_source": "https://support.apple.com/en-in/111831",
+    "specs": {
+      "os": "iOS 17 at launch",
+      "processor": "A16 Bionic",
+      "display": "6.1\" Super Retina XDR OLED",
+      "rear_camera": "48 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3349 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.3",
+      "Weight": "171 g",
+      "Size": "147.6 x 71.6 x 7.8 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 15 Pro",
+    "launch_price": 134900,
+    "price_source": "https://www.businesstoday.in/technology/news/story/apple-iphone-15-iphone-15-pro-india-price-availability-features-all-you-need-to-know-398146-2023-09-13",
+    "spec_source": "https://support.apple.com/en-in/111829",
+    "specs": {
+      "os": "iOS 17 at launch",
+      "processor": "A17 Pro",
+      "display": "6.1\" Super Retina XDR OLED, 120Hz",
+      "rear_camera": "48 MP + 12 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3274 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "5.3",
+      "Weight": "187 g",
+      "Size": "146.6 x 70.6 x 8.25 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 16 Pro",
+    "launch_price": 119900,
+    "price_source": "https://www.businesstoday.in/technology/news/story/bigger-screens-smaller-price-tag-apple-iphone-16-pro-series-debuts-with-lower-price-in-india-445170-2024-09-10",
+    "spec_source": "https://support.apple.com/en-in/121031",
+    "specs": {
+      "os": "iOS 18 at launch",
+      "processor": "A18 Pro",
+      "display": "6.3\" Super Retina XDR OLED, 120Hz",
+      "rear_camera": "48 MP + 48 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3582 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 25W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "5.3",
+      "Weight": "199 g",
+      "Size": "149.6 x 71.5 x 8.25 mm"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S23",
+    "launch_price": 74999,
+    "price_source": "https://www.gsmarena.com/samsung_announces_galaxy_s23_prices_in_india-news-57419.php",
+    "spec_source": "https://www.gsmarena.com/samsung_galaxy_s23-12082.php",
+    "specs": {
+      "os": "Android 13 at launch",
+      "processor": "Snapdragon 8 Gen 2 for Galaxy",
+      "display": "6.1\" Dynamic AMOLED 2X, 120Hz",
+      "rear_camera": "50 MP + 12 MP + 10 MP",
+      "front_camera": "12 MP",
+      "battery": "3900 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "25W wired",
+      "Wireless charging": "Up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "5.3",
+      "Weight": "168 g",
+      "Size": "146.3 x 70.9 x 7.6 mm"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S23 Ultra",
+    "launch_price": 124999,
+    "price_source": "https://www.gsmarena.com/samsung_announces_galaxy_s23_prices_in_india-news-57419.php",
+    "spec_source": "https://www.gsmarena.com/samsung_galaxy_s23_ultra-12024.php",
+    "specs": {
+      "os": "Android 13 at launch",
+      "processor": "Snapdragon 8 Gen 2 for Galaxy",
+      "display": "6.8\" Dynamic AMOLED 2X, 120Hz",
+      "rear_camera": "200 MP + 12 MP + 10 MP + 10 MP",
+      "front_camera": "12 MP",
+      "battery": "5000 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "45W wired",
+      "Wireless charging": "Up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "5.3",
+      "Weight": "234 g",
+      "Size": "163.4 x 78.1 x 8.9 mm"
+    }
+  }
+]

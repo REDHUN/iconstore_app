@@ -11,7 +11,7 @@
  * where there is no form to pin anything to, and it gives the phone a frame
  * with room around it rather than a column squeezed against the fields.
  *
- * Both halves draw with `IconSectionSketch` and judge with `section_rules`,
+ * Both halves draw with `IconSectionPhone` and judge with `section_rules`,
  * so there is one opinion about what the app does, not three.
  *
  * The dialog is handed `record.data` itself, not a copy of it. That object is
@@ -24,16 +24,18 @@ import { Dialog } from "@web/core/dialog/dialog";
 import { useService } from "@web/core/utils/hooks";
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
-import { IconSectionSketch } from "./section_sketch";
+import { IconSectionPhone } from "./section_preview";
 import * as rules from "./section_rules";
 import { PREVIEW_FIELDS, CONTENT_FIELDS } from "./section_rules";
 
 export class IconSectionPreviewDialog extends Component {
     static template = "icon_home_builder.SectionPreviewDialog";
-    static components = { Dialog, IconSectionSketch };
+    static components = { Dialog, IconSectionPhone };
     static props = {
         /** The section's settings: a live `record.data`, or a plain read. */
         data: { type: Object },
+        /** The saved section, so its real phones and pictures can be shown. */
+        resId: { type: [Number, Boolean, { value: null }], optional: true },
         /** Injected by the dialog service. */
         close: { type: Function },
     };
@@ -47,6 +49,13 @@ export class IconSectionPreviewDialog extends Component {
     }
     get data() {
         return this.props.data;
+    }
+    get resId() {
+        return this.props.resId;
+    }
+    /** It is modal, so nothing can be saved behind it while it is open. */
+    get version() {
+        return 0;
     }
     get problems() {
         return rules.problems(this.data);
@@ -81,7 +90,8 @@ export class IconSectionPreviewButton extends Component {
     }
 
     open() {
-        this.dialog.add(IconSectionPreviewDialog, { data: this.props.record.data });
+        const { data, resId } = this.props.record;
+        this.dialog.add(IconSectionPreviewDialog, { data, resId });
     }
 }
 
@@ -103,5 +113,8 @@ registry.category("view_widgets").add("icon_section_preview_button", {
     //
     // It has to be said somewhere on each row, too: the list renderer draws a
     // column header only for fields, so a widget column's heading is blank.
-    extractProps: ({ options }) => ({ label: options.string }),
+    //
+    // `icon_only` keeps a list row to one small button. The words are still
+    // there for a mouse that waits and for a screen reader.
+    extractProps: ({ options }) => ({ label: options.string, iconOnly: Boolean(options.icon_only) }),
 });

@@ -119,6 +119,70 @@
                 </div>
             </t>
 
+            <!-- Hero card: one portrait card in the middle, its neighbours peeking,
+                 and the words underneath rather than on the picture. -->
+            <t t-elif="family === 'hero'">
+                <div class="o_isp_hero">
+                    <div class="o_isp_hero_card o_isp_hero_side"/>
+                    <div class="o_isp_hero_card"><i class="fa fa-picture-o" role="img" aria-hidden="true"/></div>
+                    <div class="o_isp_hero_card o_isp_hero_side"/>
+                </div>
+                <div class="o_isp_line o_isp_line_wide"/>
+                <div class="o_isp_line o_isp_line_narrow"/>
+                <div class="o_isp_cta">Shop now</div>
+            </t>
+
+            <!-- Brands as one row of round logos. -->
+            <t t-elif="family === 'logos'">
+                <div class="o_isp_rail">
+                    <div class="o_isp_logo" t-foreach="[0, 1, 2, 3, 4]" t-as="n" t-key="n"/>
+                </div>
+            </t>
+
+            <!-- Budgets as four rising steps, light to dark. -->
+            <t t-elif="family === 'steps'">
+                <div class="o_isp_steps">
+                    <div t-foreach="[60, 74, 87, 100]" t-as="height" t-key="height"
+                         t-att-style="'height: ' + height + '%; opacity: ' + height / 100"/>
+                </div>
+            </t>
+
+            <!-- One tall tile and two short ones, all picture. -->
+            <t t-elif="family === 'feature'">
+                <div class="o_isp_feature"><div/><div/><div/></div>
+            </t>
+
+            <!-- A picture with points on it, and a tab for each. -->
+            <t t-elif="family === 'checks'">
+                <div class="o_isp_checks">
+                    <i class="fa fa-mobile" role="img" aria-hidden="true"/>
+                    <span class="o_isp_point" style="left: 42%; top: 20%"/>
+                    <span class="o_isp_point" style="left: 54%; top: 55%"/>
+                </div>
+                <div class="o_isp_trust">
+                    <div class="o_isp_trust_item" t-foreach="[0, 1, 2, 3]" t-as="n" t-key="n">
+                        <div class="o_isp_line o_isp_line_narrow"/>
+                    </div>
+                </div>
+            </t>
+
+            <!-- The first item as a large card, the rest as small tiles. -->
+            <t t-elif="family === 'services'">
+                <div class="o_isp_featured" style="margin-bottom:6px;">
+                    <div class="o_isp_featured_text">
+                        <div class="o_isp_line o_isp_line_wide"/>
+                        <div class="o_isp_cta">Go</div>
+                    </div>
+                    <div class="o_isp_featured_img"/>
+                </div>
+                <div class="o_isp_grid" style="grid-template-columns: repeat(2, 1fr);">
+                    <div class="o_isp_tile" t-foreach="[0, 1]" t-as="n" t-key="n">
+                        <i class="fa fa-wrench" role="img" aria-hidden="true"/>
+                        <div class="o_isp_line o_isp_line_wide"/>
+                    </div>
+                </div>
+            </t>
+
             <!-- Empty space, optionally with a line through it. -->
             <t t-elif="family === 'spacer'">
                 <div class="o_isp_spacer"

@@ -1,0 +1,59 @@
+name: Flutter checks
+
+on:
+  push:
+    paths:
+      - 'mobile/icon_app/icon_app/icon_customer/**'
+      - '.github/workflows/flutter-checks.yml'
+  pull_request:
+    paths:
+      - 'mobile/icon_app/icon_app/icon_customer/**'
+      - '.github/workflows/flutter-checks.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: mobile/icon_app/icon_app/icon_customer
+
+jobs:
+  checks:
+    name: Analyse, token check, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # The redesign's one non-negotiable rule: no colour, font size, radius,
+      # shadow or duration written inside a screen or a widget. If this step
+      # fails, the value belongs in lib/theme/ and the call site belongs on a
+      # token.
+      - name: Theme token check
+        run: tool/check_theme_tokens.sh
+
+      # Scoped to the theme layer and its test for now: 42 files elsewhere in
+      # lib/ and test/ came into the redesign unformatted. Widen this to
+      # `lib test` once the last phase has been through them.
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib/theme lib/ui test/theme_layer_test.dart test/ui test/support/components.dart tool
+
+      # --no-fatal-infos because six pre-existing infos (curly braces, a
+      # null-aware marker) predate the redesign and are not ours to clear here.
+      # Warnings and errors still fail.
+      - name: Analyse
+        run: flutter analyze --no-fatal-infos
+
+      # Goldens are excluded: Flutter does not render text identically on every
+      # host OS, so a golden generated on a developer's machine will not match
+      # byte for byte on this runner. They are checked locally with
+      # `flutter test --tags golden`. To gate them here instead, pin a job to
+      # one OS and regenerate them on it.
+      - name: Test
+        run: flutter test --exclude-tags golden

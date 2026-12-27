@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
-import '../../../core/design.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
+import '../../../ui/components/fit_labels.dart';
 
-/// Key hardware specifications.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Key hardware specifications: four highlights, then everything behind an
+/// expander.
 ///
 /// The four a buyer actually compares — screen, chip, camera, battery — are
-/// promoted into a two-column grid with an icon each; everything else stays
-/// behind "All specifications". The old card listed every key the backend
-/// sent as an equal row, so the screen size and the SIM slot carried the same
-/// weight and the page grew by whatever the catalogue happened to fill in.
+/// promoted into a two-column grid of tiles. "All specifications" opens in
+/// place and lists every one of them, the four included, in the catalogue's own
+/// words: a tile splits a value to be read at a glance, and the list is where
+/// it is whole.
+/// ─────────────────────────────────────────────────────────────────────────────
 class ProductSpecsCard extends StatefulWidget {
   final Map specs;
 
@@ -18,6 +22,48 @@ class ProductSpecsCard extends StatefulWidget {
   /// Keys promoted to the grid, in the order they are shown. Matched on a
   /// substring so `display`, `display_size` and `main_display` all land.
   static const highlights = ['display', 'processor', 'camera', 'battery'];
+
+  /// The figure in a specification, and the rest of it.
+  ///
+  /// `6.1" Liquid Retina LCD` is 6.1″ and Liquid Retina LCD; `12 MP + 12 MP` is
+  /// 12 + 12 and megapixels. Nothing is dropped and nothing is guessed: a value
+  /// in any other shape is shown as it was sent.
+  static (String, String?) split(String kind, String raw) {
+    final value = raw.trim();
+    RegExpMatch? match(String pattern) =>
+        RegExp(pattern, caseSensitive: false).firstMatch(value);
+    String? rest(String? s) {
+      final words = (s ?? '').trim().replaceFirst(RegExp(r'^,\s*'), '');
+      return words.isEmpty ? null : words;
+    }
+
+    switch (kind) {
+      case 'display':
+        final m = match(
+          r'''^([\d.]+)\s*(?:"|″|”|''|-?\s*inch(?:es)?)(?=\s|,|$)(.*)$''',
+        );
+        if (m != null) return ('${m[1]}″', rest(m[2]));
+      case 'processor':
+        // "A13 Bionic", where the first word is the chip. In "Snapdragon 8 Gen
+        // 3" it is only the family, so that is left in one piece.
+        final m = match(r'^([a-z]+\d+)\s+(.+)$');
+        if (m != null) return (m[1]!, rest(m[2]));
+      case 'camera':
+        // Some lenses are not a whole number: "48 MP + 10.8 MP".
+        const lens = r'\d+(?:\.\d+)?\s*MP';
+        final m = match('^($lens(?:\\s*\\+\\s*$lens)*)(?=\\s|,|\$)(.*)\$');
+        if (m != null) {
+          final figures = RegExp(
+            r'\d+(?:\.\d+)?',
+          ).allMatches(m[1]!).map((f) => f[0]).join(' + ');
+          return (figures, ['megapixels', ?rest(m[2])].join(' '));
+        }
+      case 'battery':
+        final m = match(r'^([\d,]+)\s*mAh(?=\s|,|$)(.*)$');
+        if (m != null) return (m[1]!, ['mAh', ?rest(m[2])].join(' '));
+    }
+    return (value, null);
+  }
 
   @override
   State<ProductSpecsCard> createState() => _ProductSpecsCardState();
@@ -48,28 +94,12 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
     'mah',
   };
 
-  static const _icons = <String, IconData>{
-    'display': Icons.smartphone_rounded,
-    'screen': Icons.smartphone_rounded,
-    'processor': Icons.memory_rounded,
-    'chipset': Icons.memory_rounded,
-    'cpu': Icons.memory_rounded,
-    'camera': Icons.photo_camera_outlined,
-    'battery': Icons.battery_full_rounded,
-    'ram': Icons.developer_board_rounded,
-    'storage': Icons.sd_storage_outlined,
-    'os': Icons.settings_outlined,
-    'network': Icons.network_cell_rounded,
-    'sim': Icons.sim_card_outlined,
+  static const _glyphs = {
+    'display': AppGlyph.phone,
+    'processor': AppGlyph.chip,
+    'camera': AppGlyph.camera,
+    'battery': AppGlyph.battery,
   };
-
-  static IconData _iconFor(String key) {
-    final k = key.toLowerCase();
-    for (final entry in _icons.entries) {
-      if (k.contains(entry.key)) return entry.value;
-    }
-    return Icons.info_outline_rounded;
-  }
 
   String _label(String key) {
     final trimmed = key.replaceAll('_', ' ').trim();
@@ -87,181 +117,201 @@ class _ProductSpecsCardState extends State<ProductSpecsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
     final rows = widget.specs.entries
-        .where((e) => e.value != null && e.value != false)
+        .where((e) => e.value != null && e.value != false && '${e.value}' != '')
         .toList();
     if (rows.isEmpty) return const SizedBox.shrink();
 
-    // Promote the comparison specs, keeping the declared order; the rest
-    // fall through to the expander in the order the backend sent them.
-    final promoted = <MapEntry>[];
-    for (final want in ProductSpecsCard.highlights) {
-      final hit = rows.where(
-        (e) => '${e.key}'.toLowerCase().contains(want),
-      );
-      if (hit.isNotEmpty) promoted.add(hit.first);
-    }
-    final rest = rows.where((e) => !promoted.contains(e)).toList();
-
-    Widget cell(MapEntry e) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: d.imageBackground,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Icon(_iconFor('${e.key}'), size: 16, color: d.textPrimary),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _label('${e.key}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  height: 1.25,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                '${e.value}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, box) =>
+          _page(context, rows, (box.maxWidth - AppSpacing.grid) / 2),
     );
+  }
 
-    final grid = <Widget>[];
-    for (var i = 0; i < promoted.length; i += 2) {
-      final second = i + 1 < promoted.length ? promoted[i + 1] : null;
-      grid.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: cell(promoted[i])),
-            const SizedBox(width: 12),
-            Expanded(
-              child: second == null ? const SizedBox.shrink() : cell(second),
-            ),
-          ],
+  Widget _page(BuildContext context, List<MapEntry> rows, double width) {
+    // Promote the comparison specs, keeping the declared order.
+    final tiles = <Widget>[];
+    for (final want in ProductSpecsCard.highlights) {
+      final hit = rows.where((e) => '${e.key}'.toLowerCase().contains(want));
+      if (hit.isEmpty) continue;
+      final (value, detail) = ProductSpecsCard.split(
+        want,
+        '${hit.first.value}',
+      );
+      tiles.add(
+        _Tile(
+          glyph: _glyphs[want]!,
+          label: _label('${hit.first.key}'),
+          value: value,
+          detail: detail,
+          room: width - AppSpacing.s16 * 2,
         ),
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: d.card,
-        borderRadius: BorderRadius.circular(IconRadius.xxl),
-        border: Border.all(color: d.border),
-      ),
-      child: Column(
-        children: [
-          if (grid.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: Column(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (tiles.isNotEmpty) ...[
+          Semantics(
+            header: true,
+            child: Text('Highlights', style: context.text.sectionSmall),
+          ),
+          const SizedBox(height: AppSpacing.s16),
+          for (var i = 0; i < tiles.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.grid),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var i = 0; i < grid.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 14),
-                    grid[i],
-                  ],
+                  Expanded(child: tiles[i]),
+                  const SizedBox(width: AppSpacing.grid),
+                  // An odd final item keeps its column rather than stretching
+                  // across both, so the grid stays a grid.
+                  Expanded(
+                    child: i + 1 < tiles.length
+                        ? tiles[i + 1]
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               ),
             ),
-          if (rest.isNotEmpty) ...[
-            if (grid.isNotEmpty) Divider(height: 1, color: d.border),
-            InkWell(
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(grid.isEmpty ? IconRadius.xxl : 0),
-                bottom: Radius.circular(_expanded ? 0 : IconRadius.xxl),
-              ),
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Semantics(
-                button: true,
-                expanded: _expanded,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'All specifications',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            height: 1.25,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      AnimatedRotation(
-                        turns: _expanded ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 160),
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: d.textSecondary,
-                        ),
-                      ),
-                    ],
+          ],
+          const SizedBox(height: AppSpacing.s12),
+        ],
+        _all(context, rows),
+      ],
+    );
+  }
+
+  Widget _all(BuildContext context, List<MapEntry> rows) {
+    final colors = context.colors;
+    final text = context.text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          expanded: _expanded,
+          child: AppPressable(
+            onTap: () => setState(() => _expanded = !_expanded),
+            semanticLabel: 'All specifications',
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('All specifications', style: text.button),
                   ),
-                ),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: AppMotion.of(context, AppMotion.press),
+                    child: const AppIcon(AppGlyph.chevronDown),
+                  ),
+                ],
               ),
             ),
-            if (_expanded)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                child: Column(
+          ),
+        ),
+        if (_expanded)
+          for (final e in rows)
+            MergeSemantics(
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: colors.borderHairline,
+                      width: AppSize.hairline,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final e in rest)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _label('${e.key}'),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                height: 1.3,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
-                                '${e.value}',
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.3,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ],
+                    Expanded(
+                      flex: 2,
+                      child: Text(_label('${e.key}'), style: text.bodySmall),
+                    ),
+                    const SizedBox(width: AppSpacing.s16),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        '${e.value}',
+                        textAlign: TextAlign.right,
+                        style: text.bodySmall.copyWith(
+                          color: colors.textPrimary,
                         ),
                       ),
+                    ),
                   ],
                 ),
               ),
+            ),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  final AppGlyph glyph;
+  final String label;
+  final String value;
+  final String? detail;
+
+  /// The width the words have.
+  final double room;
+
+  const _Tile({
+    required this.glyph,
+    required this.label,
+    required this.value,
+    required this.detail,
+    required this.room,
+  });
+
+  /// How far a figure may shrink to stay on one line. Past this it wraps.
+  static const _least = 0.75;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = context.text;
+    final quiet = text.caption.copyWith(color: colors.textSecondary);
+
+    // A figure keeps to one line and gives way a little in size: "48 + 12 + 12".
+    // A value that could not be split is words, and wraps like words.
+    final style = detail == null ? text.cardTitle : text.sectionSmall;
+    final size = style.fontSize!;
+    final usual = MediaQuery.textScalerOf(context);
+    var scaler = fitLabels(context, labels: [value], style: style, room: room);
+    if (detail == null || scaler.scale(size) < usual.scale(size) * _least) {
+      scaler = fitWords(context, labels: [value], style: style, room: room);
+    }
+
+    return MergeSemantics(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppProduct.highlight),
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        decoration: BoxDecoration(
+          color: colors.surfaceMuted,
+          borderRadius: AppRadius.panelR,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppIcon(glyph),
+            const SizedBox(height: AppSpacing.s16),
+            Text(label, style: quiet),
+            Text(value, textScaler: scaler, style: style),
+            if (detail != null)
+              Text(
+                detail!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: quiet,
+              ),
           ],
-        ],
+        ),
       ),
     );
   }

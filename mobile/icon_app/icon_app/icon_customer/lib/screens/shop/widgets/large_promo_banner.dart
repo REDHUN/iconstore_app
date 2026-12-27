@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 import '../models/home_layout_model.dart';
 
 /// Large promotional banner supporting both full-bleed uploaded artwork and
@@ -94,11 +94,17 @@ class LargePromoBannerSection extends StatelessWidget {
     final onLight = start.computeLuminance() > 0.55;
     final fg = iconHexColor(
       item?['text_color'] ?? cfg.textColor,
-      onLight ? IconPalette.textPrimary : AppColors.white,
+      onLight ? context.colors.textPrimary : context.colors.surface,
     );
-    final ctaBg = onLight ? IconPalette.primary : IconPalette.accent;
-    final ctaFg = onLight ? IconPalette.onPrimary : IconPalette.onAccent;
-    final priceColor = onLight ? IconPalette.primary : IconPalette.accent;
+    final ctaBg = onLight
+        ? context.colors.actionPrimary
+        : context.colors.accent;
+    final ctaFg = onLight
+        ? context.colors.onActionPrimary
+        : context.colors.onAccent;
+    final priceColor = onLight
+        ? context.colors.actionPrimary
+        : context.colors.accent;
     final hasImage = img != null && img.isNotEmpty;
 
     return Padding(
@@ -154,7 +160,7 @@ class LargePromoBannerSection extends StatelessWidget {
                               title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: IconType.page.copyWith(
+                              style: context.iconType.page.copyWith(
                                 color: fg,
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
@@ -168,7 +174,7 @@ class LargePromoBannerSection extends StatelessWidget {
                               subtitle,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: IconType.caption.copyWith(
+                              style: context.iconType.caption.copyWith(
                                 color: fg.withValues(alpha: 0.85),
                                 fontSize: 12.5,
                               ),
@@ -180,7 +186,7 @@ class LargePromoBannerSection extends StatelessWidget {
                               if (priceText.isNotEmpty) ...[
                                 Text(
                                   priceText,
-                                  style: IconType.title.copyWith(
+                                  style: context.iconType.title.copyWith(
                                     color: priceColor,
                                     fontWeight: FontWeight.w700,
                                   ),

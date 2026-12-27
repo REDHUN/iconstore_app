@@ -8,9 +8,10 @@
     -->
     <t t-name="icon_home_builder.SectionPreviewButton">
         <button type="button" class="btn btn-link o_isp_btn p-0"
+                t-att-title="label" t-att-aria-label="label"
                 t-on-click.stop="() => this.open()">
-            <i class="fa fa-mobile" role="img" aria-hidden="true"/>
-            <span t-esc="label"/>
+            <i class="fa fa-mobile fa-lg" role="img" aria-hidden="true"/>
+            <span t-if="!props.iconOnly" t-esc="label"/>
         </button>
     </t>
 

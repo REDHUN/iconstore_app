@@ -1,55 +1,60 @@
 import 'package:flutter/material.dart';
 
-import 'colors/app_colors.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_theme.dart';
+import '../theme/app_theme_colors.dart';
+import '../theme/app_typography.dart';
+import 'colors/legacy_colors.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// iCON design system — colour aliases delegated to [AppColors], plus type,
+/// iCON design system — colour aliases delegated to [LegacyColors], plus type,
 /// spacing, radius and elevation.
 /// ─────────────────────────────────────────────────────────────────────────────
 
-/// The iCON palette. Dark green and lime on pure white.
+/// The iCON palette under its old names. Navy and orange on pure white.
 class IconPalette {
   const IconPalette._();
 
   // ── Brand ──────────────────────────────────────────────────────────────────
-  static const primary = AppColors.primary;
-  static const primaryDeep = AppColors.primaryDeep;
-  static const primarySoft = AppColors.primarySoft;
-  static const accent = AppColors.accent;
-  static const accentSoft = AppColors.accentSoft;
+  static const primary = LegacyColors.primary;
+  static const primaryDeep = LegacyColors.primaryDeep;
+  static const primarySoft = LegacyColors.primarySoft;
+  static const accent = LegacyColors.accent;
+  static const accentSoft = LegacyColors.accentSoft;
 
   // ── Surfaces ───────────────────────────────────────────────────────────────
-  static const background = AppColors.background;
-  static const card = AppColors.card;
-  static const imageBackground = AppColors.imageBackground;
-  static const fill = AppColors.fill;
+  static const background = LegacyColors.background;
+  static const card = LegacyColors.card;
+  static const imageBackground = LegacyColors.imageBackground;
+  static const fill = LegacyColors.fill;
 
   // ── Content ────────────────────────────────────────────────────────────────
-  static const textPrimary = AppColors.textPrimary;
-  static const textSecondary = AppColors.textSecondary;
-  static const textDisabled = AppColors.textDisabled;
-  static const onPrimary = AppColors.onPrimary;
-  static const onAccent = AppColors.onAccent;
+  static const textPrimary = LegacyColors.textPrimary;
+  static const textSecondary = LegacyColors.textSecondary;
+  static const textDisabled = LegacyColors.textDisabled;
+  static const onPrimary = LegacyColors.onPrimary;
+  static const onAccent = LegacyColors.onAccent;
 
   // ── Lines ──────────────────────────────────────────────────────────────────
-  static const border = AppColors.border;
-  static const divider = AppColors.divider;
+  static const border = LegacyColors.border;
+  static const divider = LegacyColors.divider;
 
   // ── Status ─────────────────────────────────────────────────────────────────
-  static const success = AppColors.success;
-  static const successSoft = AppColors.successSoft;
-  static const error = AppColors.error;
-  static const errorSoft = AppColors.errorSoft;
-  static const warning = AppColors.warning;
-  static const warningSoft = AppColors.warningSoft;
+  static const success = LegacyColors.success;
+  static const successSoft = LegacyColors.successSoft;
+  static const error = LegacyColors.error;
+  static const errorSoft = LegacyColors.errorSoft;
+  static const warning = LegacyColors.warning;
+  static const warningSoft = LegacyColors.warningSoft;
 
   // ── Dark mode ──────────────────────────────────────────────────────────────
-  static const darkBackground = AppColors.darkBackground;
-  static const darkCard = AppColors.darkCard;
-  static const darkImageBackground = AppColors.darkImageBackground;
-  static const darkBorder = AppColors.darkBorder;
-  static const darkTextPrimary = AppColors.darkTextPrimary;
-  static const darkTextSecondary = AppColors.darkTextSecondary;
+  static const darkBackground = LegacyColors.darkBackground;
+  static const darkCard = LegacyColors.darkCard;
+  static const darkImageBackground = LegacyColors.darkImageBackground;
+  static const darkBorder = LegacyColors.darkBorder;
+  static const darkTextPrimary = LegacyColors.darkTextPrimary;
+  static const darkTextSecondary = LegacyColors.darkTextSecondary;
 }
 
 /// The 4 dp spacing scale. Every gap in the app is one of these.
@@ -64,7 +69,7 @@ class IconSpace {
   static const xxl = 24.0;
 
   /// Horizontal padding of every screen.
-  static const screen = 16.0;
+  static const screen = AppSpacing.page;
 
   /// Vertical gap between two top-level sections.
   static const section = 24.0;
@@ -120,9 +125,6 @@ class IconSize {
   /// Compact button, chip, icon button inside a header.
   static const controlSm = 40.0;
 
-  /// Header icon buttons.
-  static const iconButton = 40.0;
-
   /// The smallest a tappable area may be, whatever it looks like.
   ///
   /// 48dp is Android's floor (Material) and clears iOS's 44pt, so one number
@@ -140,7 +142,7 @@ class IconSize {
   static const productImage = 136.0;
 
   /// A product card's total height in the two-column grid.
-  static const productCard = 262.0;
+  static const productCard = 312.0;
 }
 
 /// The type scale. One family, six roles, no ad-hoc sizes.
@@ -154,19 +156,23 @@ class IconType {
   /// move the whole app to another family.
   static const fontFamily = 'Inter';
 
-  /// 22–24 sp bold. Screen titles.
+  /// 22–24 sp semibold. Screen titles, in the heading face.
   static const page = TextStyle(
+    fontFamily: AppTextStyles.displayFamily,
+    fontFamilyFallback: AppTextStyles.fallback,
     fontSize: 23,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.22,
     letterSpacing: -0.5,
     color: IconPalette.textPrimary,
   );
 
-  /// 20–22 sp bold. "Best deals today".
+  /// 20–22 sp semibold. "Best deals today", in the heading face.
   static const section = TextStyle(
+    fontFamily: AppTextStyles.displayFamily,
+    fontFamilyFallback: AppTextStyles.fallback,
     fontSize: 20.5,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.24,
     letterSpacing: -0.45,
     color: IconPalette.textPrimary,
@@ -277,6 +283,40 @@ class IconType {
   );
 }
 
+/// [IconType] in the colours the app wears now. The styles themselves are
+/// constants, so their colours are the app's own navy whatever the shop chose
+/// in Odoo; a page asks for `context.iconType.body` instead.
+///
+/// Badges and buttons have no colour of their own: use [IconType.badge] and
+/// [IconType.button].
+class IconTypeColors {
+  final AppColors _colors;
+  const IconTypeColors(this._colors);
+
+  TextStyle get page => IconType.page.copyWith(color: _colors.textPrimary);
+  TextStyle get section =>
+      IconType.section.copyWith(color: _colors.textPrimary);
+  TextStyle get title => IconType.title.copyWith(color: _colors.textPrimary);
+  TextStyle get product =>
+      IconType.product.copyWith(color: _colors.textPrimary);
+  TextStyle get price => IconType.price.copyWith(color: _colors.textPrimary);
+  TextStyle get priceWas => IconType.priceWas.copyWith(
+    color: _colors.textSecondary,
+    decorationColor: _colors.textSecondary,
+  );
+  TextStyle get body => IconType.body.copyWith(color: _colors.textPrimary);
+  TextStyle get caption =>
+      IconType.caption.copyWith(color: _colors.textSecondary);
+  TextStyle get captionSm =>
+      IconType.captionSm.copyWith(color: _colors.textSecondary);
+  TextStyle get viewAll => IconType.viewAll.copyWith(color: _colors.mainInk);
+  TextStyle get label => IconType.label.copyWith(color: _colors.textPrimary);
+}
+
+extension IconTypeContext on BuildContext {
+  IconTypeColors get iconType => IconTypeColors(colors);
+}
+
 /// The design system as a [ThemeExtension], so a widget can reach the tokens
 /// through `Theme.of(context)` and a future dark mode can hand it different
 /// values without touching call sites.
@@ -348,10 +388,26 @@ class IconDesign extends ThemeExtension<IconDesign> {
     error: IconPalette.error,
   );
 
-  /// The tokens in scope, falling back to [light] so a widget still renders
-  /// correctly if it is built outside the app's theme (tests, previews).
-  static IconDesign of(BuildContext context) =>
-      Theme.of(context).extension<IconDesign>() ?? light;
+  /// These names filled from the colours the app wears now, so a widget still
+  /// written against them follows the theme like the rest.
+  static IconDesign of(BuildContext context) {
+    final colors = context.colors;
+    return IconDesign(
+      primary: colors.actionPrimary,
+      onPrimary: colors.onActionPrimary,
+      accent: colors.accent,
+      background: colors.pageGround,
+      card: colors.surface,
+      imageBackground: colors.surfaceMuted,
+      fill: colors.surfaceMuted,
+      textPrimary: colors.textPrimary,
+      textSecondary: colors.textSecondary,
+      border: colors.borderHairline,
+      divider: colors.borderHairline,
+      success: colors.success,
+      error: colors.danger,
+    );
+  }
 
   @override
   IconDesign copyWith({

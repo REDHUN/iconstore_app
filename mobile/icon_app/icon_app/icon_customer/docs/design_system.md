@@ -1,9 +1,12 @@
 # iCON design system
 
-How the customer app looks, where each value comes from, and what you have to
-touch to change it.
+How the customer app looks, where each value comes from, and what to touch to
+change it. For Flutter developers working in `icon_customer`.
 
-Written for Flutter developers working in `icon_customer`.
+The approved design is in `docs/new_ui/` at the root of the repository:
+`DESIGN-SPEC.md` and the pictures in `reference/`. **Where this guide and the
+spec disagree, the spec wins.** The app was dark green and lime before; if you
+find those colours described anywhere as current, that text is out of date.
 
 ---
 
@@ -11,305 +14,318 @@ Written for Flutter developers working in `icon_customer`.
 
 | Piece | Where |
 |---|---|
-| Colour, type, spacing, radius, size tokens | `lib/core/design.dart` |
-| `ThemeData` for light and dark | `lib/core/theme.dart` |
-| Legacy token names (`IconColors`, `IconBrand`) | `lib/core/theme.dart` |
-| Reusable components | `lib/shared/design/` |
-| Motion tokens | `lib/core/motion.dart` (see `motion_and_illustration.md`) |
-| Skeletons | `lib/widgets/shimmer.dart` |
-| Empty and error states | `lib/shared/widgets/animated_empty_state.dart` |
-| Font | `assets/fonts/Inter-*.ttf` (Inter 4.1, OFL) |
+| Every raw value: colour, type, space, radius, size, shadow, motion | `lib/theme/` |
+| The one import a widget needs | `lib/theme/theme.dart` |
+| Reusable components | `lib/ui/components/` (`components.dart` exports them) |
+| Older shared widgets, still in use | `lib/common/widgets/` |
+| Skeletons | `lib/common/widgets/shimmer.dart` |
+| Empty and error states | `lib/common/widgets/animations/animated_empty_state.dart` |
+| Fonts | `assets/fonts/` (Inter and Instrument Sans, both OFL) |
+| Line icons | `assets/icons/`, named by `AppGlyph` |
+| The colours of the Marketplace map | `assets/map/map_style.json` |
+| Moving light and icons | `assets/lottie/`, drawn by `SoftGlow` and `MotionGlyphButton` |
+| Splash logo | `assets/lottie/splash_logo.json`, drawn by `SplashMark` |
 
-`core/theme.dart` re-exports `core/design.dart`, so a file that already imports
-the theme has the tokens in scope.
+A widget asks for a role, never for a value:
+
+```dart
+Text('Popular right now', style: context.text.sectionSmall);
+ColoredBox(color: context.colors.surfaceMuted);
+```
+
+`tool/check_theme_tokens.sh` fails the build when a raw colour, font size,
+shadow or duration appears outside `lib/theme/`, or when a count in its baseline
+goes up.
+
+### The old names
+
+`IconPalette`, `IconColors`, `IconBrand`, `IconType`, `IconSpace` and
+`LegacyColors` are aliases that point into `lib/theme/`. They are **deprecated**:
+do not add a use. No screen reads the colours among them any more, because they
+are constants and cannot follow a theme from the shop. For the older widgets
+there are `IconDesign.of(context)` and `context.iconType`, which do.
 
 ---
 
-## 2. The palette
+## 2. Colour
 
-One green, one lime, pure white, four greys. If you need a colour that is not
-here, that is a design decision, not a code one.
+The palette is `AppPalette.midnightNavyTangerineLight`: navy, one orange, white.
 
-| Token | Value | Used for |
+| Role (`context.colors`) | Value | Used for |
 |---|---|---|
-| `IconPalette.primary` | `#0D3225` | headers, primary buttons, selected states, active icons |
-| `IconPalette.accent` | `#C8F531` | the accent **on dark green**; never as text on white |
-| `IconPalette.background` | `#FFFFFF` | every page, app bar, card, sheet and nav bar |
-| `IconPalette.imageBackground` | `#F7F7F7` | the panel behind a product photo — the only non-white surface |
-| `IconPalette.textPrimary` | `#111111` | titles, prices |
-| `IconPalette.textSecondary` | `#6B7280` | captions, metadata, hints |
-| `IconPalette.border` | `#EAEAEA` | card and field borders, the nav bar's divider |
-| `IconPalette.success` / `.error` | `#16803C` / `#DC2626` | status only |
+| `actionPrimary` | `#1A3263` | main button, chosen chip |
+| `surfaceInverse`, `headerGround` | `#16284C` | navy blocks, top of the gradient |
+| `inverseGroundEnd` | `#0B1430` | navy blocks, foot of the gradient |
+| `textPrimary` | `#111C36` | text |
+| `textSecondary` | `#4A5670` | quiet text, also on a tint |
+| `textTertiary` | `#5F6B87` | quieter text, on white |
+| `textOnInverse`, `textOnInverseMuted` | `#FFFFFF`, `#C3CCDF` | text on navy |
+| `accent` | `#C2410C` | orange **text** |
+| `accentSoft` | `#F4631E` | orange **graphics**: a ring, a tab line, progress. Never text on white |
+| `surface`, `pageGround` | `#FFFFFF` | page, card, sheet |
+| `surfaceMuted` | `#F5F7FC` | tile and field fill |
+| `borderHairline`, `border` | `#E4E9F3`, `#D5DCEB` | rules, card edges |
+| `success`, `successWash` | `#0B7A55`, `#E8F3EE` | a saving, "We'll tell you". Status only |
+| `danger` | `#B42318` | errors only |
 
-### Pure white is enforced, not hoped for
+Green is not a brand colour here. It means money saved or a thing done.
 
-Material 3 blends `ColorScheme.surfaceTint` into any elevated surface. Leave it
-at the default and every card, sheet and menu comes out faintly green — which
-is hard to see on a phone and impossible to unsee in a screenshot. The light
-theme therefore sets `surfaceTintColor: Colors.transparent` on each component
-theme *and* `surfaceTint: Colors.transparent` on the scheme, and pins every
-`surfaceContainer*` tier to white.
+The tint of a phone card (`card_tint`) and its light (`glow`) come from the
+server. Read a tint with `AppPalette.fromHex(value, fallback)`; without one, use
+`surfaceMuted` and no light.
 
-`test/design_system_test.dart` asserts all of that. If you add a component
-theme that can be elevated, add it to that test.
+### The shop's own colours
 
-### The legacy token sets
+The shop can choose four colours in Odoo (App Theme): main, accent, page and
+text. `AppThemeColors.of` makes the other roles from them, in the steps our navy
+takes, and moves a shade until words on it can be read. `StoreTheme` asks the
+shop, keeps the answer for the next start, and `AppThemeScope` draws the app in
+it. With no theme the app is `midnightNavyTangerineLight`, exactly.
 
-`IconColors` and `IconBrand` are the names the screens written before this
-system used, in a few hundred places. **Every member now resolves to
-`IconPalette`**, so there is one palette and changing a brand colour is still a
-one-line edit. Do not add to them; new code uses `IconPalette`.
+So a role from `context.colors` follows the shop, and a constant does not. The
+old names of section 1 and `AppPalette` in a screen are constants.
+`success`, `danger` and `warning` never follow: they say something.
 
-Two things to know about the mapping:
+A theme can bring a pale main colour or a dark accent, so choose by what you
+draw, not only by the colour. In our own colours each of these is the plain role:
 
-* `IconColors.ink` is **text**, not a surface. Dark panels use
-  `IconPalette.primary` so they carry the brand green. If you see `ink` used as
-  a background, that is a bug.
-* `IconColors.surface` is the **image panel** tint, not a page ground. Page
-  grounds come from `scaffoldBackgroundColor`.
+| `context.colors` | For |
+|---|---|
+| `mainBlock`, `blockWell` | a card filled with the main colour that has quiet words, and a disc on it |
+| `mainInk` | the main colour as a line, an icon or a link on the page |
+| `onActionPrimary`, `onAccent`, `wordsOn(ground)` | words on a fill |
+| `markOn(ground)`, `mainOn(ground)`, `inkOn(ground)` | a tick, an icon or a word on a coloured ground |
 
-### The one exception to pure white
+The page behind the cards is `pageGround`; a card or a sheet that lies on it is
+`surface`, which stays white. The Marketplace's own colours are in
+`context.market`, and the sky of the product page in `AppProduct.sky(colors)`.
 
-`splashGround` in `splash_screen.dart` is `#FCFCFC`. The splash artwork is an
-opaque GIF that carries its own near-white background, so the screen behind it
-has to match exactly or the mark shows as a visible square. To make the splash
-white like everything else, re-export `assets/gif/splash_screen.gif` on
-`#FFFFFF` and point `splashGround` at `IconPalette.background`; a test in
-`test/onboarding_assets_test.dart` samples the GIF and will confirm the match.
+### On navy
+
+Wrap whatever stands on a navy block in `InverseColors(ground: …)`. Inside it
+`textPrimary` is white, `accent` is the bright orange and `actionPrimary` is a
+white pill, so a component does not need a version for navy.
+
+Never put a white box straight on navy. A photo with a transparent background
+(`image_is_cutout`, or `cutout` in `gallery`) floats; any other stands on a white
+card with radius 26.
+
+### The header from Odoo, and the light style
+
+The top of the app can be chosen in Odoo (`docs/DYNAMIC_HOME_BUILDER.md`, App
+Header). `HeaderLook` holds what came: two colours, a style, and perhaps a
+picture, an animation, and colours for the words and icons. Null is the app's
+own navy.
+
+Wrap whatever stands in the header in `HeaderColors(look: …, ground: …)`. With no
+look, and with a dark one, it is `InverseColors`. With a light one the words are
+dark blue. Inside it, ask for the part: `context.masthead.tab`, `.mark`,
+`.fieldText`. Never ask whether the header is light.
+
+The two colours behind the header are the shop's. These are the app's own, in
+`MastheadColors.light`:
+
+| Part | Light style |
+|---|---|
+| Open tab and panel | white: 100%, 92% at 20%, 66% at 45%, 30% at 78%, 0% at the foot |
+| Its edge | white: 100%, 95% at 20%, 30% at 50%, gone at 85% |
+| Tab names | `#0E1730` |
+| Tab icons | `#17294D`, and `#E8540F` on the open tab |
+| Logo, bell, bag, search icons (`mark`); hero button; open dash (`dash`) | `#17294D` |
+| Brand New / iCON Renewed | `#0E1730` chosen, `#3A4663` not chosen |
+| Line under them, and under the header when scrolled | `#17294D` at 14% |
+| Search field | white, border `#C3D4F2`, words `#56617A`, divider `#C6D1E5` |
+| Hero title and text | `#0E1730`, `#465069` |
+
+The shop may choose four of them, in either style (`MastheadColors.wearing`):
+
+| From Odoo | Takes the place of |
+|---|---|
+| `text_color` | tab names, Brand New / iCON Renewed |
+| `selected_text_color` | the open tab's name and the chosen page's; without it they are `text_color` |
+| `icon_color` | logo and STORE, bell, bag, search icons, icons of the tabs that are not open |
+| `highlight_color` | icon of the open tab, line under the chosen page |
+
+What is not chosen is drawn in the same colour at 80%; in the light style the
+tab names and icons stay full. The hint in the search field, the hero and its
+dashes keep the app's colours, and so does an open tab cut from the white page
+under a dark header.
+
+From back to front: the two colours, the picture, the tab and panel, the
+animation, the words. The picture and the animation were drawn 412 wide with the
+tabs 44 from the top; `header_art.dart` puts that point at the real tabs. The
+animation is left out above text size 1.3, over 300 KB and when it cannot be
+read, and rests on its first frame with reduced motion.
+
+The exchange pages stay navy. The product page has a light stage of its own,
+whatever header is on: `AppProduct.sky` with `AppProduct.light` behind the
+phone, and `LightBlockColors` for the dark words and icons on it.
+
+The Marketplace draws the tabs and the header's sky itself, because they scroll
+away with its list (`MarketSky`, `MarketTabRow`). Under a light header the sky
+goes over into the page 310 below the tabs; under a dark one, and with none, it
+ends at the tabs and the page is white. Repair keeps the fixed `ServiceBar`.
 
 ---
 
 ## 3. Type
 
-One family — Inter, bundled — and six roles. Use `IconType`, not a bare
-`TextStyle`.
+Two families. **Instrument Sans 600** for headings, **Inter** for everything
+else. Every price is Inter: Instrument Sans has no ₹ sign.
 
-| Role | Size / weight | For |
+| Role (`context.text`) | Size / line | For |
 |---|---|---|
-| `IconType.page` | 23 / 700 | screen titles |
-| `IconType.section` | 18 / 600 | "Best deals today" |
-| `IconType.product` | 14 / 600 | product names, two lines maximum |
-| `IconType.price` | 18 / 700 | the selling price |
-| `IconType.caption` | 12.5 / 400 | metadata, hints |
-| `IconType.button` | 14 / 500 | button labels |
+| `display` | 32 / 38 | product name on its page |
+| `title` | 28 / 32 | hero title, screen title |
+| `flowTitle` | 26 / 32 | the title over the four exchange steps |
+| `section` | 22 / 28 | home section |
+| `sectionSmall` | 20 / 26 | section inside a page |
+| `cardTitle` | 17 / 22 | category tile |
+| `productName` | 15 / 20 | name on a card |
+| `body`, `bodySmall` | 15 / 22, 14 / 20 | running text |
+| `label`, `caption` | 14 / 20, 12 / 16 | list title, small text |
+| `priceLarge`, `price`, `priceSmall` | 30, 19, 16 | prices |
 
-Nothing fixes a `textScaler`, so the platform's text-size setting applies
-throughout. The fixed-height components (product card, category strip, product
-rail) grow with it — see §5.
+`lib/theme/app_typography.dart` is the only place a size is written. Sentence
+case everywhere, no all-caps labels in anything new.
 
-To change the family, change `IconType.fontFamily` and the `fonts:` block in
-`pubspec.yaml`.
+The phone's text size applies everywhere. A box that holds words grows with
+them: use a minimum height, or multiply by `AppMasthead.scaleOf(context)`. When a
+row of labels must stay on one line, `fitLabels` and `fitWords` find the largest
+size that fits. A price is never cut short.
 
 ---
 
-## 4. Spacing, radius, size
+## 4. Space, shape, size
 
-`IconSpace` is a 4 dp scale. The ones you will use most:
-
-* `IconSpace.screen` (16) — horizontal padding of every screen
-* `IconSpace.listPad` — the padding of a scrolling screen body: the screen
-  gutter either side, a small lead-in under the header, and enough tail for the
-  last card to clear a bottom bar
-* `IconSpace.section` (24) — gap between two top-level sections
-* `IconSpace.heading` (12) — gap between a heading and its content
-* `IconSpace.grid` (12) — gap between product cards
-
-Use `IconSpace.listPad` rather than writing a `fromLTRB` per screen. The form
-screens each had their own `fromLTRB(20, 12, 20, 24)`, which put the account,
-profile and checkout bodies on a 20 dp gutter while every list and grid sat on
-16 — a 4 dp mismatch that is invisible on one screen and obvious the moment you
-navigate between two. `PageHeader` is on `IconSpace.screen` for the same
-reason: a title should share its content's left edge.
-
-`IconRadius`: cards and fields are 14–16, pills are stadium-shaped.
-`IconSize.control` is 48 — the height of a search field, a switcher and a
-primary button, so the three line up.
+* `AppSpacing.page` (20) is the gutter of every screen. Do not write 16 or 20
+  beside it.
+* `AppSpacing` is a 4 dp scale; 12 between cards; `AppHome` has the 36 between
+  home sections.
+* `AppRadius`: chip and button in a bar are pills, tile and panel 20, hero card
+  26, the white sheet over navy 28.
+* `AppSize.minTap` (48) is the smallest tap area, whatever the drawing measures.
+* No shadows, except under the hero card, under a cut-out phone, and on the
+  Marketplace, whose white cards, buttons and pins stand on a sky or a map.
+* Measurements that belong to one page have a file of their own: `app_home.dart`,
+  `app_product.dart`, `app_sell.dart`, `app_masthead.dart`,
+  `app_splash.dart`, `app_welcome.dart`, `app_market.dart`.
 
 ---
 
 ## 5. Components
 
-In `lib/shared/design/`. Each is presentational: the screen owns the state and
-passes callbacks.
+In `lib/ui/components/`. A component is given what to show and tells the screen
+what was tapped. It holds no data and calls no server.
 
-**`icon_primitives.dart`** — `IconCard`, `IconPressable`, `IconBadge`,
-`IconActionButton`, `IconSectionHeader`, `IconImagePanel`, `IconNotice`.
-
-`IconNotice` is the small bordered box that explains the state of the thing
-next to it — "that combination is sold out", "pay on delivery is unavailable
-here". It has four tones and deliberately no button: when the user has to *do*
-something, that belongs in a real action, not in a tinted box. It exists
-because the same box kept being hand-rolled per screen, each time with its own
-radius, padding and grey.
-
-**`icon_navigation.dart`** — `IconServiceSwitcher` (Store / Marketplace /
-Repair), `IconAppHeader`, `IconSearchBar`, `IconBottomNavigation`.
-
-**`icon_product.dart`** — `IconProductCard`, `IconAddToCartButton`,
-`IconProductGrid`, `IconProductRail`.
-
-**`icon_merchandising.dart`** — `IconBannerCarousel`, `IconTrustIndicator`,
-`IconCategoryItem` + `IconCategoryStrip`, `IconBrandChip` + `IconBrandChipRow`.
-
-**`icon_collapsing_header.dart`** — `IconCollapsingHeader`.
-
-**`icon_states.dart`** — `IconSkeletonLoader`, `IconEmptyState`,
-`IconErrorState`, `IconInlineError`.
-
-### Fixed heights, and why they grow with text scale
-
-A two-column grid is only level if every card is the same height, so
-`IconProductCard.gridExtent` is a constant and the card's internals are a fixed
-block with a `Spacer`. That is also exactly what overflows when the user scales
-their text up, so `IconProductGrid` and `IconProductRail` add height in
-proportion to the scale, and `IconCategoryItem.extent` is derived from the
-tallest the item gets (tile + gap + two lines of label).
-
-If you add a fixed-height component, add it to the `1.3x` and `1.6x` groups in
-`test/design_system_test.dart`.
-
-### The collapsing header
-
-`SliverAppBar` collapses by clipping its toolbar, which leaves the service
-switcher as a row of half tabs with their labels cut off.
-`IconCollapsingHeader` fixes that by arithmetic rather than by taste. The
-collapsible block is pinned to the top of the header and never translated, so
-the shrinking sliver can only crop it from the bottom; the block is laid out
-switcher-first, so the crop eats the bottom gap, then the app header row, then
-the middle gap, and can only reach the tabs past 65% of the collapse. The fade
-finishes at 35%. The switcher is therefore at zero opacity well before anything
-could cut it — on any status-bar inset, including none.
-
-The search bar is laid out from the bottom edge, which never moves, and the
-status-bar inset is part of the header's own extent, so nothing lands under the
-clock. If you change the block's order or heights, re-derive the 35%.
-
-Mount it with `pinned: true, floating: true` — pinned keeps the search bar,
-floating brings the switcher back on the first flick upwards rather than making
-the user scroll to the top.
-
-### Catalogue photos vs sellers' photos
-
-`IconProductCard` uses `BoxFit.contain` by default: a catalogue photo is shot
-against a white sweep and must never be cropped. Pass `coverImage: true` for a
-seller's own photograph, which was not, and would otherwise sit in a card of
-mostly empty panel. `ListingCard` in the marketplace does this.
-
----
-
-## 6. The home screen's sections
-
-`_kHomeLayout` in `lib/screens/iconstore/shop_screen.dart` is a list of
-`_Section` values and is **the only place the running order is decided**. Each
-case knows whether it has anything to show, so an empty collection leaves no
-gap behind.
-
-Where the data comes from:
-
-| Section | Source |
+| For | Use |
 |---|---|
-| Banners, trust strip, categories, brands, best deals | `/shop/home` |
-| New arrivals | `/shop/products?sort=newest` |
-| Recently viewed | `AppPrefs.recentProducts()`, on the device |
-
-Two sections named in the design brief are **not** built, because the backend
-has no signal for them and inventing one would mean showing the customer a
-claim that is not true:
-
-* **Trending** needs a view or sales counter on `product.template`.
-* **Personalised recommendations** needs a recommender, or at least
-  co-view data.
-
-Likewise, **making the order and visibility server-driven** needs a field on
-the store content model that `/shop/home` does not return. When it does,
-`_kHomeLayout` becomes its default rather than the whole truth.
-
-### Categories are filtered against brands
-
-The store team can name a category anything, and several are named after
-brands — so the home screen was showing "Apple" as a category tile directly
-above "Apple" as a brand chip. `_shoppingCategories` drops any category whose
-name matches a brand's. It is a filter, not a deletion: the category still
-exists in Odoo, is still reachable from search and from a banner, and comes
-back the moment it stops colliding.
+| A navy block with the white sheet over its foot | `NavyHeader` |
+| The light product stage with the sheet over its foot, which scrolls away | `SheetScaffold` |
+| The colours of a phone | `ColourSwatchPicker`: a sliding row of photos, or round swatches with names |
+| The header of an exchange or sell step | `PageHeader(navy: true)` with `StepProgress` |
+| Store / Marketplace / Repair | `FolderTabs` |
+| Brand New / iCON Renewed | `UnderlineTabs` |
+| A soft light behind a phone | `SoftGlow` |
+| A phone card | `ProductCard` |
+| A phone card in the flash sale | `ProductCard(sale: ProductCardSale.of(…))` |
+| A phone's photo on its brand's colour | `TintedPhoto` |
+| A picture on a tile | `TilePicture` |
+| The bar at the foot of the product page | `StickyActionBar` |
+| Search on a sheet, on navy | `SearchField(filled: true)`, `MastheadSearch` |
+| A choice of chips | `AppFilterChip` |
+| A phone somebody sells | `ListingCard`, in `listingGrid`; high in a row: `ListingCard.extentFor` |
+| The photo in it | `ListingPicture`: a photo fills the area, a picture with a clear ground is shown whole |
+| Its condition and its heart | `ConditionDot`, always beside the word; `SaveHeart` |
+| A card with buttons on it, for a screen reader | `ReadInOrder` |
+| A tap that answers the finger | `AppPressable`, `AppPressableCard` |
 
 ---
 
-## 7. Loading, empty, error
+## 6. The home page
 
-Three rules:
+The order of the home page comes from Odoo (`docs/DYNAMIC_HOME_BUILDER.md`). The
+app draws the sections it knows, in the order they were sent, and skips the
+rest. **Every new server field may be missing**, and the page must still look
+right: older servers are in use.
 
-* a screen that is **filling** shows a skeleton in the shape of its content
-  (`IconSkeletonLoader`), never a spinner on a blank page;
-* a screen that is **empty** says why and offers one way forward
-  (`IconEmptyState`);
-* a screen that **failed** distinguishes offline from server error
-  (`IconErrorState`), because the user can only act on the first.
-
-`IconErrorState.isOffline` reads the `network` code off `ApiException`. One
-screen for both failures is what makes an app look like it is blaming the user
-for its own outage.
-
-The legacy `ErrorView` in `common/widgets/common.dart` is not a second system:
-it forwards to the same illustrated state, so the older screens that call it
-get the offline/server split without being rewritten. Prefer `IconErrorState`
-in new code.
-
-`RequestRecordListView` is where these three states are easiest to lose. It is
-the shared body of Orders, Repairs and Sell requests, and it takes an
-`EmptyStateKind` so each screen names its own illustration and copy. Its empty
-case was once a bare centred string while `empty_orders.svg` sat unused in the
-bundle — if a record screen ever looks like that again, that is the regression.
-`test/request_records_test.dart` pins which state is shown for each input.
+Never invent a price, a discount, a stock level, a count or a warranty. If the
+server does not send it, do not draw it.
 
 ---
 
-## 8. Dark mode
+## 7. The Marketplace
 
-`buildDarkTheme()` is complete and `IconDesign.dark` has its tokens, but
-`main.dart` still pins `themeMode: ThemeMode.light`, and that is correct for
-now: dark mode is not finished.
+Everything it needs is in `AppMarket` and in `lib/screens/market/widgets/`.
 
-What is done: the shared chrome (`PageHeader`, `BottomAction`, `TotalBar`,
-`GroupCard`, `GroupLabel`, `PriceRow`, `StatusChip`), the record screens and
-their detail pages, and the buying flow — cart, checkout, account, profile,
-product details — resolve their surfaces from `IconDesign.of(context)`.
-`TotalBar` in particular used to require six colours per call site, which is
-why those bars stayed white however the theme was set.
+**The list.** The tabs, the title and the filters are the first rows and scroll
+away. A white bar with the search and the filters comes after 250 and goes at
+200. There are two rows of buttons but only one search field: it moves between
+them, so typing goes on. The number on the filter button counts brand, condition,
+storage, price, inspected, and bill and box together; the order is not a filter.
+The number of phones is of those loaded so far, with a plus while there are more.
+The sell card stands after the fourth phone.
 
-What is left: roughly fifty files still name light surfaces directly, mostly
-the marketplace (`listing_details`, `chat_*`, `browse_tab`), the repair and
-sell flows, and the product-detail sub-widgets. Many of their `AppColors.white`
-uses are legitimate — white content sitting on the dark green brand surface —
-so they need reading, not a find-and-replace. Flip `themeMode` only once those
-are converted; a half-converted dark mode is worse than a light-only app.
+**The card.** Every card in a row has one height, for any ad: work it out with
+`extentFor`, never write a number. Papers and storage are shown only when the ad
+has them, and the storage only when the name does not say it already. With large
+text the name has more lines and the town a line of its own.
+
+**The map.** Google's, in our colours. Three rules:
+
+* Google's name may never be covered. What lies on the map at its foot goes into
+  the map's `padding`.
+* No pin lies on another. `groupPins` puts phones that are too close on one pin;
+  it works on the size the pins have on the screen and is done again when the map
+  stands still at another zoom.
+* The cards and the pins are the same phones, and one of them is chosen in both.
+  "Search this area" comes only when a finger has moved the map, never when the
+  app did.
+
+A pin is a picture and not a widget (`MapPinIcons`), drawn once and kept. In a
+test the map is `FakeMap` (`test/support/fake_map.dart`).
+
+---
+
+## 8. Loading, empty, error
+
+* A screen that is **filling** shows a skeleton in the shape of its content.
+* A screen that is **empty** says why and offers one way on.
+* A screen that **failed** says whether the phone is offline or the server is at
+  fault, and can be tried again: `ErrorView(error, onRetry: …)`.
+* An optional part of a page, such as "More phones to look at", is left out
+  instead.
+
+The drawings in `assets/illustrations/` still have the green and lime of the old
+look. See `motion_and_illustration.md` before running their generator.
+
+---
+
+## 9. Motion
+
+One loop is allowed: the soft light behind a phone. No rings, coins or floating
+shapes. Take a duration through `AppMotion.of(context, …)` and ask
+`AppMotion.loopsEnabled(context)` before looping, so that a phone set to reduced
+motion gets none.
+
+---
+
+## 10. Dark mode
+
+Not finished. `themeMode` is pinned to light in `main.dart`, because the screens
+still on the old names cannot follow a palette.
+
+---
+
+## 11. Checks
 
 ```bash
-# the files that still need reading
-grep -rln "AppColors.background\|AppColors.white\|AppColors.card" lib/screens
+dart format --output=none --set-exit-if-changed lib/theme lib/ui
+flutter analyze --no-fatal-infos
+tool/check_theme_tokens.sh
+flutter test --exclude-tags golden
 ```
 
----
-
-## 9. Checks
-
-```bash
-flutter analyze
-flutter test
-```
-
-`test/design_system_test.dart` covers the theme's whiteness, the brand colours,
-the font, every screen at four window sizes and two text scales, and the
-individual components' contracts. Run it after any change to
-`design.dart` or `theme.dart`.
-
-`test/shop_flow_layout_test.dart` renders the buying flow — cart, checkout,
-account, profile, orders and the three record detail pages — at 320 / 390 /
-430 / 834 dp and at 1.6x text. `test/request_records_test.dart` pins the
-record list's three states.
-
-Render at 320 dp **and** at 1.6x text, not just at one comfortable size. Both
-overflow bugs found during the last design pass were invisible at 390 dp and
-1.0x: a hug-width `BrandButton` let its label run past the screen edge, which
-broke the action on every empty state, and a record tile's amount competed
-with its title for a column only 170 dp wide.
+Look at a changed screen at 360 and 412 wide, at text size 1.0 and 1.6, with
+reduced motion on, with no internet, and with a long name. Most layout faults
+found so far could not be seen at one comfortable size.

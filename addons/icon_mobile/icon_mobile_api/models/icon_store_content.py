@@ -26,6 +26,13 @@ BANNER_ACTIONS = [
 ]
 
 
+#: How the picture sits in its frame, in the words the app's image widget uses.
+IMAGE_FITS = [
+    ('cover', 'Fill the card (portrait picture)'),
+    ('contain', 'Show it whole (phone on a plain background)'),
+]
+
+
 class IconStoreBanner(models.Model):
     _name = 'icon.store.banner'
     _description = 'iCON Store Hero Banner'
@@ -65,6 +72,10 @@ class IconStoreBanner(models.Model):
     bg_color_end = fields.Char('Background (gradient end)', default='#F2621C',
                                help='Leave empty for a flat background.')
     text_color = fields.Char('Text colour', default='#FFFFFF')
+    image_fit = fields.Selection(
+        IMAGE_FITS, string='Picture fit', default='cover', required=True,
+        help='Used by the hero card. "Fill the card" crops the picture to the card. "Show it whole" '
+             'never crops, and the background colour shows around it.')
 
     @api.depends('is_published', 'date_start', 'date_end')
     def _compute_is_live(self):
@@ -100,6 +111,16 @@ class IconStoreBanner(models.Model):
             & (Domain('date_end', '=', False) | Domain('date_end', '>=', now))
         )
 
+    @api.model
+    def _classic_home_domain(self):
+        """The banners ``/shop/home`` and ``/shop/banners`` list.
+
+        Those endpoints know nothing of layouts: they send every live banner
+        there is. The home builder narrows this for banners that were drawn for
+        one of its own layouts and would be wrong, or early, anywhere else.
+        """
+        return self._live_domain()
+
 
 class IconStoreCategory(models.Model):
     _name = 'icon.store.category'
@@ -115,7 +136,7 @@ class IconStoreCategory(models.Model):
     color = fields.Char('Tile colour', default='#F4F4F2',
                         help='Hex colour behind the category image in the app.')
 
-    phone_type = fields.Selection([('new', 'New'), ('used', 'Second-hand'),
+    phone_type = fields.Selection([('new', 'New'),
                                    ('refurbished', 'Refurbished')], string='Phone Type')
 
     # What the category selects from the phone catalog
@@ -145,7 +166,7 @@ class IconStoreCategory(models.Model):
 
     def _compute_product_count(self):
         Product = self.env['product.template'].sudo()
-        base = [('phone_type', 'in', ['new', 'used', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]
+        base = [('phone_type', 'in', ['new', 'refurbished']), ('sale_ok', '=', True), ('is_published', '=', True)]
         for category in self:
             category.product_count = Product.search_count(base + category._product_domain())
 
@@ -162,5 +183,5 @@ class IconStoreCategory(models.Model):
             'name': self.name,
             'res_model': 'product.template',
             'view_mode': 'kanban,list,form',
-            'domain': [('phone_type', 'in', ['new', 'used', 'refurbished'])] + self._product_domain(),
+            'domain': [('phone_type', 'in', ['new', 'refurbished'])] + self._product_domain(),
         }

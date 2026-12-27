@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
-/// Dark green seller identity card and buyer safety reminder box.
+/// Who is selling: the name, and how long and how much they have sold here. It
+/// opens nothing.
 class ListingSellerCard extends StatelessWidget {
   final Map<String, dynamic> listing;
 
@@ -11,91 +12,56 @@ class ListingSellerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = listing['seller'] as Map;
-    final name = '${s['name'] ?? 'Seller'}'.trim();
-    final active = s['active_listings'] ?? 0;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoftDark,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              name.isEmpty ? '?' : name[0].toUpperCase(),
-              style: const TextStyle(
-                color: AppColors.accent,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
+    final text = context.text;
+    final seller = (listing['seller'] as Map?) ?? const {};
+    final name = '${seller['name'] ?? 'Seller'}'.trim();
+    final active = seller['active_listings'] ?? 0;
+    return MergeSemantics(
+      child: Container(
+        padding: AppListing.sellerPad,
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: AppListing.sellerR,
+          boxShadow: context.market.cardShadow,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: AppListing.sellerCircle,
+              height: AppListing.sellerCircle,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: context.market.fill,
+                shape: BoxShape.circle,
+              ),
+              child: ExcludeSemantics(
+                child: Text(
+                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                  textScaler: TextScaler.noScaling,
+                  style: AppListing.sellerLetter(text, context.market.onFill),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  listing['is_mine'] == true ? 'You' : name,
-                  style: const TextStyle(
-                    color: AppColors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+            const SizedBox(width: AppListing.sellerGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    listing['is_mine'] == true ? 'You' : name,
+                    style: AppListing.tileValue(text),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'On iCON since ${monthYear(s['member_since'] as String?)} · $active active ${active == 1 ? 'ad' : 'ads'}',
-                  style: const TextStyle(
-                    color: AppColors.mutedOnDark,
-                    fontSize: 12.5,
+                  const SizedBox(height: AppListing.sellerLineTop),
+                  Text(
+                    'On iCON since ${monthYear(seller['member_since'] as String?)} · $active active ${active == 1 ? 'ad' : 'ads'}',
+                    style: AppListing.tileLabel(text),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
-
-class ListingSafetyBox extends StatelessWidget {
-  const ListingSafetyBox({super.key});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceDeep,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: const Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.verified_user_outlined, size: 18, color: AppColors.success),
-        SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            'Meet in a public place and check the phone before paying. Never pay in advance. '
-            'Ask for the bill and check the IMEI (dial *#06#) matches the box.',
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.45,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }

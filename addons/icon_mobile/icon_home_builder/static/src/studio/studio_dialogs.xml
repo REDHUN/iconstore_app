@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_home_builder.AddSectionDialog">
+        <Dialog title.translate="Add a section" size="'xl'" footer="false" contentClass="'o_studio_add_dialog'">
+            <div class="o_studio_add_find">
+                <i class="fa fa-search" role="img" aria-hidden="true"/>
+                <input type="search" t-ref="search" t-model="state.query"
+                       placeholder="What do you want to show? Try “offers” or “brands”"
+                       aria-label="Find a kind of section"/>
+            </div>
+            <section class="o_studio_add_group" t-foreach="groups" t-as="group" t-key="group.key">
+                <h3 t-esc="group.label"/>
+                <div class="o_studio_add_cards">
+                    <button type="button" class="o_studio_add_card" t-foreach="group.kinds" t-as="kind" t-key="kind.value"
+                            t-att-data-kind="kind.value" t-on-click="() => this.pick(kind)">
+                        <span class="o_studio_add_sketch" aria-hidden="true">
+                            <IconSectionSketch data="sample(kind)"/>
+                        </span>
+                        <span class="o_studio_add_words">
+                            <strong t-esc="kind.label"/>
+                            <span t-if="kind.description" t-esc="kind.description"/>
+                        </span>
+                    </button>
+                </div>
+            </section>
+            <p class="o_studio_add_none" t-if="!groups.length">
+                Nothing matches that. Try a shorter word.
+            </p>
+        </Dialog>
+    </t>
+
+    <t t-name="icon_home_builder.PublishDialog">
+        <Dialog title.translate="Publish to the app?" size="'md'" contentClass="'o_studio_publish_dialog'">
+            <p>
+                Customers will see <strong><t t-esc="props.showing"/> sections</strong> of
+                <strong t-esc="props.layoutName"/> within a few minutes.
+            </p>
+            <div class="o_studio_missing" t-if="props.missing.length">
+                <p><strong><t t-esc="props.missing.length"/> switched on, but will not show:</strong></p>
+                <ul>
+                    <li t-foreach="props.missing" t-as="row" t-key="row.id">
+                        <div><strong t-esc="row.name"/><span t-esc="row.reason"/></div>
+                        <button class="btn btn-link" t-on-click="() => this.open(row)">Fix it</button>
+                    </li>
+                </ul>
+            </div>
+            <p class="text-muted mb-0">You can go back to an earlier version later, from Page settings.</p>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="() => this.confirm()">Publish now</button>
+                <button class="btn btn-secondary" t-on-click="props.close">Not yet</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

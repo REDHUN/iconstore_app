@@ -71,6 +71,12 @@ class TestIconRazorpay(TransactionCase):
         self.assertNotIn('shhh', str(data))
         self.assertEqual(data['prefill']['contact'], '9876543210')
 
+    def test_an_unreachable_gateway_does_not_lose_a_signed_payment(self):
+        for problem in (icon_razorpay.requests.ConnectionError('down'), OSError('no certificates')):
+            with patch.object(icon_razorpay.requests, 'request', side_effect=problem):
+                self.assertEqual(self.gateway.fetch_payment('pay_1'), {})
+                self.assertTrue(self.gateway.settle_payment('order_1', 'pay_1', 100, 'INR'))
+
     def test_a_gateway_error_is_a_user_error_not_a_crash(self):
         class Resp:
             status_code = 400

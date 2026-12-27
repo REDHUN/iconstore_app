@@ -15,6 +15,127 @@
         exactly as before for everyone who still uses it.
     -->
 
+    <record id="view_icon_admin_order_form_attention" model="ir.ui.view">
+        <field name="name">sale.order.form.icon.attention</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0 d-flex align-items-center gap-3" role="alert"
+                     invisible="not icon_needs_attention">
+                    <field name="icon_needs_attention" readonly="1" nolabel="1"/>
+                    <button name="action_icon_attention_done" type="object" string="Handled" class="btn-secondary"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_icon_order_ship_form" model="ir.ui.view">
+        <field name="name">icon.order.ship.form</field>
+        <field name="model">icon.order.ship</field>
+        <field name="arch" type="xml">
+            <form string="Shipped">
+                <p class="text-muted">The customer sees this in the app and gets a message.</p>
+                <group>
+                    <field name="courier" placeholder="Name of the courier company"/>
+                    <field name="tracking_number" placeholder="From the courier's receipt"/>
+                </group>
+                <footer>
+                    <button name="action_ship" type="object" string="Shipped" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_order_ship" model="ir.actions.act_window">
+        <field name="name">Shipped</field>
+        <field name="res_model">icon.order.ship</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!--
+        The way of a store order: Packed, Shipped with a courier or straight Out for
+        Delivery with our own staff, Delivered. The next step
+        is one button on the order, so nobody has to look for the transfer behind
+        it. The buttons on the delivery itself do the same.
+    -->
+    <record id="view_icon_admin_order_form_steps" model="ir.ui.view">
+        <field name="name">sale.order.form.icon.steps</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="website_id" invisible="1"/>
+                <button name="action_icon_packed" type="object" string="Packed" class="oe_highlight"
+                        groups="stock.group_stock_user"
+                        invisible="not website_id or icon_app_status != 'confirmed'"/>
+                <button name="%(action_icon_order_ship)d" type="action" string="Shipped" class="oe_highlight"
+                        groups="stock.group_stock_user"
+                        invisible="not website_id or icon_app_status != 'packed'"/>
+                <button name="action_icon_out_for_delivery" type="object" string="Out for Delivery" class="oe_highlight"
+                        groups="stock.group_stock_user"
+                        invisible="not website_id or icon_app_status not in ('packed', 'shipped')"/>
+                <button name="action_icon_delivered" type="object" string="Delivered" class="oe_highlight"
+                        groups="stock.group_stock_user" confirm="Has the customer received the phone?"
+                        invisible="not website_id or icon_app_status not in ('shipped', 'out_for_delivery')"/>
+                <button name="action_icon_step_back" type="object" string="One Step Back"
+                        groups="stock.group_stock_user"
+                        invisible="not website_id or icon_app_status not in ('packed', 'shipped', 'out_for_delivery')"/>
+                <field name="icon_app_status" widget="statusbar" invisible="not website_id"
+                       statusbar_visible="confirmed,packed,shipped,out_for_delivery,delivered"/>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="invisible">website_id</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_delivery_form_steps" model="ir.ui.view">
+        <field name="name">stock.picking.form.icon.steps</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="icon_is_store_delivery" invisible="1"/>
+                <button name="action_icon_packed" type="object" string="Packed" groups="stock.group_stock_user"
+                        invisible="not icon_is_store_delivery or state != 'assigned' or icon_stage"/>
+                <button name="%(action_icon_order_ship)d" type="action" string="Shipped"
+                        groups="stock.group_stock_user"
+                        invisible="not icon_is_store_delivery or state != 'assigned' or icon_stage != 'packed'"/>
+                <button name="action_icon_out_for_delivery" type="object" string="Out for Delivery"
+                        groups="stock.group_stock_user"
+                        invisible="not icon_is_store_delivery or state != 'assigned'
+                                   or icon_stage not in ('packed', 'shipped')"/>
+                <button name="action_icon_step_back" type="object" string="One Step Back"
+                        groups="stock.group_stock_user"
+                        invisible="not icon_is_store_delivery or state != 'assigned' or not icon_stage"/>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="icon_stage" invisible="not icon_stage"/>
+                <field name="icon_courier" invisible="not icon_courier"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_icon_admin_customer_order_list" model="ir.ui.view">
+        <field name="name">sale.order.list.icon.admin</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_tree"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="icon_app_status" widget="badge"
+                       decoration-warning="icon_app_status == 'awaiting_payment'"
+                       decoration-info="icon_app_status in ('paid', 'confirmed', 'packed', 'shipped', 'out_for_delivery')"
+                       decoration-success="icon_app_status == 'delivered'"
+                       decoration-danger="icon_app_status in ('returned', 'cancelled')"/>
+            </xpath>
+        </field>
+    </record>
+
     <record id="view_icon_admin_customer_order_search" model="ir.ui.view">
         <field name="name">sale.order.search.icon.admin</field>
         <field name="model">sale.order</field>
@@ -27,8 +148,21 @@
                 <field name="order_line" string="Product" filter_domain="[('order_line.product_id', 'ilike', self)]"/>
                 <filter name="icon_to_confirm" string="To Confirm" domain="[('state', 'in', ('draft', 'sent'))]"/>
                 <filter name="icon_confirmed" string="Confirmed" domain="[('state', '=', 'sale')]"/>
+                <filter name="icon_to_pack" string="To Pack"
+                        domain="[('state', '=', 'sale'), ('picking_ids', 'any', [('picking_type_code', '=', 'outgoing'),
+                                 ('state', '=', 'assigned'), ('icon_stage', '=', False)])]"/>
+                <filter name="icon_packed" string="Packed"
+                        domain="[('state', '=', 'sale'), ('picking_ids', 'any', [('picking_type_code', '=', 'outgoing'),
+                                 ('state', '=', 'assigned'), ('icon_stage', '=', 'packed')])]"/>
+                <filter name="icon_shipped" string="Shipped"
+                        domain="[('state', '=', 'sale'), ('picking_ids', 'any', [('picking_type_code', '=', 'outgoing'),
+                                 ('state', '=', 'assigned'), ('icon_stage', '=', 'shipped')])]"/>
+                <filter name="icon_out" string="Out for Delivery"
+                        domain="[('state', '=', 'sale'), ('picking_ids', 'any', [('picking_type_code', '=', 'outgoing'),
+                                 ('state', '=', 'assigned'), ('icon_stage', '=', 'out_for_delivery')])]"/>
                 <filter name="icon_cancelled" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
                 <separator/>
+                <filter name="icon_attention" string="Needs Attention" domain="[('icon_needs_attention', '!=', False)]"/>
                 <filter name="icon_from_app" string="From the App" domain="[('client_order_ref', '=', 'iCON App')]"/>
                 <separator/>
                 <filter name="icon_unpaid" string="Not Fully Invoiced"
@@ -50,6 +184,7 @@
         <field name="res_model">sale.order</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('website_id', '!=', False)]</field>
+        <field name="view_id" ref="view_icon_admin_customer_order_list"/>
         <field name="search_view_id" ref="view_icon_admin_customer_order_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No customer orders yet</p>

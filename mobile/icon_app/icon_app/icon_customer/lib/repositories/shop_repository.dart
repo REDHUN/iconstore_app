@@ -1,6 +1,17 @@
+import 'dart:convert';
+
 import '../screens/shop/models/home_layout_model.dart';
 import '../services/preferences_service.dart';
 import '../services/shop_service.dart';
+
+/// The server answered, and has no sections for this page: it has never been
+/// published. The page is then drawn the old way, but what came with the empty
+/// layout, the header above all, still counts.
+class EmptyHomeLayout extends StateError {
+  final HomeLayoutResponse layout;
+
+  EmptyHomeLayout(this.layout) : super('Empty dynamic home layout response');
+}
 
 /// Repository for the iCON Store: server-driven home layouts, caching,
 /// collections, catalogue search/filtering, product detail, local history and checkout.
@@ -19,7 +30,9 @@ class ShopRepository {
   Future<int> getNavStyle() => _prefs.navStyle();
   Future<void> setNavStyle(int style) => _prefs.setNavStyle(style);
 
-  Future<Map<String, dynamic>> fetchHome() => _service.fetchHome();
+  Future<Map<String, dynamic>> fetchHome({
+    List<String> phoneTypes = const [],
+  }) => _service.fetchHome(phoneTypes: phoneTypes);
 
   Future<HomeLayoutResponse?> getCachedDynamicHome() async {
     final raw = await _prefs.homeLayoutCache();
@@ -46,9 +59,11 @@ class ShopRepository {
       fetchedAtUtc: DateTime.now().toUtc(),
     );
     if (parsed.sections.isEmpty) {
-      throw StateError('Empty dynamic home layout response');
+      throw EmptyHomeLayout(parsed);
     }
-    await saveCachedDynamicHome(parsed);
+    if (layoutKey == 'store_home') {
+      await saveCachedDynamicHome(parsed);
+    }
     return parsed;
   }
 
@@ -57,53 +72,45 @@ class ShopRepository {
     String layoutKey = 'store_home',
   }) => _service.fetchHomeVersion(platform: platform, layoutKey: layoutKey);
 
+  Future<Map<String, dynamic>> fetchAppTheme() => _service.fetchAppTheme();
+
+  /// The theme the app wore last, for the next start.
+  Future<Map<String, dynamic>?> keptAppTheme() async {
+    try {
+      final kept = jsonDecode(await _prefs.appTheme() ?? 'null');
+      return kept is Map ? Map<String, dynamic>.from(kept) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> keepAppTheme(Map<String, dynamic>? theme) =>
+      _prefs.setAppTheme(theme == null ? null : jsonEncode(theme));
+
   Future<Map<String, dynamic>> fetchSectionProducts(
     int sectionId, {
     int page = 1,
     int limit = 20,
   }) => _service.fetchSectionProducts(sectionId, page: page, limit: limit);
 
-  Future<
-    ({
-      Map<String, dynamic> home,
-      List<dynamic> newArrivals,
-      List<Map<String, dynamic>> recentlyViewed,
-    })
-  >
+  Future<({Map<String, dynamic> home, List<dynamic> newArrivals})>
   loadStoreHome() async {
     final homeFuture = _service.fetchHome();
     final arrivalsFuture = _service
         .fetchProducts(page: 1, sort: 'newest')
         .then((v) => (v['items'] as List?) ?? const [])
         .catchError((_) => const <dynamic>[]);
-    final recentFuture = recentProducts();
 
     final home = await homeFuture;
     final newArrivals = await arrivalsFuture;
-    final recentlyViewed = await recentFuture;
-    return (
-      home: home,
-      newArrivals: newArrivals,
-      recentlyViewed: recentlyViewed,
-    );
+    return (home: home, newArrivals: newArrivals);
   }
-
-  Future<List<Map<String, dynamic>>> recentProducts() async {
-    try {
-      return await _prefs.recentProducts();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  Future<void> recordRecentProduct(Map<String, dynamic> card) =>
-      _prefs.addRecentProduct(card);
-  Future<void> clearRecentProducts() => _prefs.clearRecentProducts();
 
   Future<Map<String, dynamic>> fetchProducts({
     int page = 1,
     String? query,
     String? phoneType,
+    List<String> phoneTypes = const [],
     int? brandId,
     int? categoryId,
     int? collectionId,
@@ -114,6 +121,7 @@ class ShopRepository {
     page: page,
     query: query,
     phoneType: phoneType,
+    phoneTypes: phoneTypes,
     brandId: brandId,
     categoryId: categoryId,
     collectionId: collectionId,
@@ -124,6 +132,12 @@ class ShopRepository {
 
   Future<Map<String, dynamic>> fetchProductDetail(int productId) =>
       _service.fetchProductDetail(productId);
+
+  Future<List<int>> fetchStockAlerts() => _service.fetchStockAlerts();
+  Future<void> createStockAlert(int productId) =>
+      _service.createStockAlert(productId);
+  Future<void> cancelStockAlert(int productId) =>
+      _service.cancelStockAlert(productId);
 
   Future<Map<String, dynamic>> placeOrder(Map<String, dynamic> payload) =>
       _service.placeOrder(payload);

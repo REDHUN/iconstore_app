@@ -1,9 +1,10 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
+import 'network_client.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -59,21 +60,33 @@ class Api {
   };
 
   Future<dynamic> get(String path, [Map<String, dynamic>? query]) =>
-      _send(() => http.get(_uri(path, query), headers: _headers));
+      _send('GET', _uri(path, query));
 
-  Future<dynamic> post(String path, [Map<String, dynamic>? body]) => _send(
-    () =>
-        http.post(_uri(path), headers: _headers, body: jsonEncode(body ?? {})),
-  );
+  Future<dynamic> post(String path, [Map<String, dynamic>? body]) =>
+      _send('POST', _uri(path), body ?? {});
 
-  Future<dynamic> put(String path, [Map<String, dynamic>? body]) => _send(
-    () => http.put(_uri(path), headers: _headers, body: jsonEncode(body ?? {})),
-  );
+  Future<dynamic> put(String path, [Map<String, dynamic>? body]) =>
+      _send('PUT', _uri(path), body ?? {});
 
-  Future<dynamic> _send(Future<http.Response> Function() request) async {
-    http.Response resp;
+  Future<dynamic> _send(
+    String method,
+    Uri uri, [
+    Map<String, dynamic>? data,
+  ]) async {
+    Response<List<int>> resp;
     try {
-      resp = await request().timeout(const Duration(seconds: 25));
+      resp = await networkClient
+          .requestUri<List<int>>(
+            uri,
+            data: data,
+            options: Options(
+              method: method,
+              headers: _headers,
+              responseType: ResponseType.bytes,
+              validateStatus: (_) => true,
+            ),
+          )
+          .timeout(const Duration(seconds: 25));
     } catch (_) {
       throw ApiException(
         'Cannot reach the iCON server. Check your internet connection.',
@@ -82,11 +95,11 @@ class Api {
     }
     Map<String, dynamic> body;
     try {
-      body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      body = jsonDecode(utf8.decode(resp.data!)) as Map<String, dynamic>;
     } catch (_) {
       throw ApiException(
         'Unexpected server response (${resp.statusCode}).',
-        status: resp.statusCode,
+        status: resp.statusCode ?? 0,
       );
     }
     if (body['ok'] == true) return body['data'];
@@ -94,7 +107,7 @@ class Api {
     final ex = ApiException(
       err['message']?.toString() ?? 'Something went wrong',
       code: err['code']?.toString() ?? 'error',
-      status: resp.statusCode,
+      status: resp.statusCode ?? 0,
     );
     if (ex.isUnauthorized && token != null) onUnauthorized?.call();
     throw ex;

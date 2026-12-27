@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/animations/animated_entrance.dart';
+import '../../common/widgets/design/header_art.dart';
 import '../../common/widgets/design/icon_collapsing_header.dart';
 import '../../common/widgets/design/icon_merchandising.dart';
 import '../../common/widgets/design/icon_navigation.dart';
@@ -10,10 +11,10 @@ import '../../common/widgets/design/icon_primitives.dart';
 import '../../common/widgets/design/icon_product.dart';
 import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/store_product_widgets.dart';
-import '../../core/colors/app_colors.dart';
 import '../../core/design.dart';
 import '../../state/cart_state.dart';
-import '../account/account_screen.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/components.dart';
 import '../cart/cart_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../product_details/product_details_screen.dart';
@@ -21,26 +22,20 @@ import '../product_list/product_list_screen.dart';
 import '../search/search_screen.dart';
 import 'models/home_layout_model.dart';
 import 'shop_view_model.dart';
+import 'widgets/hero_backdrop.dart';
+import 'widgets/hero_carousel.dart';
 import 'widgets/home_navigation.dart';
 import 'widgets/home_section_renderer.dart';
-import 'widgets/wishlist_card.dart';
 import 'widgets/no_deals_banner.dart';
-
-/// One static placeholder. The hint used to cycle through brand names, which
-/// put motion on the busiest control of the screen and meant the field read
-/// differently every time someone looked at it.
-const _kSearchHints = ['Search phones, brands, models'];
 
 enum _LegacyShopSection {
   banners,
   categories,
   newPhones,
-  usedPhones,
   refurbishedPhones,
   brands,
   deals,
   newArrivals,
-  recentlyViewed,
   viewAll,
   trust,
 }
@@ -49,12 +44,10 @@ const _kLegacyHomeLayout = [
   _LegacyShopSection.banners,
   _LegacyShopSection.categories,
   _LegacyShopSection.newPhones,
-  _LegacyShopSection.usedPhones,
   _LegacyShopSection.refurbishedPhones,
   _LegacyShopSection.brands,
   _LegacyShopSection.deals,
   _LegacyShopSection.newArrivals,
-  _LegacyShopSection.recentlyViewed,
   _LegacyShopSection.viewAll,
   _LegacyShopSection.trust,
 ];
@@ -62,14 +55,8 @@ const _kLegacyHomeLayout = [
 class ShopScreen extends StatelessWidget {
   final int activeSection;
   final ValueChanged<int>? onSelectSection;
-  final bool showProfileAction;
 
-  const ShopScreen({
-    super.key,
-    this.activeSection = 0,
-    this.onSelectSection,
-    this.showProfileAction = true,
-  });
+  const ShopScreen({super.key, this.activeSection = 0, this.onSelectSection});
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +65,6 @@ class ShopScreen extends StatelessWidget {
       child: _ShopView(
         activeSection: activeSection,
         onSelectSection: onSelectSection,
-        showProfileAction: showProfileAction,
       ),
     );
   }
@@ -87,19 +73,20 @@ class ShopScreen extends StatelessWidget {
 class _ShopView extends StatefulWidget {
   final int activeSection;
   final ValueChanged<int>? onSelectSection;
-  final bool showProfileAction;
 
-  const _ShopView({
-    required this.activeSection,
-    required this.onSelectSection,
-    required this.showProfileAction,
-  });
+  const _ShopView({required this.activeSection, required this.onSelectSection});
 
   @override
   State<_ShopView> createState() => _ShopViewState();
 }
 
 class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
+  /// How far down the page is, for the colour behind the masthead.
+  final _scrolled = ValueNotifier<double>(0);
+
+  /// Which hero card is in the middle.
+  final _heroIndex = ValueNotifier<int>(0);
+
   @override
   void initState() {
     super.initState();
@@ -108,14 +95,22 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      context.read<ShopViewModel>().refreshIfNeeded();
+    if (!mounted) return;
+    final shop = context.read<ShopViewModel>();
+    if (state == AppLifecycleState.resumed) {
+      shop
+        ..refreshIfNeeded()
+        ..watchHeader();
+    } else if (state == AppLifecycleState.paused) {
+      shop.restHeader();
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scrolled.dispose();
+    _heroIndex.dispose();
     super.dispose();
   }
 
@@ -128,7 +123,6 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
     String? title,
     String? query,
   }) {
-    final vm = context.read<ShopViewModel>();
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -141,45 +135,31 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
           query: query,
         ),
       ),
-    ).then((_) => vm.refreshRecentlyViewed());
+    );
   }
 
   void _openSearch(BuildContext context, [String? query]) {
-    final vm = context.read<ShopViewModel>();
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: query)),
-    ).then((_) => vm.refreshRecentlyViewed());
+    );
   }
 
-  void _openProduct(
-    BuildContext context,
-    Object? id, {
-    String? heroScope,
-    Map<String, dynamic>? product,
-  }) {
+  void _openProduct(BuildContext context, Object? id, {String? heroScope}) {
     if (id == null) return;
-    final vm = context.read<ShopViewModel>();
-    if (product != null) vm.recordProductVisit(product);
-    final route = MaterialPageRoute<void>(
-      builder: (_) => ProductScreen(
-        productId: id as int,
-        heroTag: heroScope == null ? null : 'product-image-$heroScope-$id',
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ProductScreen(
+          productId: id as int,
+          heroTag: heroScope == null ? null : 'product-image-$heroScope-$id',
+        ),
       ),
     );
-    Navigator.push(context, route);
-    route.completed.then((_) {
-      if (context.mounted) vm.refreshRecentlyViewed();
-    });
   }
 
   void _handleNavAction(BuildContext context, NavActionModel action) {
-    final vm = context.read<ShopViewModel>();
-    HomeNavigator.handleAction(
-      context,
-      action,
-      onReturn: () => vm.refreshRecentlyViewed(),
-    );
+    HomeNavigator.handleAction(context, action);
   }
 
   void _openLegacyBanner(BuildContext context, Map<String, dynamic> b) {
@@ -197,110 +177,264 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
     final vm = context.read<ShopViewModel>();
+    final colors = context.colors;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: d.background,
-        body: RefreshIndicator(
+    return Consumer<ShopViewModel>(
+      builder: (context, state, _) {
+        final hero = _heroSlides(context, state);
+        final look = headerLookOf(state.header, colors);
+        final hasBackdrop = hero.isNotEmpty || look != null;
+        final header = _header(
+          context,
+          state,
+          overHero: hasBackdrop,
+          look: look,
+        );
+        // The masthead is a navy block that runs under the status bar, so the
+        // clock and the signal bars have to be drawn light on it. A palette
+        // that keeps its chrome white gets dark icons back without a
+        // screen-level edit, and so does a light header from Odoo.
+        final darkMasthead = look != null
+            ? !look.light
+            : (hero.isNotEmpty || colors.headerGround != colors.surface);
+
+        final page = RefreshIndicator(
           onRefresh: () => vm.load(forceRefresh: true),
-          color: d.primary,
-          backgroundColor: d.card,
-          child: Consumer<ShopViewModel>(
-            builder: (context, state, _) => CustomScrollView(
-              slivers: [
-                _header(context),
-                if (state.error != null && !state.hasContent)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: IconErrorState(
-                      error: state.error,
-                      onRetry: () => state.load(forceRefresh: true),
-                    ),
-                  )
-                else if (!state.hasContent)
-                  const SliverFillRemaining(
-                    hasScrollBody: true,
-                    child: IconSkeletonLoader(IconSkeleton.storeHome),
-                  )
-                else if (state.hasDynamicLayout)
-                  ..._dynamicSections(context, state)
-                else
-                  ..._legacySections(context, state),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height:
-                        IconSpace.section +
-                        MediaQuery.of(context).padding.bottom,
+          color: colors.mainInk,
+          backgroundColor: colors.surface,
+          child: CustomScrollView(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                floating: true,
+                delegate: header,
+              ),
+              if (state.error != null && !state.hasContent)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: IconErrorState(
+                    error: state.error,
+                    onRetry: () => state.load(forceRefresh: true),
                   ),
+                )
+              else if (!state.hasContent)
+                const SliverFillRemaining(
+                  hasScrollBody: true,
+                  child: IconSkeletonLoader(IconSkeleton.storeHome),
+                )
+              else if (state.hasDynamicLayout) ...[
+                if (hero.isNotEmpty) _hero(context, state, hero),
+                ..._dynamicSections(context, state, skip: hero.isEmpty ? 0 : 1),
+              ] else
+                ..._legacySections(context, state),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height:
+                      IconSpace.section + MediaQuery.of(context).padding.bottom,
+                ),
+              ),
+            ],
+          ),
+        );
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: darkMasthead
+              ? SystemUiOverlayStyle.light.copyWith(
+                  statusBarColor: AppPalette.transparent,
+                )
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: colors.pageGround,
+            body: Stack(
+              children: [
+                if (hasBackdrop)
+                  _backdrop(
+                    context,
+                    hero,
+                    headerEnd: header.maxExtent,
+                    look: look,
+                  ),
+                NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  child: page,
                 ),
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  /// The cards to open the page with, or none for the ordinary home page.
+  List<HeroSlide> _heroSlides(BuildContext context, ShopViewModel state) =>
+      state.hasDynamicLayout
+      ? HeroSlide.of(state.layout!.sections.first, context.colors)
+      : const [];
+
+  /// Follows the page itself, not the rows and carousels that scroll inside it.
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      _scrolled.value = n.metrics.pixels;
+    }
+    return false;
+  }
+
+  Widget _hero(
+    BuildContext context,
+    ShopViewModel state,
+    List<HeroSlide> slides,
+  ) {
+    final section = state.layout!.sections.first;
+    final height = HeroCarousel.heightOf(context, slides);
+    return SliverToBoxAdapter(
+      child: _SafeSectionBoundary(
+        section: section,
+        // Out of sight, the cards stop turning and stop costing anything.
+        child: ValueListenableBuilder<double>(
+          valueListenable: _scrolled,
+          builder: (context, offset, child) =>
+              TickerMode(enabled: offset < height, child: child!),
+          child: HeroCarousel(
+            // The other tab, or a different set of cards, is a different
+            // carousel and starts from its own first card.
+            key: ValueKey(
+              [state.layoutKey, for (final s in slides) s.key].join('|'),
+            ),
+            slides: slides,
+            hold: Duration(seconds: section.config.intervalSeconds),
+            current: _heroIndex,
+            look: headerLookOf(state.header, context.colors),
+            onAction: (action) => _handleNavAction(context, action),
+          ),
         ),
       ),
     );
   }
 
-  Widget _header(BuildContext context) {
-    final d = IconDesign.of(context);
+  /// The picture's colour behind the header and the hero.
+  ///
+  /// It lies behind the scroll view, because the header and the hero are two
+  /// slivers and it has to run unbroken under both, and is moved with the page
+  /// by hand. Pulling the page down stretches it, so the navy never lets go of
+  /// the top of the screen.
+  ///
+  /// A header from Odoo brings its own colours and picture. They lie here too,
+  /// and so leave with the tabs when the page is scrolled.
+  Widget _backdrop(
+    BuildContext context,
+    List<HeroSlide> slides, {
+    required double headerEnd,
+    HeaderLook? look,
+  }) {
+    final colors = context.colors;
+    final height =
+        headerEnd +
+        (slides.isNotEmpty ? HeroCarousel.heightOf(context, slides) : 0);
+    final child = HeaderColors(
+      look: look,
+      ground: colors.surfaceInverse,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          HeroBackdrop(
+            slides: slides,
+            current: _heroIndex,
+            headerEnd: headerEnd,
+            titleTop: headerEnd + HeroCarousel.titleTop,
+            look: look,
+          ),
+          HeaderPicture(
+            look: look,
+            tabsTop: IconCollapsingHeader.tabsTopFor(
+              MediaQuery.paddingOf(context).top,
+            ),
+            skyEnd: headerEnd - IconCollapsingHeader.foot,
+          ),
+        ],
+      ),
+    );
+
+    return ValueListenableBuilder<double>(
+      valueListenable: _scrolled,
+      builder: (context, offset, child) => Positioned(
+        top: offset > 0 ? -offset : 0,
+        left: 0,
+        right: 0,
+        height: offset < 0 ? height - offset : height,
+        child: child!,
+      ),
+      child: child,
+    );
+  }
+
+  IconCollapsingHeader _header(
+    BuildContext context,
+    ShopViewModel state, {
+    required bool overHero,
+    HeaderLook? look,
+  }) {
+    final colors = context.colors;
     final cartCount = context.select<CartState, int>((c) => c.count);
+    // The word in the lockup names the service you are in, so the header and
+    // the tabs can never disagree about where you are.
+    final service = IconService
+        .values[widget.activeSection.clamp(0, IconService.values.length - 1)];
+    final ground = overHero ? colors.surfaceInverse : colors.headerGround;
 
-    return SliverPersistentHeader(
-      pinned: true,
-      floating: true,
-      delegate: IconCollapsingHeader(
-        topInset: MediaQuery.of(context).padding.top,
-        // The header's rows are sized from constants; this is what lets them
-        // grow with the platform text-size setting instead of being clipped.
-        textScale: chromeScale(context),
-        background: d.background,
-        borderColor: d.border,
-        switcher: widget.onSelectSection == null
-            ? null
-            : IconServiceSwitcher(
-                activeIndex: widget.activeSection,
-                onSelect: widget.onSelectSection!,
-              ),
-        header: IconAppHeader(
-          title: 'iCON Store',
-          cartCount: cartCount,
-          onNotifications: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-          ),
-          onCart: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const CartScreen()),
-          ),
-          onProfile: widget.showProfileAction
-              ? () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AccountScreen()),
-                )
-              : null,
+    return IconCollapsingHeader(
+      topInset: MediaQuery.of(context).padding.top,
+      // The header's rows are sized from constants; this is what lets them
+      // grow with the platform text-size setting instead of being clipped.
+      textScale: chromeScale(context),
+      ground: ground,
+      overHero: overHero ? _scrolled : null,
+      look: look,
+      panel: AppMasthead.panel(colors),
+      service: widget.onSelectSection == null ? null : widget.activeSection,
+      onService: widget.onSelectSection,
+      conditionTabs: UnderlineTabs(
+        labels: const ['Brand New', 'iCON Renewed'],
+        selectedIndex: state.conditionTabIndex,
+        onChanged: (i) {
+          if (i != state.conditionTabIndex) _heroIndex.value = 0;
+          state.selectConditionTab(i);
+        },
+      ),
+      header: IconAppHeader(
+        title: service.label,
+        cartCount: cartCount,
+        onNotifications: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const NotificationsScreen()),
         ),
-        searchBar: IconSearchBar(
-          readOnly: true,
-          suggestions: _kSearchHints,
-          onTap: () => _openSearch(context),
-          onFilter: () => _openList(context, title: 'All phones'),
+        onCart: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CartScreen()),
         ),
+      ),
+      searchBar: MastheadSearch(
+        onTap: () => _openSearch(context),
+        onVoice: () => _openSearch(context),
+        onFilter: () => _openList(context, title: 'All phones'),
       ),
     );
   }
 
-  List<Widget> _dynamicSections(BuildContext context, ShopViewModel state) {
-    final sections = state.layout!.sections;
+  List<Widget> _dynamicSections(
+    BuildContext context,
+    ShopViewModel state, {
+    required int skip,
+  }) {
+    final sections = state.layout!.sections.skip(skip).toList();
     return [
       if (state.fromCache && state.loading)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: LinearProgressIndicator(
             minHeight: 2,
-            color: AppColors.primary,
-            backgroundColor: AppColors.primarySoft,
+            color: context.colors.mainInk,
+            backgroundColor: context.colors.surfaceSelected,
           ),
         ),
       SliverList(
@@ -312,17 +446,12 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
               child: HomeSectionRenderer(
                 section: sec,
                 serverClockOffset: state.serverClockOffset,
-                recentlyViewed: state.recentlyViewed,
-                wishlist: state.wishlist,
-                onProductTap: (p, scope) => _openProduct(
-                  context,
-                  p['id'],
-                  heroScope: scope,
-                  product: p,
-                ),
+                onProductTap: (p, scope) =>
+                    _openProduct(context, p['id'], heroScope: scope),
                 onAction: (action) => _handleNavAction(context, action),
                 onOpenSearch: () => _openSearch(context),
                 onOpenFilter: () => _openList(context, title: 'All phones'),
+                onSheet: skip == 0 ? null : index,
               ),
             ),
           );
@@ -369,17 +498,10 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
             final p = Map<String, dynamic>.from(items[i] as Map);
             final pid = p['id'] as int;
             final scope = 'section-$phoneType';
-            return WishlistCard(
-              wishlist: state.wishlist,
-              productId: pid,
-              builder: (favourited, toggle) => StoreProductCard(
-                product: p,
-                heroScope: scope,
-                wishlisted: favourited,
-                onWishlist: toggle,
-                onTap: () =>
-                    _openProduct(context, pid, heroScope: scope, product: p),
-              ),
+            return StoreProductCard(
+              product: p,
+              heroScope: scope,
+              onTap: () => _openProduct(context, pid, heroScope: scope),
             );
           },
         ),
@@ -429,7 +551,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   image: c['image'] as String?,
                   tileColor: c['color'] == null
                       ? null
-                      : iconHexColor(c['color'], AppColors.imageBackground),
+                      : iconHexColor(c['color'], context.colors.surfaceMuted),
                   onTap: () {
                     final catType = c['phone_type'] as String?;
                     _openList(
@@ -448,9 +570,6 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
 
         case _LegacyShopSection.newPhones:
           addPhoneTypeSection('Brand New phones', 'new', state.newPhones);
-
-        case _LegacyShopSection.usedPhones:
-          addPhoneTypeSection('Pre-Owned phones', 'used', state.usedPhones);
 
         case _LegacyShopSection.refurbishedPhones:
           addPhoneTypeSection(
@@ -502,7 +621,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                       : () => _openList(
                           context,
                           brandId: state.brandIdFor(state.selectedBrand),
-                          title: '${state.selectedBrand} phones',
+                          title: state.selectedBrand,
                         ),
                 ),
               ),
@@ -524,21 +643,10 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   index: i,
                   playKey:
                       '${state.entranceKey}-${state.selectedBrand ?? 'all'}',
-                  child: WishlistCard(
-                    wishlist: state.wishlist,
-                    productId: pid,
-                    builder: (favourited, toggle) => StoreProductCard(
-                      product: p,
-                      heroScope: 'deals',
-                      wishlisted: favourited,
-                      onWishlist: toggle,
-                      onTap: () => _openProduct(
-                        context,
-                        pid,
-                        heroScope: 'deals',
-                        product: p,
-                      ),
-                    ),
+                  child: StoreProductCard(
+                    product: p,
+                    heroScope: 'deals',
+                    onTap: () => _openProduct(context, pid, heroScope: 'deals'),
                   ),
                 );
               },
@@ -562,58 +670,10 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   state.newArrivals[i] as Map,
                 );
                 final pid = p['id'] as int;
-                return WishlistCard(
-                  wishlist: state.wishlist,
-                  productId: pid,
-                  builder: (favourited, toggle) => StoreProductCard(
-                    product: p,
-                    heroScope: 'new',
-                    wishlisted: favourited,
-                    onWishlist: toggle,
-                    onTap: () => _openProduct(
-                      context,
-                      pid,
-                      heroScope: 'new',
-                      product: p,
-                    ),
-                  ),
-                );
-              },
-            ),
-            gap: IconSpace.heading,
-          );
-
-        case _LegacyShopSection.recentlyViewed:
-          if (state.recentlyViewed.isEmpty) break;
-          add(
-            IconSectionHeader(
-              'Recently viewed',
-              actionLabel: 'Clear',
-              onAction: state.clearRecentlyViewed,
-            ),
-          );
-          add(
-            IconProductRail(
-              itemCount: state.recentlyViewed.length,
-              itemBuilder: (_, i) {
-                final p = state.recentlyViewed[i];
-                final pid = p['id'] as int;
-                return WishlistCard(
-                  wishlist: state.wishlist,
-                  productId: pid,
-                  builder: (favourited, toggle) => StoreProductCard(
-                    product: p,
-                    showCartAction: false,
-                    heroScope: 'recent',
-                    wishlisted: favourited,
-                    onWishlist: toggle,
-                    onTap: () => _openProduct(
-                      context,
-                      pid,
-                      heroScope: 'recent',
-                      product: p,
-                    ),
-                  ),
+                return StoreProductCard(
+                  product: p,
+                  heroScope: 'new',
+                  onTap: () => _openProduct(context, pid, heroScope: 'new'),
                 );
               },
             ),

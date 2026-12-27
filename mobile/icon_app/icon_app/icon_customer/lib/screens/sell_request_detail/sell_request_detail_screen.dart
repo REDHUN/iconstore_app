@@ -4,9 +4,13 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/request_widgets.dart';
-import '../../core/design.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/app_pressable.dart';
+import '../../ui/components/drawing.dart';
+import '../shell/widgets/sky_sheet_page.dart';
 import 'sell_request_detail_view_model.dart';
 import 'widgets/sell_request_detail_card.dart';
+import 'widgets/sell_request_steps.dart';
 
 class SellRequestDetail extends StatelessWidget {
   final int id;
@@ -46,69 +50,75 @@ class _SellRequestDetailView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    return Scaffold(
-      backgroundColor: d.background,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The large title, matching the list this screen was opened from.
-          Consumer<SellRequestDetailViewModel>(
-            builder: (context, vm, _) => PageHeader(
-              'Sell request',
-              back: true,
-              subtitle: vm.request == null
-                  ? null
-                  : '${vm.request!['name'] ?? ''}',
-            ),
-          ),
-          Expanded(
-            child: Consumer<SellRequestDetailViewModel>(
-              builder: (context, vm, _) {
-                if (vm.loading && vm.request == null) {
-                  return const IconSkeletonLoader(IconSkeleton.list);
-                }
-                if (vm.error != null && vm.request == null) {
-                  return IconErrorState(error: vm.error, onRetry: vm.load);
-                }
-                final r = vm.request!;
-                return ListView(
-                  padding: IconSpace.listPad,
-                  children: [
-                    if (justBooked)
-                      RequestBanner.success(
-                        'Pickup booked! Reference ${r['name']}. Our agent '
-                        'will call before arriving.',
-                      ),
-                    SellRequestDetailCard(request: r),
-                    const SizedBox(height: IconSpace.md),
-                    StatusTimeline(
-                      steps: const [
-                        ('new', 'Pickup requested'),
-                        ('scheduled', 'Pickup scheduled'),
-                        ('inspected', 'Device inspected'),
-                        ('purchased', 'Device collected'),
-                        ('paid', 'Payment sent'),
-                      ],
-                      state: '${r['state'] ?? ''}',
-                    ),
-                    if (r['can_cancel'] == true) ...[
-                      const SizedBox(height: IconSpace.lg),
-                      OutlinedButton(
-                        onPressed: vm.cancelling
-                            ? null
-                            : () => _handleCancel(context, vm),
-                        child: const Text('Cancel request'),
-                      ),
-                    ],
-                  ],
-                );
-              },
-            ),
+  Widget build(BuildContext context) => Consumer<SellRequestDetailViewModel>(
+    builder: (context, vm, _) => SkySheetPage(
+      title: (_, ink) => SkyTitle(
+        'Sell request',
+        under: vm.request?['name']?.toString(),
+        ink: ink,
+      ),
+      child: _body(context, vm),
+    ),
+  );
+
+  Widget _body(BuildContext context, SellRequestDetailViewModel vm) {
+    if (vm.loading && vm.request == null) {
+      return const IconSkeletonLoader(IconSkeleton.list);
+    }
+    if (vm.error != null && vm.request == null) {
+      return IconErrorState(error: vm.error, onRetry: vm.load);
+    }
+    final request = vm.request!;
+    final cancelled = request['state'] == 'cancel';
+    return ListView(
+      padding: SkySheetPage.sides(context).copyWith(
+        top: AppSell.pageTop,
+        bottom: AppSell.pageFoot + MediaQuery.paddingOf(context).bottom,
+      ),
+      children: [
+        if (justBooked && !cancelled) ...[
+          SellBookedCard(request: request),
+          const SizedBox(height: AppSell.cardsGap),
+        ],
+        cancelled
+            ? SellCancelledCard(
+                label: '${request['state_label'] ?? 'Cancelled'}',
+              )
+            : SellSteps(request: request),
+        const SizedBox(height: AppSell.cardsGap),
+        SellRequestDetailCard(request: request),
+        if (request['can_cancel'] == true) ...[
+          const SizedBox(height: AppSell.cardsGap),
+          _Cancel(
+            onTap: vm.cancelling ? null : () => _handleCancel(context, vm),
           ),
         ],
-      ),
+      ],
     );
   }
+}
+
+class _Cancel extends StatelessWidget {
+  /// Null while the shop is being told.
+  final VoidCallback? onTap;
+
+  const _Cancel({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    onTap: onTap,
+    semanticLabel: 'Cancel request',
+    child: Opacity(
+      opacity: onTap == null ? AppSell.closed : 1,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppSell.cancel),
+        alignment: Alignment.center,
+        decoration: softCard(context, AppSell.cardR),
+        child: Text(
+          'Cancel request',
+          style: AppSell.cancelWords(context.text, context.colors.danger),
+        ),
+      ),
+    ),
+  );
 }

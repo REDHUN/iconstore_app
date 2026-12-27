@@ -17,6 +17,8 @@ access_icon_marketplace_thread_user,icon.marketplace.thread user,model_icon_mark
 access_icon_marketplace_thread_manager,icon.marketplace.thread manager,model_icon_marketplace_thread,icon_base.group_icon_manager,1,1,0,1
 access_icon_marketplace_message_user,icon.marketplace.message user,model_icon_marketplace_message,icon_base.group_icon_user,1,0,0,0
 access_icon_marketplace_message_manager,icon.marketplace.message manager,model_icon_marketplace_message,icon_base.group_icon_manager,1,1,0,1
+access_icon_stock_alert_user,icon.stock.alert user,model_icon_stock_alert,icon_base.group_icon_user,1,0,0,0
+access_icon_stock_alert_manager,icon.stock.alert manager,model_icon_stock_alert,icon_base.group_icon_manager,1,1,1,1
 access_icon_store_banner_user,icon.store.banner user,model_icon_store_banner,icon_base.group_icon_user,1,0,0,0
 access_icon_store_banner_manager,icon.store.banner manager,model_icon_store_banner,icon_base.group_icon_manager,1,1,1,1
 access_icon_store_category_user,icon.store.category user,model_icon_store_category,icon_base.group_icon_user,1,0,0,0

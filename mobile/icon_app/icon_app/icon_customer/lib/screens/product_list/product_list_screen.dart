@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/design/icon_merchandising.dart';
-import '../../common/widgets/design/icon_navigation.dart';
-import '../../common/widgets/design/icon_primitives.dart';
-import '../../common/widgets/design/icon_product.dart';
 import '../../common/widgets/design/icon_states.dart';
-import '../../common/widgets/shimmer.dart';
-import '../../common/widgets/store_product_widgets.dart';
-import '../../core/design.dart';
+import '../../theme/theme.dart';
 import '../product_details/product_details_screen.dart';
+import '../shell/widgets/light_empty.dart';
+import '../shell/widgets/sky_sheet_page.dart';
 import 'product_list_view_model.dart';
-import 'widgets/sort_bottom_sheet.dart';
+import 'widgets/phones_brands.dart';
+import 'widgets/phones_grid.dart';
+import 'widgets/phones_sheets.dart';
+import 'widgets/phones_top.dart';
 
+/// The phones of the shop: all of them, or the ones of a brand, a category, a
+/// collection, a budget or a condition.
 class ProductListScreen extends StatelessWidget {
   final int? categoryId;
   final String? categoryPhoneType;
@@ -65,9 +65,13 @@ class _ProductListView extends StatelessWidget {
 
   const _ProductListView({this.title});
 
+  /// A keyboard that is open would come back when the sheet is gone.
+  void _leaveSearch() => FocusManager.instance.primaryFocus?.unfocus();
+
   Future<void> _pickSort(BuildContext context) async {
     final vm = context.read<ProductListViewModel>();
-    final choice = await showSortBottomSheet(
+    _leaveSearch();
+    final choice = await showPhonesSort(
       context,
       options: ProductListViewModel.sortOptions,
       current: vm.sort,
@@ -75,217 +79,219 @@ class _ProductListView extends StatelessWidget {
     if (choice != null) vm.setSort(choice);
   }
 
+  Future<void> _pickFilters(BuildContext context) async {
+    final vm = context.read<ProductListViewModel>();
+    _leaveSearch();
+    final choice = await showPhonesFilters(
+      context,
+      current: vm.budget,
+      total: vm.total,
+      countWith: vm.countWith,
+    );
+    if (choice != null) vm.setBudget(choice.budget);
+  }
+
   void _openProduct(BuildContext context, Map<String, dynamic> product) {
-    context.read<ProductListViewModel>().recordProductVisit(product);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ProductScreen(
           productId: product['id'] as int,
-          heroTag: 'product-image-list-${product['id']}',
+          heroTag: PhonesGrid.heroOf(product),
         ),
+      ),
+    );
+  }
+
+  /// The whole tab, in place of this list: Back then leads to where the shopper
+  /// came from, not to a page with nothing on it. The new list reads the tab
+  /// for itself, as every listing does.
+  void _seeAllPhones(BuildContext context) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => const ProductListScreen(title: 'All phones'),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    final vm = context.read<ProductListViewModel>();
+    final vm = context.watch<ProductListViewModel>();
+    // On its side, and over a keyboard on a small phone, there is only room for
+    // the search: the title goes on the page and is scrolled away with it.
+    final low =
+        MediaQuery.sizeOf(context).height -
+            MediaQuery.viewInsetsOf(context).bottom <
+        AppRepair.lowScreen;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: d.background,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: d.background,
-                border: Border(bottom: BorderSide(color: d.border)),
+    PhonesHeading heading(SkyInk? ink) => PhonesHeading(
+      title: vm.titleFor(title),
+      count: vm.countText,
+      sort: vm.sortLabel,
+      onSort: () => _pickSort(context),
+      ink: ink,
+    );
+
+    return SkySheetPage(
+      backGap: AppPhones.backGap,
+      besideEnd: AppPhones.bagSide,
+      foot: low ? AppPhones.barFoot : 0,
+      title: (_, _) => PhonesSearch(
+        controller: vm.searchController,
+        onChanged: vm.onSearchChanged,
+        onSubmitted: () => vm.load(reset: true),
+        onFilters: () => _pickFilters(context),
+        filters: vm.budget == null ? 0 : 1,
+      ),
+      beside: (_, _) => const PhonesBag(),
+      below: low
+          ? null
+          : (_, ink) => Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppPhones.titleSide,
+                AppPhones.titleTop,
+                AppPhones.titleSide,
+                0,
               ),
-              padding: EdgeInsets.fromLTRB(
-                IconSpace.sm,
-                MediaQuery.of(context).padding.top + IconSpace.sm,
-                IconSpace.sm,
-                IconSpace.md,
-              ),
-              child: Row(
-                children: [
-                  IconActionButton(
-                    Icons.arrow_back_rounded,
-                    tooltip: 'Back',
-                    onTap: () => Navigator.maybePop(context),
-                  ),
-                  const SizedBox(width: IconSpace.xs),
-                  Expanded(
-                    child: IconSearchBar(
-                      controller: vm.searchController,
-                      onSubmitted: (_) => vm.load(reset: true),
-                      onChanged: (_) => vm.onSearchChanged(),
-                      onFilter: () => _pickSort(context),
-                    ),
-                  ),
-                  const SizedBox(width: IconSpace.xs),
-                  const CartButton(),
-                ],
-              ),
+              child: heading(ink),
             ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => vm.load(reset: true),
-                color: d.primary,
-                backgroundColor: d.card,
-                child: Consumer<ProductListViewModel>(
-                  builder: (context, state, _) => CustomScrollView(
-                    controller: state.scrollController,
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: IconSpace.lg),
-                          child: IconSectionHeader(
-                            title ?? 'Store phones',
-                            trailing: state.countText.isEmpty
-                                ? null
-                                : state.countText,
-                          ),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: IconSpace.md),
-                      ),
-                      SliverToBoxAdapter(
-                        child: IconPhoneTypeChipRow(
-                          selectedType: state.phoneType,
-                          onSelected: state.selectPhoneType,
-                        ),
-                      ),
-                      if (state.brands.isNotEmpty) ...[
-                        const SliverToBoxAdapter(
-                          child: SizedBox(height: IconSpace.md),
-                        ),
-                        SliverToBoxAdapter(
-                          child: IconBrandChipRow(
-                            itemCount: state.brands.length + 1,
-                            itemBuilder: (_, i) {
-                              final b = i == 0
-                                  ? null
-                                  : state.brands[i - 1] as Map;
-                              final id = b?['id'] as int?;
-                              return IconBrandChip(
-                                label: b == null ? 'All' : '${b['name']}',
-                                logo: b?['image'] as String?,
-                                selected: state.brandId == id,
-                                onTap: () => state.selectBrand(id),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                      SliverToBoxAdapter(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              right: IconSpace.sm,
-                              top: IconSpace.xs,
-                            ),
-                            child: TextButton.icon(
-                              onPressed: () => _pickSort(context),
-                              style: TextButton.styleFrom(
-                                foregroundColor: d.textSecondary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: IconSpace.sm,
-                                ),
-                                minimumSize: const Size(0, 34),
-                              ),
-                              icon: const Icon(
-                                Icons.swap_vert_rounded,
-                                size: 18,
-                              ),
-                              label: Text(
-                                state.sortLabel,
-                                style: IconType.caption,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: IconSpace.sm),
-                      ),
-                      if (state.error != null && state.items.isEmpty)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: IconErrorState(
-                            error: state.error,
-                            onRetry: () => state.load(reset: true),
-                          ),
-                        )
-                      else if (state.loading && state.items.isEmpty)
-                        const SliverToBoxAdapter(
-                          child: ShimmerProductGrid(
-                            count: 6,
-                            cardHeight: IconSize.productCard,
-                          ),
-                        )
-                      else if (state.items.isEmpty)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: IconEmptyState(
-                            kind: EmptyStateKind.search,
-                            compact: true,
-                            message: state.query.isEmpty
-                                ? 'Nothing here yet. Try another brand or category.'
-                                : 'Nothing matched “${state.query}”.',
-                            actionLabel: 'Clear filters',
-                            onAction: state.clearFilters,
-                          ),
-                        )
-                      else ...[
-                        IconProductGrid(
-                          itemCount: state.items.length,
-                          itemBuilder: (_, i) {
-                            final p = Map<String, dynamic>.from(
-                              state.items[i] as Map,
-                            );
-                            final pid = p['id'] as int;
-                            return StoreProductCard(
-                              product: p,
-                              heroScope: 'list',
-                              wishlisted: state.isWishlisted(pid),
-                              onWishlist: (v) => state.toggleWishlist(pid, v),
-                              onTap: () => _openProduct(context, p),
-                            );
-                          },
-                        ),
-                        if (state.loading)
-                          const SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.only(top: IconSpace.grid),
-                              child: ShimmerProductGrid(
-                                count: 2,
-                                cardHeight: IconSize.productCard,
-                              ),
-                            ),
-                          ),
-                      ],
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height:
-                              IconSpace.section +
-                              MediaQuery.of(context).padding.bottom,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      child: RefreshIndicator(
+        onRefresh: () => vm.load(reset: true),
+        color: context.colors.mainInk,
+        backgroundColor: context.colors.surface,
+        child: LayoutBuilder(
+          builder: (context, box) => CustomScrollView(
+            controller: vm.scrollController,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: _page(
+              context,
+              vm,
+              box.maxWidth,
+              low ? heading(null) : null,
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _page(
+    BuildContext context,
+    ProductListViewModel vm,
+    double width,
+    PhonesHeading? heading,
+  ) {
+    final sides = SkySheetPage.sides(context);
+    final foot = SizedBox(
+      height: AppPhones.pageFoot + MediaQuery.paddingOf(context).bottom,
+    );
+    // Grey ones until the first answer; then only a shop that has brands.
+    final waiting = !vm.answered && vm.error == null;
+    final brands = waiting || vm.brands.isNotEmpty;
+
+    return [
+      if (heading != null)
+        SliverPadding(
+          padding: sides.copyWith(top: AppPhones.titleTopPage),
+          sliver: SliverToBoxAdapter(child: heading),
+        ),
+      // The condition chips and the gap above them travel together, so hiding
+      // the row leaves no space behind it.
+      if (kShowPhoneTypeChips)
+        SliverPadding(
+          padding: const EdgeInsets.only(top: AppPhones.pillTop),
+          sliver: SliverToBoxAdapter(
+            child: IconPhoneTypeChipRow(
+              selectedType: vm.phoneType,
+              onSelected: vm.selectPhoneType,
+              allowedTypes: vm.phoneTypes,
+            ),
+          ),
+        ),
+      if (brands)
+        SliverPadding(
+          padding: EdgeInsets.only(
+            top: heading == null ? AppPhones.pageTop : AppPhones.titleFootPage,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: PhonesBrands(
+              brands: waiting ? null : vm.brands,
+              chosen: vm.brandId,
+              sides: sides,
+              onChosen: vm.selectBrand,
+            ),
+          ),
+        ),
+      if (vm.budget case final budget?)
+        SliverPadding(
+          padding: sides.copyWith(top: AppPhones.pillTop),
+          sliver: SliverToBoxAdapter(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: PhonesBudgetPill(
+                budget: budget,
+                onTap: () => vm.setBudget(null),
+              ),
+            ),
+          ),
+        ),
+      if (vm.error != null && vm.items.isEmpty)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: IconErrorState(
+            error: vm.error,
+            onRetry: () => vm.load(reset: true),
+          ),
+        )
+      else if (vm.items.isEmpty && !vm.loading)
+        SliverPadding(
+          padding: sides.copyWith(top: AppPhones.emptyTop),
+          sliver: SliverToBoxAdapter(child: _empty(context, vm)),
+        )
+      else
+        SliverPadding(
+          padding: sides.copyWith(
+            top: vm.budget != null
+                ? AppPhones.pillFoot
+                : brands
+                ? AppPhones.gridTop
+                : AppPhones.pageTop,
+          ),
+          sliver: PhonesGrid(
+            phones: vm.items,
+            loading: vm.loading,
+            brands: vm.items.isEmpty ? vm.brandId == null : vm.severalBrands,
+            width: width - sides.horizontal,
+            onTap: (phone) => _openProduct(context, phone),
+          ),
+        ),
+      SliverToBoxAdapter(child: foot),
+    ];
+  }
+
+  Widget _empty(BuildContext context, ProductListViewModel vm) {
+    const picture = AppPhones.empty;
+    if (!vm.isFiltered) {
+      return LightEmptyBody(
+        picture: picture,
+        pictureHeight: AppPhones.emptyHeight,
+        title: 'No phones here yet.',
+        action: 'See all phones',
+        // Already the whole tab: there is no more to see.
+        onAction: vm.isPartOfStore ? () => _seeAllPhones(context) : null,
+      );
+    }
+    return LightEmptyBody(
+      picture: picture,
+      pictureHeight: AppPhones.emptyHeight,
+      title: 'No matches',
+      line: vm.query.isEmpty
+          ? 'Nothing here yet. Try another brand or category.'
+          : 'Nothing matched “${vm.query}”.',
+      action: 'Clear filters',
+      onAction: vm.clearFilters,
     );
   }
 }

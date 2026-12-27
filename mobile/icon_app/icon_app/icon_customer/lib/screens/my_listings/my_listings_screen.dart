@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
 import '../../state/auth_state.dart';
+import '../../theme/theme.dart';
 import '../chat_list/chat_list_screen.dart';
 import '../listing_details/listing_details_screen.dart';
 import '../login/login_screen.dart';
+import '../market/widgets/market_filter_bar.dart' show MarketChip;
 import '../post_listing/post_listing_screen.dart';
 import '../saved_listings/saved_listings_screen.dart';
 import '../sell_start/sell_start_screen.dart';
+import '../shell/widgets/light_empty.dart';
+import '../shell/widgets/sky_sheet_page.dart';
 import 'my_listings_view_model.dart';
-import 'widgets/market_profile_dashboard.dart';
 import 'widgets/my_listing_row.dart';
+import 'widgets/seller_cards.dart';
+import 'widgets/seller_top.dart';
 
-/// [embedded] when shown as a tab in [MarketScreen]: hides back arrow & FAB.
+/// The Seller hub: a new ad, the chats about the ones there are, and the ads.
+///
+/// [embedded] when shown as a tab in [MarketScreen]: the tabs above it bring the
+/// sky, so it has neither a sky nor a Back button of its own.
 class MyListingsScreen extends StatelessWidget {
   final bool embedded;
 
@@ -37,381 +43,291 @@ class _MyListingsView extends StatelessWidget {
 
   const _MyListingsView({required this.embedded});
 
+  static const _name = 'Seller hub';
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthState>().user;
-    return Consumer<MyListingsViewModel>(
-      builder: (context, vm, _) {
-        final body = !vm.loggedIn
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PageHeader('Seller hub', back: !embedded),
-                  Expanded(
-                    child: AnimatedEmptyState(
-                      kind: EmptyStateKind.listings,
-                      title: 'Log in to post an ad',
-                      message:
-                          'Sell your phone to people near you. Posting is free.',
-                      actionLabel: 'Log in',
-                      onAction: () async {
-                        if (await ensureLoggedIn(context)) vm.load();
-                      },
-                    ),
-                  ),
-                ],
-              )
-            : vm.loading && vm.items.isEmpty && vm.summary == null
-            ? const SafeArea(child: ShimmerList(count: 6))
-            : vm.error != null && vm.items.isEmpty && vm.summary == null
-            ? SafeArea(child: ErrorView(vm.error!, onRetry: vm.load))
-            : RefreshIndicator(
-                onRefresh: vm.load,
-                child: ListView(
-                  padding: EdgeInsets.only(bottom: embedded ? 24 : 36),
-                  children: [
-                    MarketProfileDashboard(
-                      user: user,
-                      summary: vm.summary,
-                      showBack: !embedded,
-                      onCreateListing: () async {
-                        if (await openPostListing(context)) vm.load();
-                      },
-                      onOpenChats: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ChatListScreen(),
-                          ),
-                        );
-                        vm.load();
-                      },
-                      onSellToIcon: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const SellStartScreen(),
-                          ),
-                        );
-                      },
-                      onTapActiveListings: () => vm.setFilter('active'),
-                      onTapRenew: () => vm.setFilter('renew'),
-                    ),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _SellerHubTabs(
-                            listingsCount: vm.items.length,
-                            chatsCount: (vm.summary?['chats_to_answer'] as num?)
-                                    ?.toInt() ??
-                                0,
-                            savedCount: (vm.summary?['saved_count'] as num?)
-                                    ?.toInt() ??
-                                0,
-                            onOpenChats: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const ChatListScreen(),
-                                ),
-                              );
-                              vm.load();
-                            },
-                            onOpenSaved: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const SavedListingsScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          if (vm.items.isNotEmpty) ...[
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  for (final entry in const [
-                                    ('all', 'All'),
-                                    ('active', 'Active'),
-                                    ('sold', 'Sold'),
-                                    ('renew', 'Needs renewal'),
-                                  ]) ...[
-                                    if (entry.$1 != 'all')
-                                      const SizedBox(width: 8),
-                                    ChoiceChip(
-                                      label: Text(
-                                        '${entry.$2} (${vm.countFor(entry.$1)})',
-                                      ),
-                                      selected: vm.filter == entry.$1,
-                                      onSelected: (_) => vm.setFilter(entry.$1),
-                                      selectedColor: AppColors.primary,
-                                      backgroundColor: AppColors.white,
-                                      labelStyle: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: vm.filter == entry.$1
-                                            ? AppColors.white
-                                            : AppColors.textPrimary,
-                                      ),
-                                      side: BorderSide(
-                                        color: vm.filter == entry.$1
-                                            ? AppColors.primary
-                                            : AppColors.border,
-                                      ),
-                                      showCheckmark: false,
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          if (vm.items.isEmpty)
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 52,
-                                    height: 52,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.fill,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: const Icon(
-                                      Icons.smartphone_rounded,
-                                      color: AppColors.textSecondary,
-                                      size: 26,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  const Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Your ads will live here',
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                        SizedBox(height: 3),
-                                        Text(
-                                          'Post your first phone above. Views and chats show up on each ad.',
-                                          style: TextStyle(
-                                            color: AppColors.textSecondary,
-                                            fontSize: 12.5,
-                                            height: 1.35,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          else if (vm.filteredItems.isEmpty)
-                            Container(
-                              padding: const EdgeInsets.all(18),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Text(
-                                vm.filter == 'renew'
-                                    ? 'No listings need renewal right now.'
-                                    : 'No listings in this category.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 13.5,
-                                ),
-                              ),
-                            )
-                          else
-                            for (
-                              var i = 0;
-                              i < vm.filteredItems.length;
-                              i++
-                            ) ...[
-                              if (i > 0) const SizedBox(height: 10),
-                              Builder(
-                                builder: (context) {
-                                  final item = Map<String, dynamic>.from(
-                                    vm.filteredItems[i] as Map,
-                                  );
-                                  final id = item['id'] as int;
-                                  return MyListingRow(
-                                    listing: item,
-                                    onTap: () async {
-                                      await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              ListingScreen(listingId: id),
-                                        ),
-                                      );
-                                      vm.load();
-                                    },
-                                    onRenew: () async {
-                                      final err = await vm.renewListing(id);
-                                      if (!context.mounted) return;
-                                      showMessage(
-                                        context,
-                                        err ??
-                                            'Listing renewed and bumped to top.',
-                                      );
-                                    },
-                                    onMarkSold: () async {
-                                      final err = await vm.setListingState(
-                                        id,
-                                        'sold',
-                                      );
-                                      if (!context.mounted) return;
-                                      showMessage(
-                                        context,
-                                        err ?? 'Marked as sold.',
-                                      );
-                                    },
-                                    onRelist: () async {
-                                      final err = await vm.setListingState(
-                                        id,
-                                        'active',
-                                      );
-                                      if (!context.mounted) return;
-                                      showMessage(
-                                        context,
-                                        err ?? 'Listing is active again.',
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
-                            ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
+    final vm = context.watch<MyListingsViewModel>();
+    final waiting = _number(vm.summary, 'chats_to_answer');
+    final active = vm.summary != null
+        ? _number(vm.summary, 'active_listings')
+        : vm.loading || vm.error != null
+        ? null
+        : vm.countFor('active');
 
-        if (embedded) return body;
-        return Scaffold(
-          backgroundColor: AppColors.background,
-          body: body,
-        );
-      },
+    void openChats() => _open(context, const ChatListScreen(), then: vm.load);
+
+    if (embedded) {
+      return LayoutBuilder(
+        builder: (context, box) => DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: AppSeller.ground(context.colors, box.maxHeight),
+          ),
+          child: _body(context, vm, [
+            _PageTitle(
+              title: _name,
+              chats: SellerChatsButton(
+                waiting: waiting,
+                onTap: openChats,
+                onPage: true,
+              ),
+            ),
+            if (vm.loggedIn) SellerProfile(user: user, active: active),
+          ]),
+        ),
+      );
+    }
+
+    // The top stays while the page scrolls. On a low screen that would leave
+    // little of the page, so there the name goes with it.
+    final low = MediaQuery.sizeOf(context).height < AppRepair.lowScreen;
+    return SkySheetPage(
+      title: (_, ink) => SkyTitle(_name, ink: ink),
+      beside: (_, _) => SellerChatsButton(waiting: waiting, onTap: openChats),
+      besideEnd: AppSeller.chatsSide,
+      below: !vm.loggedIn || low
+          ? null
+          : (_, ink) => Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSeller.profileTop,
+                AppSpacing.page,
+                AppSeller.profileFoot,
+              ),
+              child: SellerProfile(user: user, active: active, ink: ink),
+            ),
+      child: _body(context, vm, [
+        if (vm.loggedIn && low) SellerProfile(user: user, active: active),
+      ]),
     );
   }
+
+  static int _number(Map<String, dynamic>? summary, String key) =>
+      (summary?[key] as num?)?.toInt() ?? 0;
+
+  /// The page under its top. [head] is what stands above the first card and
+  /// scrolls with the page.
+  Widget _body(
+    BuildContext context,
+    MyListingsViewModel vm,
+    List<Widget> head,
+  ) {
+    if (!vm.loggedIn) {
+      return _under(
+        context,
+        head,
+        LightEmpty(
+          picture: AppSeller.tag,
+          title: 'Log in to post an ad',
+          line: 'Sell your phone to people near you. Posting is free.',
+          action: 'Log in',
+          onAction: () async {
+            if (await ensureLoggedIn(context)) vm.load();
+          },
+        ),
+      );
+    }
+    final nothing = vm.items.isEmpty && vm.summary == null;
+    if (nothing && vm.loading) {
+      return _under(context, head, const ShimmerList(count: 6));
+    }
+    if (nothing && vm.error != null) {
+      return _under(context, head, ErrorView(vm.error!, onRetry: vm.load));
+    }
+    return _Content(vm: vm, head: head, embedded: embedded);
+  }
+
+  /// [child] with [head] over it, for a page that is not a list.
+  Widget _under(BuildContext context, List<Widget> head, Widget child) =>
+      head.isEmpty
+      ? child
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: SkySheetPage.sides(
+                context,
+              ).copyWith(top: AppSeller.pageTop),
+              child: head.first,
+            ),
+            Expanded(child: child),
+          ],
+        );
 }
 
-class _SellerHubTabs extends StatelessWidget {
-  final int listingsCount;
-  final int chatsCount;
-  final int savedCount;
-  final VoidCallback onOpenChats;
-  final VoidCallback onOpenSaved;
+void _open(BuildContext context, Widget page, {VoidCallback? then}) async {
+  await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  then?.call();
+}
 
-  const _SellerHubTabs({
-    required this.listingsCount,
-    required this.chatsCount,
-    required this.savedCount,
-    required this.onOpenChats,
-    required this.onOpenSaved,
+/// "Seller hub" on the page itself, under the tabs of the Marketplace.
+class _PageTitle extends StatelessWidget {
+  final String title;
+  final Widget chats;
+
+  const _PageTitle({required this.title, required this.chats});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text(title, style: AppRepair.heading(context.text)),
+        ),
+      ),
+      chats,
+    ],
+  );
+}
+
+class _Content extends StatelessWidget {
+  final MyListingsViewModel vm;
+  final List<Widget> head;
+  final bool embedded;
+
+  const _Content({
+    required this.vm,
+    required this.head,
+    required this.embedded,
   });
+
+  static const _filters = [
+    ('all', 'All'),
+    ('active', 'Active'),
+    ('sold', 'Sold'),
+    ('renew', 'Needs renewal'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.divider)),
-      ),
-      child: Row(
+    final sides = SkySheetPage.sides(context);
+    final summary = vm.summary;
+    final ads = vm.filteredItems;
+
+    int number(String key) => (summary?[key] as num?)?.toInt() ?? 0;
+    Widget row(Widget child, {double top = 0}) => Padding(
+      padding: sides.copyWith(top: top),
+      child: child,
+    );
+
+    return RefreshIndicator(
+      onRefresh: vm.load,
+      child: ListView(
+        padding: EdgeInsets.only(
+          top: AppSeller.pageTop,
+          bottom:
+              AppSeller.pageFoot +
+              (embedded ? 0 : MediaQuery.paddingOf(context).bottom),
+        ),
         children: [
-          _tab(label: 'Listings', count: listingsCount, active: true),
-          const SizedBox(width: 20),
-          _tab(
-            label: 'Chats',
-            count: chatsCount,
-            active: false,
-            onTap: onOpenChats,
+          for (final (i, part) in head.indexed)
+            row(part, top: i == 0 ? 0 : AppSeller.profileTop),
+          row(
+            SellPhoneCard(
+              onStart: () async {
+                if (await openPostListing(context)) vm.load();
+              },
+            ),
+            top: head.isEmpty ? 0 : AppSeller.pageTop,
           ),
-          const SizedBox(width: 20),
-          _tab(
-            label: 'Saved',
-            count: savedCount,
-            active: false,
-            onTap: onOpenSaved,
+          row(
+            SellToIconCard(
+              onTap: () => _open(context, const SellStartScreen()),
+            ),
+            top: AppSeller.gap,
           ),
+          row(
+            SellerShortcuts(
+              waiting: number('chats_to_answer'),
+              onChats: () =>
+                  _open(context, const ChatListScreen(), then: vm.load),
+              onSaved: () => _open(context, const SavedListingsScreen()),
+            ),
+            top: AppSeller.gap,
+          ),
+          row(
+            Semantics(
+              header: true,
+              child: Text('Listings', style: AppSeller.section(context.text)),
+            ),
+            top: AppSeller.listTop,
+          ),
+          if (vm.items.isEmpty)
+            row(const SellerNoAds(), top: AppSeller.listGap)
+          else ...[
+            // Without an answer from the server there is nothing to say.
+            if (summary != null)
+              row(
+                SellerStats(
+                  views: number('clicks_on_listings'),
+                  leads: number('contact_taps'),
+                  saved: number('saved_count'),
+                ),
+                top: AppSeller.listGap,
+              ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: sides.copyWith(
+                top: AppSeller.chipsTop,
+                bottom: AppSeller.chipsFoot,
+              ),
+              child: Row(
+                children: [
+                  for (final (key, label) in _filters) ...[
+                    if (key != _filters.first.$1)
+                      const SizedBox(width: AppSeller.chipGap),
+                    MarketChip(
+                      label: '$label (${vm.countFor(key)})',
+                      chosen: vm.filter == key,
+                      oneOf: true,
+                      onTap: () => vm.setFilter(key),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (ads.isEmpty)
+              row(
+                SellerNote(
+                  vm.filter == 'renew'
+                      ? 'No listings need renewal right now.'
+                      : 'No listings in this category.',
+                ),
+              ),
+            for (final (i, raw) in ads.indexed)
+              row(
+                _ad(context, Map<String, dynamic>.from(raw as Map)),
+                top: i == 0 ? 0 : AppSeller.adGap,
+              ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _tab({
-    required String label,
-    required int count,
-    required bool active,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-      child: Container(
-        padding: const EdgeInsets.only(bottom: 10, top: 4),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: active ? AppColors.primary : AppColors.transparent,
-              width: 2.2,
-            ),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? AppColors.textPrimary : AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: active ? AppColors.primary : AppColors.fill,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: active ? AppColors.white : AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+  Widget _ad(BuildContext context, Map<String, dynamic> ad) {
+    final id = ad['id'] as int;
+
+    // The ad can be gone from the list by the time the server has answered, so
+    // the page itself says how it went.
+    Future<void> tell(Future<Object?> asked, String done) async {
+      final err = await asked;
+      if (!context.mounted) return;
+      showMessage(context, err ?? done, success: err == null);
+    }
+
+    return MyListingRow(
+      key: ValueKey(id),
+      listing: ad,
+      onTap: () => _open(context, ListingScreen(listingId: id), then: vm.load),
+      onRenew: () =>
+          tell(vm.renewListing(id), 'Listing renewed and bumped to top.'),
+      onMarkSold: () => tell(vm.setListingState(id, 'sold'), 'Marked as sold.'),
+      onRelist: () =>
+          tell(vm.setListingState(id, 'active'), 'Listing is active again.'),
     );
   }
 }

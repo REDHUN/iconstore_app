@@ -2,18 +2,28 @@ import 'package:flutter/material.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../repositories/repair_repository.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/app_feedback.dart';
+import '../../ui/components/app_pressable.dart';
+import '../../ui/components/fit_labels.dart';
+import '../repair_landing/widgets/repair_brand_card.dart';
+import '../repair_landing/widgets/repair_chosen.dart';
 import '../repair_landing/widgets/repair_issue_visual.dart';
-import '../repair_landing/widgets/repair_step_progress.dart';
+import '../repair_landing/widgets/repair_search.dart';
+import '../repair_landing/widgets/repair_step_page.dart';
 import '../repair_model/repair_select_model_screen.dart';
 
-/// Step 1 screen showing all device brands in a 3-column grid (iCON styled).
+/// The first step: which brand the phone is of.
 class RepairSelectBrandScreen extends StatefulWidget {
   final List<dynamic>? initialBrands;
   final List<int> preselectedIssueIds;
   final Map<int, String> issueNames;
+
+  /// The services, when the page before has them already: their pictures are then
+  /// here at once.
+  final List<dynamic> issues;
   final String serviceMode;
   final String note;
   final int? storeId;
@@ -23,6 +33,7 @@ class RepairSelectBrandScreen extends StatefulWidget {
     this.initialBrands,
     this.preselectedIssueIds = const [],
     this.issueNames = const {},
+    this.issues = const [],
     this.serviceMode = 'doorstep',
     this.note = '',
     this.storeId,
@@ -40,16 +51,16 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
   List<dynamic> _brands = const [];
   bool _loading = true;
   Object? _error;
-  bool _showSearch = false;
   late Set<int> _selectedIssueIds;
   late Map<int, String> _issueNames;
-  List<dynamic> _allIssues = const [];
+  late List<dynamic> _allIssues;
 
   @override
   void initState() {
     super.initState();
     _selectedIssueIds = widget.preselectedIssueIds.toSet();
     _issueNames = Map<int, String>.from(widget.issueNames);
+    _allIssues = widget.issues;
     if (widget.initialBrands != null && widget.initialBrands!.isNotEmpty) {
       _brands = widget.initialBrands!;
       _loading = false;
@@ -105,89 +116,90 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
       await _loadIssuesSilently();
       if (!mounted || _allIssues.isEmpty) return;
     }
-    await showModalBottomSheet<void>(
+    // -1 is "Clear".
+    final picked = await showAppSheet<int>(
       context: context,
-      backgroundColor: AppColors.background,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const RepairSheetHandle(),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  const Expanded(
+      expand: true,
+      radius: AppMarket.sheetR,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.page,
+              right: AppSpacing.s8,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
                     child: Text(
                       'Select Service',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppRepair.section(sheet.text),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _selectedIssueIds.clear());
-                      Navigator.pop(ctx);
-                    },
-                    child: const Text('Clear'),
+                ),
+                AppPressable(
+                  onTap: () => Navigator.pop(sheet, -1),
+                  semanticLabel: 'Clear',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s12,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Text('Clear', style: AppRepair.more(sheet.text)),
+                    ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.s4,
+                AppSpacing.page,
+                AppSpacing.s20 + MediaQuery.viewPaddingOf(sheet).bottom,
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              child: Wrap(
+                spacing: AppRepair.pillGap,
                 children: [
-                  for (final raw in _allIssues)
-                    Builder(
-                      builder: (_) {
-                        final issue = Map<String, dynamic>.from(raw as Map);
-                        final id = issue['id'] as int;
-                        final on = _selectedIssueIds.contains(id);
-                        return ChoiceChip(
-                          selected: on,
-                          label: Text(
-                            RepairIssueVisual.shortLabel('${issue['name']}'),
-                          ),
-                          selectedColor: AppColors.primary,
-                          backgroundColor: AppColors.white,
-                          showCheckmark: false,
-                          labelStyle: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: on ? AppColors.white : AppColors.textPrimary,
-                          ),
-                          side: BorderSide(
-                            color: on ? AppColors.primary : AppColors.border,
-                          ),
-                          onSelected: (_) {
-                            AppHaptics.tap();
-                            setState(() {
-                              _selectedIssueIds
-                                ..clear()
-                                ..add(id);
-                            });
-                            Navigator.pop(ctx);
-                          },
-                        );
+                  for (final issue in _allIssues)
+                    RepairPill(
+                      label: RepairIssueVisual.shortLabel('${issue['name']}'),
+                      chosen: _selectedIssueIds.contains(issue['id']),
+                      onTap: () {
+                        AppHaptics.tap();
+                        Navigator.pop(sheet, issue['id'] as int);
                       },
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedIssueIds.clear();
+      if (picked >= 0) _selectedIssueIds.add(picked);
+    });
+  }
+
+  /// The service whose picture is shown. Its icon follows from its name while the
+  /// services are not here.
+  Map<String, dynamic> get _shownIssue {
+    final id = _selectedIssueIds.first;
+    for (final issue in _allIssues) {
+      if (issue['id'] == id) return Map<String, dynamic>.from(issue as Map);
+    }
+    return {'id': id, 'name': _issueNames[id]};
   }
 
   List<dynamic> get _filteredBrands {
@@ -204,196 +216,136 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final visible = _filteredBrands;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            'Select Brand',
-            back: true,
-            actions: [
-              CircleIconButton(
-                _showSearch ? Icons.close : Icons.search_rounded,
-                tooltip: 'Search brands',
-                onTap: () {
-                  setState(() {
-                    _showSearch = !_showSearch;
-                    if (!_showSearch) _searchCtrl.clear();
-                  });
-                },
-              ),
-            ],
-          ),
-          const RepairStepProgress(
-            step: 1,
-            totalSteps: 3,
-            label: 'Your Device',
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-              children: [
-                const Text(
-                  'Which phone needs a repair?',
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Pick the device that needs a repair.',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                if (_serviceSummary != null) ...[
-                  const SizedBox(height: 16),
-                  RepairSelectionSummaryCard(
-                    serviceLabel: _serviceSummary,
-                    onChangeService: _pickServices,
-                  ),
-                ],
-                if (_showSearch) ...[
-                  const SizedBox(height: 14),
-                  SearchField(
-                    controller: _searchCtrl,
-                    hint: 'Search brand name, e.g. Samsung',
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                const Text(
-                  'Select Brand',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (_loading)
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.08,
-                    children: [
-                      for (var i = 0; i < 9; i++)
-                        const Shimmer(
-                          child: ShimmerBox(
-                            radius: BorderRadius.all(Radius.circular(16)),
-                          ),
-                        ),
-                    ],
-                  )
-                else if (_error != null)
-                  ErrorView(_error!, onRetry: _loadBrands)
-                else if (visible.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Center(
-                      child: Text(
-                        'No brands match "${_searchCtrl.text.trim()}".',
-                        style: const TextStyle(color: AppColors.textSecondary),
-                      ),
-                    ),
-                  )
-                else
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    itemCount: visible.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 1.08,
-                        ),
-                    itemBuilder: (_, i) {
-                      final brand = Map<String, dynamic>.from(
-                        visible[i] as Map,
-                      );
-                      return _BrandLogoCard(
-                        brand: brand,
-                        onTap: () {
-                          AppHaptics.tap();
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => RepairSelectModelScreen(
-                                brand: brand,
-                                allBrands: _brands,
-                                preselectedIssueIds: _selectedIssueIds.toList(),
-                                issueNames: _issueNames,
-                                serviceMode: widget.serviceMode,
-                                note: widget.note,
-                                storeId: widget.storeId,
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ],
+  void _open(Map<String, dynamic> brand) {
+    AppHaptics.tap();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RepairSelectModelScreen(
+          brand: brand,
+          allBrands: _brands,
+          preselectedIssueIds: _selectedIssueIds.toList(),
+          issueNames: _issueNames,
+          issues: _allIssues,
+          serviceMode: widget.serviceMode,
+          note: widget.note,
+          storeId: widget.storeId,
+        ),
       ),
     );
   }
-}
-
-class _BrandLogoCard extends StatelessWidget {
-  final Map<String, dynamic> brand;
-  final VoidCallback onTap;
-
-  const _BrandLogoCard({required this.brand, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    final logo = brand['logo']?.toString();
-    final name = '${brand['name']}';
-    return Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: (logo != null && logo.isNotEmpty)
-              ? Center(child: NetImage(logo, height: 54))
-              : Center(
-                  child: Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
+  Widget build(BuildContext context) => RepairStepPage(
+    title: 'Select Brand',
+    step: 1,
+    label: 'Your Device',
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final sides = RepairStepPage.sides(context);
+        return CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverPadding(
+              padding: sides.copyWith(top: AppRepair.pagePadTop),
+              sliver: SliverToBoxAdapter(child: _head(context)),
+            ),
+            SliverPadding(
+              padding: sides.copyWith(
+                top: AppRepair.gridTop,
+                bottom:
+                    AppRepair.pageFoot + MediaQuery.paddingOf(context).bottom,
+              ),
+              sliver: _list(context, box.maxWidth - sides.horizontal),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _head(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          'Which phone needs a repair?',
+          style: AppRepair.heading(context.text),
         ),
       ),
+      if (_serviceSummary case final name?) ...[
+        const SizedBox(height: AppRepair.headingGap),
+        RepairChosenService(
+          issue: _shownIssue,
+          name: name,
+          onChange: _pickServices,
+        ),
+      ],
+      const SizedBox(height: AppRepair.searchTop),
+      RepairSearch(
+        controller: _searchCtrl,
+        hint: 'Search brand name, e.g. Samsung',
+        onChanged: (_) => setState(() {}),
+        onClear: () => setState(_searchCtrl.clear),
+      ),
+    ],
+  );
+
+  Widget _list(BuildContext context, double width) {
+    final visible = _filteredBrands;
+    if (!_loading && _error != null) {
+      return SliverToBoxAdapter(
+        child: ErrorView(_error!, onRetry: _loadBrands),
+      );
+    }
+    if (!_loading && visible.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s32),
+          child: Text(
+            'No brands match "${_searchCtrl.text.trim()}".',
+            textAlign: TextAlign.center,
+            style: AppRepair.hint(context.text),
+          ),
+        ),
+      );
+    }
+
+    final style = AppRepair.cardName(context.text);
+    final scaler = MediaQuery.textScalerOf(context);
+    final columns = AppRepair.cards(
+      width,
+      scaler.scale(style.fontSize!) / style.fontSize!,
+    );
+    // Of all brands and not only of those found: the words then keep their size
+    // while somebody types.
+    final words = fitLabels(
+      context,
+      labels: [for (final brand in _brands) '${brand['name']}'],
+      style: style,
+      room:
+          (width - AppRepair.gap * (columns - 1)) / columns -
+          AppRepair.brandBigSide * 2,
+    );
+    return SliverGrid.builder(
+      itemCount: _loading ? 9 : visible.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: AppRepair.gap,
+        crossAxisSpacing: AppRepair.gap,
+        mainAxisExtent:
+            AppRepair.brandBig -
+            AppRepair.brandBigName +
+            AppMarket.line(style, words),
+      ),
+      itemBuilder: (context, i) => _loading
+          ? const Shimmer(child: ShimmerBox(radius: AppRepair.flowCardR))
+          : RepairBrandCard(
+              brand: Map<String, dynamic>.from(visible[i] as Map),
+              words: words,
+              onTap: _open,
+            ),
     );
   }
 }

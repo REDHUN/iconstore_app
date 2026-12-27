@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/design/icon_navigation.dart';
-import '../../core/colors/app_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../services/push_notification_service.dart';
 import '../../state/market_state.dart';
+import '../../theme/theme.dart';
 import '../account/account_screen.dart';
 import '../market/market_screen.dart';
 import '../repair_landing/repair_landing_screen.dart';
@@ -15,12 +15,11 @@ import '../sell_start/sell_start_screen.dart';
 import '../shop/shop_screen.dart';
 import 'main_shell_view_model.dart';
 import 'widgets/fade_indexed_stack.dart';
-import 'widgets/service_bar.dart';
 
 /// Top-level customer shell, in whichever navigation layout is set.
 ///
 /// [NavStyle.oneBar] is the default: one bottom bar, always present, never
-/// swapped, with the segmented service switcher above the three services so
+/// swapped, with the folder tabs above the three services so
 /// both ways of changing service are available at the same time.
 /// [NavStyle.classic] is the original three-layer arrangement, kept because the
 /// user asked for both. Account offers the switch.
@@ -98,7 +97,7 @@ class _MainShellView extends StatelessWidget {
   }
 }
 
-/// Store · Market · Repair · Sell, on one bar that never changes, with the
+/// Store · Market · Repair · Sell · Account, on one bar that never changes, with the
 /// service switcher back on top of the three services.
 ///
 /// Both ways of switching service are live at once and share one piece of
@@ -107,40 +106,21 @@ class _MainShellView extends StatelessWidget {
 /// same active index back. Sell is not a service, so it gets no switcher
 /// rather than a switcher with nothing selected.
 ///
-/// Account is a destination of the shell but not a slot on the bar: the bar is
-/// for the four things the customer came to do, and the account lives behind
-/// the person button in the Store header, where it sits on every other screen
-/// in the app. It is still [ShellTab.account] in the stack, so anything
-/// calling [MainShell.goToShellTab] reaches it; the bar simply has no item
-/// pointing at it, and highlights nothing while it is open.
+/// Account is the last slot on the bar, which is why the Store header has no
+/// person button.
 ///
 /// Where the switcher sits is the classic layout's arrangement, kept so the two
 /// layouts look the same: Store carries it inside its collapsing header, so it
-/// scrolls away and leaves the search bar pinned, while Market and Repair get
-/// the fixed [ServiceBar] above them.
+/// scrolls away and leaves the search bar pinned, and so do Market and Repair.
 class _OneBar extends StatelessWidget {
   final MainShellViewModel state;
   final MainShellViewModel vm;
 
   const _OneBar({required this.state, required this.vm});
 
-  /// A service with the fixed switcher above it.
-  Widget _withServiceBar(BuildContext context, Widget child) => Column(
-    children: [
-      ServiceBar(index: state.section, onSelect: vm.setSection),
-      Expanded(
-        child: MediaQuery.removePadding(
-          context: context,
-          removeTop: true,
-          child: child,
-        ),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
+    backgroundColor: context.colors.pageGround,
     body: FadeIndexedStack(
       index: state.tabIndex,
       children: [
@@ -149,8 +129,14 @@ class _OneBar extends StatelessWidget {
           activeSection: state.section,
           onSelectSection: vm.setSection,
         ),
-        _withServiceBar(context, const MarketScreen()),
-        _withServiceBar(context, const RepairStartScreen()),
+        MarketScreen(
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
+        RepairStartScreen(
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
         const SellStartScreen(),
         const AccountScreen(),
       ],
@@ -189,7 +175,7 @@ class _OneBar extends StatelessWidget {
   );
 }
 
-/// The original: a Home/Search/Profile bar, a segmented service switcher, and
+/// The original: a Home/Search/Profile bar, the service tabs, and
 /// a marketplace that brings a five-slot bar of its own.
 class _Classic extends StatelessWidget {
   final MainShellViewModel state;
@@ -199,34 +185,29 @@ class _Classic extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final storeMode = state.storeMode;
-    final browse = Column(
+    // Each of the three has the tabs in a header of its own.
+    final browse = FadeIndexedStack(
+      index: state.section,
       children: [
-        if (!storeMode)
-          ServiceBar(index: state.section, onSelect: vm.setSection),
-        Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: !storeMode,
-            child: FadeIndexedStack(
-              index: state.section,
-              children: [
-                ShopScreen(
-                  activeSection: state.section,
-                  onSelectSection: vm.setSection,
-                  showProfileAction: false,
-                ),
-                const MarketScreen(classicBar: true),
-                const RepairStartScreen(showAccountAction: true),
-              ],
-            ),
-          ),
+        ShopScreen(
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
+        MarketScreen(
+          classicBar: true,
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
+        RepairStartScreen(
+          showAccountAction: true,
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
         ),
       ],
     );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.pageGround,
       body: FadeIndexedStack(
         index: state.classicTabIndex,
         children: [

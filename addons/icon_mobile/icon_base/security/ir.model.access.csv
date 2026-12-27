@@ -15,3 +15,11 @@ access_icon_store_public,icon.store public,model_icon_store,base.group_public,1,
 access_icon_store_portal,icon.store portal,model_icon_store,base.group_portal,1,0,0,0
 access_icon_store_employee,icon.store employee,model_icon_store,base.group_user,1,0,0,0
 access_icon_store_manager,icon.store manager,model_icon_store,group_icon_manager,1,1,1,1
+access_icon_device_spec_name_public,icon.device.spec.name public,model_icon_device_spec_name,base.group_public,1,0,0,0
+access_icon_device_spec_name_portal,icon.device.spec.name portal,model_icon_device_spec_name,base.group_portal,1,0,0,0
+access_icon_device_spec_name_employee,icon.device.spec.name employee,model_icon_device_spec_name,base.group_user,1,0,0,0
+access_icon_device_spec_name_manager,icon.device.spec.name manager,model_icon_device_spec_name,group_icon_manager,1,1,1,1
+access_icon_device_spec_public,icon.device.spec public,model_icon_device_spec,base.group_public,1,0,0,0
+access_icon_device_spec_portal,icon.device.spec portal,model_icon_device_spec,base.group_portal,1,0,0,0
+access_icon_device_spec_employee,icon.device.spec employee,model_icon_device_spec,base.group_user,1,0,0,0
+access_icon_device_spec_manager,icon.device.spec manager,model_icon_device_spec,group_icon_manager,1,1,1,1

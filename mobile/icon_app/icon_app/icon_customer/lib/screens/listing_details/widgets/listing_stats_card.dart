@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/fit_labels.dart';
 
-/// Performance metrics card (views, saves, contacts) shown only to the ad owner.
+/// How often an ad has been looked at, saved and answered. Only its owner sees it.
 class ListingStatsCard extends StatelessWidget {
   final Map<String, dynamic> listing;
 
@@ -10,41 +11,57 @@ class ListingStatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget stat(String value, String label) => Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-          ),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          stat('${listing['view_count'] ?? 0}', 'Views'),
-          Container(width: 1, height: 32, color: AppColors.divider),
-          stat('${listing['favourite_count'] ?? 0}', 'Saves'),
-          Container(width: 1, height: 32, color: AppColors.divider),
-          stat('${listing['contact_count'] ?? 0}', 'Contacted'),
-        ],
-      ),
+    final text = context.text;
+    final stats = [
+      ('Views', '${listing['view_count'] ?? 0}'),
+      ('Saves', '${listing['favourite_count'] ?? 0}'),
+      ('Contacted', '${listing['contact_count'] ?? 0}'),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room =
+            (box.maxWidth - AppListing.tileGap * 2) / 3 -
+            AppListing.statPad.horizontal;
+        TextScaler fit(Iterable<String> labels, TextStyle style) =>
+            fitLabels(context, labels: labels, style: style, room: room);
+        final label = AppListing.tileLabel(text);
+        final value = AppListing.statValue(text);
+        final labels = fit(stats.map((s) => s.$1), label);
+        final values = fit(stats.map((s) => s.$2), value);
+        return Row(
+          spacing: AppListing.tileGap,
+          children: [
+            for (final (name, count) in stats)
+              Expanded(
+                child: MergeSemantics(
+                  child: Container(
+                    padding: AppListing.statPad,
+                    decoration: BoxDecoration(
+                      color: AppListing.tile(context.colors),
+                      borderRadius: AppListing.tileR,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          count,
+                          maxLines: 1,
+                          textScaler: values,
+                          style: value,
+                        ),
+                        Text(
+                          name,
+                          maxLines: 1,
+                          textScaler: labels,
+                          style: label,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

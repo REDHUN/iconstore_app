@@ -117,8 +117,9 @@ class ChatThreadViewModel extends ChangeNotifier {
     _market.refreshUnread();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_disposed || !scrollController.hasClients) return;
+      // The list starts at its foot, with the newest message.
       scrollController.animateTo(
-        scrollController.position.maxScrollExtent,
+        scrollController.position.minScrollExtent,
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
       );

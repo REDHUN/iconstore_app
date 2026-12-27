@@ -13,7 +13,7 @@ enum NavStyle {
   /// One bottom bar, always present: Store, Market, Repair, Sell, Account.
   oneBar,
 
-  /// The original: a Home/Search/Profile bar, a segmented service switcher
+  /// The original: a Home/Search/Profile bar, the service tabs
   /// above Store, Marketplace and Repair, and a five-slot bar of the
   /// marketplace's own that replaces the shell's while Market is open.
   classic,
@@ -32,7 +32,6 @@ enum ClassicTab { browse, search, profile }
 /// Coordinates startup loading flags and splash completion handoff for the app launcher.
 class LauncherViewModel extends ChangeNotifier {
   final ShopRepository _shopRepository;
-  final MarketState _marketState;
 
   bool? _onboarded;
   int _initialService = 0;
@@ -40,7 +39,7 @@ class LauncherViewModel extends ChangeNotifier {
   bool _splashPlayed = false;
   bool _disposed = false;
 
-  LauncherViewModel(this._marketState, {ShopRepository? shopRepository})
+  LauncherViewModel({ShopRepository? shopRepository})
     : _shopRepository = shopRepository ?? resolve<ShopRepository>();
 
   bool? get onboarded => _onboarded;
@@ -59,13 +58,6 @@ class LauncherViewModel extends ChangeNotifier {
     _initialService = results[1] as int;
     _navStyle = (results[2] as int) == 1 ? NavStyle.classic : NavStyle.oneBar;
     notifyListeners();
-    unawaited(_locateOnce());
-  }
-
-  Future<void> _locateOnce() async {
-    await _marketState.init();
-    if (_disposed || _marketState.hasPlace) return;
-    await _marketState.useCurrentLocation(prompt: false);
   }
 
   void markSplashPlayed() {
@@ -113,7 +105,7 @@ class MainShellViewModel extends ChangeNotifier {
 
   Future<void> _requestHomePermissions() async {
     await pushService?.requestPermission();
-    await _ensureMarketLocation();
+    if (_tab == ShellTab.market) await _ensureMarketLocation();
   }
 
   NavStyle get style => _style;

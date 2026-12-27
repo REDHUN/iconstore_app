@@ -8,6 +8,10 @@ from odoo.exceptions import UserError, ValidationError
 
 try:
     from PIL import Image
+    # Odoo limits Pillow to a few formats when it starts, and WebP is not one of
+    # them: it is in ALLOWED_FORMATS below, and every WebP was still refused as
+    # "not a valid image".
+    from PIL import WebPImagePlugin  # noqa: F401
 except ImportError:  # pragma: no cover
     Image = None
 
@@ -16,6 +20,7 @@ ALLOWED_FORMATS = {'PNG', 'JPEG', 'WEBP', 'GIF'}
 
 MEDIA_CATEGORIES = [
     ('hero_banner', 'Hero Banner (1200 x 600 px)'),
+    ('hero_card', 'Hero Card (1000 x 1200 px)'),
     ('promo_strip', 'Promotional Strip (1200 x 200 px)'),
     ('large_promo', 'Large Promo Banner (1200 x 600 px)'),
     ('category', 'Category Tile (600 x 600 px)'),
@@ -27,6 +32,7 @@ MEDIA_CATEGORIES = [
 
 RECOMMENDED_DIMENSIONS = {
     'hero_banner': '1200 × 600 px (2:1)',
+    'hero_card': '1000 × 1200 px (5:6, portrait)',
     'promo_strip': '1200 × 200 px (6:1)',
     'large_promo': '1200 × 600 px (2:1)',
     'category': '600 × 600 px (1:1)',

@@ -1,35 +1,64 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/app_glyph.dart';
 
-/// Reminder rendered at the bottom of a chat thread warning against advance payments.
+/// Warns against advance payments, over the messages of every chat.
 class ChatSafetyNote extends StatelessWidget {
   const ChatSafetyNote({super.key});
 
+  static TextSpan _words(AppTextStyles text) => TextSpan(
+    style: AppChat.note(text),
+    children: [
+      const TextSpan(text: 'Keep the conversation here. '),
+      TextSpan(
+        text: 'Never send an advance payment, an OTP or your UPI PIN',
+        style: AppChat.noteStrong(text),
+      ),
+      const TextSpan(text: ' to anyone, however convincing the reason.'),
+    ],
+  );
+
+  /// How high it is in [width].
+  static double heightOf(BuildContext context, double width) {
+    final painter =
+        TextPainter(
+          text: _words(context.text),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(
+          maxWidth: math.max(
+            0,
+            width -
+                AppChat.notePad.horizontal -
+                AppChat.noteIcon -
+                AppChat.noteGap,
+          ),
+        );
+    final height = math.max(AppChat.noteIcon, painter.height);
+    painter.dispose();
+    return AppChat.notePad.vertical + height;
+  }
+
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: 10),
-    padding: const EdgeInsets.all(12),
+    padding: AppChat.notePad,
     decoration: BoxDecoration(
-      color: AppColors.surfaceDeep,
-      borderRadius: BorderRadius.circular(14),
+      color: AppChat.pale(context.colors),
+      borderRadius: AppChat.noteR,
     ),
-    child: const Row(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.shield_outlined, size: 16, color: AppColors.success),
-        SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Keep the conversation here. Never send an advance payment, an OTP or your UPI PIN '
-            'to anyone, however convincing the reason.',
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.45,
-              color: AppColors.textSecondary,
-            ),
-          ),
+        AppIcon(
+          AppGlyph.shield,
+          size: AppChat.noteIcon,
+          color: context.colors.success,
         ),
+        const SizedBox(width: AppChat.noteGap),
+        Expanded(child: Text.rich(_words(context.text))),
       ],
     ),
   );

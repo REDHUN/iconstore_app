@@ -52,8 +52,8 @@ calls cover.
   not write the password into a file.
 * It mutates a little data (registers a device, saves a listing, logs out, and
   consumes an OTP), so run it on a copy.
-* OTP login only works while `icon_mobile_api.otp_test_mode` is on, which is how
-  the development environment is configured. The harness says so in its notes
+* OTP login only works while `icon_mobile_api.otp_test_mode` is `1` and the server
+  runs with `ICON_OTP_TEST_MODE=1`, which `Start-IconNative.ps1` sets. The harness says so in its notes
   if it is off.
 * Endpoints are rate-limited to one OTP request per phone per 30 seconds, so
   two runs against the same database in quick succession will note a skipped

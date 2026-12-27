@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
-
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
 import '../../../core/motion.dart';
 import '../common.dart' show AppHaptics, NetImage;
 import '../animations/animated_page_indicator.dart';
@@ -17,7 +17,7 @@ import 'icon_primitives.dart';
 
 /// Parses a `#RRGGBB` or `#AARRGGBB` value from the backend.
 Color iconHexColor(Object? value, Color fallback) =>
-    AppColors.fromHex(value, fallback);
+    AppPalette.fromHex(value, fallback);
 
 /// The promotional carousel.
 ///
@@ -211,7 +211,7 @@ class _BannerCard extends StatelessWidget {
 
     final start = iconHexColor(banner['bg_color'], d.primary);
     final end = iconHexColor(banner['bg_color_end'], start);
-    final fg = iconHexColor(banner['text_color'], AppColors.white);
+    final fg = iconHexColor(banner['text_color'], context.colors.surface);
     final badge = '${banner['badge'] ?? ''}';
     final cta = '${banner['cta_label'] ?? 'Shop now'}';
 
@@ -271,7 +271,7 @@ class _BannerCard extends StatelessWidget {
                                 '${banner['headline'] ?? ''}',
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: IconType.page.copyWith(
+                                style: context.iconType.page.copyWith(
                                   color: fg,
                                   fontSize: 21,
                                   height: 1.18,
@@ -285,7 +285,7 @@ class _BannerCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.fromLTRB(14, 7, 11, 7),
                         decoration: BoxDecoration(
-                          color: IconPalette.accent,
+                          color: context.colors.accent,
                           borderRadius: BorderRadius.circular(IconRadius.pill),
                         ),
                         child: Row(
@@ -298,15 +298,15 @@ class _BannerCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: IconType.button.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: IconPalette.onAccent,
+                                  color: context.colors.onAccent,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 5),
-                            const Icon(
+                            Icon(
                               Icons.arrow_forward_rounded,
                               size: 14,
-                              color: IconPalette.onAccent,
+                              color: context.colors.onAccent,
                             ),
                           ],
                         ),
@@ -324,19 +324,12 @@ class _BannerCard extends StatelessWidget {
 }
 
 /// The icons the backend's USP keys map to.
-const _kTrustIcons = {
-  'warranty': Icons.verified_user_outlined,
-  'replacement': Icons.autorenew_rounded,
-  'delivery': Icons.local_shipping_outlined,
-  'tested': Icons.fact_check_outlined,
-  'payment': Icons.lock_outline_rounded,
-};
-
-/// The warranty / replacement / delivery strip.
+/// The warranty / replacement / delivery strip, for the classic home layout.
 ///
-/// One row, hairline-bounded, with the items separated by dividers instead of
-/// each sitting in its own card: three cards for three short phrases was most
-/// of the vertical space above the fold.
+/// A thin adapter over [TrustRow], which is what the server-driven layout
+/// renders: one strip in two code paths meant the classic page could drift
+/// into showing a different promise, in a different shape, from the page the
+/// same shopper sees once a layout is published.
 ///
 /// The labels come from the server, so what is advertised here is whatever the
 /// business actually offers — the app does not invent a warranty period.
@@ -348,62 +341,19 @@ class IconTrustIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
-    final d = IconDesign.of(context);
-    // Equal columns, icon above the words, and the words allowed two lines.
-    // The strip used to be one row of truncated labels, so "12-month
-    // warranty" arrived as "12-month warr…" — a reassurance nobody can read
-    // is worse than no strip at all. Nothing here ellipsises.
+    final rows = <({IconData icon, String label})>[
+      for (final item in items)
+        if (item is Map)
+          (
+            icon: TrustRow.glyphFor('${item['icon'] ?? ''}'),
+            label: '${item['label'] ?? ''}'.trim(),
+          ),
+    ].where((e) => e.label.isNotEmpty).toList();
+
+    if (rows.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: IconSpace.screenH,
-      child: Container(
-        decoration: BoxDecoration(
-          color: d.card,
-          borderRadius: BorderRadius.circular(IconRadius.xxl),
-          border: Border.all(color: d.border),
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i > 0)
-                  VerticalDivider(width: 1, thickness: 1, color: d.border),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 14,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _kTrustIcons['${(items[i] as Map)['icon']}'] ??
-                              Icons.check_circle_outline,
-                          size: 20,
-                          color: d.primary,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${items[i]['label']}',
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          style: IconType.captionSm.copyWith(
-                            fontWeight: FontWeight.w500,
-                            height: 1.25,
-                            color: d.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+      child: TrustRow(items: rows),
     );
   }
 }
@@ -454,7 +404,11 @@ class IconCategoryItem extends StatelessWidget {
               child: hasImage
                   ? NetImage(image, height: tileSize - 14)
                   : Center(
-                      child: Icon(fallbackIcon, size: 26, color: d.primary),
+                      child: Icon(
+                        fallbackIcon,
+                        size: 26,
+                        color: context.colors.mainInk,
+                      ),
                     ),
             ),
             const SizedBox(height: 6),
@@ -538,7 +492,7 @@ class IconBrandChip extends StatelessWidget {
         ),
       ),
       child: Material(
-        color: AppColors.transparent,
+        color: AppPalette.transparent,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -561,8 +515,10 @@ class IconBrandChip extends StatelessWidget {
                 ],
                 AnimatedDefaultTextStyle(
                   duration: motionOf(context, Motion.micro),
-                  style: IconType.label.copyWith(
-                    color: selected ? AppColors.white : d.textPrimary,
+                  style: context.iconType.label.copyWith(
+                    color: selected
+                        ? context.colors.onActionPrimary
+                        : d.textPrimary,
                   ),
                   child: Text(label, maxLines: 1),
                 ),
@@ -602,36 +558,64 @@ class IconBrandChipRow extends StatelessWidget {
   }
 }
 
+/// Whether the condition filter chips are drawn above a product listing.
+///
+/// Hidden for now at the customer's request. The Store's two tabs already say
+/// which conditions a listing can return, so the row mostly repeated the tab;
+/// flip this back to `true` to bring it back, and nothing else has to change.
+const bool kShowPhoneTypeChips = false;
+
 /// Horizontal filter chips for store phone types (`All phones`, `Brand New`,
-/// `Pre-Owned`, `iCON Renewed`).
+/// `iCON Renewed`).
 ///
 /// These read the same as the badge the server puts on a product card and as
-/// the Shop by Condition tiles on the home page: filtering on `Pre-Owned` has
-/// to come back with phones badged `Pre-Owned`. The server side of the pairing
-/// is `STOREFRONT_PHONE_TYPE_LABELS` in `icon_refurb/models/product_template.py`.
+/// the Shop by Condition tiles on the home page: filtering on `iCON Renewed`
+/// has to come back with phones badged `iCON Renewed`. The server side of the
+/// pairing is `STOREFRONT_PHONE_TYPE_LABELS` in
+/// `icon_refurb/models/product_template.py`.
 class IconPhoneTypeChipRow extends StatelessWidget {
   static const types = <MapEntry<String?, String>>[
     MapEntry(null, 'All phones'),
     MapEntry('new', 'Brand New'),
     MapEntry('refurbished', 'iCON Renewed'),
-    MapEntry('used', 'Pre-Owned'),
   ];
 
   final String? selectedType;
   final ValueChanged<String?> onSelected;
 
+  /// The conditions the listing is scoped to, when it is scoped at all.
+  ///
+  /// A listing opened from the iCON Renewed tab only ever returns renewed and
+  /// pre-owned phones, so offering a Brand New chip there is a filter that
+  /// comes back empty. Empty means the whole catalogue, and all four chips.
+  final List<String> allowedTypes;
+
   const IconPhoneTypeChipRow({
     super.key,
     required this.selectedType,
     required this.onSelected,
+    this.allowedTypes = const [],
   });
+
+  /// The chips to draw: all of them, or the scope's own plus "All phones".
+  List<MapEntry<String?, String>> get _shown => allowedTypes.isEmpty
+      ? types
+      : [
+          for (final entry in types)
+            if (entry.key == null || allowedTypes.contains(entry.key)) entry,
+        ];
 
   @override
   Widget build(BuildContext context) {
+    if (!kShowPhoneTypeChips) return const SizedBox.shrink();
+    final shown = _shown;
+    // One condition and "All phones" mean the same list; a row of two chips
+    // that cannot disagree is furniture, not a control.
+    if (shown.length <= 2) return const SizedBox.shrink();
     return IconBrandChipRow(
-      itemCount: types.length,
+      itemCount: shown.length,
       itemBuilder: (_, i) {
-        final entry = types[i];
+        final entry = shown[i];
         return IconBrandChip(
           label: entry.value,
           selected: selectedType == entry.key,

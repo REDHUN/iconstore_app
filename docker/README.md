@@ -5,11 +5,11 @@ Run all commands from the project root, not the `docker` directory.
 Stop any native Odoo instance using port `8099` before starting Compose.
 
 1. Make sure **Docker Desktop** (Linux containers) is installed and running.
-2. Copy `.env.example` to `.env` and set a strong `DB_PASSWORD`:
+2. Copy `.env.example` to `.env` and set a strong `DB_PASSWORD` and `ODOO_ADMIN_PASSWORD`:
    ```powershell
    Copy-Item .env.example .env
    ```
-3. Change `admin_passwd` inside `docker/odoo.conf` before exposing Odoo beyond localhost.
+3. For a public server read `docs/PRODUCTION_SETUP.md` first. For development, set `ICON_OTP_TEST_MODE=1` in `.env` to see login codes in the app.
 
 ## 2. Option A — Fresh Database
 ```powershell
@@ -163,4 +163,4 @@ $env:PGPASSWORD = (Get-Content -Raw .local-native\db-password).Trim(); & "C:\Pro
 
 
 
-docker compose stop odoo; docker compose exec -T db dropdb -U icon_local --if-exists icon_native_dev; docker compose exec -T db createdb -U icon_local icon_native_dev; cmd /c "docker compose exec -T db pg_restore -U icon_local -d icon_native_dev --no-owner < icon_native_dev.dump"; docker compose run --rm --no-deps --user root -T -v "${PWD}:/backup:ro" --entrypoint sh odoo -c "rm -rf /var/lib/odoo/filestore/icon_native_dev && mkdir -p /var/lib/odoo/filestore/icon_native_dev && tar -xzf /backup/filestore.tar.gz -C /var/lib/odoo/filestore/icon_native_dev && chown -R odoo:odoo /var/lib/odoo/filestore"; docker compose up -d odoo
+docker compose stop odoo; docker compose exec -T db dropdb -U icon_local --if-exists icon_native_dev; docker compose exec -T db createdb -U icon_local icon_native_dev; cmd /c "docker compose exec -T db pg_restore -U icon_local -d icon_native_dev --no-owner < icon_native_dev.dump"; docker compose run --rm --no-deps --user root -T -v "${PWD}:/backup:ro" --entrypoint sh odoo -c "rm -rf /var/lib/odoo/filestore/icon_native_dev && mkdir -p /var/lib/odoo/filestore/icon_native_dev && tar -xzf /backup/filestore.tar.gz -C /var/lib/odoo/filestore/icon_native_dev && chown -R odoo:odoo /var/lib/odoo/filestore"; docker compose up -d odoo

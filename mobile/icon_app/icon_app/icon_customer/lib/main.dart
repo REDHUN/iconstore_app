@@ -5,13 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'core/app_prefs.dart';
 import 'core/di/service_locator.dart';
-import 'core/motion.dart';
-import 'core/theme.dart';
+import 'theme/theme.dart';
 import 'screens/chat_thread/chat_thread_screen.dart';
 import 'screens/jobs/jobs_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/order_detail/order_detail_screen.dart';
+import 'screens/product_details/product_details_screen.dart';
 import 'screens/repair_detail/repair_detail_screen.dart';
 import 'screens/sell_request_detail/sell_request_detail_screen.dart';
 import 'screens/shell/main_shell_screen.dart';
@@ -21,21 +23,28 @@ import 'services/push_notification_service.dart';
 import 'state/auth_state.dart';
 import 'state/cart_state.dart';
 import 'state/market_state.dart';
+import 'state/store_theme.dart';
 
 export 'screens/shell/main_shell_screen.dart' show MainShell;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   setupDependencies();
+  // Not awaited: it only clears a key this version stopped writing, and
+  // nothing on screen waits on it.
+  unawaited(AppPrefs.dropRetiredKeys());
   await resolve<PushNotificationService>().initialize();
+  // The system bars take their colours from the palette too, so a re-brand
+  // reaches the very edges of the screen.
+  const palette = AppPalette.midnightNavyTangerineLight;
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: AppColors.transparent,
+    SystemUiOverlayStyle(
+      statusBarColor: AppPalette.transparent,
       statusBarIconBrightness: Brightness.dark,
       statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.background,
+      systemNavigationBarColor: palette.surface,
       systemNavigationBarIconBrightness: Brightness.dark,
-      systemNavigationBarDividerColor: AppColors.border,
+      systemNavigationBarDividerColor: palette.borderHairline,
     ),
   );
   runApp(
@@ -109,11 +118,14 @@ class _IconAppState extends State<IconApp> {
     final resModel = data['res_model']?.toString();
     final resId = int.tryParse('${data['res_id'] ?? ''}');
     final Widget page = switch (resModel) {
+      'sale.order' when resId != null => OrderDetail(id: resId),
       'icon.buyback.order' when resId != null => SellRequestDetail(id: resId),
       'icon.repair.booking' when resId != null => RepairDetail(id: resId),
       'icon.marketplace.thread' when resId != null => ChatThreadScreen(
         threadId: resId,
       ),
+      // "Back in stock": the id is the phone, not the variant.
+      'product.template' when resId != null => ProductScreen(productId: resId),
       _ => const NotificationsScreen(),
     };
     _navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => page));
@@ -121,17 +133,23 @@ class _IconAppState extends State<IconApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      scaffoldMessengerKey: _messengerKey,
-      title: 'iCON',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      darkTheme: buildDarkTheme(),
-      themeMode: ThemeMode.light,
-      home: ChangeNotifierProvider(
-        create: (c) => LauncherViewModel(c.read<MarketState>())..init(),
-        child: const _LauncherView(),
+    // [AppThemeScope] holds the live palette: the colours the shop has switched
+    // on in Odoo, or else Midnight navy & tangerine. In a debug build it can be
+    // cycled, which is how we check that no screen has grown a colour of its
+    // own.
+    return AppThemeScope(
+      chosen: resolve<StoreTheme>(),
+      builder: (context, theme) => MaterialApp(
+        navigatorKey: _navigatorKey,
+        scaffoldMessengerKey: _messengerKey,
+        title: 'iCON',
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        themeMode: ThemeMode.light,
+        home: ChangeNotifierProvider(
+          create: (_) => LauncherViewModel()..init(),
+          child: const _LauncherView(),
+        ),
       ),
     );
   }
@@ -158,9 +176,9 @@ class _LauncherView extends StatelessWidget {
     }
 
     return AnimatedSwitcher(
-      duration: motionOf(context, Motion.screen),
-      switchInCurve: Motion.enter,
-      switchOutCurve: Motion.enter,
+      duration: AppMotion.of(context, AppMotion.screen),
+      switchInCurve: AppMotion.curve,
+      switchOutCurve: AppMotion.curve,
       child: KeyedSubtree(key: ValueKey(screen.runtimeType), child: screen),
     );
   }

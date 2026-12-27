@@ -1,90 +1,74 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
-import '../../core/design.dart';
 import '../../state/auth_state.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/app_glyph.dart';
 import '../login/login_screen.dart';
+import '../market/widgets/market_filter_bar.dart' show showMarketChoices;
 import '../my_listings/my_listings_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
 import '../repairs/repairs_screen.dart';
 import '../saved_listings/saved_listings_screen.dart';
+import '../sell_requests/sell_requests_screen.dart';
 import '../shell/main_shell_screen.dart';
 import '../shell/main_shell_view_model.dart';
-import '../sell_requests/sell_requests_screen.dart';
+import '../shell/widgets/sky_page.dart';
+import '../shell/widgets/sky_sheet_page.dart';
 import '../stores/stores_screen.dart';
 import 'account_view_model.dart';
+import 'widgets/account_more.dart';
 import 'widgets/account_profile_card.dart';
+import 'widgets/account_tiles.dart';
 
 class AccountScreen extends StatelessWidget {
-  const AccountScreen({super.key});
+  /// Whether this app was built to try it out: in debug mode, or with
+  /// `--dart-define=SHOW_SERVER=true`. Only then can the address of the server be
+  /// seen and changed; a customer never sees that row.
+  static const builtForTesting =
+      kDebugMode || bool.fromEnvironment('SHOW_SERVER');
+
+  final bool showServer;
+
+  const AccountScreen({super.key, this.showServer = builtForTesting});
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => AccountViewModel()..loadNavStyle(),
-      child: const _AccountView(),
+      child: _AccountView(showServer: showServer),
     );
   }
 }
 
 class _AccountView extends StatelessWidget {
-  const _AccountView();
+  final bool showServer;
+
+  const _AccountView({required this.showServer});
 
   Future<void> _pickNavStyle(BuildContext context) async {
     final vm = context.read<AccountViewModel>();
-    final chosen = await showModalBottomSheet<NavStyle>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                IconSpace.screen,
-                0,
-                IconSpace.screen,
-                IconSpace.sm,
-              ),
-              child: Text('Navigation', style: IconType.section),
-            ),
-            for (final (style, title, subtitle) in const [
-              (
-                NavStyle.oneBar,
-                'One bar',
-                'Store, Market, Repair, Sell and Account on one bar that is '
-                    'always there.',
-              ),
-              (
-                NavStyle.classic,
-                'Classic',
-                'Home, Search and Profile, with a Store/Marketplace/Repair '
-                    'switcher and the marketplace bar.',
-              ),
-            ])
-              ListTile(
-                onTap: () => Navigator.pop(c, style),
-                leading: Icon(
-                  style == vm.navStyle
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  color: style == vm.navStyle
-                      ? IconPalette.primary
-                      : IconPalette.textSecondary,
-                ),
-                title: Text(title, style: IconType.body),
-                subtitle: Text(subtitle, style: IconType.caption),
-              ),
-            const SizedBox(height: IconSpace.sm),
-          ],
-        ),
-      ),
+    const styles = [NavStyle.oneBar, NavStyle.classic];
+    final choice = await showMarketChoices(
+      context,
+      heading: 'Navigation',
+      choices: const ['One bar', 'Classic'],
+      notes: const [
+        'Store, Market, Repair, Sell and Account on one bar that is always '
+            'there.',
+        'Home, Search and Profile, with a Store/Marketplace/Repair switcher '
+            'and the marketplace bar.',
+      ],
+      chosen: styles.indexOf(vm.navStyle),
     );
-    if (chosen == null || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
+    final chosen = styles[choice];
     await vm.setNavStyle(chosen);
     if (!context.mounted) return;
     // Flip the shell live when there is one above us. Account is also a
@@ -94,13 +78,14 @@ class _AccountView extends StatelessWidget {
 
   Future<void> _editServer(BuildContext context) async {
     final vm = context.read<AccountViewModel>();
-    final ctrl = TextEditingController(text: vm.serverBaseUrl);
+    var url = vm.serverBaseUrl;
     await showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Server address'),
-        content: TextField(
-          controller: ctrl,
+        content: TextFormField(
+          initialValue: url,
+          onChanged: (typed) => url = typed,
           // A URL on a prose keyboard with autocorrect on is miserable to
           // type and silently capitalises the scheme.
           keyboardType: TextInputType.url,
@@ -117,7 +102,7 @@ class _AccountView extends StatelessWidget {
           ),
           TextButton(
             onPressed: () async {
-              await vm.updateServerBaseUrl(ctrl.text);
+              await vm.updateServerBaseUrl(url);
               if (c.mounted) Navigator.pop(c);
               if (context.mounted) {
                 showMessage(
@@ -132,20 +117,31 @@ class _AccountView extends StatelessWidget {
         ],
       ),
     );
-    ctrl.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Another page can only be under this one when it was opened from there, and
+    // not when it is one of the bar at the foot.
+    final back = SkyPage.canGoBack(context);
+    return SkyPage(
+      topHeight: (context, ink) =>
+          _Title(ink: ink, back: back).heightOf(context),
+      darkUnder: AppAccount.darkUnder,
+      list: (context, ink, scroll) =>
+          _list(context, _Title(ink: ink, back: back), scroll),
+    );
+  }
+
+  Widget _list(BuildContext context, Widget title, ScrollController scroll) {
     final user = context.select<AuthState, Map<String, dynamic>?>(
       (a) => a.user,
-    );
-    final serverBaseUrl = context.select<AccountViewModel, String>(
-      (m) => m.serverBaseUrl,
     );
     final navStyle = context.select<AccountViewModel, NavStyle>(
       (m) => m.navStyle,
     );
+    final inset = MediaQuery.paddingOf(context);
+    final text = context.text;
 
     VoidCallback open(Widget Function() page, {bool needsLogin = true}) =>
         () async {
@@ -155,112 +151,163 @@ class _AccountView extends StatelessWidget {
           }
         };
 
-    final d = IconDesign.of(context);
+    Widget heading(String words) => Padding(
+      padding: const EdgeInsets.only(
+        top: AppAccount.sectionTop,
+        bottom: AppAccount.sectionGap,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(words, style: AppAccount.section(text)),
+      ),
+    );
 
-    return Scaffold(
-      backgroundColor: d.background,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListView(
+      controller: scroll,
+      padding: SkySheetPage.sides(
+        context,
+      ).copyWith(top: inset.top, bottom: AppAccount.pageFoot + inset.bottom),
+      children: [
+        title,
+        AccountProfileCard(
+          user: user,
+          onEditProfile: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ProfileScreen()),
+          ),
+          onLogin: () => ensureLoggedIn(context),
+        ),
+        heading('Your activity'),
+        AccountTiles(
+          large: [
+            (
+              name: 'My orders',
+              picture: AppAccount.orders,
+              onTap: open(() => const OrdersScreen()),
+            ),
+            (
+              name: 'My marketplace ads',
+              picture: AppAccount.ads,
+              onTap: open(() => const MyListingsScreen()),
+            ),
+          ],
+          small: [
+            (
+              name: 'Saved ads',
+              picture: AppAccount.saved,
+              onTap: open(() => const SavedListingsScreen()),
+            ),
+            (
+              name: 'Sell requests',
+              picture: AppAccount.sell,
+              onTap: open(() => const SellRequestsScreen()),
+            ),
+            (
+              name: 'Repairs',
+              picture: AppAccount.repairs,
+              onTap: open(() => const RepairsScreen()),
+            ),
+          ],
+        ),
+        heading('More'),
+        AccountMore(
+          rows: [
+            (
+              glyph: AppGlyph.bell,
+              name: 'Notifications',
+              value: null,
+              onTap: open(() => const NotificationsScreen()),
+            ),
+            (
+              glyph: AppGlyph.store,
+              name: 'Find an iCON store',
+              value: null,
+              onTap: open(() => const StoresScreen(), needsLogin: false),
+            ),
+            (
+              glyph: AppGlyph.grid,
+              name: 'Navigation',
+              value: navStyle == NavStyle.classic ? 'Classic' : 'One bar',
+              onTap: () => _pickNavStyle(context),
+            ),
+            if (showServer)
+              (
+                glyph: AppGlyph.hardDrive,
+                name: 'Server',
+                value: context.select<AccountViewModel, String>(
+                  (m) => m.serverBaseUrl,
+                ),
+                onTap: () => _editServer(context),
+              ),
+          ],
+        ),
+        if (user != null) ...[
+          const SizedBox(height: AppAccount.outTop),
+          AccountLogOut(onTap: () => context.read<AuthState>().logout()),
+        ],
+        const SizedBox(height: AppAccount.lastTop),
+        Text(
+          'iCON · Sell · Buy refurbished · Repair',
+          textAlign: TextAlign.center,
+          style: AppAccount.last(text),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Account" on the sky, with Back when there is a page to go back to.
+class _Title extends StatelessWidget {
+  final SkyInk ink;
+  final bool back;
+
+  const _Title({required this.ink, required this.back});
+
+  double get _top => back ? AppAccount.titleTopBack : AppAccount.titleTop;
+
+  /// To the card under it.
+  double heightOf(BuildContext context) {
+    final line = AppMarket.line(
+      AppAccount.title(context.text, ink.words),
+      MediaQuery.textScalerOf(
+        context,
+      ).clamp(maxScaleFactor: AppMasthead.maxTextScale),
+    );
+    return _top +
+        (back ? math.max(AppSize.minTap, line) : line).ceilToDouble() +
+        (back ? AppAccount.cardTop - _top : AppAccount.cardTop);
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: heightOf(context),
+    child: Padding(
+      padding: EdgeInsets.only(
+        top: _top,
+        bottom: back ? AppAccount.cardTop - _top : AppAccount.cardTop,
+      ),
+      child: Row(
         children: [
-          const PageHeader('Account'),
+          if (back)
+            Transform.translate(
+              offset: const Offset(-AppAccount.backOut, 0),
+              child: const SkyBack(),
+            ),
           Expanded(
-            child: ListView(
-              padding: IconSpace.listPad,
-              children: [
-                AccountProfileCard(
-                  user: user,
-                  onEditProfile: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                  ),
-                  onLogin: () => ensureLoggedIn(context),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: AppMasthead.maxTextScale,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Account',
+                  maxLines: 1,
+                  style: AppAccount.title(context.text, ink.words),
                 ),
-                const SizedBox(height: IconSpace.xl),
-                const GroupLabel('Your activity'),
-                GroupCard(
-                  children: [
-                    GroupTile(
-                      Icons.shopping_bag_outlined,
-                      'My orders',
-                      onTap: open(() => const OrdersScreen()),
-                    ),
-                    GroupTile(
-                      Icons.sell_outlined,
-                      'My marketplace ads',
-                      onTap: open(() => const MyListingsScreen()),
-                    ),
-                    GroupTile(
-                      Icons.favorite_border_rounded,
-                      'Saved ads',
-                      onTap: open(() => const SavedListingsScreen()),
-                    ),
-                    GroupTile(
-                      Icons.currency_rupee_rounded,
-                      'Sell requests',
-                      onTap: open(() => const SellRequestsScreen()),
-                    ),
-                    GroupTile(
-                      Icons.build_outlined,
-                      'Repairs',
-                      onTap: open(() => const RepairsScreen()),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: IconSpace.xl),
-                const GroupLabel('More'),
-                GroupCard(
-                  children: [
-                    GroupTile(
-                      Icons.notifications_none,
-                      'Notifications',
-                      onTap: open(() => const NotificationsScreen()),
-                    ),
-                    GroupTile(
-                      Icons.storefront_outlined,
-                      'Find an iCON store',
-                      onTap: open(
-                        () => const StoresScreen(),
-                        needsLogin: false,
-                      ),
-                    ),
-                    GroupTile(
-                      Icons.dashboard_customize_outlined,
-                      'Navigation',
-                      subtitle: navStyle == NavStyle.classic
-                          ? 'Classic'
-                          : 'One bar',
-                      onTap: () => _pickNavStyle(context),
-                    ),
-                    GroupTile(
-                      Icons.dns_outlined,
-                      'Server',
-                      subtitle: serverBaseUrl,
-                      onTap: () => _editServer(context),
-                    ),
-                    if (user != null)
-                      GroupTile(
-                        Icons.logout,
-                        'Log out',
-                        color: IconPalette.error,
-                        chevron: false,
-                        onTap: () => context.read<AuthState>().logout(),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: IconSpace.xl),
-                Text(
-                  'iCON · Sell · Buy refurbished · Repair',
-                  textAlign: TextAlign.center,
-                  style: IconType.caption.copyWith(
-                    fontSize: 12,
-                    color: d.textSecondary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }

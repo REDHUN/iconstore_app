@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Base',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.2.0',
     'summary': 'Device catalog (brands, models, variants), stores and security for the iCON mobile store',
     'description': """
 iCON Store base module
@@ -22,8 +22,8 @@ repair phones):
         'security/ir.model.access.csv',
         'data/icon_device_brand_data.xml',
         'views/icon_device_brand_views.xml',
-        'views/icon_device_model_views.xml',
         'views/icon_device_variant_views.xml',
+        'views/icon_device_model_views.xml',
         'views/icon_store_views.xml',
         'views/icon_templates.xml',
         'views/icon_menus.xml',

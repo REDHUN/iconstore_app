@@ -1,25 +1,26 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../common/widgets/animations/animated_page_indicator.dart';
-import '../../../common/widgets/design/icon_merchandising.dart';
-import '../../../common/widgets/design/icon_product.dart';
-import '../../../common/widgets/store_product_widgets.dart';
-import '../../../core/colors/app_colors.dart';
-import '../../../core/design.dart';
-import '../../../state/wishlist_controller.dart';
-import 'wishlist_card.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
+import '../../../ui/components/fit_labels.dart';
 import '../models/home_layout_model.dart';
+import 'home_heading.dart';
 
-/// Server-time-synchronized countdown flash sale section.
+/// Today's deals: a navy block with a live countdown, over the phones in the
+/// campaign on white cards, two to a row.
 ///
-/// Automatically hides itself if the campaign expiration has passed so cached
-/// layouts never display expired flash sales indefinitely.
+/// The clock is synchronised to the server, and the section hides itself once
+/// the campaign has run out, so a cached layout can never show an expired sale.
+///
+/// The block is [AppMasthead.ground] rather than a colour the campaign names. A
+/// campaign that can send its own background can send one that white words
+/// cannot be read on, or that clashes with the rest of the page.
 class CountdownSaleSection extends StatefulWidget {
   final HomeSectionModel section;
   final Duration serverClockOffset;
-  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -28,7 +29,6 @@ class CountdownSaleSection extends StatefulWidget {
     super.key,
     required this.section,
     required this.serverClockOffset,
-    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
   });
@@ -38,37 +38,20 @@ class CountdownSaleSection extends StatefulWidget {
 }
 
 class _CountdownSaleSectionState extends State<CountdownSaleSection> {
-  final ScrollController _scroll = ScrollController();
   Timer? _ticker;
   Duration _remaining = Duration.zero;
   bool _expired = false;
-  double _page = 0;
 
   DateTime? get _endUtc => widget.section.campaign?.dateEnd;
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
     _syncRemaining();
     // The ticker is armed in didChangeDependencies, not here: it asks whether
     // the section is offstage, and an inherited widget cannot be read during
     // initState. didChangeDependencies runs immediately after, so the clock
     // still starts on the first frame.
-  }
-
-  void _onScroll() {
-    if (!_scroll.hasClients) return;
-    final max = _scroll.position.maxScrollExtent;
-    final count = widget.section.products.length.clamp(
-      0,
-      widget.section.config.limit,
-    );
-    final dots = (count / 2).ceil().clamp(1, 5);
-    final next = max <= 0 ? 0.0 : (_scroll.offset / max) * (dots - 1);
-    if ((next - _page).abs() > 0.02 && mounted) {
-      setState(() => _page = next);
-    }
   }
 
   @override
@@ -116,36 +99,30 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       final prevExpired = _expired;
-      setState(() {
-        _syncRemaining();
-      });
-      if (_expired && !prevExpired) {
-        _ticker?.cancel();
-      }
+      setState(_syncRemaining);
+      if (_expired && !prevExpired) _ticker?.cancel();
     });
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
-    _scroll.removeListener(_onScroll);
-    _scroll.dispose();
     super.dispose();
   }
 
-  /// Countdown segments with their unit labels (`d`/`h`/`m` or `h`/`m`/`s`).
-  List<(String value, String unit)> _countdownSegments(Duration d) {
-    final hours = d.inHours.remainder(24).toString().padLeft(2, '0');
-    final mins = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final secs = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    if (d.inDays > 0) {
-      return [
-        (d.inDays.toString().padLeft(2, '0'), 'd'),
-        (hours, 'h'),
-        (mins, 'm'),
-      ];
-    }
-    return [(hours, 'h'), (mins, 'm'), (secs, 's')];
+  /// The clock, as figures and what they count.
+  ///
+  /// Days lead only while there are days left.
+  List<_Part> _countdownParts(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final days = d.inDays;
+    final hours = d.inHours.remainder(24);
+    return [
+      if (days > 0) (figure: '$days', unit: days == 1 ? 'day' : 'days'),
+      (figure: two(hours), unit: hours == 1 ? 'hour' : 'hours'),
+      (figure: two(d.inMinutes.remainder(60)), unit: 'min'),
+      (figure: two(d.inSeconds.remainder(60)), unit: 'sec'),
+    ];
   }
 
   @override
@@ -157,272 +134,255 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
       return const SizedBox.shrink();
     }
 
-    final products = widget.section.products;
-    if (products.isEmpty && camp?.banner == null) {
-      return const SizedBox.shrink();
-    }
-
-    final d = IconDesign.of(context);
     final cfg = widget.section.config;
-    final bg = iconHexColor(camp?.bgColor ?? cfg.bgColor, d.primary);
-    final fg = iconHexColor(camp?.textColor ?? cfg.textColor, AppColors.white);
-    final title = widget.section.title ?? camp?.name ?? 'Flash sale';
-    final subtitle =
-        widget.section.subtitle ??
-        camp?.discountLabel ??
-        'Prices go back up when time runs out';
-    final scope = 'flash-${widget.section.id}';
-    final productCount = products.length.clamp(0, cfg.limit);
-    final cardHeight = IconProductCard.extentFor(
-      context,
-      IconProductCardStyle.compact,
-    );
-    final dotCount = (productCount / 2).ceil().clamp(1, 5);
+    final products = _buyableFirst(
+      widget.section.products,
+    ).take(cfg.limit).toList();
+    if (products.isEmpty) return const SizedBox.shrink();
 
-    final outerHPad = cfg.paddingHorizontal > 0
-        ? cfg.paddingHorizontal
-        : IconSpace.screen;
+    final title = widget.section.title ?? camp?.name ?? "Today's deals";
+    // What the campaign says about itself, before what the section says.
+    final subtitle = [
+      camp?.discountLabel,
+      widget.section.subtitle,
+      camp?.name,
+    ].firstWhere((line) => (line ?? '').isNotEmpty, orElse: () => null);
+    final ground = AppMasthead.ground(context.colors);
 
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: outerHPad),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(IconRadius.xxl),
+    return Padding(
+      padding: AppSpacing.pageH,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: ground,
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppRadius.sheet),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s12,
+            AppSpacing.s16,
+            AppSpacing.s16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InverseColors(
+                ground: ground.colors.first,
+                child: _SaleHeading(
+                  title: title,
+                  subtitle: subtitle == title ? null : subtitle,
+                  link: cfg.viewAllLabel,
+                  onLink:
+                      cfg.showViewAll && widget.section.action.type != 'none'
+                      ? () => widget.onAction(widget.section.action)
+                      : null,
+                  clock: _endUtc == null ? null : _countdownParts(_remaining),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              _cards(products),
+            ],
+          ),
+        ),
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -50,
-            right: -36,
-            child: IgnorePointer(
-              child: Container(
-                width: 170,
-                height: 170,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.white.withValues(alpha: 0.045),
+    );
+  }
+
+  /// The phones that can still be bought, and then the ones that are gone: a
+  /// sale should not open with a phone nobody can have.
+  static List<Map<String, dynamic>> _buyableFirst(
+    List<Map<String, dynamic>> products,
+  ) {
+    bool gone(Map<String, dynamic> p) => p['in_stock'] == false;
+    return [...products.where((p) => !gone(p)), ...products.where(gone)];
+  }
+
+  Widget _cards(List<Map<String, dynamic>> products) {
+    final scope = 'flash-${widget.section.id}';
+    return LayoutBuilder(
+      builder: (context, box) {
+        final sale = ProductCardSale.of(
+          context,
+          products,
+          width: (box.maxWidth - AppSpacing.grid) / 2,
+        );
+        return GridView.builder(
+          padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: products.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: AppSpacing.grid,
+            crossAxisSpacing: AppSpacing.grid,
+            mainAxisExtent: sale.heightOf(context),
+          ),
+          itemBuilder: (_, i) {
+            final p = products[i];
+            return ProductCard(
+              product: p,
+              sale: sale,
+              onTap: () => widget.onProductTap(p, scope),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+typedef _Part = ({String figure, String unit});
+
+/// The words over the cards: what the sale is, the way to all of it, and how
+/// long is left.
+class _SaleHeading extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final String link;
+  final VoidCallback? onLink;
+  final List<_Part>? clock;
+
+  const _SaleHeading({
+    required this.title,
+    required this.subtitle,
+    required this.link,
+    required this.onLink,
+    required this.clock,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.minTap),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.section,
+                  ),
+                ),
+              ),
+              if (onLink case final onTap?)
+                HeadingLink(label: link, title: title, onTap: onTap),
+            ],
+          ),
+        ),
+        if (subtitle case final line?) Text(line, style: text.bodySmall),
+        if (clock case final parts?) ...[
+          const SizedBox(height: AppSpacing.s12),
+          _Clock(parts: parts),
+        ],
+      ],
+    );
+  }
+}
+
+/// How long is left: "Ends in", and a figure over its unit for each part, with
+/// a fine line between them.
+///
+/// Where the words and the figures do not fit beside each other, at a large
+/// text size on a narrow phone, the words go above.
+class _Clock extends StatelessWidget {
+  final List<_Part> parts;
+
+  const _Clock({required this.parts});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = context.text;
+    final figure = AppHome.saleFigure(text);
+    final unit = AppHome.saleUnit(text);
+    final words = Text(
+      'Ends in',
+      style: text.label.copyWith(color: AppHome.saleEnds(colors)),
+    );
+
+    Widget figures({required bool ruled}) => Row(
+      children: [
+        for (final (i, part) in parts.indexed)
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: ruled || i > 0
+                    ? Border(
+                        left: BorderSide(
+                          color: colors.border,
+                          width: AppSize.hairline,
+                        ),
+                      )
+                    : null,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s4,
+                  ),
+                  child: Column(
+                    children: [
+                      Text(part.figure, style: figure),
+                      Text(part.unit, style: unit),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              0,
-              IconSpace.lg,
-              0,
-              IconSpace.md,
+      ],
+    );
+
+    return Semantics(
+      // Without the seconds, which would be out of date before they were read.
+      label:
+          'Ends in ${parts.where((p) => p.unit != 'sec').map((p) => '${int.parse(p.figure)} ${p.unit == 'min' ? 'minutes' : p.unit}').join(', ')}',
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final scaler = MediaQuery.textScalerOf(context);
+          final widest = parts.fold(
+            0.0,
+            (most, part) => math.max(
+              most,
+              math.max(
+                labelWidth(context, part.figure, figure, scaler),
+                labelWidth(context, part.unit, unit, scaler),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          );
+          final needed =
+              labelWidth(context, 'Ends in', text.label, scaler) +
+              AppSpacing.s16 +
+              (widest + AppSpacing.s4 * 2 + AppSize.hairline) * parts.length;
+          if (needed > box.maxWidth) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: IconSpace.lg),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: IconPalette.accent,
-                          borderRadius: BorderRadius.circular(IconRadius.md),
-                        ),
-                        child: const Icon(
-                          Icons.bolt_rounded,
-                          color: IconPalette.onAccent,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: IconSpace.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: IconType.section.copyWith(
-                                color: fg,
-                                fontSize: 20,
-                              ),
-                            ),
-                            if (subtitle.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: IconType.caption.copyWith(
-                                  fontSize: 12,
-                                  color: fg.withValues(alpha: 0.78),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (cfg.showViewAll &&
-                          widget.section.action.type != 'none') ...[
-                        const SizedBox(width: IconSpace.sm),
-                        InkWell(
-                          onTap: () => widget.onAction(widget.section.action),
-                          borderRadius: BorderRadius.circular(IconRadius.sm),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 6,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  cfg.viewAllLabel,
-                                  style: IconType.viewAll.copyWith(
-                                    color: IconPalette.accent,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 14,
-                                  color: IconPalette.accent,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_endUtc != null) ...[
-                  const SizedBox(height: IconSpace.md),
-                  Container(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: IconSpace.lg,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: IconSpace.md + 2,
-                      vertical: IconSpace.sm + 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.white.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(IconRadius.lg),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          'Ends in',
-                          style: IconType.badge.copyWith(
-                            letterSpacing: 0.8,
-                            fontWeight: FontWeight.w700,
-                            color: IconPalette.accent,
-                          ),
-                        ),
-                        const Spacer(),
-                        for (final (i, seg) in _countdownSegments(
-                          _remaining,
-                        ).indexed) ...[
-                          if (i > 0) const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.white.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(
-                                IconRadius.sm,
-                              ),
-                            ),
-                            child: Text(
-                              seg.$1,
-                              style: IconType.label.copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: fg,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            seg.$2,
-                            style: IconType.caption.copyWith(
-                              fontSize: 11,
-                              color: fg.withValues(alpha: 0.68),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-                if (products.isNotEmpty) ...[
-                  const SizedBox(height: IconSpace.md),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: IconSpace.lg,
-                    ),
-                    child: SizedBox(
-                      height: cardHeight,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final cardWidth =
-                              (constraints.maxWidth - IconSpace.grid) / 2;
-                          return ListView.separated(
-                            controller: _scroll,
-                            scrollDirection: Axis.horizontal,
-                            padding: EdgeInsets.zero,
-                            itemCount: productCount,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: IconSpace.grid),
-                            itemBuilder: (_, i) {
-                              final p = products[i];
-                              final pid = p['id'] as int? ?? 0;
-                              return SizedBox(
-                                width: cardWidth,
-                                child: WishlistCard(
-                                  wishlist: widget.wishlist,
-                                  productId: pid,
-                                  builder: (favourited, toggle) =>
-                                      StoreProductCard(
-                                        product: p,
-                                        style: IconProductCardStyle.compact,
-                                        heroScope: scope,
-                                        wishlisted: favourited,
-                                        onWishlist: toggle,
-                                        onTap: () =>
-                                            widget.onProductTap(p, scope),
-                                      ),
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
-                if (dotCount > 1) ...[
-                  const SizedBox(height: IconSpace.md),
-                  Center(
-                    child: AnimatedPageIndicator(
-                      count: dotCount,
-                      page: _page,
-                      active: IconPalette.accent,
-                      inactive: AppColors.white.withValues(alpha: 0.28),
-                    ),
-                  ),
-                ],
+                words,
+                const SizedBox(height: AppSpacing.s4),
+                figures(ruled: false),
               ],
-            ),
-          ),
-        ],
+            );
+          }
+          return Row(
+            children: [
+              words,
+              const SizedBox(width: AppSpacing.s16),
+              Expanded(child: figures(ruled: true)),
+            ],
+          );
+        },
       ),
     );
   }

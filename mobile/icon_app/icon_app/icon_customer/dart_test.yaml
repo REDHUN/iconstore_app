@@ -1,0 +1,13 @@
+# Golden tests are tagged so they can be run, or skipped, on their own.
+#
+# A golden is a pixel comparison, and Flutter does not render text identically
+# on every host OS — a golden generated on Windows will not match byte for byte
+# on the Linux runner. They are therefore excluded from the cross-platform CI
+# job and run locally, or in a job pinned to one OS:
+#
+#   flutter test --tags golden                  # check
+#   flutter test --tags golden --update-goldens # regenerate, deliberately
+#   flutter test --exclude-tags golden          # everything else
+tags:
+  golden:
+    description: Pixel comparisons against test/ui/components/goldens/.

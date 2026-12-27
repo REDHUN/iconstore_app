@@ -25,6 +25,9 @@ import '../../services/staff_service.dart';
 import '../../state/auth_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/market_state.dart';
+import '../../state/store_condition_scope.dart';
+import '../../state/store_header.dart';
+import '../../state/store_theme.dart';
 
 /// Central GetIt dependency container.
 final GetIt sl = GetIt.instance;
@@ -107,6 +110,16 @@ void setupDependencies() {
   sl.registerFactory<AuthState>(() => AuthState(sl<AuthRepository>()));
   sl.registerFactory<CartState>(() => CartState());
   sl.registerFactory<MarketState>(() => MarketState(sl<MarketRepository>()));
+  // One per app, not per screen: the Store sets it and search and the product
+  // listings read it, and they are never on screen at the same time.
+  sl.registerLazySingleton<StoreConditionScope>(() => StoreConditionScope());
+  // The same: the Store sets it, and the bar over Marketplace and Repair wears
+  // it.
+  sl.registerLazySingleton<StoreHeader>(
+    () => StoreHeader()..restore(sl<ShopRepository>()),
+  );
+  // The colours the whole app is drawn in, when the shop has chosen some.
+  sl.registerLazySingleton<StoreTheme>(() => StoreTheme(sl<ShopRepository>()));
 }
 
 /// Ensures dependencies are registered before resolving [T].

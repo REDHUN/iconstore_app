@@ -139,6 +139,7 @@
                             <tr t-if="device.battery"><th class="text-muted fw-normal">Battery</th><td t-out="device.battery"/></tr>
                             <tr t-if="device.os"><th class="text-muted fw-normal">OS</th><td t-out="device.os"/></tr>
                             <tr t-if="device.network"><th class="text-muted fw-normal">Network</th><td t-out="device.network"/></tr>
+                            <tr t-foreach="device.spec_ids" t-as="spec"><th class="text-muted fw-normal" t-out="spec.name_id.name"/><td t-out="spec.value"/></tr>
                         </table>
                     </div>
                     <a t-if="product.is_refurbished" href="/buy-refurbished-phones#icon-grades" class="small d-inline-block mt-2">What do Fair / Good / Excellent mean?</a>

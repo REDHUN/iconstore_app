@@ -6,6 +6,13 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/components.dart';
+
+// A widget that used to be declared here now lives in the component
+// library, where it is themed and golden-tested. It is re-exported so
+// the screens that import this file keep working unchanged.
+export '../../ui/components/search_field.dart' show SearchField;
 import 'animations/animated_empty_state.dart';
 import 'shimmer.dart';
 
@@ -81,7 +88,9 @@ void showMessage(BuildContext context, Object error, {bool success = false}) {
         // branch already fires the error haptic -- so it gets the error
         // colour the palette has always defined.
         content: Text(text),
-        backgroundColor: success ? IconColors.success : IconPalette.error,
+        backgroundColor: success
+            ? context.colors.success
+            : context.colors.danger,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -90,12 +99,10 @@ void showMessage(BuildContext context, Object error, {bool success = false}) {
 /// Stylised phone silhouette, used while an image loads or when a model has none.
 class PhoneMock extends StatelessWidget {
   final double height;
-  final Color rim;
-  const PhoneMock({
-    super.key,
-    required this.height,
-    this.rim = IconPalette.border,
-  });
+
+  /// A hairline, unless given.
+  final Color? rim;
+  const PhoneMock({super.key, required this.height, this.rim});
 
   @override
   Widget build(BuildContext context) {
@@ -105,16 +112,19 @@ class PhoneMock extends StatelessWidget {
       width: w,
       height: height,
       decoration: BoxDecoration(
-        color: IconPalette.card,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(r),
-        border: Border.all(color: rim, width: 1.5),
+        border: Border.all(
+          color: rim ?? context.colors.borderHairline,
+          width: 1.5,
+        ),
       ),
       padding: EdgeInsets.all(height * 0.045),
       child: Center(
         child: Icon(
           Icons.smartphone_outlined,
           size: height * 0.34,
-          color: IconPalette.textDisabled,
+          color: context.colors.textDisabled,
         ),
       ),
     );
@@ -161,7 +171,7 @@ class NetImage extends StatelessWidget {
         ? SizedBox(
             height: height,
             width: double.infinity,
-            child: const ColoredBox(color: IconColors.surfaceDeep),
+            child: ColoredBox(color: context.colors.surfaceSelected),
           )
         : SizedBox(
             height: height,
@@ -214,20 +224,22 @@ class ImagePanel extends StatelessWidget {
   final String? image;
   final double height;
   final Widget? badge;
-  final Color color;
+
+  /// The tint behind every product photo, unless given.
+  final Color? color;
   const ImagePanel({
     super.key,
     this.image,
     required this.height,
     this.badge,
-    this.color = IconColors.surface,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) => Container(
     height: height,
     decoration: BoxDecoration(
-      color: color,
+      color: color ?? context.colors.surfaceMuted,
       borderRadius: BorderRadius.circular(14),
     ),
     padding: const EdgeInsets.all(10),
@@ -253,20 +265,24 @@ class DarkBadge extends StatelessWidget {
       vertical: icon == null ? 4 : 5,
     ),
     decoration: BoxDecoration(
-      color: IconPalette.primary,
+      color: context.colors.actionPrimary,
       borderRadius: BorderRadius.circular(icon == null ? IconRadius.sm : 13),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 14, color: IconColors.lime),
+          Icon(
+            icon,
+            size: 14,
+            color: context.colors.markOn(context.colors.actionPrimary),
+          ),
           const SizedBox(width: 6),
         ],
         Text(
           text,
-          style: const TextStyle(
-            color: IconColors.lime,
+          style: TextStyle(
+            color: context.colors.markOn(context.colors.actionPrimary),
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
           ),
@@ -276,19 +292,24 @@ class DarkBadge extends StatelessWidget {
   );
 }
 
-/// 44px round white button with a hairline border (back, bell, bag...).
+/// 48px round white button with a hairline border (back, bell, bag...).
+///
+/// [tooltip] is required and not nullable. An icon on its own says nothing to a
+/// screen reader, and four of these shipped with no name at all — a row of
+/// unlabelled buttons announced only as "button". Requiring it here is what
+/// stops that happening again: the compiler asks, rather than a later audit.
 class CircleIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
-  final String? tooltip;
+  final String tooltip;
   final int badge;
   final bool dot;
   final bool dark;
   const CircleIconButton(
     this.icon, {
     super.key,
+    required this.tooltip,
     this.onTap,
-    this.tooltip,
     this.badge = 0,
     this.dot = false,
     this.dark = false,
@@ -297,11 +318,11 @@ class CircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final btn = Material(
-      color: dark ? IconColors.inkSoft : AppColors.white,
+      color: dark ? context.colors.blockWell : context.colors.surface,
       shape: CircleBorder(
         side: dark
             ? BorderSide.none
-            : const BorderSide(color: IconColors.border),
+            : BorderSide(color: context.colors.borderHairline),
       ),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -317,19 +338,18 @@ class CircleIconButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 20,
-            color: dark ? AppColors.white : IconPalette.primary,
+            color: dark ? context.colors.textOnInverse : context.colors.mainInk,
           ),
         ),
       ),
     );
-    // An icon alone tells a screen reader nothing, so [tooltip] doubles as the
-    // accessibility label. Without one there is no label to give: announce the
-    // button but say nothing false about it, rather than reading out an empty
-    // tooltip. Pass a tooltip to every one of these that does something.
+    // [tooltip] doubles as the accessibility label, which is why it is a
+    // required non-nullable parameter: there is no sound default for the name
+    // of a button whose only content is a glyph.
     final labelled = Semantics(
       button: true,
       label: tooltip,
-      child: tooltip == null ? btn : Tooltip(message: tooltip!, child: btn),
+      child: Tooltip(message: tooltip, child: btn),
     );
     return Stack(
       clipBehavior: Clip.none,
@@ -349,14 +369,14 @@ class CircleIconButton extends StatelessWidget {
                 height: 18,
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(
-                  color: IconPalette.primary,
+                  color: context.colors.actionPrimary,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   '$badge',
-                  style: const TextStyle(
-                    color: IconColors.lime,
+                  style: TextStyle(
+                    color: context.colors.markOn(context.colors.actionPrimary),
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -372,9 +392,9 @@ class CircleIconButton extends StatelessWidget {
               width: 8,
               height: 8,
               decoration: BoxDecoration(
-                color: IconPalette.error,
+                color: context.colors.danger,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.white, width: 2),
+                border: Border.all(color: context.colors.surface, width: 2),
               ),
             ),
           ),
@@ -392,6 +412,12 @@ class PageHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final List<Widget> actions;
   final Widget? bottom;
+
+  /// A hairline under the whole header. On by default when there is a
+  /// [bottom] — a step bar needs a line under it or it floats between the
+  /// title and the content and belongs to neither.
+  final bool? divider;
+
   const PageHeader(
     this.title, {
     super.key,
@@ -401,142 +427,91 @@ class PageHeader extends StatelessWidget {
     this.onBack,
     this.actions = const [],
     this.bottom,
+    this.divider,
   });
 
   @override
   Widget build(BuildContext context) {
     final canPop = back || onBack != null;
-    final d = IconDesign.of(context);
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        // The screen gutter, not 20: the header used to sit 4dp further in
-        // than the cards and grids beneath it, so the title and the content
-        // it titled were on two different left edges.
-        padding: EdgeInsets.fromLTRB(
-          IconSpace.screen,
-          canPop ? IconSpace.md : IconSpace.xl,
-          IconSpace.screen,
-          IconSpace.sm,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                if (canPop) ...[
-                  CircleIconButton(
-                    Icons.arrow_back,
-                    tooltip: 'Back',
-                    onTap: onBack ?? () => Navigator.maybePop(context),
-                  ),
-                  const SizedBox(width: IconSpace.md),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (eyebrow != null)
+    final colors = context.colors;
+    final text = context.text;
+    final ruled = divider ?? (bottom != null);
+
+    return Container(
+      decoration: ruled
+          ? BoxDecoration(
+              color: colors.pageGround,
+              border: Border(
+                bottom: BorderSide(
+                  color: colors.borderHairline,
+                  width: AppSize.hairline,
+                ),
+              ),
+            )
+          : null,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          // The screen gutter, not a wider one: the header used to sit
+          // further in than the cards and grids beneath it, so the title and
+          // the content it titled were on two different left edges.
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            canPop ? AppSpacing.s12 : AppSpacing.s24,
+            AppSpacing.page,
+            AppSpacing.s12,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (canPop) ...[
+                    IconCircleButton(
+                      icon: Icons.arrow_back_rounded,
+                      semanticLabel: 'Back',
+                      onPressed: onBack ?? () => Navigator.maybePop(context),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (eyebrow != null)
+                          Text(
+                            eyebrow!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall,
+                          ),
                         Text(
-                          eyebrow!,
-                          style: IconType.caption.copyWith(
-                            fontSize: 12,
-                            color: d.textSecondary,
-                          ),
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: canPop ? text.titleSmall : text.title,
                         ),
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: IconType.page.copyWith(
-                          fontSize: canPop ? 21 : 24,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            subtitle!,
-                            style: IconType.caption.copyWith(
-                              fontSize: 13,
-                              color: d.textSecondary,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                for (final a in actions) ...[
-                  const SizedBox(width: IconSpace.sm),
-                  a,
-                ],
-              ],
-            ),
-            if (bottom != null) ...[
-              const SizedBox(height: IconSpace.lg - 2),
-              bottom!,
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Segmented progress bar for multi-step flows (Brand → Model → Condition → Get paid).
-class StepProgress extends StatelessWidget {
-  final int step; // 1-based
-  final List<String>? labels;
-  final int total;
-  const StepProgress({
-    super.key,
-    required this.step,
-    this.labels,
-    this.total = 4,
-  });
-
-  static const sell = ['Brand', 'Model', 'Condition', 'Get paid'];
-
-  @override
-  Widget build(BuildContext context) {
-    final n = labels?.length ?? total;
-    return Row(
-      children: [
-        for (var i = 0; i < n; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i < step ? IconPalette.primary : IconColors.track,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                if (labels != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    labels![i],
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: i == step - 1
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: i == step - 1
-                          ? IconPalette.primary
-                          : IconColors.muted,
+                        if (subtitle != null)
+                          Text(subtitle!, style: text.bodySmall),
+                      ],
                     ),
                   ),
+                  for (final a in actions) ...[
+                    const SizedBox(width: AppSpacing.s8),
+                    a,
+                  ],
                 ],
+              ),
+              if (bottom != null) ...[
+                const SizedBox(height: AppSpacing.s16),
+                bottom!,
               ],
-            ),
+            ],
           ),
-        ],
-      ],
+        ),
+      ),
     );
   }
 }
@@ -563,7 +538,7 @@ class Pill extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: AppColors.transparent,
+      color: AppPalette.transparent,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -592,10 +567,14 @@ class Pill extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: selected ? IconPalette.primary : AppColors.white,
+                  color: selected
+                      ? context.colors.actionPrimary
+                      : context.colors.surface,
                   shape: StadiumBorder(
                     side: BorderSide(
-                      color: selected ? IconPalette.primary : IconColors.border,
+                      color: selected
+                          ? context.colors.mainInk
+                          : context.colors.borderHairline,
                     ),
                   ),
                 ),
@@ -604,7 +583,9 @@ class Pill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: selected ? AppColors.white : IconColors.ink,
+                    color: selected
+                        ? context.colors.onActionPrimary
+                        : context.colors.textPrimary,
                   ),
                 ),
               ),
@@ -612,49 +593,6 @@ class Pill extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
-}
-
-/// Search box styled like the design (white, 16px radius, hairline border).
-class SearchField extends StatelessWidget {
-  final TextEditingController? controller;
-  final String hint;
-  final ValueChanged<String>? onSubmitted;
-  final ValueChanged<String>? onChanged;
-  final VoidCallback? onTap;
-  final bool readOnly;
-  final bool bordered;
-  const SearchField({
-    super.key,
-    this.controller,
-    required this.hint,
-    this.onSubmitted,
-    this.onChanged,
-    this.onTap,
-    this.readOnly = false,
-    this.bordered = true,
-  });
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    readOnly: readOnly,
-    onTap: onTap,
-    onSubmitted: onSubmitted,
-    onChanged: onChanged,
-    textInputAction: TextInputAction.search,
-    style: const TextStyle(fontSize: 15),
-    decoration: InputDecoration(
-      hintText: hint,
-      prefixIcon: const Icon(Icons.search, size: 20),
-      contentPadding: const EdgeInsets.symmetric(vertical: 15),
-      enabledBorder: bordered
-          ? null
-          : OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none,
-            ),
     ),
   );
 }
@@ -721,20 +659,20 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: AppColors.white,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: IconColors.border),
+                      border: Border.all(color: context.colors.borderHairline),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.cloud_off_outlined,
-                      color: IconColors.muted,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
                     '${snap.error}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: IconColors.body),
+                    style: TextStyle(color: context.colors.textSecondary),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
@@ -836,17 +774,17 @@ class SectionTitle extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Expanded(child: Text(title, style: IconType.section)),
+        Expanded(child: Text(title, style: context.iconType.section)),
         if (action != null)
           GestureDetector(
             onTap: onAction,
             child: Text(
               action!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 decoration: TextDecoration.underline,
-                decorationColor: IconColors.ink,
+                decorationColor: context.colors.textPrimary,
               ),
             ),
           ),
@@ -865,109 +803,9 @@ class GroupLabel extends StatelessWidget {
     padding: const EdgeInsets.only(left: IconSpace.xs, bottom: IconSpace.sm),
     child: Text(
       text,
-      style: IconType.label.copyWith(
+      style: context.iconType.label.copyWith(
         fontSize: 13,
         color: IconDesign.of(context).textSecondary,
-      ),
-    ),
-  );
-}
-
-/// White rounded card holding [GroupTile] rows separated by hairlines.
-class GroupCard extends StatelessWidget {
-  final List<Widget> children;
-  const GroupCard({super.key, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: d.card,
-        borderRadius: BorderRadius.circular(IconRadius.xxl),
-        border: Border.all(color: d.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: IconSpace.lg,
-                endIndent: IconSpace.lg,
-                color: d.divider,
-              ),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class GroupTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onTap;
-  final Color? color;
-  final bool chevron;
-  const GroupTile(
-    this.icon,
-    this.title, {
-    super.key,
-    this.subtitle,
-    this.onTap,
-    this.color,
-    this.chevron = true,
-  });
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: IconColors.surface,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: color ?? IconPalette.primary),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: color,
-                  ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: IconColors.muted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (chevron)
-            const Icon(Icons.chevron_right, size: 20, color: IconColors.muted),
-        ],
       ),
     ),
   );
@@ -984,16 +822,16 @@ class StatusChip extends StatelessWidget {
       'paid' ||
       'done' ||
       'ready' ||
-      'sale' => (IconPalette.successSoft, IconColors.success),
-      'cancel' => (IconPalette.errorSoft, IconPalette.error),
-      'scheduled' ||
-      'inspected' ||
-      'in_progress' ||
-      'awaiting_payment' => (IconPalette.warningSoft, IconPalette.warning),
+      'sale' => (context.colors.successWash, context.colors.success),
+      'cancel' => (context.colors.dangerWash, context.colors.danger),
+      'scheduled' || 'inspected' || 'in_progress' || 'awaiting_payment' => (
+        context.colors.warningWash,
+        context.colors.warning,
+      ),
       // Anything unmatched is an early, neutral state — draft, new, quoted.
       // It used to be a near-black pill with lime text, which made the least
       // important status the loudest thing in a list of records.
-      _ => (IconPalette.primarySoft, IconPalette.primary),
+      _ => (context.colors.surfaceSelected, context.colors.mainInk),
     };
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -1041,17 +879,19 @@ class SelectTile extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
       decoration: ShapeDecoration(
-        color: AppColors.white,
+        color: context.colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: selected ? IconPalette.primary : IconColors.border,
+            color: selected
+                ? context.colors.mainInk
+                : context.colors.borderHairline,
             width: selected ? 2 : 1,
           ),
         ),
       ),
       child: Material(
-        color: AppColors.transparent,
+        color: AppPalette.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -1073,14 +913,16 @@ class SelectTile extends StatelessWidget {
                     height: 36,
                     decoration: BoxDecoration(
                       color: selected
-                          ? IconPalette.primary
-                          : IconColors.surface,
+                          ? context.colors.actionPrimary
+                          : context.colors.surfaceMuted,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       icon,
                       size: 18,
-                      color: selected ? IconColors.lime : IconPalette.primary,
+                      color: selected
+                          ? context.colors.markOn(context.colors.actionPrimary)
+                          : context.colors.mainInk,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1101,8 +943,8 @@ class SelectTile extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 3),
                           child: Text(
                             subtitle!,
-                            style: const TextStyle(
-                              color: IconColors.muted,
+                            style: TextStyle(
+                              color: context.colors.textSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -1135,22 +977,22 @@ class CheckBoxMark extends StatelessWidget {
       width: 24,
       height: 24,
       decoration: BoxDecoration(
-        color: checked ? IconPalette.primary : AppColors.white,
+        color: checked ? context.colors.actionPrimary : context.colors.surface,
         borderRadius: BorderRadius.circular(8),
         border: checked
             ? null
-            : Border.all(color: IconPalette.border, width: 1.5),
+            : Border.all(color: context.colors.borderHairline, width: 1.5),
       ),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 140),
         transitionBuilder: (child, anim) =>
             ScaleTransition(scale: anim, child: child),
         child: checked
-            ? const Icon(
+            ? Icon(
                 Icons.check,
-                key: ValueKey(true),
+                key: const ValueKey(true),
                 size: 16,
-                color: IconColors.lime,
+                color: context.colors.markOn(context.colors.actionPrimary),
               )
             : const SizedBox.shrink(key: ValueKey(false)),
       ),
@@ -1174,11 +1016,12 @@ class PriceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
-    final style = (bold ? IconType.price : IconType.body).copyWith(
-      fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
-      fontSize: bold ? 17 : 14,
-      color: color ?? (bold ? d.textPrimary : d.textSecondary),
-    );
+    final style = (bold ? context.iconType.price : context.iconType.body)
+        .copyWith(
+          fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+          fontSize: bold ? 17 : 14,
+          color: color ?? (bold ? d.textPrimary : d.textSecondary),
+        );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -1210,145 +1053,24 @@ class BottomAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
+    final colors = context.colors;
     return Container(
       padding: EdgeInsets.fromLTRB(
-        IconSpace.screen,
-        IconSpace.lg - 2,
-        IconSpace.screen,
-        IconSpace.lg - 2 + MediaQuery.of(context).padding.bottom,
+        AppSpacing.page,
+        AppSpacing.s12,
+        AppSpacing.page,
+        AppSpacing.s12 + MediaQuery.of(context).padding.bottom,
       ),
       decoration: BoxDecoration(
-        color: background ?? d.card,
-        border: Border(top: BorderSide(color: borderColor ?? d.border)),
+        color: background ?? colors.surface,
+        border: Border(
+          top: BorderSide(
+            color: borderColor ?? colors.borderHairline,
+            width: AppSize.hairline,
+          ),
+        ),
       ),
       child: child,
-    );
-  }
-}
-
-/// Bottom bar with a label/amount on the left and a primary button on the right.
-class TotalBar extends StatelessWidget {
-  final String label;
-  final String amount;
-  final String action;
-  final VoidCallback? onPressed;
-
-  /// Optional palette overrides. Left null, every one of these resolves from
-  /// the active [IconDesign], which is what the store, cart and product page
-  /// used to pass by hand — six hardcoded light-mode colours per call site,
-  /// which is also why those bars stayed white in dark mode.
-  final Color? accent;
-  final Color? onAccent;
-  final Color? labelColor;
-  final Color? amountColor;
-  final Color? background;
-  final Color? borderColor;
-
-  /// A third line under the amount — the product page states the saving
-  /// here, so the bar carries the whole price story and not just the total.
-  final String? note;
-  final Color? noteColor;
-
-  /// Optional glyph inside the action button.
-  final IconData? actionIcon;
-
-  const TotalBar({
-    super.key,
-    required this.label,
-    required this.amount,
-    required this.action,
-    this.onPressed,
-    this.accent,
-    this.onAccent,
-    this.labelColor,
-    this.amountColor,
-    this.background,
-    this.borderColor,
-    this.note,
-    this.noteColor,
-    this.actionIcon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    return BottomAction(
-      background: background,
-      borderColor: borderColor,
-      child: Row(
-        children: [
-          // Bounded, so a long total or a large text scale shortens the
-          // figure rather than pushing the button off the bar.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 164),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (label.isNotEmpty)
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(
-                      fontSize: 12,
-                      color: labelColor ?? d.textSecondary,
-                    ),
-                  ),
-                Text(
-                  amount,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IconType.price.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.4,
-                    color: amountColor ?? d.textPrimary,
-                  ),
-                ),
-                if (note != null && note!.isNotEmpty)
-                  Text(
-                    note!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: noteColor ?? d.success,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: IconSpace.lg - 2),
-          Expanded(
-            child: FilledButton(
-              onPressed: onPressed,
-              style: FilledButton.styleFrom(
-                backgroundColor: accent ?? d.primary,
-                foregroundColor: onAccent ?? d.onPrimary,
-              ),
-              child: actionIcon == null
-                  ? Text(action, maxLines: 1, overflow: TextOverflow.ellipsis)
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(actionIcon, size: 18),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            action,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1389,7 +1111,7 @@ class SectionSwitcher extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: IconColors.headerTrack,
+        color: context.colors.surfaceMuted,
         borderRadius: BorderRadius.circular(18),
       ),
       child: LayoutBuilder(
@@ -1424,7 +1146,7 @@ class SectionSwitcher extends StatelessWidget {
                   width: widths[activeIndex.clamp(0, widths.length - 1)],
                   child: Container(
                     decoration: BoxDecoration(
-                      color: IconColors.headerGreen,
+                      color: context.colors.actionPrimary,
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
@@ -1472,7 +1194,7 @@ class _SectionSwitchTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.transparent,
+      color: AppPalette.transparent,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1481,7 +1203,7 @@ class _SectionSwitchTab extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           // The pill behind the row paints the selection; this stays clear.
-          color: AppColors.transparent,
+          color: AppPalette.transparent,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1492,7 +1214,9 @@ class _SectionSwitchTab extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 17,
-                  color: selected ? IconColors.lime : IconColors.headerGreen,
+                  color: selected
+                      ? context.colors.markOn(context.colors.actionPrimary)
+                      : context.colors.mainInk,
                 ),
               ),
               const SizedBox(width: 5),
@@ -1506,7 +1230,9 @@ class _SectionSwitchTab extends StatelessWidget {
                       fontSize: 13.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                       letterSpacing: -0.2,
-                      color: selected ? AppColors.white : IconColors.headerInk,
+                      color: selected
+                          ? context.colors.onActionPrimary
+                          : context.colors.textPrimary,
                     ),
                     child: Text(label, maxLines: 1),
                   ),
@@ -1517,82 +1243,5 @@ class _SectionSwitchTab extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Outlined white squircle icon button used in the top header bar.
-class HeaderIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  final int badge;
-  final String? tooltip;
-  const HeaderIconButton(
-    this.icon, {
-    super.key,
-    this.onTap,
-    this.badge = 0,
-    this.tooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: IconColors.headerBorder),
-    );
-    final button = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Material(
-          color: AppColors.white,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: shape,
-            onTap: onTap == null
-                ? null
-                : () {
-                    AppHaptics.light();
-                    onTap!();
-                  },
-            child: SizedBox(
-              width: 42,
-              height: 42,
-              child: Icon(icon, size: 20, color: IconColors.headerGreen),
-            ),
-          ),
-        ),
-        if (badge > 0)
-          Positioned(
-            top: -4,
-            right: -4,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              transitionBuilder: (child, anim) =>
-                  ScaleTransition(scale: anim, child: child),
-              child: Container(
-                key: ValueKey(badge),
-                constraints: const BoxConstraints(minWidth: 17),
-                height: 17,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: IconColors.headerGreen,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  '$badge',
-                  style: const TextStyle(
-                    color: IconColors.lime,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }

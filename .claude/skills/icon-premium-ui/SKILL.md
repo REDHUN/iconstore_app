@@ -16,53 +16,70 @@ general recommendations conflict with project requirements.
 
 Do not create generic AI-generated interfaces.
 
+The approved design is `docs/new_ui/DESIGN-SPEC.md`, with pictures in
+`docs/new_ui/reference/`. It wins over this file. How the code is laid out is in
+`mobile/icon_app/icon_app/icon_customer/docs/design_system.md`.
+
 ## 2. Brand Identity
 
-Primary color: #0E3B2C
-Accent color: #D7F171
-Background: #FFFFFF
-Surface: #F4F5F2
-Primary text: #111412
-Secondary text: #5F6B64
-Border color: #E6E9E3
-Success: #1E6B3A
+The palette is `AppPalette.midnightNavyTangerineLight`: navy, one orange, white.
 
-These are the values the application already ships,
-defined in `lib/theme/app_tokens.dart`. That file is the
-source of truth; this list mirrors it.
+Navy, buttons: #1A3263
+Navy blocks: gradient #16284C to #0B1430
+Orange text: #C2410C
+Orange graphics (ring, tab line, progress): #F4631E, never as text on white
+Page and cards: #FFFFFF
+Tile and field fill: #F5F7FC
+Text: #111C36
+Quiet text: #4A5670, #5F6B87
+Quiet text on navy: #C3CCDF
+Hairline: #E4E9F3
+Success and savings only: #0B7A55
 
-Preserve the existing brand identity.
+`lib/theme/app_palette.dart` is the source of truth; this list mirrors it. The
+app was dark green and lime before. Do not bring those colours back.
+
+Ask for a role (`context.colors.textPrimary`), never for a hex value.
 Do not introduce new brand hex values.
 
 Use pure white page backgrounds.
-Use pastel colors selectively for discovery categories.
-Avoid excessive gradients, shadows and decorative elements.
+Card tints come from the server.
+Never show a white box on navy: a transparent photo floats, any other stands on a
+white card.
+No shadows, except under the hero card and under a transparent product photo.
 
 ## 3. Typography
 
-Use the existing font family consistently.
+Headings: Instrument Sans 600.
+Everything else, and every price: Inter. Instrument Sans has no rupee sign.
 
-Section headings: 20-22 sp, bold
-Product titles: 14-16 sp, semibold
-Product prices: 18-20 sp, bold
-Body text: 14 sp
-Secondary text: 12-13 sp
-Badges: 11-12 sp, semibold
+Product name on its page: 32 / 38
+Hero title: 28 / 32
+Exchange step title: 26 / 32
+Home section title: 22 / 28
+Section title inside a page: 20 / 26
+Category tile title: 17 / 22
+Product name on a card: 15 / 20
+Body: 14 / 20
+Small text: 12 / 16 or 13 / 18
 
-Support accessibility text scaling.
-Avoid unnecessary uppercase text and truncated headings.
+Use the roles in `context.text`. Sizes are written in `app_typography.dart` only.
+Sentence case, no all-caps labels.
+Support text size up to 1.6. Never cut a price short.
 
 ## 4. Layout and Spacing
 
 Use a consistent spacing scale:
 4, 8, 12, 16, 20, 24, 32 dp.
 
-Page horizontal padding: 16 dp
-Section spacing: 24-28 dp
-Product card spacing: 12 dp
-Product card radius: 16 dp
-Banner radius: 20 dp
-Button radius: 12 dp
+Page gutter: 20 dp (`AppSpacing.page`)
+Between home sections: 36 dp
+Between cards: 12 dp
+Tile and panel radius: 20 dp
+Hero card radius: 26 dp
+White sheet over navy: radius 28 dp, overlapping by 28 dp
+Buttons: fully rounded, 44 dp high, 52 dp in the sticky bar
+Tap area: at least 48 x 48 dp
 
 Use responsive constraints instead of rigid screen dimensions.
 
@@ -85,26 +102,14 @@ Never distort product images.
 
 ## 6. Homepage
 
-Avoid unnecessary repetition of products and sections.
+The order of the home page comes from Odoo (`docs/DYNAMIC_HOME_BUILDER.md`). Draw
+the sections the server sends, in its order, and skip any the app does not know.
+Do not fix an order in the app.
 
-Recommended section structure:
-- Header and sticky search
-- Promotional banner
-- Quality assurance
-- Shop by Condition
-- Shop by Category
-- Deals of the Day
-- Flash Sale, when active
-- Shop by Budget
-- Best Sellers
-- Shop by Brand
-- iCON Renewed
-- New Arrivals
-- Recently Viewed
-- Recommended for You
+Any new server field may be missing. The page must still look right.
 
 Use real catalog and promotion data.
-Do not invent discounts, stock or sales figures.
+Never invent a price, discount, stock level, count, warranty or sales figure.
 
 ## 7. Product Conditions
 
@@ -131,9 +136,10 @@ Ensure floating navigation does not hide content.
 
 Use subtle and purposeful animations.
 
-Prefer short transitions around 150-300 milliseconds.
-Support reduced motion.
-Avoid distracting or infinite decorative animations.
+The only looping effect is one soft light behind a phone (`SoftGlow`).
+No rings, ribbons, coins or floating shapes.
+Take durations from `AppMotion`.
+No loop when the phone asks for reduced motion.
 
 ## 10. Flutter Architecture
 
@@ -143,15 +149,13 @@ Prefer Consumer and Selector for targeted rebuilds.
 Keep business logic outside UI widgets.
 Do not unnecessarily use setState for shared state.
 
-Centralize:
-- Colors
-- Typography
-- Spacing
-- Border radii
-- Theme settings
+No raw colours, sizes, shadows or durations outside `lib/theme/`.
+`tool/check_theme_tokens.sh` must pass, and no number in its baseline may go up.
 
-Extract reusable components into common widget folders.
+Reusable components are in `lib/ui/components/`.
 Keep screen-specific widgets in their respective folders.
+`IconPalette`, `IconColors`, `IconType` and `LegacyColors` are deprecated. Do not
+add a use.
 
 ## 11. Performance
 
@@ -182,7 +186,7 @@ Support:
 - Accessible touch targets
 - Android and iOS layouts
 - Small and large phone screens
-- Light and dark themes where already supported
+- Text size 1.0 and 1.6, at 360 and 412 dp wide
 
 ## 14. Workflow
 
@@ -194,5 +198,5 @@ Before changing an existing screen:
 4. Apply Mobile Design recommendations.
 5. Enforce the iCON design system.
 6. Implement focused improvements.
-7. Run flutter analyze and relevant tests.
+7. Run dart format, flutter analyze, tool/check_theme_tokens.sh and the tests.
 8. Report changed files and remaining issues.

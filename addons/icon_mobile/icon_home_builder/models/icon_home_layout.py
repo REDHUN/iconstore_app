@@ -3,7 +3,9 @@ import json
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.image import base64_to_image, image_fix_orientation
 
+from .home_constants import QUALITY_CHECKS_MAX, QUALITY_CHECKS_MIN, parse_json_config, phone_types_for_layout
 from .home_serializer import resolved_draws_something
 
 LAYOUT_STATES = [
@@ -28,8 +30,14 @@ class IconHomeLayout(models.Model):
     name = fields.Char(required=True)
     layout_key = fields.Char('Layout Identifier', required=True, default='store_home', copy=False)
     target_screen = fields.Selection([
-        ('store_home', 'Store Home'),
+        ('store_home', 'Store Home (Brand New)'),
+        ('store_home_renewed', 'Store Home (iCON Renewed)'),
     ], default='store_home', required=True)
+
+    @api.onchange('target_screen')
+    def _onchange_target_screen(self):
+        if self.target_screen and self.layout_key in ('store_home', 'store_home_renewed', False):
+            self.layout_key = self.target_screen
     platform = fields.Selection(PLATFORMS, default='all', required=True)
     min_app_version = fields.Char('Minimum App Version', default='1.0.0', required=True)
     schema_version = fields.Integer('Schema Version', default=1, required=True)
@@ -91,13 +99,17 @@ class IconHomeLayout(models.Model):
           every published layout claimed unpublished edits for ever; and
         * the database ids of sections and items, which a restore gives out
           afresh, so discarding a draft announced a new draft.
+
+        While the form is open the ids inside are placeholders for the real
+        ones. They are read as the record they stand for: left alone they
+        cannot be written as JSON, and moving a row ended in an error.
         """
         def strip(node):
             if isinstance(node, dict):
                 return {k: strip(v) for k, v in node.items() if k not in ('id', 'version')}
             if isinstance(node, list):
                 return [strip(v) for v in node]
-            return node
+            return (node.origin or None) if isinstance(node, api.NewId) else node
         return json.dumps(strip(snapshot), sort_keys=True)
 
     @api.constrains('cache_ttl', 'schema_version')
@@ -144,6 +156,37 @@ class IconHomeLayout(models.Model):
                     'Banner Carousel section "%s" requires at least one banner or item.',
                     sec.name,
                 ))
+            if sec.section_type == 'quality_checks':
+                self._validate_quality_checks(sec)
+            if sec.section_type == 'service_links' and not sec.item_ids.filtered('active'):
+                raise ValidationError(_(
+                    'Service Links section "%s" requires at least one item. The first one is the large card.',
+                    sec.name,
+                ))
+
+    def _validate_quality_checks(self, section):
+        """A picture, a sensible number of checks, and a point for each of them.
+
+        The app pairs points with checks by position. One too few leaves a tab
+        that lights up nothing; one too many, a dot that says nothing.
+        """
+        checks = section.item_ids.filtered('active')
+        if not QUALITY_CHECKS_MIN <= len(checks) <= QUALITY_CHECKS_MAX:
+            raise ValidationError(_(
+                'Quality Checks section "%(section)s" needs %(least)s to %(most)s items, and has %(count)s.',
+                section=section.name, least=QUALITY_CHECKS_MIN, most=QUALITY_CHECKS_MAX, count=len(checks)))
+        if not all((check.title or '').strip() for check in checks):
+            raise ValidationError(_(
+                'Every item in Quality Checks section "%s" needs a title: it is the name on its tab.', section.name))
+        if not section.has_image:
+            raise ValidationError(_(
+                'Quality Checks section "%s" needs a picture for its points to sit on.', section.name))
+        points = parse_json_config(section.config_json).get('points') or []
+        if len(points) != len(checks):
+            raise ValidationError(_(
+                'Quality Checks section "%(section)s" has %(checks)s items and %(points)s points. '
+                'Give each item one point, in the same order, in "points" under Advanced.',
+                section=section.name, checks=len(checks), points=len(points)))
 
     def _sections_not_drawing(self):
         """Active sections a customer would see nothing for, with the reason.
@@ -165,6 +208,68 @@ class IconHomeLayout(models.Model):
                 empty.append((sec, _('it resolves to no content')))
         return empty
 
+    def _hero_card_warnings(self):
+        """Hero cards that would be drawn, but not as they were designed.
+
+        The app puts the hero under its header only when it is the first
+        section, and anywhere else falls back to the ordinary wide banner. Its
+        cards are portrait, so a wide picture that fills one loses its sides,
+        and any words drawn into them.
+        """
+        self.ensure_one()
+        warnings = []
+        for index, sec in enumerate(self.section_ids.filtered('active').sorted('sequence')):
+            if (sec.section_type != 'banner_carousel'
+                    or parse_json_config(sec.config_json).get('display_style') != 'hero_card'):
+                continue
+            if index:
+                warnings.append((sec.name, _('The hero must be the first section.')))
+            for banner in sec.banner_ids:
+                # The same choice of picture as the one the app is served.
+                picture = (banner.media_id or banner).image_1920
+                if not picture:
+                    warnings.append((banner.name, _('This banner has no picture. Use 1000 x 1200.')))
+                    continue
+                if banner.image_fit != 'cover':
+                    continue
+                try:
+                    width, height = image_fix_orientation(base64_to_image(picture)).size
+                except UserError:
+                    # Not a picture with a size, an SVG for one: nothing to say about its shape.
+                    continue
+                if width > height:
+                    warnings.append((banner.name, _(
+                        'This picture will be cropped. Use 1000 x 1200, or set Picture fit to show the whole picture.')))
+        return warnings
+
+    def _empty_list_warnings(self):
+        """Tiles that open a collection with nothing in it for this page.
+
+        The tile itself draws perfectly well, so only somebody who taps it
+        would find out. The list is counted the way the app opens it: with the
+        phones of this tab only. A collection that is archived or not published
+        is worse than empty, the app is told there is no such list.
+        """
+        self.ensure_one()
+        phone_types = phone_types_for_layout(self.layout_key)
+        Collection = self.env['icon.product.collection'].with_context(active_test=False)
+        warnings = []
+        for sec in self.section_ids.filtered('active').sorted('sequence'):
+            for item in sec.item_ids.filtered('active').sorted('sequence'):
+                action = item._effective_action()
+                if action['type'] != 'collection' or not action.get('target_id'):
+                    continue
+                collection = Collection.browse(action['target_id'])
+                if not collection.active or not collection.is_published:
+                    why = _('The collection "%s" is not published.', collection.name)
+                elif not collection.resolve_products(limit=1, phone_types=phone_types)[1]:
+                    why = _('The collection "%s" has no phones to show here.', collection.name)
+                else:
+                    continue
+                warnings.append(_('%(tile)s opens an empty list on this page. %(why)s',
+                                  tile=item.title or collection.name, why=why))
+        return warnings
+
     def _build_snapshot_dict(self):
         self.ensure_one()
         active_sections = self.section_ids.filtered('active').sorted('sequence')
@@ -181,23 +286,41 @@ class IconHomeLayout(models.Model):
         }
 
     def action_validate(self):
-        empty = []
+        empty, hero, lists = [], [], []
         for rec in self:
             rec._validate_for_publish()
+            hero += ['%s: %s' % (name, why) for name, why in rec._hero_card_warnings()]
+            lists += rec._empty_list_warnings()
             empty += [
                 '%s (%s): %s' % (sec.name, sec.section_type, why)
                 for sec, why in rec._sections_not_drawing()
             ]
-        if empty:
+        if empty or hero or lists:
+            messages = []
+            if empty:
+                messages.append(_(
+                    'The settings are valid, but a customer would see nothing for:\n%s',
+                    '\n'.join('\u2022 %s' % line for line in empty),
+                ))
+            if hero:
+                messages.append(_(
+                    'The hero would not look as designed:\n%s',
+                    '\n'.join('\u2022 %s' % line for line in hero),
+                ))
+            if lists:
+                messages.append('\n'.join('\u2022 %s' % line for line in lists))
+            if empty:
+                title = _('%s section(s) would not appear', len(empty))
+            elif hero:
+                title = _('Check the hero')
+            else:
+                title = _('Some tiles open an empty list')
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': _('%s section(s) would not appear', len(empty)),
-                    'message': _(
-                        'The settings are valid, but a customer would see nothing for:\n%s',
-                        '\n'.join('\u2022 %s' % line for line in empty),
-                    ),
+                    'title': title,
+                    'message': '\n\n'.join(messages),
                     'type': 'warning',
                     'sticky': True,
                 },
@@ -212,6 +335,21 @@ class IconHomeLayout(models.Model):
                 'sticky': False,
             },
         }
+
+    def reorder_sections(self, previous_ids, ordered_ids):
+        """Save the complete layout order, including hidden sections, in one transaction."""
+        self.ensure_one()
+        self.check_access('write')
+        sections = self.with_context(active_test=False).section_ids.sorted(
+            key=lambda section: (section.sequence, section.id))
+        if sections.ids != previous_ids or sorted(previous_ids) != sorted(ordered_ids):
+            raise UserError(_('The section list changed. Review the refreshed order and try again.'))
+        by_id = {section.id: section for section in sections}
+        for index, section_id in enumerate(ordered_ids, start=1):
+            section = by_id[section_id]
+            if section.sequence != index * 10:
+                section.sequence = index * 10
+        return True
 
     def action_publish(self, notes=None):
         """Atomically validate and publish a new immutable layout version."""
@@ -357,6 +495,12 @@ class IconHomeLayout(models.Model):
             'domain': [('layout_id', '=', self.id)],
         }
 
+    def get_app_header(self):
+        """The header the app shows on this page now. It is not part of the page:
+        it is changed under App Header, and never waits for a publish."""
+        self.ensure_one()
+        return self.env['icon.home.header']._studio_header(self.layout_key)
+
     def get_preview_payload(self):
         """Return resolved draft payload for the Odoo mobile preview widget."""
         self.ensure_one()
@@ -379,6 +523,11 @@ class IconHomeLayoutVersion(models.Model):
     section_count = fields.Integer(readonly=True)
     snapshot_json = fields.Text('Snapshot JSON', required=True, readonly=True)
     is_current = fields.Boolean(compute='_compute_is_current', string='Live Now')
+
+    @api.depends('version')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = _('Version %s', rec.version)
 
     _layout_version_uniq = models.Constraint(
         'UNIQUE(layout_id, version)',
@@ -438,7 +587,12 @@ class IconHomeLayoutVersion(models.Model):
                     'show_view_all', 'view_all_label', 'bg_color', 'bg_color_end',
                     'text_color', 'aspect_ratio', 'border_radius', 'auto_scroll',
                     'interval_seconds', 'divider_height', 'show_divider_line',
+                    'card_size', 'show_ranking', 'show_discount', 'editorial_label', 'accent_color',
                 }
+                # Whatever is left -- `display_style`, `points`, `cta_label`,
+                # `row_pattern` -- came from Advanced JSON Config and goes back
+                # there. A field missing from the list above goes back there too,
+                # and then wins over its own field on the form for ever after.
                 extra_cfg = {k: v for k, v in cfg.items() if k not in known_keys}
 
                 collection_id = sec_data.get('collection_id')
@@ -489,6 +643,14 @@ class IconHomeLayoutVersion(models.Model):
                     'date_end': sec_data.get('date_end') or False,
                     'config_json': json.dumps(extra_cfg) if extra_cfg else False,
                 }
+                # Only what this snapshot recorded: one taken before a setting
+                # existed has no opinion on it.
+                for key in ('card_size', 'show_ranking', 'show_discount', 'editorial_label', 'accent_color'):
+                    if key in cfg:
+                        sec_vals[key] = cfg[key] or False
+                if 'featured_product_id' in sec_data:
+                    sec_vals['featured_product_id'] = Product.browse(
+                        sec_data['featured_product_id'] or []).exists().id
                 # `action_type` as it was recorded, so an implicit action is not
                 # written back as an explicit one. Older snapshots do not carry
                 # it; there the effective action is all there is to go on.

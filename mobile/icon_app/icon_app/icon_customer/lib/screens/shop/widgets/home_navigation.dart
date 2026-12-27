@@ -23,13 +23,11 @@ class HomeNavigator {
   static Future<void> handleAction(
     BuildContext context,
     NavActionModel action, {
-    VoidCallback? onReturn,
     String? heroScope,
     Map<String, dynamic>? product,
   }) async {
     Future<void> push(Widget screen) async {
       await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
-      onReturn?.call();
     }
 
     switch (action.type) {

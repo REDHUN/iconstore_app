@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/app_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Shared repair issue label formatting, fallback icon resolution, and image rendering.
 class RepairIssueVisual extends StatelessWidget {
   final Map<String, dynamic> issue;
   final double size;
   final double iconSize;
-  final Color iconColor;
-  final double radius;
+
+  /// The main colour, unless given.
+  final Color? iconColor;
 
   const RepairIssueVisual({
     super.key,
     required this.issue,
     this.size = 44,
     this.iconSize = 22,
-    this.iconColor = AppColors.primary,
-    this.radius = 12,
+    this.iconColor,
   });
 
   static String shortLabel(String name) {
@@ -72,11 +72,12 @@ class RepairIssueVisual extends StatelessWidget {
     final img = issue['image']?.toString();
     final hasImage = img != null && img.isNotEmpty;
     if (hasImage) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: NetImage(img, height: size, fit: BoxFit.contain),
-      );
+      return NetImage(img, height: size);
     }
-    return Icon(fallbackIcon(issue), size: iconSize, color: iconColor);
+    return Icon(
+      fallbackIcon(issue),
+      size: iconSize,
+      color: iconColor ?? context.colors.mainInk,
+    );
   }
 }

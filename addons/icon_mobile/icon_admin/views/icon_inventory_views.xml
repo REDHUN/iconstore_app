@@ -16,7 +16,7 @@
         <field name="name">Available Stock</field>
         <field name="res_model">stock.quant</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished']),
+        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'refurbished']),
                               ('location_id.usage', '=', 'internal')]</field>
         <!--
             Read-only on purpose. Stock arrives here by validating a receipt,
@@ -39,7 +39,7 @@
         <field name="name">Stock Movements</field>
         <field name="res_model">stock.move.line</field>
         <field name="view_mode">list,pivot</field>
-        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="domain">[('product_id.product_tmpl_id.phone_type', 'in', ['new', 'refurbished'])]</field>
         <field name="context">{'search_default_done': 1, 'create': False}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No movements yet</p>

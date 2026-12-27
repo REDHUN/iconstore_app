@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
-import '../../../core/motion.dart';
+import '../../../theme/theme.dart';
 
-/// Slim progress bar shown beneath the splash mark when startup runs slow.
+/// The slim line shown under the logo when the app takes long to start.
 class SplashWaitBar extends StatelessWidget {
   final bool visible;
   final bool still;
@@ -12,20 +11,29 @@ class SplashWaitBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: visible ? 1 : 0,
-      duration: motionOf(context, Motion.micro),
-      child: SizedBox(
-        width: 104,
-        height: 3,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: still ? 0.35 : null,
-            minHeight: 3,
-            backgroundColor: AppColors.accentSoft,
-            valueColor: const AlwaysStoppedAnimation(AppColors.primary),
-          ),
+    final round = BorderRadius.circular(AppSplash.line.height);
+    return ExcludeSemantics(
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: AppMotion.of(context, AppMotion.micro),
+        child: SizedBox.fromSize(
+          size: AppSplash.line,
+          // Not there until it is needed: it moves without end, and would keep
+          // the phone drawing for nobody.
+          child: !visible
+              ? null
+              : ClipRRect(
+                  borderRadius: round,
+                  child: LinearProgressIndicator(
+                    value: still ? AppSplash.lineStill : null,
+                    minHeight: AppSplash.line.height,
+                    borderRadius: round,
+                    backgroundColor: AppSplash.lineTrack,
+                    valueColor: const AlwaysStoppedAnimation(
+                      AppSplash.lineMark,
+                    ),
+                  ),
+                ),
         ),
       ),
     );

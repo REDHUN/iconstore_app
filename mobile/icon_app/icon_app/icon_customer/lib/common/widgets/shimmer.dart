@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
+import '../../theme/theme.dart';
 
 /// Provides a shared animation clock to all [ShimmerBox] descendants.
 class Shimmer extends StatefulWidget {
@@ -25,7 +25,31 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1350),
-  )..repeat();
+  );
+
+  bool _looping = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A sweep travelling across every placeholder on the page, for as long as
+    // the page takes to load, is the loudest loop in the app — so it is the
+    // first one "remove animations" has to silence. The skeleton still draws:
+    // the gradient parks at its midpoint, which reads as a flat soft band
+    // rather than as a half-finished wipe frozen at one edge.
+    //
+    // TickerMode is already honoured by the controller itself, so a shimmer
+    // behind another tab costs nothing; this is only about the setting.
+    final shouldLoop = AppMotion.loopsEnabled(context);
+    if (shouldLoop == _looping) return;
+    _looping = shouldLoop;
+    if (shouldLoop) {
+      _ctrl.repeat();
+    } else {
+      _ctrl.stop();
+      _ctrl.value = 0.5;
+    }
+  }
 
   @override
   void dispose() {
@@ -61,11 +85,6 @@ class ShimmerBox extends StatelessWidget {
     this.radius,
     this.shape = BoxShape.rectangle,
   });
-
-  // Two neutral greys on the pure-white page: enough contrast to read as a
-  // placeholder, not enough to look like content.
-  static const _base = AppColors.shimmerBase;
-  static const _highlight = AppColors.shimmerHighlight;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +127,10 @@ class _ShimmerFill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clock = anim ?? Shimmer.maybeOf(context)!;
+    // Two neutral greys on the page: enough contrast to read as a placeholder,
+    // not enough to look like content.
+    final base = context.colors.shimmerBase;
+    final highlight = context.colors.shimmerHighlight;
     final br = shape == BoxShape.circle
         ? null
         : (radius ?? BorderRadius.circular(12));
@@ -124,11 +147,7 @@ class _ShimmerFill extends StatelessWidget {
             gradient: LinearGradient(
               begin: const Alignment(-1.0, -0.2),
               end: const Alignment(1.0, 0.2),
-              colors: const [
-                ShimmerBox._base,
-                ShimmerBox._highlight,
-                ShimmerBox._base,
-              ],
+              colors: [base, highlight, base],
               stops: const [0.15, 0.5, 0.85],
               transform: _SlideGradientTransform(slide),
             ),
@@ -169,7 +188,12 @@ class ShimmerList extends StatelessWidget {
     super.key,
     this.count = 6,
     this.itemHeight = 76,
-    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    this.padding = const EdgeInsets.fromLTRB(
+      AppSpacing.page,
+      16,
+      AppSpacing.page,
+      24,
+    ),
     this.showAvatar = true,
     this.shrinkWrap = false,
   });
@@ -187,9 +211,9 @@ class ShimmerList extends StatelessWidget {
           height: itemHeight,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: IconColors.border),
+            border: Border.all(color: context.colors.borderHairline),
           ),
           child: Row(
             children: [
@@ -237,7 +261,7 @@ class ShimmerProductGrid extends StatelessWidget {
     super.key,
     this.count = 4,
     this.cardHeight = 286,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.page),
     this.shrinkWrap = true,
   });
 
@@ -258,9 +282,9 @@ class ShimmerProductGrid extends StatelessWidget {
         itemBuilder: (_, _) => Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: IconColors.border),
+            border: Border.all(color: context.colors.borderHairline),
           ),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,16 +328,17 @@ class ShimmerShopHome extends StatelessWidget {
   Widget build(BuildContext context) {
     // Matches the banner's own 2:1 ratio, so the page does not resize when the
     // real artwork replaces the skeleton.
-    final bannerHeight = ((MediaQuery.sizeOf(context).width - 32) / 2).clamp(
-      140.0,
-      240.0,
-    );
+    final bannerHeight =
+        ((MediaQuery.sizeOf(context).width - AppSpacing.page * 2) / 2).clamp(
+          140.0,
+          240.0,
+        );
     return Shimmer(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(0, 4, 0, 28),
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerBox(
               height: bannerHeight,
               radius: const BorderRadius.all(Radius.circular(14)),
@@ -322,7 +347,7 @@ class ShimmerShopHome extends StatelessWidget {
           const SizedBox(height: 24),
           // Trust strip.
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerBox(
               height: 58,
               radius: BorderRadius.all(Radius.circular(12)),
@@ -330,7 +355,7 @@ class ShimmerShopHome extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerLine(width: 150, height: 18),
           ),
           const SizedBox(height: 12),
@@ -339,7 +364,7 @@ class ShimmerShopHome extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               itemCount: 5,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (_, _) => const SizedBox(
@@ -360,7 +385,7 @@ class ShimmerShopHome extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerLine(width: 120, height: 18),
           ),
           const SizedBox(height: 12),
@@ -369,7 +394,7 @@ class ShimmerShopHome extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               itemCount: 5,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, _) => const ShimmerBox(
@@ -381,7 +406,7 @@ class ShimmerShopHome extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: ShimmerLine(width: 160, height: 18),
           ),
           const SizedBox(height: 12),
@@ -455,9 +480,9 @@ class ShimmerBrandGrid extends StatelessWidget {
             itemBuilder: (_, _) => Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: IconColors.border),
+                border: Border.all(color: context.colors.borderHairline),
               ),
               child: const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -476,12 +501,41 @@ class ShimmerBrandGrid extends StatelessWidget {
 }
 
 /// Shimmer for detail pages (product, listing, sell/repair/order detail, staff job detail).
+///
+/// The placeholder cards repeat until the screen is covered. Three of them was
+/// a little over half a tall phone, so the page loaded as a shimmer that
+/// stopped two thirds of the way down with a band of dead white beneath it —
+/// which reads as a page that has finished loading badly rather than one still
+/// loading. Every caller puts this inside a scroll view, so running a little
+/// past the fold costs nothing: it scrolls, exactly as the real page does.
 class ShimmerDetail extends StatelessWidget {
   final bool showHero;
   const ShimmerDetail({super.key, this.showHero = true});
 
+  /// One placeholder card: 16dp padding twice, three lines, the gaps between
+  /// them, its border, and the gap to the next card.
+  static const _cardExtent = 32.0 + 57.0 + 2.0 + 12.0;
+
+  /// Everything above the cards: the padding, the hero, and the two lines.
+  double _headerExtent() => 20.0 + 28.0 + (showHero ? 260.0 : 0.0) + 68.0;
+
+  /// How many cards it takes to reach the bottom of the screen.
+  ///
+  /// Measured against the window rather than the layout: every caller hands
+  /// this an unbounded height (a scroll view), so there is no constraint to
+  /// read. The window is therefore an over-estimate — it ignores the app bar
+  /// above — and that is the right direction to be wrong in, since one card
+  /// too many scrolls and one too few leaves the gap this is here to close.
+  /// The ceiling is only a guard against a pathological window height; it is
+  /// well clear of a tablet in portrait, which is the tallest the app runs in.
+  int _cardCount(BuildContext context) {
+    final room = MediaQuery.sizeOf(context).height - _headerExtent();
+    return (room / _cardExtent).ceil().clamp(3, 16);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cards = _cardCount(context);
     return Shimmer(
       child: ListView(
         shrinkWrap: true,
@@ -499,13 +553,13 @@ class ShimmerDetail extends StatelessWidget {
           const SizedBox(height: 10),
           const ShimmerLine(width: 130, height: 16),
           const SizedBox(height: 20),
-          for (var i = 0; i < 3; i++) ...[
+          for (var i = 0; i < cards; i++) ...[
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: IconColors.border),
+                border: Border.all(color: context.colors.borderHairline),
               ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

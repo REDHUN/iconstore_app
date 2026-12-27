@@ -1,10 +1,12 @@
 """Extend icon.store.banner to support home builder placements and dynamic navigation."""
 from odoo import api, fields, models
+from odoo.fields import Domain
 
 from .home_constants import APP_SCREENS, validate_external_url, validate_hex_color
 
 BANNER_PLACEMENTS = [
     ('hero', 'Hero Carousel'),
+    ('hero_card', 'Hero Card (portrait)'),
     ('promo_strip', 'Promotional Strip'),
     ('large_promo', 'Large Promotional Banner'),
     ('countdown', 'Countdown Campaign Banner'),
@@ -38,11 +40,21 @@ class IconStoreBanner(models.Model):
     max_price = fields.Float('Max Price')
     phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Condition / Phone Type')
     search_query = fields.Char('Search Query')
     app_screen = fields.Selection(APP_SCREENS, string='Target Screen')
+
+    @api.model
+    def _classic_home_domain(self):
+        """Keep hero cards off the endpoints that list every live banner.
+
+        A hero card is a portrait picture made for one layout. The apps that
+        still read ``/shop/home`` would crop it into a wide strip -- and would
+        show it the moment it was saved, while the layout it belongs to is a
+        draft nobody has approved.
+        """
+        return super()._classic_home_domain() & Domain('placement', '!=', 'hero_card')
 
     @api.onchange('media_id')
     def _onchange_media_id(self):

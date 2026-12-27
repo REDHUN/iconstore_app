@@ -250,6 +250,10 @@ class HomeSectionConfig {
     this.raw = const {},
   });
 
+  /// The look this section was given in the admin panel, or null to keep the
+  /// one it has always had. Null from an older server.
+  String? get displayStyle => _asStr(raw['display_style']);
+
   /// Half the gap between two sections, when the layout does not say.
   ///
   /// Each section pads itself top and bottom, so two adjacent sections put
@@ -379,6 +383,36 @@ List<Map<String, dynamic>> _listable(List<Map<String, dynamic>> products) {
   ];
 }
 
+/// Which phone conditions each Store home tab is allowed to show.
+///
+/// The server scopes the layout it sends (see `LAYOUT_PHONE_TYPES` in
+/// `home_constants.py`), and this is the same rule held on the phone: a layout
+/// cached by an older build, or sent by a server that has not been updated
+/// yet, still cannot put refurbished stock under Brand New.
+///
+/// The two tabs are the whole Store, and the catalogue holds exactly two
+/// conditions, so between them nothing is unreachable.
+const Map<String, List<String>> kLayoutPhoneTypes = {
+  'store_home': ['new'],
+  'store_home_renewed': ['refurbished'],
+};
+
+/// The phone type of a product payload, or null when it did not say.
+String? _phoneTypeOf(Map<String, dynamic> map) {
+  final raw = _asStr(map['phone_type']);
+  return raw?.toLowerCase();
+}
+
+/// Whether a product belongs on a tab scoped to [types].
+///
+/// A payload that carries no `phone_type` is kept: an older server that does
+/// not send the field would otherwise empty the page.
+bool _inScope(Map<String, dynamic> map, Set<String> types) {
+  if (types.isEmpty) return true;
+  final type = _phoneTypeOf(map);
+  return type == null || types.contains(type);
+}
+
 class HomeSectionModel {
   final int id;
   final String type;
@@ -432,6 +466,53 @@ class HomeSectionModel {
     );
   }
 
+  /// This section with everything outside [types] taken out.
+  ///
+  /// Covers the three ways a phone reaches the page: a product list, an item
+  /// that carries a product (the featured offer), and a tile that points at a
+  /// condition (Shop by Condition, a category tile scoped to one type).
+  HomeSectionModel scopedTo(Set<String> types) {
+    if (types.isEmpty) return this;
+
+    final keptProducts = [
+      for (final p in products)
+        if (_inScope(p, types)) p,
+    ];
+    final keptItems = [
+      for (final item in items)
+        if (_inScope(item, types) &&
+            (item['product'] is! Map ||
+                _inScope(
+                  Map<String, dynamic>.from(item['product'] as Map),
+                  types,
+                )))
+          item,
+    ];
+
+    if (keptProducts.length == products.length &&
+        keptItems.length == items.length) {
+      return this;
+    }
+
+    return HomeSectionModel(
+      id: id,
+      type: type,
+      sequence: sequence,
+      title: title,
+      subtitle: subtitle,
+      collectionId: collectionId,
+      // The count came from the unscoped catalogue; once rows are dropped the
+      // only honest total is what is left.
+      totalProducts: keptProducts.length,
+      imageUrl: imageUrl,
+      campaign: campaign,
+      action: action,
+      config: config,
+      items: keptItems,
+      products: keptProducts,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type,
@@ -449,10 +530,119 @@ class HomeSectionModel {
   };
 }
 
+/// The look of the app's top section, chosen in Odoo under App Header.
+///
+/// A picture, two colours and a style, and nothing about the page itself: it
+/// changes without the page being published again.
+class AppHeaderModel {
+  final int id;
+  final String style;
+
+  /// As they were sent. One that cannot be read gets the app's own colour where
+  /// it is drawn.
+  final String? topColor;
+  final String? bottomColor;
+
+  /// Of the names, those of the open tab and the chosen page, the icons, and the
+  /// open tab's icon and the line. Null, as most headers have it, leaves them to
+  /// the app.
+  final String? textColor;
+  final String? selectedTextColor;
+  final String? iconColor;
+  final String? highlightColor;
+  final String? imageUrl;
+  final String? animationUrl;
+
+  /// When it stops, by the server's clock. Null for no end.
+  final DateTime? dateEnd;
+
+  const AppHeaderModel({
+    required this.id,
+    this.style = 'dark',
+    this.topColor,
+    this.bottomColor,
+    this.textColor,
+    this.selectedTextColor,
+    this.iconColor,
+    this.highlightColor,
+    this.imageUrl,
+    this.animationUrl,
+    this.dateEnd,
+  });
+
+  bool get isLight => style == 'light';
+
+  bool isActiveAt(DateTime utcNow) =>
+      dateEnd == null || !utcNow.isAfter(dateEnd!);
+
+  /// Reads a `header` as the server sent it. Null when there is none, and when
+  /// what came is not a header at all; one bad value inside it only loses that
+  /// value.
+  static AppHeaderModel? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    try {
+      final header = AppHeaderModel.fromJson(Map<String, dynamic>.from(raw));
+      return header.id > 0 ? header : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _address(Object? value) {
+    final s = _asStr(value);
+    final uri = s == null ? null : Uri.tryParse(s);
+    final web = uri != null && (uri.isScheme('http') || uri.isScheme('https'));
+    return web && uri.host.isNotEmpty ? s : null;
+  }
+
+  factory AppHeaderModel.fromJson(Map<String, dynamic> map) {
+    return AppHeaderModel(
+      id: _asInt(map['id'], 0),
+      style: _asStr(map['style']) ?? 'dark',
+      topColor: _asStr(map['top_color']),
+      bottomColor: _asStr(map['bottom_color']),
+      textColor: _asStr(map['text_color']),
+      iconColor: _asStr(map['icon_color']),
+      selectedTextColor: _asStr(map['selected_text_color']),
+      highlightColor: _asStr(map['highlight_color']),
+      imageUrl: _address(map['image']),
+      animationUrl: _address(map['animation']),
+      dateEnd: _parseServerDateTime(_asStr(map['date_end'])),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'style': style,
+    if (topColor != null) 'top_color': topColor,
+    if (bottomColor != null) 'bottom_color': bottomColor,
+    if (textColor != null) 'text_color': textColor,
+    if (selectedTextColor != null) 'selected_text_color': selectedTextColor,
+    if (iconColor != null) 'icon_color': iconColor,
+    if (highlightColor != null) 'highlight_color': highlightColor,
+    if (imageUrl != null) 'image': imageUrl,
+    if (animationUrl != null) 'animation': animationUrl,
+    if (dateEnd != null) 'date_end': dateEnd!.toIso8601String(),
+  };
+}
+
 class HomeLayoutResponse {
+  /// How long a page is good for, in seconds, when the server does not say.
+  static const usualTtl = 300;
+
   final int schemaVersion;
   final int layoutVersion;
+
+  /// Which header was sent, and when it was last changed. It moves on its own,
+  /// without [layoutVersion]. Empty from an older server and with no header.
+  final String headerRevision;
+
+  /// Null for the app's own look.
+  final AppHeaderModel? header;
   final String layoutKey;
+
+  /// The phone conditions this layout may show, empty when it is not scoped.
+  final List<String> phoneTypes;
   final String platform;
   final String minAppVersion;
   final DateTime? serverTime;
@@ -464,7 +654,10 @@ class HomeLayoutResponse {
   const HomeLayoutResponse({
     this.schemaVersion = 1,
     this.layoutVersion = 1,
+    this.headerRevision = '',
+    this.header,
     this.layoutKey = 'store_home',
+    this.phoneTypes = const [],
     this.platform = 'all',
     this.minAppVersion = '1.0.0',
     this.serverTime,
@@ -490,9 +683,36 @@ class HomeLayoutResponse {
     Map<String, dynamic> map, {
     DateTime? fetchedAtUtc,
   }) {
+    final layoutKey = _asStr(map['layout_key']) ?? 'store_home';
+    // The server's own scope when it sent one, and the rule held here when it
+    // did not -- an app talking to an older backend still gets a clean tab.
+    final rawTypes = map['phone_types'];
+    final phoneTypes = <String>[
+      if (rawTypes is List)
+        for (final t in rawTypes)
+          if (_asStr(t) != null) '$t'.trim().toLowerCase(),
+    ];
+    final scope =
+        (phoneTypes.isNotEmpty
+                ? phoneTypes
+                : (kLayoutPhoneTypes[layoutKey] ?? const <String>[]))
+            .toSet();
+
     final rawSections = _asMapList(map['sections']);
-    final sections = [for (final s in rawSections) HomeSectionModel.fromJson(s)]
-      ..sort((a, b) => a.sequence.compareTo(b.sequence));
+    final sections = <HomeSectionModel>[];
+    for (final raw in rawSections) {
+      final parsed = HomeSectionModel.fromJson(raw);
+      final scoped = parsed.scopedTo(scope);
+      // A section the scope emptied is dropped; one that never carried a
+      // phone is left exactly as it was, so this cannot quietly change what
+      // an unscoped page shows.
+      if (identical(scoped, parsed) ||
+          scoped.products.isNotEmpty ||
+          scoped.items.isNotEmpty) {
+        sections.add(scoped);
+      }
+    }
+    sections.sort((a, b) => a.sequence.compareTo(b.sequence));
 
     final fetched =
         _parseServerDateTime(_asStr(map['fetched_at'])) ??
@@ -502,7 +722,10 @@ class HomeLayoutResponse {
     return HomeLayoutResponse(
       schemaVersion: _asInt(map['schema_version'], 1),
       layoutVersion: _asInt(map['layout_version'], 1),
-      layoutKey: _asStr(map['layout_key']) ?? 'store_home',
+      headerRevision: _asStr(map['header_revision']) ?? '',
+      header: AppHeaderModel.tryParse(map['header']),
+      layoutKey: layoutKey,
+      phoneTypes: scope.toList(),
       platform: _asStr(map['platform']) ?? 'all',
       minAppVersion: _asStr(map['min_app_version']) ?? '1.0.0',
       serverTime: _parseServerDateTime(_asStr(map['server_time'])),
@@ -516,7 +739,10 @@ class HomeLayoutResponse {
   Map<String, dynamic> toJson() => {
     'schema_version': schemaVersion,
     'layout_version': layoutVersion,
+    if (headerRevision.isNotEmpty) 'header_revision': headerRevision,
+    if (header != null) 'header': header!.toJson(),
     'layout_key': layoutKey,
+    if (phoneTypes.isNotEmpty) 'phone_types': phoneTypes,
     'platform': platform,
     'min_app_version': minAppVersion,
     if (serverTime != null) 'server_time': serverTime!.toIso8601String(),

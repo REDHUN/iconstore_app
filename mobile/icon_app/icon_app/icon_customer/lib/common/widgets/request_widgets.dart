@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design.dart';
 import '../../core/format.dart';
+import '../../theme/theme.dart';
 import 'animations/animated_empty_state.dart';
 import 'animations/animated_entrance.dart';
 import 'common.dart';
@@ -21,36 +22,18 @@ import 'design/icon_states.dart';
 /// A full-width status banner at the top of a detail screen.
 class RequestBanner extends StatelessWidget {
   final String text;
-  final IconData icon;
-  final Color bg;
-  final Color fg;
+  final bool _done;
 
-  const RequestBanner({
-    super.key,
-    required this.text,
-    required this.icon,
-    required this.bg,
-    required this.fg,
-  });
+  const RequestBanner.success(this.text, {super.key}) : _done = true;
 
-  factory RequestBanner.success(String text, {Key? key}) => RequestBanner(
-    key: key,
-    text: text,
-    icon: Icons.check_circle_rounded,
-    bg: IconPalette.successSoft,
-    fg: IconPalette.success,
-  );
-
-  factory RequestBanner.warning(String text, {Key? key}) => RequestBanner(
-    key: key,
-    text: text,
-    icon: Icons.schedule_rounded,
-    bg: IconPalette.warningSoft,
-    fg: IconPalette.warning,
-  );
+  const RequestBanner.warning(this.text, {super.key}) : _done = false;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final (icon, bg, fg) = _done
+        ? (Icons.check_circle_rounded, colors.successWash, colors.success)
+        : (Icons.schedule_rounded, colors.warningWash, colors.warning);
     return Container(
       margin: const EdgeInsets.only(bottom: IconSpace.md),
       padding: const EdgeInsets.all(IconSpace.lg - 2),
@@ -65,7 +48,7 @@ class RequestBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: IconType.body.copyWith(
+              style: context.iconType.body.copyWith(
                 fontWeight: FontWeight.w600,
                 color: fg,
               ),
@@ -100,13 +83,13 @@ class DetailInfoRow extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: IconType.body.copyWith(color: d.textSecondary),
+              style: context.iconType.body.copyWith(color: d.textSecondary),
             ),
           ),
           Expanded(
             child: Text(
               value!,
-              style: IconType.body.copyWith(
+              style: context.iconType.body.copyWith(
                 fontWeight: FontWeight.w600,
                 color: d.textPrimary,
               ),
@@ -132,7 +115,7 @@ Future<bool> confirmCancelRequest(BuildContext context, String text) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        content: Text(text, style: IconType.body),
+        content: Text(text, style: context.iconType.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
@@ -140,7 +123,7 @@ Future<bool> confirmCancelRequest(BuildContext context, String text) async =>
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            style: TextButton.styleFrom(foregroundColor: IconPalette.error),
+            style: TextButton.styleFrom(foregroundColor: context.colors.danger),
             child: const Text('Yes, cancel'),
           ),
         ],
@@ -200,7 +183,7 @@ class StatusTimeline extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       steps[i].$2,
-                      style: IconType.body.copyWith(
+                      style: context.iconType.body.copyWith(
                         fontWeight: i == current
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -267,7 +250,7 @@ class RequestRecordTile extends StatelessWidget {
                   '${record['device'] ?? record['name']}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: IconType.title,
+                  style: context.iconType.title,
                 ),
                 if (subtitle.trim().isNotEmpty) ...[
                   const SizedBox(height: 3),
@@ -275,7 +258,9 @@ class RequestRecordTile extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(color: d.textSecondary),
+                    style: context.iconType.caption.copyWith(
+                      color: d.textSecondary,
+                    ),
                   ),
                 ],
                 const SizedBox(height: IconSpace.sm),
@@ -293,7 +278,7 @@ class RequestRecordTile extends StatelessWidget {
                       inr(amount),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: IconType.price.copyWith(fontSize: 15.5),
+                      style: context.iconType.price.copyWith(fontSize: 15.5),
                     ),
                   ],
                 ),
@@ -371,7 +356,7 @@ class RequestRecordListView extends StatelessWidget {
       // because the request quietly returned nothing.
       return RefreshIndicator(
         onRefresh: onRefresh,
-        color: d.primary,
+        color: context.colors.mainInk,
         backgroundColor: d.card,
         child: CustomScrollView(
           slivers: [
@@ -392,7 +377,7 @@ class RequestRecordListView extends StatelessWidget {
 
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: d.primary,
+      color: context.colors.mainInk,
       backgroundColor: d.card,
       child: ListView.separated(
         padding: IconSpace.listPad,

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
-
 import '../../../core/design.dart';
 import '../../../core/motion.dart';
+import '../../../theme/theme.dart';
 import '../common.dart' show AppHaptics;
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -117,7 +116,7 @@ class IconMinTapTarget extends StatelessWidget {
         : RoundedRectangleBorder(borderRadius: borderRadius!);
 
     Widget response = Material(
-      color: AppColors.transparent,
+      color: AppPalette.transparent,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -191,6 +190,9 @@ class _IconPressableState extends State<IconPressable> {
   }
 }
 
+/// What an [IconBadge] says, where it does not name its colours.
+enum _BadgeTone { neutral, primary, accent, success }
+
 /// A compact pill: discount percentages, condition grades, "Free delivery".
 class IconBadge extends StatelessWidget {
   final String label;
@@ -201,6 +203,8 @@ class IconBadge extends StatelessWidget {
   /// A hairline instead of a fill, for badges that sit on a photo.
   final bool outlined;
 
+  final _BadgeTone _tone;
+
   const IconBadge(
     this.label, {
     super.key,
@@ -208,36 +212,46 @@ class IconBadge extends StatelessWidget {
     this.background,
     this.foreground,
     this.outlined = false,
-  });
+  }) : _tone = _BadgeTone.neutral;
 
-  /// Dark green with white text. The default emphasis.
+  /// The main colour, with words that stand on it. The default emphasis.
   const IconBadge.primary(this.label, {super.key, this.icon})
-    : background = IconPalette.primary,
-      foreground = IconPalette.onPrimary,
+    : background = null,
+      foreground = null,
+      _tone = _BadgeTone.primary,
       outlined = false;
 
-  /// Lime with dark green text. For savings, which should catch the eye.
+  /// The accent. For savings, which should catch the eye.
   const IconBadge.accent(this.label, {super.key, this.icon})
-    : background = IconPalette.accent,
-      foreground = IconPalette.onAccent,
+    : background = null,
+      foreground = null,
+      _tone = _BadgeTone.accent,
       outlined = false;
 
   const IconBadge.success(this.label, {super.key, this.icon})
-    : background = IconPalette.successSoft,
-      foreground = IconPalette.success,
+    : background = null,
+      foreground = null,
+      _tone = _BadgeTone.success,
       outlined = false;
 
   @override
   Widget build(BuildContext context) {
-    final bg = background ?? IconPalette.fill;
-    final fg = foreground ?? IconPalette.textPrimary;
+    final colors = context.colors;
+    final (ground, words) = switch (_tone) {
+      _BadgeTone.neutral => (colors.surfaceMuted, colors.textPrimary),
+      _BadgeTone.primary => (colors.actionPrimary, colors.onActionPrimary),
+      _BadgeTone.accent => (colors.accent, colors.wordsOn(colors.accent)),
+      _BadgeTone.success => (colors.successWash, colors.success),
+    };
+    final bg = background ?? ground;
+    final fg = foreground ?? words;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: icon == null ? 9 : 9,
         vertical: 4.5,
       ),
       decoration: BoxDecoration(
-        color: outlined ? AppColors.transparent : bg,
+        color: outlined ? AppPalette.transparent : bg,
         borderRadius: BorderRadius.circular(IconRadius.pill),
         border: outlined ? Border.all(color: fg.withValues(alpha: 0.4)) : null,
       ),
@@ -259,148 +273,6 @@ class IconBadge extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// A 40 dp square icon button for the header: hairline border, no fill.
-///
-/// Replaces the heavier bordered containers the old header used. The badge is
-/// drawn outside the border so a two-digit count never clips.
-class IconActionButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  final String tooltip;
-  final int badge;
-  final bool dot;
-
-  /// Drawn on the dark green brand surface rather than on white.
-  final bool onDark;
-
-  const IconActionButton(
-    this.icon, {
-    super.key,
-    this.onTap,
-    this.tooltip = '',
-    this.badge = 0,
-    this.dot = false,
-    this.onDark = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    final fg = onDark ? AppColors.white : d.primary;
-    final button = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Material(
-          color: AppColors.transparent,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap == null
-                ? null
-                : () {
-                    AppHaptics.light();
-                    onTap!();
-                  },
-            // The circle itself is transparent — only the icon is painted — so
-            // sizing the tap area to 48 rather than IconSize.iconButton (40)
-            // changes nothing on screen but the ripple's diameter, and gets
-            // the back, cart and delete buttons up to Android's minimum.
-            child: SizedBox(
-              width: IconSize.minTap,
-              height: IconSize.minTap,
-              child: Center(
-                child: Container(
-                  width: IconSize.iconButton,
-                  height: IconSize.iconButton,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: onDark
-                          ? AppColors.white.withValues(alpha: 0.28)
-                          : d.border,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(icon, size: 20, color: fg),
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Badge and dot are inset by half the difference between the tap area
-        // and the old 40 box, so they sit against the icon exactly as before
-        // rather than drifting out to the larger corner.
-        if (badge > 0)
-          Positioned(
-            top: (IconSize.minTap - IconSize.iconButton) / 2,
-            right: (IconSize.minTap - IconSize.iconButton) / 2,
-            child: IgnorePointer(
-              child: AnimatedSwitcher(
-                duration: motionOf(context, Motion.micro),
-                transitionBuilder: (child, anim) =>
-                    ScaleTransition(scale: anim, child: child),
-                child: Container(
-                  key: ValueKey(badge),
-                  constraints: const BoxConstraints(minWidth: 17),
-                  height: 17,
-                  padding: const EdgeInsets.symmetric(horizontal: 4.5),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: onDark ? IconPalette.accent : d.primary,
-                    borderRadius: BorderRadius.circular(IconRadius.pill),
-                    border: Border.all(
-                      color: onDark ? IconPalette.primary : AppColors.white,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Text(
-                    badge > 99 ? '99+' : '$badge',
-                    style: IconType.badge.copyWith(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: onDark ? IconPalette.primary : AppColors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        if (dot && badge == 0)
-          Positioned(
-            top: 8 + (IconSize.minTap - IconSize.iconButton) / 2,
-            right: 8 + (IconSize.minTap - IconSize.iconButton) / 2,
-            child: IgnorePointer(
-              child: Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: IconPalette.error,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: onDark ? IconPalette.primary : AppColors.white,
-                    width: 1.5,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-    // The icon carries no text, so [tooltip] is also the only thing a screen
-    // reader has to go on. A badge is state, not a name, so it is announced as
-    // a value alongside the label rather than being left to the bare glyph.
-    return Semantics(
-      button: true,
-      label: tooltip.isEmpty ? null : tooltip,
-      value: badge > 0 ? '$badge' : null,
-      child: tooltip.isEmpty
-          ? button
-          : Tooltip(message: tooltip, child: button),
     );
   }
 }
@@ -447,7 +319,7 @@ class IconSectionHeader extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: IconType.section,
+                  style: context.iconType.section,
                 ),
                 if (trailing != null) ...[
                   const SizedBox(height: 3),
@@ -455,7 +327,7 @@ class IconSectionHeader extends StatelessWidget {
                     trailing!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(fontSize: 12.5),
+                    style: context.iconType.caption,
                   ),
                 ],
               ],
@@ -586,21 +458,21 @@ class IconNotice extends StatelessWidget {
         Icons.info_outline_rounded,
       ),
       IconNoticeTone.warning => (
-        IconPalette.warningSoft,
-        IconPalette.warningSoft,
-        IconPalette.warning,
+        context.colors.warningWash,
+        context.colors.warningWash,
+        context.colors.warning,
         Icons.schedule_rounded,
       ),
       IconNoticeTone.error => (
-        IconPalette.errorSoft,
-        IconPalette.errorSoft,
-        IconPalette.error,
+        context.colors.dangerWash,
+        context.colors.dangerWash,
+        context.colors.danger,
         Icons.error_outline_rounded,
       ),
       IconNoticeTone.success => (
-        IconPalette.successSoft,
-        IconPalette.successSoft,
-        IconPalette.success,
+        context.colors.successWash,
+        context.colors.successWash,
+        context.colors.success,
         Icons.check_circle_outline_rounded,
       ),
     };
@@ -623,7 +495,7 @@ class IconNotice extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: IconType.caption.copyWith(fontSize: 13, color: fg),
+              style: context.iconType.caption.copyWith(fontSize: 13, color: fg),
             ),
           ),
         ],

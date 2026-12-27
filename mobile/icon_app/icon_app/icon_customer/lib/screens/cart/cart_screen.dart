@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
-import '../../common/widgets/design/icon_primitives.dart';
-import '../../common/widgets/exchange_offer_card.dart';
-import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/amount_bar.dart';
 import '../checkout/checkout_screen.dart';
 import '../login/login_screen.dart';
+import '../shell/widgets/sky_sheet_page.dart';
 import 'cart_view_model.dart';
-import 'widgets/qty_stepper.dart';
+import 'widgets/cart_empty.dart';
+import 'widgets/cart_exchange.dart';
+import 'widgets/cart_line.dart';
+import 'widgets/cart_totals.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -49,126 +51,81 @@ class _CartView extends StatelessWidget {
       );
   }
 
+  Future<void> _checkout(BuildContext context) async {
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final vm = context.read<CartViewModel>();
-    final d = IconDesign.of(context);
-
-    // The three parts of this screen listen to the cart separately. It used to
-    // be one `Consumer` around the whole `Scaffold`, so changing a quantity
-    // rebuilt the header, every other row and the total bar as well.
-    return Scaffold(
-      backgroundColor: d.background,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Selector<CartState, (int, bool)>(
-            selector: (_, c) => (c.count, c.items.isEmpty),
-            builder: (context, s, _) => PageHeader(
-              'Your cart',
-              back: true,
-              subtitle: s.$2 ? null : '${s.$1} ${s.$1 == 1 ? 'item' : 'items'}',
-            ),
-          ),
-          Expanded(
-            child: Consumer<CartState>(
-              builder: (context, cart, _) => cart.items.isEmpty
-                  ? AnimatedEmptyState(
-                      kind: EmptyStateKind.cart,
-                      actionLabel: 'Browse phones',
-                      onAction: () => Navigator.pop(context),
-                    )
-                  : ListView(
-                      padding: IconSpace.listPad,
-                      children: [
-                        for (final item in cart.items)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: IconSpace.md,
-                            ),
-                            child: IconCard(
-                              padding: const EdgeInsets.all(IconSpace.md),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 58,
-                                    child: IconImagePanel(
-                                      height: 62,
-                                      padding: const EdgeInsets.all(
-                                        IconSpace.xs + 1,
-                                      ),
-                                      child: NetImage(item.image, height: 52),
-                                    ),
-                                  ),
-                                  const SizedBox(width: IconSpace.md),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.name,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: IconType.product,
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          inr(item.price),
-                                          style: IconType.caption,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          inr(item.price * item.qty),
-                                          style: IconType.price.copyWith(
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                        const SizedBox(height: IconSpace.sm),
-                                        QtyStepper(
-                                          qty: item.qty,
-                                          onChanged: (v) =>
-                                              vm.setQuantity(item.productId, v),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconActionButton(
-                                    Icons.delete_outline_rounded,
-                                    tooltip: 'Remove',
-                                    onTap: () => _removeWithUndo(context, item),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: IconSpace.xs),
-                        const ExchangeOfferCard(),
-                      ],
-                    ),
-            ),
-          ),
-        ],
+    // The parts of this screen listen to the cart separately: the number of
+    // items, which phones there are, each phone to its own quantity, the
+    // exchange, the price list and the bar. A new quantity does not draw the
+    // sky, the other phones or the exchange again.
+    return SkySheetPage(
+      title: (_, ink) => Selector<CartState, int>(
+        selector: (_, cart) => cart.count,
+        builder: (_, count, _) => SkyTitle(
+          'Your cart',
+          under: count == 0 ? null : '$count ${count == 1 ? 'item' : 'items'}',
+          ink: ink,
+        ),
       ),
-      bottomNavigationBar: Selector<CartState, (double, double, bool)>(
+      bar: Selector<CartState, (double, double, bool)>(
         selector: (_, c) => (c.netTotal, c.exchangeCredit, c.items.isEmpty),
         builder: (context, s, _) => s.$3
             ? const SizedBox.shrink()
-            : TotalBar(
+            : AmountBar(
                 label: s.$2 > 0 ? 'Net total' : 'Total',
                 amount: inr(s.$1),
+                amountStyle: AppCart.barTotal(context.text),
                 action: 'Checkout',
-                onPressed: () async {
-                  if (!await ensureLoggedIn(context) || !context.mounted) {
-                    return;
-                  }
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-                  );
-                },
+                actionWidth: AppCart.barButton,
+                onPressed: () => _checkout(context),
               ),
+      ),
+      child: Selector<CartState, List<CartItem>>(
+        selector: (_, cart) => [...cart.items],
+        builder: (context, items, _) => items.isEmpty
+            ? CartEmpty(onBrowse: () => Navigator.pop(context))
+            : _filled(context, items),
       ),
     );
   }
+
+  Widget _filled(BuildContext context, List<CartItem> items) => ListView(
+    padding: SkySheetPage.sides(
+      context,
+    ).copyWith(top: AppCart.pageTop, bottom: AppCart.pageFoot),
+    children: [
+      for (final item in items)
+        Padding(
+          key: ObjectKey(item),
+          padding: const EdgeInsets.only(bottom: AppCart.gap),
+          child: CartLine(
+            item: item,
+            onQuantity: (qty) =>
+                context.read<CartViewModel>().setQuantity(item.productId, qty),
+            onRemove: () => _removeWithUndo(context, item),
+          ),
+        ),
+      const CartExchange(),
+      const CartTotals(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppCart.taxesSide,
+          AppCart.gap,
+          AppCart.taxesSide,
+          0,
+        ),
+        child: Text(
+          'Taxes and delivery are calculated on the order.',
+          style: AppCart.small(context.text),
+        ),
+      ),
+    ],
+  );
 }

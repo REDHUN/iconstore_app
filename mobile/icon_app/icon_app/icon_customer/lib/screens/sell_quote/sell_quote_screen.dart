@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../common/widgets/common.dart';
-import '../../core/colors/app_colors.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
+import '../../theme/theme.dart';
 import '../login/login_screen.dart';
+import '../repair_landing/widgets/repair_step_page.dart';
 import '../sell_booking/sell_booking_screen.dart';
+import '../sell_start/widgets/sell_bar.dart';
+import 'quote_breakdown.dart';
 import 'widgets/sell_quote_summary_card.dart';
 
-class SellQuoteScreen extends StatelessWidget {
+class SellQuoteScreen extends StatefulWidget {
   final Map<String, dynamic> model;
   final Map<String, dynamic> variant;
   final Map<String, dynamic> quote;
   final List<int> optionIds;
+
+  /// What each answer meant, carried from the questionnaire so the breakdown
+  /// can say why the price moved rather than echoing the answers back.
+  final List<QuoteReason> reasons;
+
   final bool exchangeMode;
 
   const SellQuoteScreen({
@@ -21,90 +29,109 @@ class SellQuoteScreen extends StatelessWidget {
     required this.variant,
     required this.quote,
     required this.optionIds,
+    this.reasons = const [],
     this.exchangeMode = false,
   });
 
   @override
+  State<SellQuoteScreen> createState() => _SellQuoteScreenState();
+}
+
+class _SellQuoteScreenState extends State<SellQuoteScreen> {
+  /// Open to begin with: the reasons are the point of the screen, and a
+  /// seller surprised by the figure should not have to go looking for them.
+  bool _showWorking = true;
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final breakdown = QuoteBreakdown.of(
+      widget.quote,
+      baseLabel: 'Max price for ${widget.variant['name']}',
+      reasons: widget.reasons,
+    );
+    final price = breakdown.total;
+
+    // In exchange mode the credit is being spent on a phone already in the
+    // bag, so the bag is where the "after exchange" figure comes from.
+    final cart = context.watch<CartState>();
+    final buying = widget.exchangeMode && cart.items.isNotEmpty
+        ? cart.items.first
+        : null;
+
+    return RepairStepPage(
+      title: 'Your price',
+      step: 4,
+      steps: AppSell.steps,
+      label: 'Get paid',
+      bar: SellBar(
+        label: widget.exchangeMode
+            ? 'Apply ${inr(price)} exchange credit'
+            : 'Sell for ${inr(price)}',
+        onPressed: () => _confirm(context, price),
+        // A way back into the answers that does not look like a mistake has been
+        // made: the quote is only as good as what was said about the phone, and
+        // sellers do get a question wrong.
+        under: 'Recheck my answers',
+        onUnder: () => Navigator.maybePop(context),
+      ),
+      child: ListView(
+        padding: RepairStepPage.sides(context).copyWith(
+          top: AppSell.pageTop,
+          bottom: AppSell.pageFoot + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          const PageHeader(
-            'Your price',
-            eyebrow: 'Step 4 of 4',
-            back: true,
-            bottom: StepProgress(step: 4),
+          SellQuoteSummaryCard(
+            model: widget.model,
+            variant: widget.variant,
+            price: price,
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              children: [
-                SellQuoteSummaryCard(
-                  model: model,
-                  variant: variant,
-                  quote: quote,
-                ),
-                const SizedBox(height: 16),
-                const GroupLabel('How we got here'),
-                SellQuoteDeductionsCard(quote: quote),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceDeep,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Text(
-                    'The final price is confirmed after a quick check at pickup. Remove your iCloud / Google account before handing over the phone.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
+          if (buying != null) ...[
+            const SizedBox(height: AppSell.effectTop),
+            ExchangeEffectRow(
+              productName: buying.name,
+              productImage: buying.image,
+              productPrice: buying.price,
+              credit: price,
             ),
+          ],
+          const SizedBox(height: AppSpacing.s20),
+          SellQuoteHeading(
+            open: _showWorking,
+            onToggle: () => setState(() => _showWorking = !_showWorking),
           ),
+          if (_showWorking) ...[
+            const SizedBox(height: AppSpacing.s4),
+            SellQuoteDeductionsCard(breakdown: breakdown),
+          ],
+          const SizedBox(height: AppSell.notesTop),
+          const SellQuoteNotes(),
         ],
       ),
-      bottomNavigationBar: BottomAction(
-        child: FilledButton(
-          onPressed: () async {
-            final offered = ((quote['price'] as num?) ?? 0).toDouble();
-            if (exchangeMode) {
-              Navigator.pop(
-                context,
-                ExchangeSelection(
-                  variantId: variant['id'] as int,
-                  deviceName: '${model['display_name']} (${variant['name']})',
-                  optionIds: optionIds,
-                  quotedPrice: offered,
-                ),
-              );
-              return;
-            }
-            if (!await ensureLoggedIn(context) || !context.mounted) return;
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => SellBookingScreen(
-                  variant: variant,
-                  quote: quote,
-                  optionIds: optionIds,
-                ),
-              ),
-            );
-          },
-          child: Text(
-            exchangeMode
-                ? 'Apply ${inr((quote['price'] as num?) ?? 0)} exchange credit'
-                : 'Sell for ${inr((quote['price'] as num?) ?? 0)}',
-          ),
+    );
+  }
+
+  Future<void> _confirm(BuildContext context, num price) async {
+    if (widget.exchangeMode) {
+      Navigator.pop(
+        context,
+        ExchangeSelection(
+          variantId: widget.variant['id'] as int,
+          deviceName:
+              '${widget.model['display_name']} (${widget.variant['name']})',
+          optionIds: widget.optionIds,
+          quotedPrice: price.toDouble(),
+        ),
+      );
+      return;
+    }
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SellBookingScreen(
+          variant: widget.variant,
+          quote: widget.quote,
+          optionIds: widget.optionIds,
         ),
       ),
     );

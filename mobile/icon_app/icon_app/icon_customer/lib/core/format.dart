@@ -8,6 +8,17 @@ final _inr = NumberFormat.currency(
 
 String inr(num? value) => _inr.format(value ?? 0);
 
+/// [name] without [brand] at the start: "iPhone 16e", where the brand stands beside
+/// it already.
+String withoutBrand(String name, Object? brand) {
+  final start = '${brand ?? ''} ';
+  return start.trim().isNotEmpty &&
+          name.length > start.length &&
+          name.toLowerCase().startsWith(start.toLowerCase())
+      ? name.substring(start.length).trimLeft()
+      : name;
+}
+
 String niceDate(String? isoDate) {
   if (isoDate == null || isoDate.isEmpty) return '-';
   final d = DateTime.tryParse(isoDate);

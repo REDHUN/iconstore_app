@@ -4,20 +4,41 @@ import 'package:flutter/material.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/app_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../repositories/repair_repository.dart';
+import '../../theme/theme.dart';
+import '../../ui/components/app_pressable.dart';
+import '../../ui/components/fit_labels.dart';
 import '../repair_brand/repair_select_brand_screen.dart';
 import '../repair_issues/repair_issues_screen.dart';
+import '../repair_landing/widgets/repair_card.dart';
+import '../repair_landing/widgets/repair_chosen.dart';
 import '../repair_landing/widgets/repair_issue_visual.dart';
-import '../repair_landing/widgets/repair_step_progress.dart';
+import '../repair_landing/widgets/repair_phone_photo.dart';
+import '../repair_landing/widgets/repair_search.dart';
+import '../repair_landing/widgets/repair_step_page.dart';
 
-/// Step 1 screen displaying selected brand, series filter grid, and 3-column model grid.
+/// [models] in the order of [series]. Inside a series, and for a phone without
+/// one, which come last, the order the server gave them is kept.
+List<dynamic> repairModelsBySeries(List<dynamic> models, List<String> series) {
+  final groups = [for (final _ in series) <dynamic>[]];
+  final rest = <dynamic>[];
+  for (final model in models) {
+    final at = series.indexOf('${model['series'] ?? ''}');
+    (at < 0 ? rest : groups[at]).add(model);
+  }
+  return [for (final group in groups) ...group, ...rest];
+}
+
+/// The first step, once the brand is known: which phone it is.
 class RepairSelectModelScreen extends StatefulWidget {
   final Map<String, dynamic> brand;
   final List<dynamic> allBrands;
   final List<int> preselectedIssueIds;
   final Map<int, String> issueNames;
+
+  /// The services, for the picture of the one that was chosen.
+  final List<dynamic> issues;
   final String serviceMode;
   final String note;
   final int? storeId;
@@ -28,6 +49,7 @@ class RepairSelectModelScreen extends StatefulWidget {
     this.allBrands = const [],
     this.preselectedIssueIds = const [],
     this.issueNames = const {},
+    this.issues = const [],
     this.serviceMode = 'doorstep',
     this.note = '',
     this.storeId,
@@ -50,8 +72,11 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
   List<dynamic> _models = const [];
   bool _modelsLoading = true;
   Object? _modelsError;
-  bool _showSearch = false;
   Timer? _debounce;
+
+  /// Counts the questions, so that a slow answer cannot take the place of a
+  /// later one.
+  int _asked = 0;
 
   @override
   void initState() {
@@ -84,6 +109,8 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
   }
 
   Future<void> _loadModels() async {
+    _debounce?.cancel();
+    final asked = ++_asked;
     setState(() {
       _modelsLoading = true;
       _modelsError = null;
@@ -95,13 +122,13 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
         query: _searchCtrl.text.trim(),
         limit: 200,
       );
-      if (!mounted) return;
+      if (!mounted || asked != _asked) return;
       setState(() {
         _models = list;
         _modelsLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || asked != _asked) return;
       setState(() {
         _modelsError = e;
         _modelsLoading = false;
@@ -136,12 +163,23 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
           initialBrands: widget.allBrands,
           preselectedIssueIds: widget.preselectedIssueIds,
           issueNames: widget.issueNames,
+          issues: widget.issues,
           serviceMode: widget.serviceMode,
           note: widget.note,
           storeId: widget.storeId,
         ),
       ),
     );
+  }
+
+  /// The service whose picture is shown. Its icon follows from its name while the
+  /// services are not here.
+  Map<String, dynamic> get _shownIssue {
+    final id = widget.preselectedIssueIds.first;
+    for (final issue in widget.issues) {
+      if (issue['id'] == id) return Map<String, dynamic>.from(issue as Map);
+    }
+    return {'id': id, 'name': widget.issueNames[id]};
   }
 
   void _openModel(Map<String, dynamic> model) {
@@ -169,306 +207,293 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            'Select Model',
-            back: true,
-            actions: [
-              CircleIconButton(
-                _showSearch ? Icons.close : Icons.search_rounded,
-                tooltip: 'Search models',
-                onTap: () {
-                  setState(() {
-                    _showSearch = !_showSearch;
-                    if (!_showSearch && _searchCtrl.text.isNotEmpty) {
-                      _searchCtrl.clear();
-                      _loadModels();
-                    }
-                  });
-                },
+  Widget build(BuildContext context) => RepairStepPage(
+    title: 'Select Model',
+    step: 1,
+    label: 'Your Device',
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final sides = RepairStepPage.sides(context);
+        return CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.only(top: AppRepair.pagePadTop),
+              sliver: SliverToBoxAdapter(child: _head(context, sides)),
+            ),
+            SliverPadding(
+              padding: sides.copyWith(
+                top: AppRepair.modelsTop,
+                bottom:
+                    AppRepair.pageFoot + MediaQuery.paddingOf(context).bottom,
               ),
-            ],
-          ),
-          const RepairStepProgress(
-            step: 1,
-            totalSteps: 3,
-            label: 'Your Device',
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-              children: [
-                const Text(
-                  'Which phone needs a repair?',
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: AppColors.textPrimary,
-                  ),
+              sliver: _list(context, box.maxWidth - sides.horizontal),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+
+  /// Waits for the series too: the phones stand in their order.
+  bool get _waiting => _modelsLoading || _seriesLoading;
+
+  Widget _head(BuildContext context, EdgeInsets sides) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: sides,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'Which phone needs a repair?',
+                style: AppRepair.heading(context.text),
+              ),
+            ),
+            const SizedBox(height: AppRepair.headingGap),
+            RepairChosen(
+              service: switch (_serviceSummary) {
+                null => null,
+                final name => (
+                  issue: _shownIssue,
+                  name: name,
+                  onChange: () => Navigator.maybePop(context),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Pick the device that needs a repair.',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                RepairSelectionSummaryCard(
-                  serviceLabel: _serviceSummary,
-                  onChangeService: _serviceSummary == null
-                      ? null
-                      : () => Navigator.maybePop(context),
-                  brandLabel: '${_brand['name']}',
-                  onChangeBrand: _openChangeBrand,
-                ),
-                if (_showSearch) ...[
-                  const SizedBox(height: 14),
-                  SearchField(
-                    controller: _searchCtrl,
-                    hint: 'Search ${_brand['name']} models...',
-                    onSubmitted: (_) => _loadModels(),
-                    onChanged: (_) {
-                      _debounce?.cancel();
-                      _debounce = Timer(const Duration(milliseconds: 320), () {
-                        if (mounted) _loadModels();
-                      });
-                    },
-                  ),
-                ],
-                if (!_seriesLoading && _series.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Select Series',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      if (_selectedSeries != null)
-                        TextButton(
-                          onPressed: () => _selectSeries(null),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            foregroundColor: AppColors.primary,
-                          ),
-                          child: const Text(
-                            'All series',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    itemCount: _series.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 2.35,
-                        ),
-                    itemBuilder: (_, i) {
-                      final s = _series[i];
-                      final on = _selectedSeries == s;
-                      return Material(
-                        color: on ? AppColors.primary : AppColors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: on ? AppColors.primary : AppColors.border,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => _selectSeries(s),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Center(
-                              child: Text(
-                                s,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: on
-                                      ? AppColors.white
-                                      : AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Select Model',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    if (!_modelsLoading && _models.isNotEmpty)
-                      Text(
-                        '${_models.length} models',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (_modelsLoading)
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 0.72,
-                    children: [
-                      for (var i = 0; i < 6; i++)
-                        const Shimmer(
-                          child: ShimmerBox(
-                            radius: BorderRadius.all(Radius.circular(16)),
-                          ),
-                        ),
-                    ],
-                  )
-                else if (_modelsError != null)
-                  ErrorView(_modelsError!, onRetry: _loadModels)
-                else if (_models.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 28,
-                      horizontal: 20,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'No models found for this filter.',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                        const SizedBox(height: 10),
-                        OutlinedButton(
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            _selectedSeries = null;
-                            _loadModels();
-                          },
-                          child: const Text('Show all models'),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    itemCount: _models.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 0.72,
-                        ),
-                    itemBuilder: (_, i) {
-                      final m = Map<String, dynamic>.from(_models[i] as Map);
-                      return _ModelTileCard(
-                        model: m,
-                        onTap: () => _openModel(m),
-                      );
-                    },
-                  ),
-              ],
+              },
+              brand: _brand,
+              onChangeBrand: _openChangeBrand,
+            ),
+            const SizedBox(height: AppRepair.searchTop),
+            RepairSearch(
+              controller: _searchCtrl,
+              hint: 'Search ${_brand['name']} models...',
+              onSubmitted: _loadModels,
+              onChanged: (_) {
+                _debounce?.cancel();
+                _debounce = Timer(const Duration(milliseconds: 320), () {
+                  if (mounted) _loadModels();
+                });
+              },
+              onClear: () {
+                _searchCtrl.clear();
+                _loadModels();
+              },
+            ),
+          ],
+        ),
+      ),
+      if (!_seriesLoading && _series.isNotEmpty) ...[
+        const SizedBox(height: AppRepair.partTop),
+        Padding(
+          padding: sides,
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Select Series',
+              style: AppRepair.subheading(context.text),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModelTileCard extends StatelessWidget {
-  final Map<String, dynamic> model;
-  final VoidCallback onTap;
-
-  const _ModelTileCard({required this.model, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final img = model['image']?.toString();
-    return Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-          child: Column(
+        ),
+        const SizedBox(height: AppRepair.pillsTop),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          padding: sides,
+          child: Row(
+            spacing: AppRepair.pillGap,
             children: [
-              Expanded(
-                child: Center(
-                  child: (img != null && img.isNotEmpty)
-                      ? NetImage(img, height: 84)
-                      : const PhoneMock(height: 76),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${model['display_name'] ?? model['name']}',
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.25,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              _pill(null, 'All series'),
+              for (final series in _series) _pill(series, series),
             ],
           ),
         ),
+      ],
+      const SizedBox(height: AppRepair.partTop),
+      Padding(
+        padding: sides,
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Select Model',
+                  style: AppRepair.subheading(context.text),
+                ),
+              ),
+            ),
+            if (!_waiting && _models.isNotEmpty)
+              Text(
+                _models.length == 1 ? '1 model' : '${_models.length} models',
+                style: AppRepair.small(context.text),
+              ),
+          ],
+        ),
       ),
+    ],
+  );
+
+  Widget _pill(String? series, String name) => Builder(
+    builder: (context) => RepairPill(
+      label: name,
+      chosen: _selectedSeries == series,
+      onTap: () {
+        _selectSeries(series);
+        // One that is half off the screen comes to the middle.
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: AppMotion.of(context, AppMotion.standard),
+          curve: AppMotion.curve,
+        );
+      },
+    ),
+  );
+
+  Widget _list(BuildContext context, double width) {
+    if (!_waiting && _modelsError != null) {
+      return SliverToBoxAdapter(
+        child: ErrorView(_modelsError!, onRetry: _loadModels),
+      );
+    }
+    if (!_waiting && _models.isEmpty) {
+      return SliverToBoxAdapter(child: _nothing(context));
+    }
+
+    final models = _selectedSeries == null
+        ? repairModelsBySeries(_models, _series)
+        : _models;
+    final names = [for (final model in models) _nameOf(model)];
+    final style = AppRepair.modelName(context.text);
+    final scaler = MediaQuery.textScalerOf(context);
+    final columns = AppRepair.cards(
+      width,
+      scaler.scale(style.fontSize!) / style.fontSize!,
+    );
+    final room =
+        (width - AppRepair.gap * (columns - 1)) / columns -
+        AppRepair.modelSide * 2;
+    final words = fitLines(
+      context,
+      labels: names,
+      style: style,
+      room: room,
+      lines: 2,
+    );
+    final lines =
+        names.any(
+          (name) =>
+              linesOf(
+                context,
+                name,
+                style,
+                width: room,
+                max: 2,
+                scaler: words,
+              ) >
+              1,
+        )
+        ? 2
+        : 1;
+    return SliverGrid.builder(
+      itemCount: _waiting ? 6 : models.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: AppRepair.gap,
+        crossAxisSpacing: AppRepair.gap,
+        mainAxisExtent:
+            AppRepair.model +
+            (AppMarket.line(style, words) - AppRepair.modelLine) * lines,
+      ),
+      itemBuilder: (context, i) => _waiting
+          ? const Shimmer(child: ShimmerBox(radius: AppRepair.flowCardR))
+          : _ModelCard(
+              model: Map<String, dynamic>.from(models[i] as Map),
+              name: names[i],
+              words: words,
+              lines: lines,
+              onTap: _openModel,
+            ),
     );
   }
+
+  /// Without the brand, which has been chosen.
+  static String _nameOf(dynamic model) =>
+      '${model['name'] ?? model['display_name'] ?? ''}';
+
+  Widget _nothing(BuildContext context) => RepairCard(
+    radius: AppRepair.flowCardR,
+    padding: const EdgeInsets.symmetric(
+      vertical: AppSpacing.s24,
+      horizontal: AppSpacing.s20,
+    ),
+    child: Column(
+      children: [
+        Text(
+          'No models found for this filter.',
+          textAlign: TextAlign.center,
+          style: AppRepair.hint(context.text),
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        OutlinedButton(
+          onPressed: () {
+            _searchCtrl.clear();
+            _selectedSeries = null;
+            _loadModels();
+          },
+          child: const Text('Show all models'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ModelCard extends StatelessWidget {
+  final Map<String, dynamic> model;
+  final String name;
+  final TextScaler words;
+  final int lines;
+  final ValueChanged<Map<String, dynamic>> onTap;
+
+  const _ModelCard({
+    required this.model,
+    required this.name,
+    required this.words,
+    required this.lines,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    onTap: () => onTap(model),
+    semanticLabel: name,
+    child: RepairCard(
+      radius: AppRepair.flowCardR,
+      padding: EdgeInsets.fromLTRB(
+        AppRepair.modelSide,
+        AppRepair.modelTop(lines),
+        AppRepair.modelSide,
+        0,
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: AppRepair.modelPhoto,
+            child: RepairPhonePhoto(model['image']?.toString()),
+          ),
+          SizedBox(height: AppRepair.modelNameTop(lines)),
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: lines,
+            textScaler: words,
+            style: AppRepair.modelName(context.text),
+          ),
+        ],
+      ),
+    ),
+  );
 }

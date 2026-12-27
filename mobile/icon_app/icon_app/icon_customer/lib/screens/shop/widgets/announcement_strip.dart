@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/design/icon_merchandising.dart';
-import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 import '../models/home_layout_model.dart';
 
 /// Compact announcement banner strip configurable from Odoo.
@@ -34,7 +34,7 @@ class AnnouncementStripSection extends StatelessWidget {
     final d = IconDesign.of(context);
     final bg = iconHexColor(
       first?['bg_color'] ?? section.config.bgColor,
-      AppColors.primarySoft,
+      context.colors.surfaceSelected,
     );
     final fg = iconHexColor(
       first?['text_color'] ?? section.config.textColor,

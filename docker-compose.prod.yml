@@ -1,0 +1,32 @@
+# Production: HTTPS in front, worker processes, nothing else reachable.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Needs ODOO_DOMAIN in .env, pointing at this server, with ports 80 and 443 open.
+services:
+  odoo:
+    ports: !reset []
+    environment:
+      ODOO_WORKERS: ${ODOO_WORKERS:-4}
+      ICON_OTP_TEST_MODE: "0"
+    logging:
+      options:
+        max-size: "20m"
+        max-file: "10"
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - odoo
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ODOO_DOMAIN: ${ODOO_DOMAIN:?Set ODOO_DOMAIN in .env}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - icon_caddy_data:/data
+
+volumes:
+  icon_caddy_data:

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
 import '../../state/market_state.dart';
+import '../../theme/theme.dart';
 import 'common.dart';
 
 /// Selected area + radius returned by the location picker.
@@ -36,11 +36,13 @@ class LocationField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Material(
-          color: AppColors.white,
+          color: context.colors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-              color: invalid ? IconColors.danger : IconColors.border,
+              color: invalid
+                  ? context.colors.danger
+                  : context.colors.borderHairline,
               width: invalid ? 1.5 : 1,
             ),
           ),
@@ -58,17 +60,17 @@ class LocationField extends StatelessWidget {
                     Icons.place_outlined,
                     size: 20,
                     color: place == null
-                        ? IconColors.muted
-                        : IconColors.headerGreen,
+                        ? context.colors.textSecondary
+                        : context.colors.mainInk,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: place == null
-                        ? const Text(
+                        ? Text(
                             'Pick where the phone is',
                             style: TextStyle(
                               fontSize: 15,
-                              color: IconColors.muted,
+                              color: context.colors.textSecondary,
                             ),
                           )
                         : Column(
@@ -88,15 +90,18 @@ class LocationField extends StatelessWidget {
                                   place.label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11.5,
-                                    color: IconColors.muted,
+                                    color: context.colors.textSecondary,
                                   ),
                                 ),
                             ],
                           ),
                   ),
-                  const Icon(Icons.chevron_right, color: IconColors.muted),
+                  Icon(
+                    Icons.chevron_right,
+                    color: context.colors.textSecondary,
+                  ),
                 ],
               ),
             ),
@@ -107,7 +112,7 @@ class LocationField extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 6, 0, 0),
             child: Text(
               errorText!,
-              style: const TextStyle(fontSize: 12, color: IconColors.danger),
+              style: TextStyle(fontSize: 12, color: context.colors.danger),
             ),
           ),
       ],

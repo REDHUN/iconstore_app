@@ -1,7 +1,12 @@
+import logging
 from datetime import timedelta
 
+from psycopg2 import OperationalError
+
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 PICKUP_SLOTS = [
     ('09_12', '09:00 AM - 12:00 PM'),
@@ -141,8 +146,60 @@ class IconBuybackOrder(models.Model):
             self.zip = partner.zip
             self.state_id = partner.state_id
 
+    # ------------------------------------------------------------------
+    # What may be edited by hand
+    # ------------------------------------------------------------------
+    # The buttons carry the checks: an inspection before a purchase, a purchase
+    # before a payout. They are worth nothing if the status or the price can be
+    # written directly, which any staff account can attempt over RPC or by
+    # dragging a kanban card. The workflow methods below write these through
+    # sudo(), which a client cannot ask for. The technical administrator keeps
+    # a way to correct data.
+
+    def _icon_protected_fields(self):
+        return {'state', 'quoted_price', 'paid_date', 'purchase_id', 'name'}
+
+    def _icon_may_correct_data(self):
+        return self.env.su or self.env.user.has_group('base.group_system')
+
+    def _icon_check_manual_write(self, vals):
+        if self._icon_may_correct_data():
+            return
+        if self._icon_protected_fields() & set(vals):
+            raise AccessError(_('The status and the agreed amounts of a sell request change through its buttons only.'))
+        if 'final_price' in vals:
+            if not self.env.user.has_group('icon_base.group_icon_manager'):
+                raise AccessError(_('Only a store manager can change the final price.'))
+            if any(order.state != 'inspected' for order in self):
+                raise UserError(_('The final price can only be changed between the inspection and the purchase.'))
+            if vals['final_price'] < 0:
+                raise UserError(_('The final price must be positive.'))
+        device = {'variant_id', 'partner_id', 'imei', 'option_ids', 'inspection_option_ids', 'company_id'}
+        if device & set(vals) and any(order.state in ('purchased', 'paid') for order in self):
+            raise UserError(_('The device was already bought: the customer, the device and its condition are final.'))
+        if 'inspection_option_ids' in vals and any(order.state == 'inspected' for order in self):
+            raise UserError(_('The inspection is already confirmed.'))
+        payout = {'payout_method', 'payout_reference', 'upi_id', 'bank_account_holder', 'bank_account_number',
+                  'bank_ifsc'}
+        if payout & set(vals) and any(order.state == 'paid' for order in self):
+            raise UserError(_('The payout details of a paid request are final.'))
+
+    def write(self, vals):
+        self._icon_check_manual_write(vals)
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_processed(self):
+        if any(order.state not in ('new', 'cancel') or order.purchase_id for order in self):
+            raise UserError(_('A sell request that was inspected, bought or paid is part of the books. Cancel it instead.'))
+
     @api.model_create_multi
     def create(self, vals_list):
+        if not self._icon_may_correct_data():
+            amounts = (self._icon_protected_fields() | {'final_price'}) - {'name', 'state'}
+            for vals in vals_list:
+                if vals.get('state', 'new') != 'new' or any(vals.get(name) for name in amounts):
+                    raise AccessError(_('A new sell request starts as requested, at the quoted price.'))
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('icon.buyback.order') or _('New')
@@ -173,7 +230,7 @@ class IconBuybackOrder(models.Model):
                 continue
             if order.service_mode == 'pickup' and not order.pickup_date:
                 raise UserError(_('Set a pickup date before scheduling %s.', order.name))
-            order.state = 'scheduled'
+            order.sudo().state = 'scheduled'
             if order.agent_id:
                 order.activity_schedule(
                     'mail.mail_activity_data_todo', date_deadline=order.pickup_date,
@@ -193,8 +250,7 @@ class IconBuybackOrder(models.Model):
                 raise UserError(_('Enter the IMEI / serial number found on the device.'))
             if not order.inspection_option_ids:
                 order.inspection_option_ids = order.option_ids
-            order.final_price = order.inspection_price
-            order.state = 'inspected'
+            order.sudo().write({'final_price': order.inspection_price, 'state': 'inspected'})
             if order.final_price < order.quoted_price:
                 order.message_post(body=_(
                     'Inspection price %(new)s is lower than the quoted price %(old)s.',
@@ -206,8 +262,11 @@ class IconBuybackOrder(models.Model):
                 raise UserError(_('Inspect the device before buying it.'))
             if order.final_price <= 0:
                 raise UserError(_('The final price must be positive.'))
+            order.check_access('write')
             product = order.model_id._get_buyback_product()
-            po = self.env['purchase.order'].create({
+            # Buying the device is the agent's job; running the Purchase
+            # application is not. The order is written for them.
+            po = self.env['purchase.order'].sudo().create({
                 'partner_id': order.partner_id.id,
                 'origin': order.name,
                 'partner_ref': order.imei,
@@ -221,19 +280,20 @@ class IconBuybackOrder(models.Model):
                 })],
             })
             po.button_confirm()
-            order._assign_imei_to_receipt(po)
-            order.write({'purchase_id': po.id, 'state': 'purchased'})
+            order.sudo()._assign_imei_to_receipt(po)
+            order.sudo().write({'purchase_id': po.id, 'state': 'purchased'})
 
     def _assign_imei_to_receipt(self, po):
         """Pre-fill the serial number (IMEI) on the incoming receipt."""
         self.ensure_one()
+        imei = self.imei.replace(' ', '')
         for move in po.picking_ids.move_ids.filtered(lambda m: m.product_id.tracking == 'serial'):
             lot = self.env['stock.lot'].search([
-                ('name', '=', self.imei), ('product_id', '=', move.product_id.id),
+                ('name', '=', imei), ('product_id', '=', move.product_id.id),
                 ('company_id', 'in', (False, self.company_id.id))], limit=1)
             if not lot:
                 lot = self.env['stock.lot'].create({
-                    'name': self.imei, 'product_id': move.product_id.id, 'company_id': self.company_id.id})
+                    'name': imei, 'product_id': move.product_id.id, 'company_id': self.company_id.id})
             if move.move_line_ids:
                 move.move_line_ids[:1].write({'lot_id': lot.id, 'quantity': 1})
             else:
@@ -249,20 +309,84 @@ class IconBuybackOrder(models.Model):
                 raise UserError(_('Collect the device (create the purchase) before paying.'))
             if order.payout_method in ('upi', 'bank') and not order.payout_reference:
                 raise UserError(_('Enter the UPI / bank transaction reference.'))
-            order.write({'state': 'paid', 'paid_date': fields.Datetime.now()})
+            order.check_access('write')
+            order.sudo().write({'state': 'paid', 'paid_date': fields.Datetime.now()})
             order.message_post(body=_('Paid %(amount)s via %(method)s.', amount=order._fmt(order.final_price),
                                       method=dict(order._fields['payout_method'].selection)[order.payout_method]))
+            order.sudo()._icon_book_payout()
+
+    def _icon_book_payout(self):
+        """Post the vendor bill of the device and the payment that settles it.
+
+        The customer has the money by now, so a missing journal or a locked
+        period is reported on the request instead of refusing the payout. An
+        exchange is left to the accountant: no money moved, the credit is on
+        the customer's own invoice.
+        """
+        self.ensure_one()
+        if self.payout_method not in ('upi', 'bank', 'cash') or not self.purchase_id:
+            return
+        today = fields.Date.context_today(self)
+        line = self.purchase_id.order_line[:1]
+        reference = ' '.join(filter(None, [self.name, self.payout_reference]))
+        env = self.with_company(self.company_id).env
+        try:
+            with self.env.cr.savepoint():
+                bill = env['account.move'].create({
+                    'move_type': 'in_invoice',
+                    'partner_id': self.partner_id.id,
+                    'company_id': self.company_id.id,
+                    'currency_id': self.currency_id.id,
+                    'invoice_date': today,
+                    'ref': reference,
+                    'invoice_origin': self.purchase_id.name,
+                    'invoice_line_ids': [(0, 0, {
+                        'product_id': line.product_id.id, 'name': line.name, 'quantity': 1,
+                        'price_unit': self.final_price, 'tax_ids': [(5, 0, 0)], 'purchase_line_id': line.id,
+                    })],
+                })
+                bill.action_post()
+                journal = env['account.journal'].search([
+                    ('type', '=', 'cash' if self.payout_method == 'cash' else 'bank'),
+                    ('company_id', '=', self.company_id.id)], limit=1)
+                if not journal:
+                    raise UserError(_('There is no cash or bank journal to pay from.'))
+                env['account.payment.register'].with_context(
+                    active_model='account.move', active_ids=bill.ids,
+                ).create({
+                    'journal_id': journal.id, 'payment_date': today, 'communication': reference,
+                })._create_payments()
+        except OperationalError:
+            raise
+        except Exception as exc:
+            _logger.exception('The payout of %s could not be booked', self.name)
+            self.message_post(body=_(
+                'The customer was paid, but the vendor bill could not be booked (%s). Please book it by hand.', exc))
+        else:
+            self.message_post(body=_('Booked as vendor bill %(bill)s, paid from %(journal)s.',
+                                     bill=bill.name, journal=journal.name))
 
     def action_cancel(self):
         for order in self:
             if order.state == 'paid':
                 raise UserError(_('A paid request cannot be cancelled.'))
-            if order.purchase_id and order.purchase_id.state != 'cancel':
-                order.purchase_id.button_cancel()
-        self.state = 'cancel'
+            purchase = order.sudo().purchase_id
+            if sum(purchase.order_line.mapped('qty_received')) > 0:
+                raise UserError(_(
+                    'The device of %s is already in stock. Return its receipt first, then cancel the request.', order.name))
+            if purchase and purchase.state != 'cancel':
+                purchase.button_cancel()
+        self.check_access('write')
+        self.sudo().state = 'cancel'
 
     def action_reset(self):
-        self.filtered(lambda o: o.state == 'cancel').write({'state': 'new', 'purchase_id': False})
+        cancelled = self.filtered(lambda o: o.state == 'cancel')
+        cancelled.check_access('write')
+        # Whatever the previous visit found does not hold for the next one.
+        cancelled.sudo().write({
+            'state': 'new', 'purchase_id': False, 'final_price': 0.0, 'imei': False,
+            'inspection_option_ids': [(5, 0, 0)], 'payout_reference': False,
+        })
 
     def action_view_purchase(self):
         self.ensure_one()

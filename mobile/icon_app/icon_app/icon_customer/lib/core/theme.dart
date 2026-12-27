@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'colors/app_colors.dart';
+import 'colors/legacy_colors.dart';
 import 'design.dart';
 
-export 'colors/app_colors.dart';
+export 'colors/legacy_colors.dart';
 export 'design.dart';
 
 /// Legacy token names, now pointing at the one design system in `design.dart`.
@@ -25,7 +25,7 @@ class IconColors {
   static const ink = IconPalette.textPrimary;
 
   /// A dark green panel, for avatars and image wells on a dark header.
-  static const inkSoft = AppColors.primarySoftDark;
+  static const inkSoft = LegacyColors.primarySoftDark;
 
   static const lime = IconPalette.accent;
 
@@ -33,7 +33,7 @@ class IconColors {
   /// The neutral panel behind a product photo. Page grounds are pure white and
   /// come from `scaffoldBackgroundColor`, not from here.
   static const surface = IconPalette.imageBackground;
-  static const surfaceDeep = AppColors.surfaceDeep;
+  static const surfaceDeep = LegacyColors.surfaceDeep;
 
   // ── Lines ──────────────────────────────────────────────────────────────────
   static const border = IconPalette.border;
@@ -45,7 +45,7 @@ class IconColors {
   static const muted = IconPalette.textSecondary;
 
   /// Secondary text sitting on the dark green brand surface.
-  static const mutedOnDark = AppColors.mutedOnDark;
+  static const mutedOnDark = LegacyColors.mutedOnDark;
 
   // ── Status ─────────────────────────────────────────────────────────────────
   static const success = IconPalette.success;
@@ -89,10 +89,10 @@ class IconBrand {
   static const background = IconPalette.background;
   static const text = IconPalette.textPrimary;
   static const border = IconPalette.border;
-  static const white = IconPalette.background;
+  static const white = LegacyColors.white;
 
   /// Supporting tones the illustrations use, exposed so UI can echo them.
-  static const midGreen = AppColors.midGreen;
+  static const midGreen = LegacyColors.midGreen;
 
   /// Was a warm orange. Folded into the green system: the illustrations that
   /// used it now carry a mid green, so nothing in the app is orange.
@@ -178,12 +178,12 @@ ThemeData buildTheme() {
     surfaceContainer: IconPalette.background,
     surfaceContainerHigh: IconPalette.background,
     surfaceContainerHighest: IconPalette.background,
-    surfaceTint: AppColors.transparent,
+    surfaceTint: LegacyColors.transparent,
     onSurfaceVariant: IconPalette.textSecondary,
     outline: IconPalette.border,
     outlineVariant: IconPalette.divider,
     error: IconPalette.error,
-    onError: AppColors.white,
+    onError: LegacyColors.white,
     errorContainer: IconPalette.errorSoft,
     onErrorContainer: IconPalette.error,
   );
@@ -213,7 +213,7 @@ ThemeData buildTheme() {
     ),
     primaryTextTheme: _textTheme(
       base.primaryTextTheme,
-      AppColors.white,
+      LegacyColors.white,
       IconPalette.accent,
     ),
     appBarTheme: const AppBarTheme(
@@ -222,8 +222,8 @@ ThemeData buildTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      surfaceTintColor: AppColors.transparent,
-      shadowColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
+      shadowColor: LegacyColors.transparent,
       iconTheme: IconThemeData(color: IconPalette.primary, size: IconSize.icon),
       actionsIconTheme: IconThemeData(
         color: IconPalette.primary,
@@ -239,8 +239,8 @@ ThemeData buildTheme() {
     ),
     cardTheme: CardThemeData(
       color: IconPalette.card,
-      surfaceTintColor: AppColors.transparent,
-      shadowColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
+      shadowColor: LegacyColors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -326,14 +326,14 @@ ThemeData buildTheme() {
       backgroundColor: IconPalette.card,
       selectedColor: IconPalette.primary,
       secondarySelectedColor: IconPalette.primary,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
       checkmarkColor: IconPalette.accent,
       side: const BorderSide(color: IconPalette.border),
       shape: const StadiumBorder(),
       elevation: 0,
       pressElevation: 0,
       labelStyle: IconType.label.copyWith(color: IconPalette.textPrimary),
-      secondaryLabelStyle: IconType.label.copyWith(color: AppColors.white),
+      secondaryLabelStyle: IconType.label.copyWith(color: LegacyColors.white),
       padding: const EdgeInsets.symmetric(
         horizontal: IconSpace.sm,
         vertical: IconSpace.sm,
@@ -348,7 +348,7 @@ ThemeData buildTheme() {
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
-              ? AppColors.white
+              ? LegacyColors.white
               : IconPalette.primary,
         ),
         iconColor: WidgetStateProperty.resolveWith(
@@ -389,7 +389,7 @@ ThemeData buildTheme() {
       thumbColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
             ? IconPalette.accent
-            : AppColors.white,
+            : LegacyColors.white,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
@@ -410,7 +410,7 @@ ThemeData buildTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: IconPalette.primary,
-      contentTextStyle: IconType.body.copyWith(color: AppColors.white),
+      contentTextStyle: IconType.body.copyWith(color: LegacyColors.white),
       actionTextColor: IconPalette.accent,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(
@@ -419,7 +419,7 @@ ThemeData buildTheme() {
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: IconPalette.card,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
       elevation: 0,
       shape: _rSheet,
       titleTextStyle: IconType.title.copyWith(fontSize: 17),
@@ -427,7 +427,7 @@ ThemeData buildTheme() {
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: IconPalette.card,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
       elevation: 0,
       modalElevation: 0,
       shape: RoundedRectangleBorder(
@@ -438,16 +438,16 @@ ThemeData buildTheme() {
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: IconPalette.card,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
       elevation: 2,
-      shadowColor: AppColors.shadowSubtle,
+      shadowColor: LegacyColors.shadowSubtle,
       shape: _rField,
       textStyle: IconType.body,
     ),
     menuTheme: const MenuThemeData(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(IconPalette.card),
-        surfaceTintColor: WidgetStatePropertyAll(AppColors.transparent),
+        surfaceTintColor: WidgetStatePropertyAll(LegacyColors.transparent),
       ),
     ),
     tooltipTheme: TooltipThemeData(
@@ -455,11 +455,11 @@ ThemeData buildTheme() {
         color: IconPalette.primary,
         borderRadius: BorderRadius.circular(IconRadius.sm),
       ),
-      textStyle: IconType.caption.copyWith(color: AppColors.white),
+      textStyle: IconType.caption.copyWith(color: LegacyColors.white),
     ),
     listTileTheme: const ListTileThemeData(
       iconColor: IconPalette.primary,
-      tileColor: AppColors.transparent,
+      tileColor: LegacyColors.transparent,
       textColor: IconPalette.textPrimary,
     ),
     tabBarTheme: TabBarThemeData(
@@ -481,9 +481,9 @@ ThemeData buildTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: IconPalette.card,
-      surfaceTintColor: AppColors.transparent,
-      shadowColor: AppColors.transparent,
-      indicatorColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
+      shadowColor: LegacyColors.transparent,
+      indicatorColor: LegacyColors.transparent,
       elevation: 0,
       height: 62,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -525,7 +525,7 @@ ThemeData buildDarkTheme() {
     onSecondary: IconPalette.primary,
     surface: IconPalette.darkCard,
     onSurface: IconPalette.darkTextPrimary,
-    surfaceTint: AppColors.transparent,
+    surfaceTint: LegacyColors.transparent,
     onSurfaceVariant: IconPalette.darkTextSecondary,
     outline: IconPalette.darkBorder,
     outlineVariant: IconPalette.darkBorder,
@@ -555,11 +555,11 @@ ThemeData buildDarkTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
     ),
     cardTheme: CardThemeData(
       color: IconPalette.darkCard,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -621,19 +621,19 @@ ThemeData buildDarkTheme() {
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: IconPalette.darkCard,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
       shape: _rSheet,
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: IconPalette.darkCard,
-      surfaceTintColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
       elevation: 0,
     ),
     cardColor: IconPalette.darkCard,
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: IconPalette.darkCard,
-      surfaceTintColor: AppColors.transparent,
-      indicatorColor: AppColors.transparent,
+      surfaceTintColor: LegacyColors.transparent,
+      indicatorColor: LegacyColors.transparent,
       elevation: 0,
       height: 62,
       iconTheme: WidgetStateProperty.resolveWith(

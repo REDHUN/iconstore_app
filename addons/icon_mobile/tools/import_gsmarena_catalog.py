@@ -26,6 +26,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from _webp import to_webp
+
 TOOLS_DIR = Path(__file__).resolve().parent
 HTML_PATH = TOOLS_DIR / "icon_phone_catalogue.html"
 JSON_PATH = TOOLS_DIR / "gsmarena_catalog.json"
@@ -325,8 +327,12 @@ def load_into_odoo(
     json_path: Path = JSON_PATH,
     images_dir: Path = IMAGES_DIR,
     commit_every: int = 100,
+    webp: bool = False,
 ) -> dict:
-    """Upsert all brands, device models, and local images into Odoo via ORM."""
+    """Upsert all brands, device models, and local images into Odoo via ORM.
+
+    ``webp`` saves the pictures as WebP. The files in ``images_dir`` stay as they are.
+    """
     if not json_path.exists():
         catalog = parse_html_catalogue(HTML_PATH, json_path)
     else:
@@ -386,7 +392,8 @@ def load_into_odoo(
 
         img_b64 = None
         if img_path and img_path.exists() and img_path.stat().st_size >= 400:
-            img_b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+            data = img_path.read_bytes()
+            img_b64 = base64.b64encode(to_webp(data) if webp else data).decode("ascii")
         else:
             missing_image_files += 1
 
@@ -420,10 +427,10 @@ def load_into_odoo(
                 dm.write(vals)
                 updated_meta += 1
         else:
-            network = "5G"
+            # Only what the name itself says. The catalogue has no network column,
+            # and a guess would be shown to shoppers as a fact.
             lower_m = model_name.lower()
-            if "4g" in lower_m and "5g" not in lower_m:
-                network = "4G"
+            network = "5G" if "5g" in lower_m else "4G" if "4g" in lower_m else False
             create_vals = {
                 "name": model_name,
                 "brand_id": brand_rec.id,

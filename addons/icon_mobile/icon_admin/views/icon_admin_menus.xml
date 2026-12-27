@@ -94,11 +94,6 @@
               parent="menu_icon_admin_store"
               action="action_icon_admin_new_phone"
               sequence="12"/>
-    <menuitem id="menu_icon_admin_used_phone"
-              name="Second-hand Phones"
-              parent="menu_icon_admin_store"
-              action="action_icon_admin_used_phone"
-              sequence="14"/>
     <menuitem id="menu_icon_admin_refurbished_phone"
               name="Refurbished Phones"
               parent="menu_icon_admin_store"
@@ -161,11 +156,18 @@
               parent="menu_icon_admin_inventory"
               action="action_icon_admin_available_stock"
               sequence="20"/>
+    <!-- For every member of the shop team: it is the list of what to restock. -->
+    <menuitem id="menu_icon_admin_stock_alert"
+              name="Customers Waiting"
+              parent="menu_icon_admin_inventory"
+              action="icon_mobile_api.action_icon_stock_alert"
+              sequence="25"/>
     <menuitem id="menu_icon_admin_stock_move"
               name="Stock Movements"
               parent="menu_icon_admin_inventory"
               action="action_icon_admin_stock_move"
-              sequence="30"/>
+              sequence="30"
+              groups="icon_base.group_icon_manager"/>
     <menuitem id="menu_icon_admin_warehouse"
               name="Warehouses"
               parent="menu_icon_admin_inventory"

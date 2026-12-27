@@ -102,7 +102,7 @@
         <field name="code">condition_grid</field>
         <field name="name">Shop by Condition Grid</field>
         <field name="sequence">115</field>
-        <field name="description">Brand New, iCON Renewed and Pre-Owned tiles. Built from the phone type on each product, so there is nothing to fill in: each tile opens that condition's phones.</field>
+        <field name="description">Brand New and iCON Renewed tiles. Built from the phone type on each product, so there is nothing to fill in: each tile opens that condition's phones.</field>
         <field name="default_values">{"aspect_ratio": 1.1, "column_count": 3, "show_header": true, "show_view_all": false}</field>
     </record>
 
@@ -122,18 +122,11 @@
         <field name="default_values">{"bg_color": "#0D3225", "card_style": "discount", "product_limit": 10, "text_color": "#FFFFFF"}</field>
     </record>
 
-    <record id="section_type_recently_viewed" model="icon.home.section.type">
-        <field name="code">recently_viewed</field>
-        <field name="name">Recently Viewed Products</field>
-        <field name="sequence">140</field>
-        <field name="description">Filled in on the phone from what this shopper has looked at. Empty for a new shopper, and empty in the studio preview -- that is expected.</field>
-    </record>
-
     <record id="section_type_recommended_products" model="icon.home.section.type">
         <field name="code">recommended_products</field>
         <field name="name">Recommended Products</field>
         <field name="sequence">150</field>
-        <field name="description">Chosen on the phone for this shopper. Like Recently Viewed, it has nothing to show in the preview.</field>
+        <field name="description">Chosen on the phone for this shopper, so it has nothing to show in the preview.</field>
     </record>
 
     <record id="section_type_trust_benefits" model="icon.home.section.type">
@@ -176,20 +169,28 @@
         <field name="default_values">{"product_limit": 3, "editorial_label": "CUSTOMER FAVOURITE", "bg_color": "#EDF3F0", "text_color": "#121714", "show_view_all": true}</field>
     </record>
 
-    <record id="section_type_compact_recently_viewed" model="icon.home.section.type">
-        <field name="code">compact_recently_viewed</field>
-        <field name="name">Compact Recently Viewed Carousel</field>
-        <field name="sequence">145</field>
-        <field name="description">Compact horizontal cards of phones the shopper recently viewed. Hidden when empty.</field>
-        <field name="default_values">{"card_size": "compact", "product_limit": 8, "show_view_all": false}</field>
-    </record>
-
     <record id="section_type_trust_indicators" model="icon.home.section.type">
         <field name="code">trust_indicators</field>
         <field name="name">Trust Indicators Row</field>
         <field name="sequence">165</field>
         <field name="description">Compact trust bar showing verified warranty, quality checks, replacement, and delivery policies.</field>
         <field name="default_values">{"show_header": false, "bg_color": "#F5F6F5", "text_color": "#121714"}</field>
+    </record>
+
+    <record id="section_type_quality_checks" model="icon.home.section.type">
+        <field name="code">quality_checks</field>
+        <field name="name">Quality Checks</field>
+        <field name="sequence">166</field>
+        <field name="description">One phone picture with a point on it for each thing you check. Two to six items: the title is the tab, the smaller line is the sentence. The points go in "points", under Advanced.</field>
+        <field name="default_values">{"bg_color": "#17294D", "bg_color_end": "#0B1430", "show_header": true, "show_view_all": false, "text_color": "#FFFFFF"}</field>
+    </record>
+
+    <record id="section_type_service_links" model="icon.home.section.type">
+        <field name="code">service_links</field>
+        <field name="name">Service Links</field>
+        <field name="sequence">167</field>
+        <field name="description">The other things iCON does: sell, repair, marketplace. The first item is a large card with a picture and a button; the rest are small tiles with an icon.</field>
+        <field name="default_values">{"show_header": true, "show_view_all": false}</field>
     </record>
 
 </odoo>

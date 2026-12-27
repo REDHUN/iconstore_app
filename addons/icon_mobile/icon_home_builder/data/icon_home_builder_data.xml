@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
+    <!--
+        forcecreate="0" on everything here but the two layouts: it is something to
+        start with, and staff delete what they do not want. Without it Odoo adds a
+        deleted section to the page again each time the module is updated.
+    -->
 
     <!-- ══ Initial Dynamic Product Collections ═══════════════════════════ -->
 
-    <record id="col_deals_of_day" model="icon.product.collection">
+    <record id="col_deals_of_day" model="icon.product.collection" forcecreate="0">
         <field name="name">Deals of the Day</field>
         <field name="code">deals_of_day</field>
         <field name="subtitle">Highest savings across tested phones</field>
@@ -14,7 +19,7 @@
         <field name="sequence">10</field>
     </record>
 
-    <record id="col_flash_sale" model="icon.product.collection">
+    <record id="col_flash_sale" model="icon.product.collection" forcecreate="0">
         <field name="name">Flash Sale</field>
         <field name="code">flash_sale</field>
         <field name="subtitle">Limited-time price drops</field>
@@ -25,7 +30,7 @@
         <field name="sequence">20</field>
     </record>
 
-    <record id="col_top_selling" model="icon.product.collection">
+    <record id="col_top_selling" model="icon.product.collection" forcecreate="0">
         <field name="name">Top Selling Devices</field>
         <field name="code">top_selling</field>
         <field name="subtitle">Most ordered on iCON Store</field>
@@ -36,7 +41,7 @@
         <field name="sequence">30</field>
     </record>
 
-    <record id="col_best_iphones" model="icon.product.collection">
+    <record id="col_best_iphones" model="icon.product.collection" forcecreate="0">
         <field name="name">Best Selling iPhones</field>
         <field name="code">best_iphones</field>
         <field name="subtitle">Certified Apple devices with warranty</field>
@@ -48,7 +53,7 @@
         <field name="sequence">40</field>
     </record>
 
-    <record id="col_best_android" model="icon.product.collection">
+    <record id="col_best_android" model="icon.product.collection" forcecreate="0">
         <field name="name">Best Selling Android Phones</field>
         <field name="code">best_android</field>
         <field name="subtitle">Galaxy, OnePlus, Pixel &amp; Xiaomi</field>
@@ -60,7 +65,7 @@
         <field name="sequence">50</field>
     </record>
 
-    <record id="col_refurbished_devices" model="icon.product.collection">
+    <record id="col_refurbished_devices" model="icon.product.collection" forcecreate="0">
         <field name="name">Refurbished Devices</field>
         <field name="code">refurbished_devices</field>
         <field name="subtitle">50+ point quality tested</field>
@@ -72,7 +77,7 @@
         <field name="sequence">60</field>
     </record>
 
-    <record id="col_new_arrivals" model="icon.product.collection">
+    <record id="col_new_arrivals" model="icon.product.collection" forcecreate="0">
         <field name="name">New Arrivals</field>
         <field name="code">new_arrivals</field>
         <field name="subtitle">Freshly added to iCON Store</field>
@@ -85,7 +90,7 @@
 
     <!-- ══ Initial Promotional Campaign ══════════════════════════════════ -->
 
-    <record id="campaign_flash_sale" model="icon.home.campaign">
+    <record id="campaign_flash_sale" model="icon.home.campaign" forcecreate="0">
         <field name="name">iCON Mega Phone Drop</field>
         <field name="code">mega_phone_drop</field>
         <field name="badge_text">FLASH SALE</field>
@@ -111,7 +116,7 @@
     </record>
 
     <!-- 1. Announcement Strip -->
-    <record id="sec_announcement" model="icon.home.section">
+    <record id="sec_announcement" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Top Announcement</field>
         <field name="section_type">announcement_strip</field>
@@ -127,7 +132,7 @@
     </record>
 
     <!-- 2. Main Hero Banner Carousel -->
-    <record id="sec_hero_banners" model="icon.home.section">
+    <record id="sec_hero_banners" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Main Promotional Banners</field>
         <field name="section_type">banner_carousel</field>
@@ -140,7 +145,7 @@
     </record>
 
     <!-- 3. Deals of the Day -->
-    <record id="sec_deals_of_day" model="icon.home.section">
+    <record id="sec_deals_of_day" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Deals of the Day</field>
         <field name="section_type">product_carousel</field>
@@ -157,7 +162,7 @@
     </record>
 
     <!-- 4. Shop by Category (Mixed Grid: 2 large tiles + 3 smaller pastel tiles) -->
-    <record id="sec_mixed_categories" model="icon.home.section">
+    <record id="sec_mixed_categories" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Shop by Category</field>
         <field name="section_type">mixed_category_grid</field>
@@ -169,7 +174,7 @@
         <field name="config_json">{"row_pattern": [2, 3]}</field>
     </record>
 
-    <record id="item_cat_iphone" model="icon.home.section.item">
+    <record id="item_cat_iphone" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_mixed_categories"/>
         <field name="sequence">10</field>
         <field name="title">Apple iPhones</field>
@@ -181,7 +186,7 @@
         <field name="action_type">category</field>
         <field name="action_category_id" ref="icon_mobile_api.store_category_apple"/>
     </record>
-    <record id="item_cat_samsung" model="icon.home.section.item">
+    <record id="item_cat_samsung" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_mixed_categories"/>
         <field name="sequence">20</field>
         <field name="title">Samsung Galaxy</field>
@@ -193,7 +198,7 @@
         <field name="action_type">category</field>
         <field name="action_category_id" ref="icon_mobile_api.store_category_samsung"/>
     </record>
-    <record id="item_cat_oneplus" model="icon.home.section.item">
+    <record id="item_cat_oneplus" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_mixed_categories"/>
         <field name="sequence">30</field>
         <field name="title">OnePlus</field>
@@ -204,7 +209,7 @@
         <field name="action_type">category</field>
         <field name="action_category_id" ref="icon_mobile_api.store_category_oneplus"/>
     </record>
-    <record id="item_cat_budget" model="icon.home.section.item">
+    <record id="item_cat_budget" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_mixed_categories"/>
         <field name="sequence">40</field>
         <field name="title">Under ₹15K</field>
@@ -215,7 +220,7 @@
         <field name="action_type">category</field>
         <field name="action_category_id" ref="icon_mobile_api.store_category_budget"/>
     </record>
-    <record id="item_cat_flagship" model="icon.home.section.item">
+    <record id="item_cat_flagship" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_mixed_categories"/>
         <field name="sequence">50</field>
         <field name="title">Flagships</field>
@@ -228,7 +233,7 @@
     </record>
 
     <!-- 5. Countdown Flash Sale -->
-    <record id="sec_countdown_flash" model="icon.home.section">
+    <record id="sec_countdown_flash" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Flash Sale Countdown</field>
         <field name="section_type">countdown_sale</field>
@@ -247,7 +252,7 @@
     </record>
 
     <!-- 6. Top Selling Devices -->
-    <record id="sec_top_selling" model="icon.home.section">
+    <record id="sec_top_selling" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Top Selling Devices</field>
         <field name="section_type">product_carousel</field>
@@ -263,7 +268,7 @@
     </record>
 
     <!-- 7. Large Promotional Banner (Structured Flutter widget) -->
-    <record id="sec_large_promo" model="icon.home.section">
+    <record id="sec_large_promo" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Upgrade to Certified Refurbished</field>
         <field name="section_type">large_promo_banner</field>
@@ -280,7 +285,7 @@
     </record>
 
     <!-- 8. Shop by Budget -->
-    <record id="sec_budget_grid" model="icon.home.section">
+    <record id="sec_budget_grid" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Shop by Budget</field>
         <field name="section_type">budget_grid</field>
@@ -291,7 +296,7 @@
         <field name="show_view_all" eval="False"/>
     </record>
 
-    <record id="item_budget_10k" model="icon.home.section.item">
+    <record id="item_budget_10k" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_budget_grid"/>
         <field name="sequence">10</field>
         <field name="title">Under ₹10,000</field>
@@ -300,7 +305,7 @@
         <field name="action_type">price_range</field>
         <field name="action_max_price">10000</field>
     </record>
-    <record id="item_budget_15k" model="icon.home.section.item">
+    <record id="item_budget_15k" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_budget_grid"/>
         <field name="sequence">20</field>
         <field name="title">Under ₹15,000</field>
@@ -309,7 +314,7 @@
         <field name="action_type">price_range</field>
         <field name="action_max_price">15000</field>
     </record>
-    <record id="item_budget_20k" model="icon.home.section.item">
+    <record id="item_budget_20k" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_budget_grid"/>
         <field name="sequence">30</field>
         <field name="title">Under ₹20,000</field>
@@ -318,7 +323,7 @@
         <field name="action_type">price_range</field>
         <field name="action_max_price">20000</field>
     </record>
-    <record id="item_budget_30k" model="icon.home.section.item">
+    <record id="item_budget_30k" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_budget_grid"/>
         <field name="sequence">40</field>
         <field name="title">Under ₹30,000</field>
@@ -327,7 +332,7 @@
         <field name="action_type">price_range</field>
         <field name="action_max_price">30000</field>
     </record>
-    <record id="item_budget_50k" model="icon.home.section.item">
+    <record id="item_budget_50k" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_budget_grid"/>
         <field name="sequence">50</field>
         <field name="title">Under ₹50,000</field>
@@ -336,7 +341,7 @@
         <field name="action_type">price_range</field>
         <field name="action_max_price">50000</field>
     </record>
-    <record id="item_budget_above_50k" model="icon.home.section.item">
+    <record id="item_budget_above_50k" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_budget_grid"/>
         <field name="sequence">60</field>
         <field name="title">Above ₹50,000</field>
@@ -347,7 +352,7 @@
     </record>
 
     <!-- 9. Best Selling iPhones -->
-    <record id="sec_best_iphones" model="icon.home.section">
+    <record id="sec_best_iphones" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Best Selling iPhones</field>
         <field name="section_type">product_carousel</field>
@@ -362,7 +367,7 @@
     </record>
 
     <!-- 10. Best Selling Android Phones -->
-    <record id="sec_best_android" model="icon.home.section">
+    <record id="sec_best_android" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Best Selling Android Phones</field>
         <field name="section_type">product_carousel</field>
@@ -377,7 +382,7 @@
     </record>
 
     <!-- 11. Refurbished Devices Grid -->
-    <record id="sec_refurbished_grid" model="icon.home.section">
+    <record id="sec_refurbished_grid" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Refurbished Devices</field>
         <field name="section_type">product_grid</field>
@@ -394,7 +399,7 @@
     </record>
 
     <!-- 12. New Arrivals -->
-    <record id="sec_new_arrivals" model="icon.home.section">
+    <record id="sec_new_arrivals" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">New Arrivals</field>
         <field name="section_type">product_carousel</field>
@@ -409,7 +414,7 @@
     </record>
 
     <!-- 13. Shop by Brand -->
-    <record id="sec_brand_grid" model="icon.home.section">
+    <record id="sec_brand_grid" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Shop by Brand</field>
         <field name="section_type">brand_grid</field>
@@ -421,19 +426,8 @@
         <field name="action_type">products</field>
     </record>
 
-    <!-- 14. Recently Viewed Products -->
-    <record id="sec_recently_viewed" model="icon.home.section">
-        <field name="layout_id" ref="layout_store_home"/>
-        <field name="name">Recently Viewed</field>
-        <field name="section_type">recently_viewed</field>
-        <field name="sequence">140</field>
-        <field name="title">Recently Viewed</field>
-        <field name="card_style">compact</field>
-        <field name="show_view_all" eval="False"/>
-    </record>
-
-    <!-- 15. Recommended Products -->
-    <record id="sec_recommended" model="icon.home.section">
+    <!-- 14. Recommended Products -->
+    <record id="sec_recommended" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Recommended for You</field>
         <field name="section_type">recommended_products</field>
@@ -446,7 +440,7 @@
     </record>
 
     <!-- 16. Trust & Service Benefits -->
-    <record id="sec_trust_benefits" model="icon.home.section">
+    <record id="sec_trust_benefits" model="icon.home.section" forcecreate="0">
         <field name="layout_id" ref="layout_store_home"/>
         <field name="name">Trust &amp; Service Benefits</field>
         <field name="section_type">trust_benefits</field>
@@ -454,25 +448,25 @@
         <field name="show_header" eval="False"/>
     </record>
 
-    <record id="item_trust_warranty" model="icon.home.section.item">
+    <record id="item_trust_warranty" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_trust_benefits"/>
         <field name="sequence">10</field>
         <field name="title">12-month warranty</field>
         <field name="icon_name">warranty</field>
     </record>
-    <record id="item_trust_qc" model="icon.home.section.item">
+    <record id="item_trust_qc" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_trust_benefits"/>
         <field name="sequence">20</field>
         <field name="title">50+ quality checks</field>
         <field name="icon_name">tested</field>
     </record>
-    <record id="item_trust_replace" model="icon.home.section.item">
+    <record id="item_trust_replace" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_trust_benefits"/>
         <field name="sequence">30</field>
         <field name="title">7-day replacement</field>
         <field name="icon_name">replacement</field>
     </record>
-    <record id="item_trust_delivery" model="icon.home.section.item">
+    <record id="item_trust_delivery" model="icon.home.section.item" forcecreate="0">
         <field name="section_id" ref="sec_trust_benefits"/>
         <field name="sequence">40</field>
         <field name="title">Free delivery</field>
@@ -482,6 +476,38 @@
     <!-- Publish initial v1 layout on install -->
     <function model="icon.home.layout" name="action_publish">
         <value eval="[ref('layout_store_home')]"/>
+    </function>
+
+    <!-- ══ Initial Renewed Store Home Layout ═════════════════════════════ -->
+
+    <record id="layout_store_home_renewed" model="icon.home.layout">
+        <field name="name">iCON Store Home (Renewed)</field>
+        <field name="layout_key">store_home_renewed</field>
+        <field name="target_screen">store_home_renewed</field>
+        <field name="platform">all</field>
+        <field name="min_app_version">1.0.0</field>
+        <field name="schema_version">1</field>
+        <field name="cache_ttl">300</field>
+    </record>
+
+    <record id="sec_renewed_home_devices" model="icon.home.section" forcecreate="0">
+        <field name="layout_id" ref="layout_store_home_renewed"/>
+        <field name="name">Certified Renewed Phones</field>
+        <field name="section_type">product_grid</field>
+        <field name="sequence">10</field>
+        <field name="title">iCON Renewed Phones</field>
+        <field name="subtitle">Quality tested &amp; certified with 12-month warranty</field>
+        <field name="collection_id" ref="col_refurbished_devices"/>
+        <field name="column_count">2</field>
+        <field name="product_limit">8</field>
+        <field name="card_style">discount</field>
+        <field name="show_discount" eval="True"/>
+        <field name="bg_color">#FFFFFF</field>
+        <field name="text_color">#121714</field>
+    </record>
+
+    <function model="icon.home.layout" name="action_publish">
+        <value eval="[ref('layout_store_home_renewed')]"/>
     </function>
 
 </odoo>

@@ -10,8 +10,10 @@ from .home_constants import (
     CARD_STYLES,
     VALID_SECTION_TYPE_KEYS,
     parse_json_config,
+    validate_display_style,
     validate_external_url,
     validate_hex_color,
+    validate_points,
 )
 
 
@@ -92,11 +94,11 @@ class IconHomeSection(models.Model):
     brand_ids = fields.Many2many('icon.device.brand', string='Brands')
     product_tmpl_ids = fields.Many2many(
         'product.template', string='Featured Products',
-        domain="[('phone_type', 'in', ('new', 'used', 'refurbished')), ('sale_ok', '=', True)]",
+        domain="[('phone_type', 'in', ('new', 'refurbished')), ('sale_ok', '=', True)]",
     )
     featured_product_id = fields.Many2one(
         'product.template', string='Main Featured Product', ondelete='set null',
-        domain="[('phone_type', 'in', ('new', 'used', 'refurbished')), ('sale_ok', '=', True)]",
+        domain="[('phone_type', 'in', ('new', 'refurbished')), ('sale_ok', '=', True)]",
         help='Primary hero product for Editorial Featured Collection or Featured Product Offer.',
     )
     media_id = fields.Many2one('icon.home.media', string='Media Asset', ondelete='set null')
@@ -169,7 +171,6 @@ class IconHomeSection(models.Model):
     action_max_price = fields.Float('Target Max Price')
     action_phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Target Condition')
     action_query = fields.Char('Target Search Query')
@@ -178,7 +179,7 @@ class IconHomeSection(models.Model):
 
     config_json = fields.Text(
         'Advanced JSON Config',
-        help='Optional validated JSON object for section-specific settings (e.g. {"row_pattern": [2, 3], "icon": "local_offer"}).',
+        help='Optional validated JSON object for section-specific settings (e.g. {"row_pattern": [2, 3], "icon": "local_offer"}, or {"display_style": "hero_card"}).',
     )
 
     @api.depends('section_type')
@@ -242,7 +243,13 @@ class IconHomeSection(models.Model):
                 validate_external_url(rec.action_url)
             if rec.date_start and rec.date_end and rec.date_end < rec.date_start:
                 raise ValidationError(_('Section "Visible Until" must be after "Visible From".'))
-            parse_json_config(rec.config_json, f'Section "{rec.name}" config')
+            config = parse_json_config(rec.config_json, f'Section "{rec.name}" config')
+            validate_display_style(rec.section_type, config, f'Section "{rec.name}"')
+            if rec.section_type == 'quality_checks':
+                # Only the shape. That there is a point for every item is asked
+                # at publish time: the studio creates a section empty and fills
+                # it afterwards, and would never get past a check made here.
+                validate_points(config, f'Section "{rec.name}"')
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -303,6 +310,21 @@ class IconHomeSection(models.Model):
                 'sequence': rec.sequence + 1,
             })
         return True
+
+    def get_preview_section(self):
+        """This one section as the app would be served it, or False if it would not be.
+
+        For the preview on the section's own form. Unlike the whole page's
+        payload it also answers for a section that is switched off, because the
+        time to look at one is before switching it on.
+        """
+        self.ensure_one()
+        snapshot = {
+            'layout_key': self.layout_id.layout_key,
+            'sections': [self.to_snapshot_dict()],
+        }
+        payload = self.env['icon.home.builder.serializer'].resolve_snapshot(snapshot, is_preview=True)
+        return payload['sections'][0] if payload['sections'] else False
 
     def _effective_action(self):
         self.ensure_one()
@@ -419,7 +441,7 @@ class IconHomeSectionItem(models.Model):
     brand_id = fields.Many2one('icon.device.brand', string='Brand', ondelete='set null')
     product_tmpl_id = fields.Many2one(
         'product.template', string='Product', ondelete='set null',
-        domain="[('phone_type', 'in', ('new', 'used', 'refurbished')), ('sale_ok', '=', True)]",
+        domain="[('phone_type', 'in', ('new', 'refurbished')), ('sale_ok', '=', True)]",
     )
     collection_id = fields.Many2one('icon.product.collection', string='Collection', ondelete='set null')
     banner_id = fields.Many2one('icon.store.banner', string='Banner', ondelete='set null')
@@ -438,7 +460,6 @@ class IconHomeSectionItem(models.Model):
     action_max_price = fields.Float('Max Price (₹)')
     action_phone_type = fields.Selection([
         ('new', 'New'),
-        ('used', 'Second-hand'),
         ('refurbished', 'Refurbished'),
     ], string='Phone Type')
     action_query = fields.Char('Search Query')

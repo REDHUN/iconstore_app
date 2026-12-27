@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!--
+        Stock comes back in many ways: a receipt, a cancelled order, a unit that
+        passes its quality check. Looking every quarter of an hour covers all of
+        them without hooking into each one.
+    -->
+    <record id="cron_stock_alerts" model="ir.cron">
+        <field name="name">iCON: tell customers a phone is back in stock</field>
+        <field name="model_id" ref="model_icon_stock_alert"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_notify_back_in_stock()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

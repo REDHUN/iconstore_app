@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme.dart';
+import '../../../theme/theme.dart';
 import 'animated_button.dart';
 import 'animated_illustration.dart';
 
@@ -176,17 +177,20 @@ class AnimatedEmptyState extends StatelessWidget {
             Text(
               title ?? spec.title,
               textAlign: TextAlign.center,
-              style: IconType.section.copyWith(fontSize: 19),
+              style: context.iconType.section.copyWith(fontSize: 19),
             ),
-            const SizedBox(height: 8),
-            Text(
-              message ?? spec.message,
-              textAlign: TextAlign.center,
-              style: IconType.body.copyWith(
-                height: 1.5,
-                color: IconPalette.textSecondary,
+            // An empty message is a title that says it all, and leaves no gap.
+            if (message != '') ...[
+              const SizedBox(height: 8),
+              Text(
+                message ?? spec.message,
+                textAlign: TextAlign.center,
+                style: context.iconType.body.copyWith(
+                  height: 1.5,
+                  color: context.colors.textSecondary,
+                ),
               ),
-            ),
+            ],
             if (onAction != null) ...[
               const SizedBox(height: 22),
               BrandButton(

@@ -3,29 +3,40 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/app_colors.dart';
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 import '../models/home_layout_model.dart';
+import 'category_tiles.dart';
+import 'feature_tiles.dart';
+import 'home_heading.dart';
 
 /// Cashify-inspired mixed category grid supporting configurable row arrangements
 /// (e.g., 2 large pastel tiles in row 1 followed by 3 smaller tiles in row 2).
+///
+/// Two later looks share its rows and its items. `display_style: feature` is
+/// [FeatureTiles], and [tall] is the [CategoryTileRow] of the new home design.
+/// Every other page keeps the look below: its pictures were made for small
+/// tiles, on white, and that white is a box on a tall one.
 class MixedCategoryGridSection extends StatelessWidget {
   final HomeSectionModel section;
   final ValueChanged<NavActionModel> onAction;
+  final bool tall;
 
   const MixedCategoryGridSection({
     super.key,
     required this.section,
     required this.onAction,
+    this.tall = false,
   });
 
-  static const _fallbackPastels = [
-    AppColors.pastelLilac,
-    AppColors.pastelBlue,
-    AppColors.pastelMint,
-    AppColors.pastelPeach,
-    AppColors.accentSoft,
-    AppColors.pastelSlate,
+  /// Behind the tiles the shop gave no colour, in turn.
+  static List<Color> _fallbackPastels(AppColors colors) => [
+    colors.surfaceMuted,
+    colors.surfaceSelected,
+    colors.surfaceMuted,
+    colors.surfaceSelected,
+    colors.accentWash,
+    colors.surfaceSelected,
   ];
 
   List<List<Map<String, dynamic>>> _buildRows() {
@@ -82,10 +93,42 @@ class MixedCategoryGridSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pastels = _fallbackPastels(context.colors);
     final rows = _buildRows();
     if (rows.isEmpty) return const SizedBox.shrink();
 
     final cfg = section.config;
+    if (tall || cfg.displayStyle == 'feature') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HomeHeading(section: section, onAction: onAction),
+          Padding(
+            padding: AppSpacing.pageH,
+            child: cfg.displayStyle == 'feature'
+                ? FeatureTiles(
+                    tiles: section.items.map(HomeTile.of).toList(),
+                    onAction: onAction,
+                  )
+                : Column(
+                    children: [
+                      for (var r = 0; r < rows.length; r++) ...[
+                        if (r > 0) const SizedBox(height: AppSpacing.grid),
+                        CategoryTileRow(
+                          tiles: rows[r].map(HomeTile.of).toList(),
+                          spans: [
+                            for (final item in rows[r])
+                              ((item['col_span'] as int?) ?? 1).clamp(1, 4),
+                          ],
+                          onAction: onAction,
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
+        ],
+      );
+    }
     var colorIdx = 0;
 
     return Column(
@@ -116,9 +159,7 @@ class MixedCategoryGridSection extends StatelessWidget {
                           isLarge:
                               rows[r].length <= 2 ||
                               rows[r][c]['tile_size'] == 'large',
-                          fallbackColor:
-                              _fallbackPastels[(colorIdx++) %
-                                  _fallbackPastels.length],
+                          fallbackColor: pastels[(colorIdx++) % pastels.length],
                           onTap: () => onAction(
                             NavActionModel.fromJson(rows[r][c]['action']),
                           ),
@@ -180,7 +221,7 @@ class _CategoryTile extends StatelessWidget {
                           title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: IconType.title.copyWith(
+                          style: context.iconType.title.copyWith(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             height: 1.2,
@@ -204,7 +245,7 @@ class _CategoryTile extends StatelessWidget {
                                 subtitle,
                                 maxLines: 1,
                                 softWrap: false,
-                                style: IconType.captionSm.copyWith(
+                                style: context.iconType.captionSm.copyWith(
                                   color: fg.withValues(alpha: 0.68),
                                 ),
                               ),
@@ -223,7 +264,7 @@ class _CategoryTile extends StatelessWidget {
                         : Icon(
                             Icons.smartphone_outlined,
                             size: 32,
-                            color: d.primary,
+                            color: context.colors.mainInk,
                           ),
                   ),
                 ],
@@ -238,7 +279,7 @@ class _CategoryTile extends StatelessWidget {
                           : Icon(
                               Icons.smartphone_outlined,
                               size: 28,
-                              color: d.primary,
+                              color: context.colors.mainInk,
                             ),
                     ),
                   ),

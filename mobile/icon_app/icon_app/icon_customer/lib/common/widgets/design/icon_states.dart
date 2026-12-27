@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/api.dart';
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 import '../animations/animated_empty_state.dart';
 import '../../widgets/shimmer.dart';
 
@@ -143,7 +144,7 @@ class IconInlineError extends StatelessWidget {
       margin: IconSpace.screenH,
       padding: const EdgeInsets.all(IconSpace.md),
       decoration: BoxDecoration(
-        color: IconPalette.errorSoft,
+        color: context.colors.dangerWash,
         borderRadius: BorderRadius.circular(IconRadius.md),
       ),
       child: Row(
@@ -153,14 +154,16 @@ class IconInlineError extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: IconType.caption.copyWith(color: IconPalette.error),
+              style: context.iconType.caption.copyWith(
+                color: context.colors.danger,
+              ),
             ),
           ),
           if (onRetry != null)
             TextButton(
               onPressed: onRetry,
               style: TextButton.styleFrom(
-                foregroundColor: IconPalette.error,
+                foregroundColor: context.colors.danger,
                 // Was 32 high, under the 48dp floor this design system
                 // declares for itself -- and this is the only way out of a
                 // section that failed to load.

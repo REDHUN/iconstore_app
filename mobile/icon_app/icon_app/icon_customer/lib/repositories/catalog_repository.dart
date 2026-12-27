@@ -19,9 +19,11 @@ class CatalogRepository {
 
   Future<List<dynamic>> fetchPopularSellModels() async {
     try {
-      final home = await _service.fetchHomeSummary();
-      final models = (home['sell_models'] as List?) ?? const [];
-      return models.take(4).toList();
+      return await _service.fetchModels(
+        service: 'sell',
+        popular: true,
+        limit: 4,
+      );
     } catch (_) {
       return const [];
     }

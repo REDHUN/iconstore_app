@@ -55,7 +55,6 @@
             <xpath expr="//filter[@name='services']" position="before">
                 <filter name="refurbished" string="Refurbished" domain="[('is_refurbished', '=', True)]"/>
                 <filter name="new_phones" string="New" domain="[('phone_type', '=', 'new')]"/>
-                <filter name="used_phones" string="Second-hand" domain="[('phone_type', '=', 'used')]"/>
             </xpath>
         </field>
     </record>
@@ -64,20 +63,20 @@
         <field name="name">Store Phones</field>
         <field name="res_model">product.template</field>
         <field name="view_mode">kanban,list,form</field>
-        <field name="domain">[('phone_type', 'in', ['new', 'used', 'refurbished'])]</field>
+        <field name="domain">[('phone_type', 'in', ['new', 'refurbished'])]</field>
         <!--
             The combined list of all three phone types, so it is the one screen
             that cannot know which type a new product should be. It used to
             default every new record to Refurbished, which quietly mistyped any
             brand-new phone created here: the wrong website category, and a
             "saving vs new" figure measured against itself. Creation belongs on
-            the New / Second-hand / Refurbished screens, each of which knows the
+            the New / Refurbished screens, each of which knows the
             answer, so this one reports and does not create.
         -->
         <field name="context">{'create': False}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No phones in the store yet</p>
-            <p>Add one from <b>New Phones</b>, <b>Second-hand Phones</b> or <b>Refurbished Phones</b>, so it is
+            <p>Add one from <b>New Phones</b> or <b>Refurbished Phones</b>, so it is
                filed as the right kind. One product per model and type (e.g. "iPhone 13 (Refurbished)") with
                Condition / Storage / Colour variants; each physical unit is received with its IMEI as serial
                number.</p>

@@ -110,6 +110,15 @@
                                     <field name="battery"/>
                                 </group>
                             </group>
+                            <separator string="More Specifications"/>
+                            <field name="spec_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name_id" placeholder="e.g. Weight"/>
+                                    <field name="value" placeholder="e.g. 194 g"/>
+                                </list>
+                            </field>
+                            <separator string="Description"/>
                             <field name="description" placeholder="Marketing description shown on the website..."/>
                         </page>
                     </notebook>

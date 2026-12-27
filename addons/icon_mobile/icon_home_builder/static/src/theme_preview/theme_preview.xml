@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_home_builder.ThemePreview">
+        <div class="o_ihp_preview">
+            <div class="o_ihp_stage">
+                <IconPhone sections="state.sections" colors="colors" size="'form'"/>
+            </div>
+            <p class="o_ihp_foot">The Store page in these colours. Customers see it only after you press <b>Use in the app</b>.
+                An App Header that is switched on keeps its own colours and is not shown here.</p>
+        </div>
+    </t>
+
+</templates>

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/motion.dart';
-import '../../../core/theme.dart';
+import '../../../theme/theme.dart';
 import 'animated_button.dart';
 import 'animated_illustration.dart';
 
@@ -14,8 +14,10 @@ import 'animated_illustration.dart';
 /// size without blurring.
 class SuccessCheck extends StatefulWidget {
   final double size;
-  final Color circle;
-  final Color stroke;
+
+  /// The accent, and the main colour drawn into it, unless given.
+  final Color? circle;
+  final Color? stroke;
 
   /// Plays again whenever this changes.
   final Object? playKey;
@@ -23,8 +25,8 @@ class SuccessCheck extends StatefulWidget {
   const SuccessCheck({
     super.key,
     this.size = 92,
-    this.circle = IconBrand.accent,
-    this.stroke = IconBrand.primary,
+    this.circle,
+    this.stroke,
     this.playKey,
   });
 
@@ -57,6 +59,9 @@ class _SuccessCheckState extends State<SuccessCheck>
   @override
   Widget build(BuildContext context) {
     if (reducedMotion(context)) _c.value = 1;
+    final colors = context.colors;
+    final circle = widget.circle ?? colors.accent;
+    final stroke = widget.stroke ?? colors.mainOn(circle);
     return RepaintBoundary(
       child: AnimatedBuilder(
         animation: _c,
@@ -70,8 +75,8 @@ class _SuccessCheckState extends State<SuccessCheck>
             draw: Curves.easeOutCubic.transform(
               ((_c.value - 0.3) / 0.5).clamp(0.0, 1.0),
             ),
-            circle: widget.circle,
-            stroke: widget.stroke,
+            circle: circle,
+            stroke: stroke,
           ),
         ),
       ),
@@ -162,11 +167,11 @@ class _ConfettiState extends State<Confetti>
 
   List<_Piece> _build() {
     final rnd = math.Random(7);
-    const colors = [
-      IconBrand.accent,
-      IconBrand.primary,
-      IconBrand.warm,
-      IconBrand.midGreen,
+    final colors = [
+      context.colors.accent,
+      context.colors.actionPrimary,
+      context.colors.accent,
+      context.colors.accent,
     ];
     return List.generate(widget.pieces, (i) {
       return _Piece(
@@ -306,7 +311,7 @@ class AnimatedSuccessView extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: IconBrand.background,
+        backgroundColor: context.colors.pageGround,
         body: Stack(
           children: [
             const Positioned.fill(child: Confetti()),
@@ -354,21 +359,21 @@ class AnimatedSuccessView extends StatelessWidget {
                           Text(
                             title,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.7,
-                              color: IconBrand.text,
+                              color: context.colors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             message,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14.5,
                               height: 1.5,
-                              color: IconBrand.muted,
+                              color: context.colors.textSecondary,
                             ),
                           ),
                           if (summary.isNotEmpty) ...[
@@ -390,8 +395,8 @@ class AnimatedSuccessView extends StatelessWidget {
                             onPressed: onSecondary,
                             child: Text(
                               secondaryLabel!,
-                              style: const TextStyle(
-                                color: IconBrand.muted,
+                              style: TextStyle(
+                                color: context.colors.textSecondary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -419,9 +424,9 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
     decoration: BoxDecoration(
-      color: IconBrand.white,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: IconBrand.border),
+      border: Border.all(color: context.colors.borderHairline),
     ),
     child: Column(
       children: [
@@ -431,23 +436,28 @@ class _SummaryCard extends StatelessWidget {
             decoration: BoxDecoration(
               border: i == rows.length - 1
                   ? null
-                  : const Border(bottom: BorderSide(color: IconBrand.border)),
+                  : Border(
+                      bottom: BorderSide(color: context.colors.borderHairline),
+                    ),
             ),
             child: Row(
               children: [
                 Text(
                   rows[i].$1,
-                  style: const TextStyle(fontSize: 13, color: IconBrand.muted),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: context.colors.textSecondary,
+                  ),
                 ),
                 const Spacer(),
                 Flexible(
                   child: Text(
                     rows[i].$2,
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: IconBrand.text,
+                      color: context.colors.textPrimary,
                     ),
                   ),
                 ),
@@ -476,10 +486,10 @@ class SuccessPulse extends StatelessWidget {
       Text(
         label,
         textAlign: TextAlign.center,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          color: IconBrand.text,
+          color: context.colors.textPrimary,
         ),
       ),
     ],

@@ -1,7 +1,7 @@
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 BOOKING_SLOTS = [
     ('09_12', '09:00 AM - 12:00 PM'),
@@ -96,8 +96,35 @@ class IconRepairBooking(models.Model):
                 'state_id': partner.state_id.id,
             })
 
+    # The status moves through the buttons, which check the step before it. The
+    # workflow methods write it through sudo(), which no client can ask for.
+    _ICON_PROTECTED = {'state', 'done_date', 'sale_order_id', 'repair_order_id', 'name'}
+
+    def _icon_may_correct_data(self):
+        return self.env.su or self.env.user.has_group('base.group_system')
+
+    def write(self, vals):
+        if not self._icon_may_correct_data():
+            if self._ICON_PROTECTED & set(vals):
+                raise AccessError(_('The status of a repair changes through its buttons only.'))
+            if {'model_id', 'partner_id', 'company_id'} & set(vals) \
+                    and any(b.state not in ('booked', 'confirmed') for b in self):
+                raise UserError(_('The customer and the device cannot change once the repair has started.'))
+            if 'line_ids' in vals and any(b.state in ('done', 'cancel') for b in self):
+                raise UserError(_('The repairs of a delivered or cancelled booking are final.'))
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_processed(self):
+        if any(b.state not in ('booked', 'cancel') or b.sale_order_id or b.repair_order_id for b in self):
+            raise UserError(_('A repair that was started or quoted cannot be deleted. Cancel it instead.'))
+
     @api.model_create_multi
     def create(self, vals_list):
+        if not self._icon_may_correct_data() and any(
+                vals.get('state', 'booked') != 'booked' or vals.get('done_date') or vals.get('sale_order_id')
+                or vals.get('repair_order_id') for vals in vals_list):
+            raise AccessError(_('A new repair starts as booked.'))
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('icon.repair.booking') or _('New')
@@ -110,7 +137,8 @@ class IconRepairBooking(models.Model):
         for booking in self.filtered(lambda b: b.state == 'booked'):
             if not booking.line_ids:
                 raise UserError(_('Add at least one repair to %s.', booking.name))
-            booking.state = 'confirmed'
+            booking.check_access('write')
+            booking.sudo().state = 'confirmed'
             if booking.technician_id:
                 booking.activity_schedule(
                     'mail.mail_activity_data_todo', date_deadline=booking.booking_date or fields.Date.today(),
@@ -120,24 +148,44 @@ class IconRepairBooking(models.Model):
         for booking in self:
             if booking.state not in ('booked', 'confirmed'):
                 raise UserError(_('Only booked or confirmed repairs can be started.'))
-            booking.state = 'in_progress'
+            booking.check_access('write')
+            booking.sudo().state = 'in_progress'
 
     def action_ready(self):
-        self.filtered(lambda b: b.state == 'in_progress').state = 'ready'
+        self.check_access('write')
+        self.sudo().filtered(lambda b: b.state == 'in_progress').state = 'ready'
 
     def action_done(self):
         for booking in self:
             if booking.state not in ('in_progress', 'ready'):
                 raise UserError(_('Start the repair before delivering it.'))
-            booking.write({'state': 'done', 'done_date': fields.Datetime.now()})
+            booking.check_access('write')
+            booking.sudo().write({'state': 'done', 'done_date': fields.Datetime.now()})
 
     def action_cancel(self):
         if any(b.state == 'done' for b in self):
             raise UserError(_('A delivered repair cannot be cancelled.'))
-        self.state = 'cancel'
+        self.check_access('write')
+        bookings = self.sudo()
+        for booking in bookings:
+            order = booking.sale_order_id
+            if any(move.state == 'posted' for move in order.invoice_ids):
+                raise UserError(_('%s is already invoiced. Reverse the invoice first, then cancel the repair.', booking.name))
+            if order and order.state != 'cancel':
+                order._action_cancel()
+            repair = booking.repair_order_id
+            if repair.state == 'done':
+                raise UserError(_('The repair order of %s is already finished.', booking.name))
+            if repair and repair.state != 'cancel':
+                repair.action_repair_cancel()
+        bookings.state = 'cancel'
 
     def action_reset(self):
-        self.filtered(lambda b: b.state == 'cancel').state = 'booked'
+        self.check_access('write')
+        # The cancelled quotation and repair order stay as history; a booking
+        # that starts again gets new ones.
+        self.sudo().filtered(lambda b: b.state == 'cancel').write({
+            'state': 'booked', 'sale_order_id': False, 'repair_order_id': False})
 
     def action_create_sale_order(self):
         for booking in self:
@@ -158,7 +206,7 @@ class IconRepairBooking(models.Model):
                     'price_unit': line.price,
                 }) for line in booking.line_ids],
             })
-            booking.sale_order_id = so
+            booking.sudo().sale_order_id = so
         return self.action_view_sale_order() if len(self) == 1 else True
 
     def action_create_repair_order(self):
@@ -172,9 +220,9 @@ class IconRepairBooking(models.Model):
                 'user_id': booking.technician_id.id or self.env.user.id,
                 'schedule_date': fields.Datetime.now(),
             })
-            booking.repair_order_id = repair
+            booking.sudo().repair_order_id = repair
             if booking.state in ('booked', 'confirmed'):
-                booking.state = 'in_progress'
+                booking.sudo().state = 'in_progress'
         return self.action_view_repair_order() if len(self) == 1 else True
 
     def action_view_sale_order(self):

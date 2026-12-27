@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_stock_alert_list" model="ir.ui.view">
+        <field name="name">icon.stock.alert.list</field>
+        <field name="model">icon.stock.alert</field>
+        <field name="arch" type="xml">
+            <!-- Customers create these from the app; there is nothing to type here. -->
+            <list create="0" edit="0" decoration-muted="state != 'waiting'">
+                <field name="product_tmpl_id"/>
+                <field name="product_id"/>
+                <field name="partner_id"/>
+                <field name="create_date" string="Asked On"/>
+                <field name="state"/>
+                <field name="notified_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_stock_alert_search" model="ir.ui.view">
+        <field name="name">icon.stock.alert.search</field>
+        <field name="model">icon.stock.alert</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_tmpl_id"/>
+                <field name="partner_id"/>
+                <filter name="waiting" string="Waiting" domain="[('state', '=', 'waiting')]"/>
+                <filter name="notified" string="Told" domain="[('state', '=', 'notified')]"/>
+                <group>
+                    <filter name="group_phone" string="Phone" context="{'group_by': 'product_tmpl_id'}"/>
+                    <filter name="group_variant" string="Variant" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_icon_stock_alert" model="ir.actions.act_window">
+        <field name="name">Customers Waiting</field>
+        <field name="res_model">icon.stock.alert</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_waiting': 1, 'search_default_group_phone': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nobody is waiting for a phone</p>
+            <p>When a customer taps "Notify me" on a sold-out phone in the app, they are listed here.
+               The phones with the most people are the ones to restock.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_icon_stock_alert" action="action_icon_stock_alert" parent="menu_icon_mobile" sequence="30"/>
+</odoo>

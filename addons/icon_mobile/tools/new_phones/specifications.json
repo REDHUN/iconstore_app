@@ -1,0 +1,477 @@
+[
+  {
+    "brand": "Apple",
+    "model": "iPhone 14",
+    "launch_price": 79900,
+    "price_source": "https://www.businesstoday.in/technology/story/iphone-14-and-plus-iphone-14-pro-models-apple-watch-se-and-series-8-launched-variants-and-price-346750-2022-09-08",
+    "spec_source": "https://support.apple.com/en-in/111850",
+    "specs": {
+      "os": "iOS 16 at launch",
+      "processor": "A15 Bionic",
+      "display": "6.1\" Super Retina XDR OLED",
+      "rear_camera": "12 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3279 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.3",
+      "Weight": "172 g",
+      "Size": "146.7 x 71.5 x 7.8 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 16",
+    "launch_price": 79900,
+    "price_source": "https://www.croma.com/unboxed/iphone-16-prices-in-india",
+    "spec_source": "https://www.apple.com/in/iphone-16/specs/",
+    "specs": {
+      "os": "iOS 18 at launch",
+      "processor": "A18",
+      "display": "6.1\" Super Retina XDR OLED",
+      "rear_camera": "48 MP + 12 MP",
+      "front_camera": "12 MP",
+      "battery": "3561 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 25W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "5.3",
+      "Weight": "170 g",
+      "Size": "147.6 x 71.6 x 7.8 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 17",
+    "launch_price": 82900,
+    "price_source": "https://www.businesstoday.in/technology/news/story/apple-iphone-17-series-india-pricing-heres-how-much-iphone-17-air-iphone-17-pro-iphone-17-pro-max-will-cost-you-493296-2025-09-10",
+    "spec_source": "https://www.apple.com/in/iphone-17/specs/",
+    "specs": {
+      "os": "iOS 26 at launch",
+      "processor": "A19",
+      "display": "6.3\" Super Retina XDR OLED, 120Hz",
+      "rear_camera": "48 MP + 48 MP",
+      "front_camera": "18 MP",
+      "battery": "3692 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 20 minutes with a 40W charger",
+      "Wireless charging": "MagSafe, up to 25W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "6",
+      "Weight": "177 g",
+      "Size": "149.6 x 71.5 x 7.95 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 17e",
+    "launch_price": 64900,
+    "price_source": "https://www.digit.in/news/mobile-phones/apple-iphone-17e-launched-in-india-with-a19-chip-magsafe-and-more-upgrades-check-india-price-specs-and-more.html",
+    "spec_source": "https://www.apple.com/in/iphone-17e/specs/",
+    "specs": {
+      "os": "iOS 26 at launch",
+      "processor": "A19",
+      "display": "6.1\" Super Retina XDR OLED",
+      "rear_camera": "48 MP",
+      "front_camera": "12 MP",
+      "battery": "4005 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.3",
+      "Weight": "170 g",
+      "Size": "146.7 x 71.5 x 7.8 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone Air",
+    "launch_price": 119900,
+    "price_source": "https://www.businesstoday.in/technology/news/story/apple-iphone-17-series-india-pricing-heres-how-much-iphone-17-air-iphone-17-pro-iphone-17-pro-max-will-cost-you-493296-2025-09-10",
+    "spec_source": "https://www.apple.com/in/iphone-air/specs/",
+    "specs": {
+      "os": "iOS 26 at launch",
+      "processor": "A19 Pro",
+      "display": "6.5\" Super Retina XDR OLED, 120Hz",
+      "rear_camera": "48 MP",
+      "front_camera": "18 MP",
+      "battery": "3149 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 30 minutes with a 20W charger",
+      "Wireless charging": "MagSafe, up to 20W",
+      "Water and dust resistance": "IP68",
+      "SIM": "eSIM only, no SIM card slot",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "6",
+      "Weight": "165 g",
+      "Size": "156.2 x 74.7 x 5.64 mm"
+    }
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 18 Pro",
+    "launch_price": 164900,
+    "price_source": "https://www.91mobiles.com/hub/iphone-18-pro-pro-max-india-prices-hikes-older-phones/",
+    "spec_source": "https://www.apple.com/in/iphone-18-pro/specs/",
+    "specs": {
+      "os": "iOS 27",
+      "processor": "A20 Pro",
+      "display": "6.3\" Super Retina XDR OLED, 120Hz",
+      "rear_camera": "48 MP + 48 MP + 48 MP (4x telephoto)",
+      "front_camera": "18 MP",
+      "battery": "4056 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "Charging": "Up to 50% in 15 minutes with a 60W charger",
+      "Wireless charging": "MagSafe, up to 25W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "6",
+      "Weight": "211 g",
+      "Size": "150 x 71.9 x 8.75 mm"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S26 Ultra",
+    "launch_price": 139999,
+    "price_source": "https://news.samsung.com/in/samsung-india-launches-its-most-advanced-ai-phone-the-galaxy-s26-series-pre-order-now-for-exciting-offers",
+    "spec_source": "https://www.samsung.com/in/smartphones/galaxy-s26-ultra/",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Snapdragon 8 Elite Gen 5 for Galaxy",
+      "display": "6.9\" QHD+ Dynamic AMOLED 2X, 120Hz",
+      "rear_camera": "200 MP + 50 MP + 50 MP + 10 MP",
+      "front_camera": "12 MP",
+      "battery": "5000 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "12 GB",
+      "Charging": "Up to 60W",
+      "Wireless charging": "Up to 25W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "6.0",
+      "Weight": "214 g",
+      "Size": "163.6 x 78.1 x 7.9 mm"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S26",
+    "launch_price": 87999,
+    "price_source": "https://news.samsung.com/in/samsung-india-launches-its-most-advanced-ai-phone-the-galaxy-s26-series-pre-order-now-for-exciting-offers",
+    "spec_source": "https://www.samsung.com/in/smartphones/galaxy-s26/",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Exynos 2600",
+      "display": "6.3\" FHD+ Dynamic AMOLED 2X, 120Hz",
+      "rear_camera": "50 MP + 12 MP + 10 MP (3x telephoto)",
+      "front_camera": "12 MP",
+      "battery": "4300 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "12 GB",
+      "Charging": "Up to 25W",
+      "Wireless charging": "Up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "5.4",
+      "Weight": "167 g",
+      "Size": "149.6 x 71.7 x 7.2 mm"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy Z Flip7",
+    "launch_price": 109999,
+    "price_source": "https://www.croma.com/unboxed/samsung-galaxy-z-flip-7-z-flip-7-se-launched-in-india",
+    "spec_source": "https://www.samsung.com/in/smartphones/galaxy-z-flip7/",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Exynos 2500",
+      "display": "6.9\" FHD+ Dynamic AMOLED 2X, 120Hz",
+      "rear_camera": "50 MP + 12 MP",
+      "front_camera": "10 MP",
+      "battery": "4300 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "12 GB",
+      "Cover display": "4.1\" Super AMOLED",
+      "Charging": "Up to 25W",
+      "Wireless charging": "Yes",
+      "Water and dust resistance": "IP48",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "5.4",
+      "Weight": "188 g",
+      "Size": "166.7 x 75.2 x 6.5 mm open, 85.5 x 75.2 x 13.7 mm folded"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy A57",
+    "launch_price": 56999,
+    "price_source": "https://www.gsmarena.com/samsung_galaxy_a37_and_a57_make_their_way_to_india_-news-72119.php",
+    "spec_source": "https://www.samsung.com/in/smartphones/galaxy-a/galaxy-a57-5g-awesome-icyblue-256gb-sm-a576blbfins/",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Exynos 1680",
+      "display": "6.7\" FHD+ Super AMOLED Plus, 120Hz",
+      "rear_camera": "50 MP + 12 MP + 5 MP",
+      "front_camera": "12 MP",
+      "battery": "5000 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "8 GB",
+      "Charging": "Up to 45W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "6.0",
+      "Weight": "179 g",
+      "Size": "161.5 x 76.8 x 6.9 mm"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy A37",
+    "launch_price": 41999,
+    "price_source": "https://www.gsmarena.com/samsung_galaxy_a37_and_a57_make_their_way_to_india_-news-72119.php",
+    "spec_source": "https://www.samsung.com/in/smartphones/galaxy-a/galaxy-a37-5g-awesome-charcoal-128gb-sm-a376ezadins/",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Exynos 1480",
+      "display": "6.7\" FHD+ Super AMOLED, 120Hz",
+      "rear_camera": "50 MP + 8 MP + 5 MP",
+      "front_camera": "12 MP",
+      "battery": "5000 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "8 GB",
+      "Charging": "Up to 45W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (2 nano-SIM)",
+      "Wi-Fi": "Wi-Fi 6",
+      "Bluetooth": "5.3",
+      "Weight": "196 g",
+      "Size": "162.9 x 78.2 x 7.4 mm"
+    }
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy M47",
+    "launch_price": 28999,
+    "price_source": "https://www.91mobiles.com/hub/samsung-galaxy-m47-5g-launched-india-6-years-software-support-price-specifications/",
+    "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m47-5g-blaze-blue-128gb-sm-m476blbdins/",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Snapdragon 6 Gen 3",
+      "display": "6.7\" FHD+ Super AMOLED, 120Hz",
+      "rear_camera": "50 MP + 5 MP + 2 MP",
+      "front_camera": "12 MP",
+      "battery": "6000 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "8 GB",
+      "Charging": "Up to 45W",
+      "SIM": "Dual SIM (the second place takes a SIM or a memory card)",
+      "Memory card": "microSD, up to 2 TB",
+      "Wi-Fi": "Wi-Fi 5",
+      "Bluetooth": "5.1",
+      "Weight": "206 g",
+      "Size": "162.4 x 78.2 x 8.1 mm"
+    }
+  },
+  {
+    "brand": "Motorola",
+    "model": "Edge 70 Pro",
+    "launch_price": 38999,
+    "price_source": "https://www.91mobiles.com/hub/motorola-edge-70-pro-launched-in-india-price-specifications-availability/",
+    "spec_source": "https://www.motorola.in/smartphones-motorola-edge-70-pro/p",
+    "specs": {
+      "os": "Android 16",
+      "processor": "MediaTek Dimensity 8500 Extreme",
+      "display": "6.8\" Extreme AMOLED, 144Hz",
+      "rear_camera": "50 MP + 50 MP",
+      "front_camera": "50 MP",
+      "battery": "6500 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "8 GB",
+      "Charging": "Up to 90W",
+      "Water and dust resistance": "IP68 and IP69",
+      "SIM": "Dual SIM (2 nano-SIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "5.4",
+      "Weight": "183 g or 190 g, depending on the finish"
+    }
+  },
+  {
+    "brand": "Motorola",
+    "model": "Edge 70 Fusion",
+    "launch_price": 26999,
+    "price_source": "https://www.gsmarena.com/motorola_edge_70_fusion_india_price_sale_date-news-71839.php",
+    "spec_source": "https://www.motorola.in/smartphones-motorola-edge-70-fusion/p",
+    "specs": {
+      "os": "Android 16",
+      "processor": "Snapdragon 7s Gen 4",
+      "display": "6.8\" Extreme AMOLED, 144Hz",
+      "rear_camera": "50 MP + 13 MP",
+      "front_camera": "32 MP",
+      "battery": "7000 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "8 GB",
+      "Charging": "Up to 68W",
+      "Water and dust resistance": "IP68 and IP69",
+      "SIM": "Dual SIM (2 nano-SIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "6.0",
+      "Weight": "193 g",
+      "Size": "162.8 x 75.6 x 8 mm"
+    }
+  },
+  {
+    "brand": "Motorola",
+    "model": "Moto G37 Power",
+    "launch_price": 14999,
+    "price_source": "https://www.91mobiles.com/hub/moto-g37-power-launched-india-price-specifications-sale/",
+    "spec_source": "https://www.motorola.in/smartphones-moto-g37-power/p",
+    "specs": {
+      "os": "Android 16",
+      "processor": "MediaTek Dimensity 6400",
+      "display": "6.7\" HD+ LCD, 120Hz",
+      "rear_camera": "50 MP",
+      "front_camera": "8 MP",
+      "battery": "7000 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "4 GB",
+      "Charging": "Up to 30W",
+      "Water and dust resistance": "IP64",
+      "SIM": "Dual SIM (2 nano-SIM)",
+      "Memory card": "microSD, up to 1 TB",
+      "Wi-Fi": "Wi-Fi 5",
+      "Bluetooth": "5.4",
+      "Weight": "215 g",
+      "Size": "166.2 x 76.5 x 8.9 mm"
+    }
+  },
+  {
+    "brand": "Google",
+    "model": "Pixel 10",
+    "launch_price": 79999,
+    "price_source": "https://www.gsmarena.com/heres_how_much_the_pixel_10_family_will_cost_in_india-news-69017.php",
+    "spec_source": "https://store.google.com/in/product/pixel_10_specs",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Google Tensor G5",
+      "display": "6.3\" Actua OLED, 120Hz",
+      "rear_camera": "48 MP + 13 MP + 10.8 MP (5x telephoto)",
+      "front_camera": "10.5 MP",
+      "battery": "4970 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "12 GB",
+      "Charging": "Fast charging with a 30W charger",
+      "Wireless charging": "Pixelsnap (Qi2), up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "6",
+      "Weight": "204 g",
+      "Size": "152.8 x 72 x 8.6 mm"
+    }
+  },
+  {
+    "brand": "Google",
+    "model": "Pixel 10a",
+    "launch_price": 49999,
+    "price_source": "https://www.croma.com/unboxed/google-pixel-10a-launched-india-price-specs",
+    "spec_source": "https://store.google.com/in/product/pixel_10a_specs",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Google Tensor G4",
+      "display": "6.3\" Actua pOLED, 120Hz",
+      "rear_camera": "48 MP + 13 MP",
+      "front_camera": "13 MP",
+      "battery": "5100 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "8 GB",
+      "Charging": "Up to 50% in 30 minutes with a 45W charger",
+      "Wireless charging": "Yes (Qi)",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 6E",
+      "Bluetooth": "6",
+      "Weight": "183 g",
+      "Size": "153.9 x 73 x 9 mm"
+    }
+  },
+  {
+    "brand": "Google",
+    "model": "Pixel 10 Pro",
+    "launch_price": 109999,
+    "price_source": "https://www.gsmarena.com/heres_how_much_the_pixel_10_family_will_cost_in_india-news-69017.php",
+    "spec_source": "https://store.google.com/in/product/pixel_10_pro_specs",
+    "specs": {
+      "os": "Android 16 at launch",
+      "processor": "Google Tensor G5",
+      "display": "6.3\" Super Actua OLED, 120Hz",
+      "rear_camera": "50 MP + 48 MP + 48 MP (5x telephoto)",
+      "front_camera": "42 MP",
+      "battery": "4870 mAh",
+      "network": "5G"
+    },
+    "more": {
+      "RAM": "16 GB",
+      "Charging": "Fast charging with a 30W charger",
+      "Wireless charging": "Pixelsnap (Qi2), up to 15W",
+      "Water and dust resistance": "IP68",
+      "SIM": "Dual SIM (nano-SIM and eSIM)",
+      "Wi-Fi": "Wi-Fi 7",
+      "Bluetooth": "6",
+      "Weight": "207 g",
+      "Size": "152.8 x 72 x 8.6 mm"
+    }
+  }
+]

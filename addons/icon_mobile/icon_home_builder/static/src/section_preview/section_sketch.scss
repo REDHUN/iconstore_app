@@ -86,7 +86,7 @@
     flex: 0 0 auto;
     font-size: 0.6875rem;
     font-weight: 600;
-    color: #F2621C;
+    color: #C2410C;
     white-space: nowrap;
 }
 
@@ -144,7 +144,7 @@
     border-radius: 999px;
     background-color: rgba(26, 26, 24, 0.22);
 
-    &.o_isp_dot_on { background-color: #F2621C; width: 12px; }
+    &.o_isp_dot_on { background-color: #C2410C; width: 12px; }
 }
 
 // The rail overflows on purpose: a clipped last card is how a sideways
@@ -221,7 +221,7 @@
     align-self: flex-start;
     padding: 3px 10px;
     border-radius: 999px;
-    background-color: #F2621C;
+    background-color: #C2410C;
     color: #FFFFFF;
     font-size: 0.625rem;
     font-weight: 600;
@@ -264,4 +264,74 @@
 
     &.o_isp_line_wide { width: 100%; }
     &.o_isp_line_narrow { width: 58%; }
+}
+
+/* Display styles, and the two sections that came with them. */
+.o_isp_hero {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+.o_isp_hero_card {
+    flex: 0 0 56%;
+    aspect-ratio: 5 / 6;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.o_isp_hero ~ .o_isp_cta {
+    display: inline-block;
+    margin-top: 6px;
+}
+.o_isp_hero_side {
+    transform: scale(0.9);
+    opacity: 0.55;
+}
+.o_isp_logo {
+    flex: 0 0 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+}
+.o_isp_steps {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 90px;
+    > div {
+        flex: 1;
+        border-radius: 10px;
+        background: #1A3263;
+    }
+}
+.o_isp_feature {
+    display: grid;
+    grid-template: 50px 50px / 1fr 1fr;
+    gap: 6px;
+    > div {
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.12);
+        &:first-child {
+            grid-row: span 2;
+        }
+    }
+}
+.o_isp_checks {
+    position: relative;
+    text-align: center;
+    font-size: 72px;
+    line-height: 1.1;
+}
+.o_isp_point {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35);
 }

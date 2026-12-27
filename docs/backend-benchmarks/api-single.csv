@@ -1,0 +1,13 @@
+stage,queries,users,authenticated,phase,route,requests,errors,error_types,p50_ms,p95_ms,p99_ms,success_rps,cpu_core_pct,peak_rss_mb
+before,164,1,False,warm,home,7,0,{},375.7,456.1,456.1,1.4,41.9,165.0
+before,64,1,False,warm,shop/products,7,0,{},228.0,247.7,247.7,1.4,41.9,165.0
+before,5,1,False,warm,home/version,7,0,{},99.2,125.6,125.6,1.4,41.9,165.0
+before,166,1,True,warm,home,7,0,{},439.7,537.6,537.6,1.22,42.1,165.3
+before,66,1,True,warm,shop/products,7,0,{},239.8,357.3,357.3,1.22,42.1,165.3
+before,8,1,True,warm,home/version,7,0,{},111.8,134.0,134.0,1.22,42.1,165.3
+after,79,1,False,warm,home,7,0,{},233.8,252.0,252.0,1.87,36.0,164.2
+after,21,1,False,warm,shop/products,7,0,{},173.8,199.2,199.2,1.87,36.0,164.2
+after,3,1,False,warm,home/version,7,0,{},123.0,137.0,137.0,1.87,36.0,164.2
+after,82,1,True,warm,home,7,0,{},255.5,276.1,276.1,1.78,32.9,164.6
+after,24,1,True,warm,shop/products,7,0,{},175.8,187.3,187.3,1.78,32.9,164.6
+after,6,1,True,warm,home/version,7,0,{},126.4,207.3,207.3,1.78,32.9,164.6

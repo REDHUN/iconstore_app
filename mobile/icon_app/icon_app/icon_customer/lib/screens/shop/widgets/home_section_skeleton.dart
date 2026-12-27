@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/shimmer.dart';
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 
 /// Section-level skeleton loaders for progressive home page rendering.
 class HomeSectionSkeleton extends StatelessWidget {
@@ -60,6 +61,38 @@ class HomeSectionSkeleton extends StatelessWidget {
                     child: ShimmerBox(
                       height: 98,
                       radius: BorderRadius.all(Radius.circular(16)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          'quality_checks' => const ShimmerBox(
+            width: double.infinity,
+            height: 560,
+            radius: BorderRadius.all(Radius.circular(AppRadius.sheet)),
+          ),
+          'service_links' => const Column(
+            children: [
+              ShimmerBox(
+                width: double.infinity,
+                height: AppHome.service,
+                radius: AppRadius.panelR,
+              ),
+              SizedBox(height: AppSpacing.grid),
+              Row(
+                children: [
+                  Expanded(
+                    child: ShimmerBox(
+                      height: AppHome.serviceTile,
+                      radius: AppRadius.panelR,
+                    ),
+                  ),
+                  SizedBox(width: AppSpacing.grid),
+                  Expanded(
+                    child: ShimmerBox(
+                      height: AppHome.serviceTile,
+                      radius: AppRadius.panelR,
                     ),
                   ),
                 ],

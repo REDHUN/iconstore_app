@@ -25,7 +25,7 @@ class NoDealsBanner extends StatelessWidget {
                 ? 'No phones in the store yet.'
                 : 'No $brand deals today, but there may be more in the full catalogue.',
             textAlign: TextAlign.center,
-            style: IconType.caption,
+            style: context.iconType.caption,
           ),
           if (onSeeAll != null) ...[
             const SizedBox(height: IconSpace.xs),

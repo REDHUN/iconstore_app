@@ -1,6 +1,6 @@
 """The catalogue of section kinds an administrator may pick from.
 
-A word on what this model is and is not. The seventeen keys are not free text:
+A word on what this model is and is not. The keys are not free text:
 the mobile app switches on ``type`` in the published payload, the studio sketch
 in ``section_rules.js`` draws from it, and the serializer decides from it which
 data source to resolve. A key the app has never heard of would publish a

@@ -3,6 +3,10 @@ access_icon_home_media_user,icon.home.media user,model_icon_home_media,icon_base
 access_icon_home_media_manager,icon.home.media manager,model_icon_home_media,icon_base.group_icon_manager,1,1,1,1
 access_icon_home_campaign_user,icon.home.campaign user,model_icon_home_campaign,icon_base.group_icon_user,1,0,0,0
 access_icon_home_campaign_manager,icon.home.campaign manager,model_icon_home_campaign,icon_base.group_icon_manager,1,1,1,1
+access_icon_home_header_user,icon.home.header user,model_icon_home_header,icon_base.group_icon_user,1,0,0,0
+access_icon_home_header_manager,icon.home.header manager,model_icon_home_header,icon_base.group_icon_manager,1,1,1,1
+access_icon_app_theme_user,icon.app.theme user,model_icon_app_theme,icon_base.group_icon_user,1,0,0,0
+access_icon_app_theme_manager,icon.app.theme manager,model_icon_app_theme,icon_base.group_icon_manager,1,1,1,1
 access_icon_product_collection_user,icon.product.collection user,model_icon_product_collection,icon_base.group_icon_user,1,0,0,0
 access_icon_product_collection_manager,icon.product.collection manager,model_icon_product_collection,icon_base.group_icon_manager,1,1,1,1
 access_icon_product_collection_line_user,icon.product.collection.line user,model_icon_product_collection_line,icon_base.group_icon_user,1,0,0,0

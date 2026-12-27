@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
+import '../theme/app_palette.dart';
+
 /// What the buyer is being asked to pay, as Razorpay's sheet wants it.
 ///
 /// Built on the server: the key, the Razorpay order and the amount are all
@@ -66,7 +68,11 @@ class RazorpayCheckoutRequest {
       if (prefillEmail != null) 'email': prefillEmail,
       if (prefillContact != null) 'contact': prefillContact,
     },
-    'theme': {'color': '#0F7B5F'},
+    // The sheet's accent, taken from the palette rather than written here,
+    // so the payment step looks like the rest of the app after a re-brand.
+    'theme': {
+      'color': AppPalette.hexOf(AppPalette.midnightNavyTangerineLight.actionPrimary),
+    },
   };
 }
 

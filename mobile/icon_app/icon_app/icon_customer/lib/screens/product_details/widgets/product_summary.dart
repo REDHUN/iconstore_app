@@ -1,135 +1,111 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/app_colors.dart';
 import '../../../core/format.dart';
 import '../../../core/product_condition.dart';
-import '../../../theme/app_tokens.dart';
+import '../../../theme/theme.dart';
 
-/// Device name, active variant summary, and the pricing line.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// What phone this is, what condition it is in, and what it costs.
 ///
-/// The price reads as one sentence — what you pay, what it listed at, what
-/// that saves you — rather than a figure plus a percentage badge. The
-/// percentage already sits on the photo above; repeating it as a pill here
-/// made two different shapes say the same thing.
+/// The three answers the page exists to give, in the order a shopper asks
+/// them. The first line names the programme, the heading names the device, the
+/// line under it says which configuration is on screen, and the price reads as
+/// one sentence: what you pay, what it listed at, how much less that is. The
+/// same saving in rupees is on the bar below, beside the button.
+/// ─────────────────────────────────────────────────────────────────────────────
 class ProductSummary extends StatelessWidget {
   final Map<String, dynamic> product;
   final num price;
+
+  /// The MRP the saving is measured against.
+  final num mrp;
   final int savingPct;
+
+  /// The chosen option names, in the catalogue's order: "128 GB", "Black".
   final List<String> chosenNames;
+
+  /// Said beside the choice it is true of.
+  final bool soldOut;
 
   const ProductSummary({
     super.key,
     required this.product,
     required this.price,
+    required this.mrp,
     required this.savingPct,
     required this.chosenNames,
+    this.soldOut = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final mrp = (product['new_price'] ?? 0) as num;
-    final saving = mrp > price ? mrp - price : 0;
-    final type = '${product['phone_type_label'] ?? 'iCON Renewed'}';
-    // Keyed off the phone type rather than the label, because the label is the
-    // storefront's wording and it changes: "iCON Renewed" lowercases to a
-    // string that contains "new", so matching on text would mis-colour it.
-    // [ProductCondition] is the one place that rule lives, and it is what the
-    // chips on the product cards use, so the colour a phone wears in a list and
-    // on its own page are the same colour.
+    final colors = context.colors;
+    final text = context.text;
     final condition = ProductCondition.of(product);
-
-    // The condition class, stated plainly and without any certification
-    // claim the business has not made. It rides on the variant line rather
-    // than on a line of its own: a lone chip above the name cost a whole
-    // row of height to say one word, and the name is what the eye wants
-    // first on a page it has just opened.
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: condition.chipBackground,
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(
-        type,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          height: 1.2,
-          color: condition.chipForeground,
-        ),
-      ),
-    );
+    final label = (product['phone_type_label'] ?? condition.label).toString();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          displayName(product['name']),
-          style: const TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.6,
-            height: 1.2,
-            color: AppColors.textPrimary,
-          ),
+        Text(label, style: text.label.copyWith(color: colors.accent)),
+        Semantics(
+          header: true,
+          child: Text(displayName(product['name']), style: text.display),
         ),
-        const SizedBox(height: 7),
-        // Wrap, not Row: at a large text scale the variant line drops below
-        // the chip instead of being squeezed against it.
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            chip,
-            if (chosenNames.isNotEmpty)
-              Text(
-                chosenNames.join(' \u00b7 '),
-                style: const TextStyle(
-                  fontSize: 13,
-                  height: 1.3,
-                  color: AppColors.textSecondary,
+        // Just the configuration, and not the programme name again: the line
+        // above has already said "iCON Renewed", and a line that repeats it
+        // before getting to the storage makes the shopper read past it to
+        // reach the part that changed when they tapped.
+        if (chosenNames.isNotEmpty || soldOut) ...[
+          const SizedBox(height: AppSpacing.s4),
+          Wrap(
+            spacing: AppSpacing.s12,
+            children: [
+              if (chosenNames.isNotEmpty)
+                Text(
+                  chosenNames.join(', '),
+                  style: text.body.copyWith(color: colors.textTertiary),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        // Wrap, not Row: at a large text scale the saving drops to its own
+              if (soldOut)
+                Text(
+                  'Out of stock',
+                  style: text.buttonSmall.copyWith(color: colors.danger),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: AppSpacing.s16),
+        // Wrap, not Row: at a large text setting the saving drops onto its own
         // line instead of overflowing the one above it.
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 10,
-          runSpacing: 2,
+          spacing: AppSpacing.s12,
+          runSpacing: AppSpacing.s4,
           children: [
-            Text(
-              inr(price),
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.9,
-                height: 1.2,
-                color: AppColors.textPrimary,
-              ),
-            ),
+            Text(inr(price), style: text.priceLarge),
             if (mrp > price)
               Text(
                 inr(mrp),
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.2,
-                  color: AppColors.textSecondary,
+                semanticsLabel: 'was ${inr(mrp)}',
+                style: text.body.copyWith(
+                  color: colors.textTertiary,
                   decoration: TextDecoration.lineThrough,
-                  decorationColor: AppColors.textSecondary,
+                  decorationColor: colors.textTertiary,
                 ),
               ),
-            if (saving > 0)
-              Text(
-                'You save ${inr(saving)}',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                  color: AppTokens.success,
+            if (savingPct > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s12,
+                  vertical: AppSpacing.s4,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.successWash,
+                  borderRadius: AppRadius.chipR,
+                ),
+                child: Text(
+                  '$savingPct% off',
+                  style: text.label.copyWith(color: colors.success),
                 ),
               ),
           ],

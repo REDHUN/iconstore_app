@@ -5,7 +5,9 @@ import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/request_widgets.dart';
 import '../../core/design.dart';
+import '../../core/format.dart';
 import '../../repositories/payment_repository.dart';
+import '../../theme/theme.dart';
 import 'order_detail_view_model.dart';
 import 'widgets/order_detail_card.dart';
 
@@ -29,6 +31,20 @@ class _OrderDetailView extends StatelessWidget {
 
   const _OrderDetailView({required this.justPlaced});
 
+  /// The way of this order. The shop says which steps it has: a phone that our
+  /// own staff bring is never with a courier. One that does not say so yet has
+  /// these four.
+  static List<(String, String)> _steps(Map<String, dynamic> o) => [
+    if (o['steps'] case final List steps)
+      for (final step in steps) ('${(step as Map)['key']}', '${step['label']}')
+    else ...const [
+      ('confirmed', 'Order confirmed'),
+      ('packed', 'Packed'),
+      ('out_for_delivery', 'Out for delivery'),
+      ('delivered', 'Delivered'),
+    ],
+  ];
+
   Future<void> _pay(BuildContext context, OrderDetailViewModel vm) async {
     final messenger = ScaffoldMessenger.of(context);
     final result = await vm.pay();
@@ -50,6 +66,37 @@ class _OrderDetailView extends StatelessWidget {
         showMessage(context, error);
         await vm.load();
     }
+  }
+
+  /// What the customer has to know before anything else, or null.
+  Widget? _banner(Map<String, dynamic> o) {
+    if (o['awaiting_payment'] == true) {
+      return RequestBanner.warning(
+        'Payment pending for ${o['name']}. Your order is '
+        'confirmed and the phone reserved only after the '
+        'payment succeeds.',
+      );
+    }
+    if (o['can_pay'] == true) {
+      return RequestBanner.warning(
+        'Payment pending for ${o['name']}. Your phone is kept for you, and '
+        'leaves the shop after the payment.',
+      );
+    }
+    final refund = (o['refund_due'] as num?) ?? 0;
+    if (refund > 0) {
+      return RequestBanner.warning(
+        '${o['name']} was cancelled. Your payment of ${inr(refund)} will be '
+        'refunded.',
+      );
+    }
+    if (justPlaced) {
+      return RequestBanner.success(
+        'Order ${o['name']} confirmed. Thank you for '
+        'shopping with iCON!',
+      );
+    }
+    return null;
   }
 
   @override
@@ -81,27 +128,18 @@ class _OrderDetailView extends StatelessWidget {
                 final o = vm.order!;
                 return RefreshIndicator(
                   onRefresh: vm.load,
-                  color: d.primary,
+                  color: context.colors.mainInk,
                   backgroundColor: d.card,
                   child: ListView(
                     padding: IconSpace.listPad,
                     children: [
-                      if (o['awaiting_payment'] == true)
-                        RequestBanner.warning(
-                          'Payment pending for ${o['name']}. Your order is '
-                          'confirmed and the phone reserved only after the '
-                          'payment succeeds.',
-                        )
-                      else if (justPlaced)
-                        RequestBanner.success(
-                          'Order ${o['name']} confirmed. Thank you for '
-                          'shopping with iCON!',
-                        ),
+                      ?_banner(o),
                       OrderDetailCard(order: o),
                       // Payment happens in Razorpay's own sheet, over this
                       // screen. The buyer stays in the app, and the order
                       // updates itself the moment the server verifies it.
-                      if (o['awaiting_payment'] == true) ...[
+                      if (o['awaiting_payment'] == true ||
+                          o['can_pay'] == true) ...[
                         const SizedBox(height: IconSpace.lg),
                         FilledButton(
                           onPressed: vm.paying ? null : () => _pay(context, vm),
@@ -115,10 +153,18 @@ class _OrderDetailView extends StatelessWidget {
                         Text(
                           'UPI, cards, net banking and EMI, through Razorpay.',
                           textAlign: TextAlign.center,
-                          style: IconType.caption.copyWith(
+                          style: context.iconType.caption.copyWith(
                             fontSize: 12,
                             color: d.textSecondary,
                           ),
+                        ),
+                      ],
+                      // A shop that does not send the steps yet shows none.
+                      if (_steps(o).any((s) => s.$1 == o['stage'])) ...[
+                        const SizedBox(height: IconSpace.md),
+                        StatusTimeline(
+                          steps: _steps(o),
+                          state: '${o['stage']}',
                         ),
                       ],
                     ],

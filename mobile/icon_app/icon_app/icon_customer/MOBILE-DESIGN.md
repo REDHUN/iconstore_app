@@ -1,8 +1,15 @@
 # iCON Customer — Design System and Decisions
 
-The design contract for the Flutter customer app. A future session should be
-able to read this file and know what the system is, what was decided, why, and
-what is deliberately still open.
+What was decided about the Flutter customer app, why, and what is deliberately
+still open.
+
+> **Read this first.** The app was redesigned in December 2026. Colour, type,
+> spacing and motion now follow `docs/new_ui/DESIGN-SPEC.md` at the root of the
+> repository, and `docs/design_system.md` says where each value lives. Sections
+> 1, 2 and 7 below are up to date. **Sections 3 to 6 are the record of the review
+> of 2026-12-06**, before the redesign: the rules in them still hold, but the
+> green and lime, the 16 gutter, the one typeface and the file names they mention
+> are history. Where an old name appears, use the table in section 2.
 
 Written against the `mobile-design-review` / `mobile-redesign-app` method
 (rubric, tells catalog, redesign protocol). That method is written for React
@@ -10,11 +17,9 @@ Native / Expo; this app is Flutter, so the ten rubric categories and the tell
 catalog carry over, and the grep checklist was re-expressed in Dart. Where a
 tell does not translate, it says so below.
 
-- **Mode:** preserve. The brand is good and the app is deployed; the job is to
-  enforce the system that already exists, not to replace it.
 - **Audit artefact:** `design-baseline.json` (32 findings, impact-rated, with
   statuses and the ones explicitly dismissed).
-- **Last run:** 2026-12-06, in two passes. Design Score **B**, AI Slop Score
+- **Last review:** 2026-12-06, in two passes. Design Score **B**, AI Slop Score
   **A** (from C+ / A−). The second pass was the navigation work, approved by
   the user after the diff in `MOBILE-NAV-PROPOSAL.md`.
 
@@ -23,9 +28,9 @@ tell does not translate, it says so below.
 ## 1. The reads
 
 **Dial reading as built:** EXPRESSION moderate, MOTION restrained, DENSITY
-comfortable. Dark green and lime on pure white; one accent; generous white
-space; short, purposeful animation. This is the starting point and it is
-deliberately unchanged.
+comfortable. Navy and white with one orange accent; generous white space; a tall
+navy block with a white sheet over it at the top of the home, product and
+exchange pages. The only thing that loops is one soft light behind a phone.
 
 **Platform posture:** unified brand, not per-platform. One visual language on
 Android and iOS, with platform floors respected (48dp taps, Material ripple,
@@ -39,35 +44,34 @@ em-dashes in UI strings, sentence case everywhere including buttons.
 
 ## 2. Where the system lives
 
-| Concern | File | Notes |
+| Concern | File | It used to be |
 |---|---|---|
-| Colour values | `lib/core/colors/app_colors.dart` | The single source of truth |
-| Colour aliases | `lib/core/design.dart` (`IconPalette`) | Delegates to `AppColors` |
-| Legacy colour names | `lib/core/theme.dart` (`IconColors`) | **Deprecated layer** — see §3 |
-| Spacing, radius, size, type | `lib/core/design.dart` | `IconSpace`, `IconRadius`, `IconSize`, `IconType` |
-| Context-aware tokens | `lib/core/design.dart` (`IconDesign`) | `ThemeExtension`, light + dark |
-| Themes | `lib/core/theme.dart` | `buildTheme()`, `buildDarkTheme()` |
-| Motion | `lib/core/motion.dart` | Durations + curves, honours reduced motion |
-| Primitives | `lib/common/widgets/design/` | Header, nav, states, product, merchandising |
+| Colour values | `lib/theme/app_palette.dart` | `lib/core/colors/app_colors.dart` |
+| Colour roles | `context.colors` (`AppColors`) | `IconPalette`, `IconColors`, `IconDesign` |
+| Type | `context.text` (`app_typography.dart`) | `IconType` |
+| Spacing, size, radius | `AppSpacing`, `AppSize`, `AppRadius` | `IconSpace`, `IconSize`, `IconRadius` |
+| Theme | `lib/theme/app_theme.dart` | `lib/core/theme.dart` |
+| Motion | `AppMotion` | `lib/core/motion.dart` |
+| Components | `lib/ui/components/` | `lib/common/widgets/design/` |
+
+Most names on the right still compile. They are aliases of the ones on the left,
+and are **deprecated**.
 
 ### The scales
 
-- **Spacing** — 4dp scale: `xs 4 · sm 8 · md 12 · lg 16 · xl 20 · xxl 24`.
-  Screen gutter is **16** everywhere (`IconSpace.screen`); scrolling bodies use
-  `IconSpace.listPad`. Before that existed the forms sat on 20 and the lists on
-  16, a 4dp mismatch you only notice when navigating between them.
-- **Radius** — `sm 8 · md 12 · lg 14 · xl 16 · xxl 20 · pill 999`. Cards 16,
-  fields 14, chips stadium.
-- **Type** — one family (Inter, bundled, OFL), nine roles: `page · section ·
-  title · product · price · priceWas · body · caption · badge · button ·
-  label`. Nothing fixes a `textScaler`, so Dynamic Type works.
-- **Tap floor** — `IconSize.minTap = 48`. Android's Material floor, and it
+- **Spacing** — a 4 dp scale. Screen gutter **20** everywhere
+  (`AppSpacing.page`); scrolling bodies use `AppSpacing.listPad`.
+- **Radius** — tiles and panels 20, hero card 26, the sheet over navy 28, chips
+  and bar buttons pills.
+- **Type** — Instrument Sans 600 for headings, Inter for everything else and for
+  every price. Nothing fixes a `textScaler`, so Dynamic Type works.
+- **Tap floor** — `AppSize.minTap = 48`. Android's Material floor, and it
   clears iOS's 44pt, so one number serves both. **This is the hit area, not the
   paint.** A 36dp pill is fine as long as what accepts the tap is 48.
 
 ---
 
-## 3. Decisions taken in this pass
+## 3. Decisions taken in the review of 2026-12-06
 
 ### 3.1 One name per colour (`FINDING-012`)
 
@@ -201,6 +205,10 @@ The navigation pass, approved separately. See §4 for what changed and
 ---
 
 ## 4. The Nav Read (as built)
+
+> Since the redesign the Store / Marketplace / Repair tabs are back above the
+> three services, drawn as folder tabs. They and the bottom bar move the same
+> state, so the two cannot disagree.
 
 One bottom bar, always present, never swapped.
 
@@ -340,11 +348,11 @@ Worth recording so a later pass does not "fix" it:
 
 ## 7. Checks before shipping a screen
 
-1. `flutter analyze` clean; `flutter test` green (149 tests, incl. a UI smoke suite).
-2. Gutter is `IconSpace.screen`; gaps come from the 4dp scale.
-3. Text styles come from `IconType`. No ad-hoc `fontSize`.
-4. Colours come from `IconDesign.of(context)` where the widget is new.
+1. The four commands in `docs/design_system.md` section 11 pass.
+2. Gutter is `AppSpacing.page`; gaps come from the 4 dp scale.
+3. Text styles come from `context.text`. No ad-hoc `fontSize`.
+4. Colours come from `context.colors`. No raw values outside `lib/theme/`.
 5. Every tappable thing is ≥48dp of hit area.
 6. The screen has loading, empty and error states, and a refresh if it has a list.
-7. Check it at 1.3x text scale and at 320dp width before calling it done.
+7. Check it at 1.6x text scale and at 360dp width before calling it done.
 8. No fixed-height boxes around scalable text.

@@ -1,42 +1,84 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
-import '../../../common/widgets/animations/animated_button.dart';
-import '../../../core/colors/app_colors.dart';
-import '../../../core/motion.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/app_pressable.dart';
 
-/// Top bar of the onboarding flow showing the iCON mark and conditional Skip action.
+/// The logo, and Skip on every page but the last.
 class OnboardingTopBar extends StatelessWidget {
   final VoidCallback onSkip;
   final bool showSkip;
+
+  /// When a screen reader comes to the logo and to Skip.
+  final double logoOrder;
+  final double skipOrder;
 
   const OnboardingTopBar({
     super.key,
     required this.onSkip,
     required this.showSkip,
+    required this.logoOrder,
+    required this.skipOrder,
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 14, 18, 0),
-    child: Row(
-      children: [
-        Image.asset(
+  Widget build(BuildContext context) => Row(
+    children: [
+      Semantics(
+        sortKey: OrdinalSortKey(logoOrder),
+        child: Image.asset(
           'assets/branding/icon_logo.png',
-          height: 22,
-          filterQuality: FilterQuality.high,
-          color: AppColors.textPrimary,
+          height: AppWelcome.logoHeight,
+          filterQuality: FilterQuality.medium,
+          color: AppWelcome.ink,
           semanticLabel: 'iCON',
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         ),
-        const Spacer(),
-        AnimatedOpacity(
-          opacity: showSkip ? 1 : 0,
-          duration: motionOf(context, Motion.micro),
-          child: IgnorePointer(
-            ignoring: !showSkip,
-            child: BrandTextButton(label: 'Skip', onPressed: onSkip),
+      ),
+      const Spacer(),
+      Semantics(
+        sortKey: OrdinalSortKey(skipOrder),
+        child: IgnorePointer(
+          ignoring: !showSkip,
+          child: AnimatedSwitcher(
+            duration: AppMotion.of(context, AppMotion.micro),
+            // Without keys of their own the one that goes would not fade.
+            child: KeyedSubtree(
+              key: ValueKey(showSkip),
+              child: showSkip ? _Skip(onSkip) : const SizedBox.shrink(),
+            ),
           ),
         ),
-      ],
+      ),
+    ],
+  );
+}
+
+class _Skip extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _Skip(this.onPressed);
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    onTap: onPressed,
+    semanticLabel: 'Skip',
+    // The pill is lower than what can be tapped.
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Container(
+        height: AppWelcome.skipHeight,
+        padding: AppWelcome.skipPad,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: AppWelcome.skipGround,
+          borderRadius: AppRadius.chipR,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Skip', style: AppWelcome.skip(context.text)),
+        ),
+      ),
     ),
   );
 }
