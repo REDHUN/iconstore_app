@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_icon_app_theme_list" model="ir.ui.view">
+        <field name="name">icon.app.theme.list</field>
+        <field name="model">icon.app.theme</field>
+        <field name="arch" type="xml">
+            <list decoration-bf="is_on">
+                <field name="name"/>
+                <field name="main_color" widget="color"/>
+                <field name="accent_color" widget="color"/>
+                <field name="page_color" widget="color"/>
+                <field name="text_color" widget="color"/>
+                <field name="is_on" string="On"/>
+                <button name="action_use_in_app" type="object" string="Use in the app" invisible="is_on"/>
+                <button name="action_switch_off" type="object" string="Switch off" invisible="not is_on"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_icon_app_theme_form" model="ir.ui.view">
+        <field name="name">icon.app.theme.form</field>
+        <field name="model">icon.app.theme</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_use_in_app" type="object" string="Use in the app"
+                            class="btn-primary" invisible="is_on"/>
+                    <button name="action_switch_off" type="object" string="Switch off"
+                            class="btn-secondary" invisible="not is_on"/>
+                    <button name="action_duplicate" type="object" string="Duplicate"
+                            class="btn-secondary" invisible="not id"/>
+                </header>
+                <sheet>
+                    <!-- The settings and their result side by side, as on a header's form. -->
+                    <div class="o_isp_layout"><div class="o_isp_columns">
+                    <div class="o_isp_wrap">
+                        <widget name="icon_theme_preview"/>
+                    </div>
+                    <div class="o_isp_fields">
+                        <field name="is_on" invisible="1"/>
+                        <div class="alert alert-success o_ihp_warnings" role="status" invisible="not is_on">
+                            This theme is on. The app shows it now.
+                        </div>
+                        <div class="alert alert-warning o_ihp_warnings" role="status" invisible="not warnings">
+                            <field name="warnings" nolabel="1"/>
+                        </div>
+                        <group class="o_ihp_group">
+                            <field name="name" placeholder="Onam"/>
+                            <div colspan="2" class="o_ihp_help">For you only. Customers never see it.</div>
+
+                            <field name="main_color" widget="icon_theme_color"/>
+                            <div colspan="2" class="o_ihp_help">
+                                Buttons and dark blocks. The app makes the darker and lighter shades by itself.
+                            </div>
+                            <field name="accent_color" widget="icon_theme_color"/>
+                            <div colspan="2" class="o_ihp_help">
+                                Small marks: the open tab, the line under it and small headings.
+                            </div>
+                            <field name="page_color" widget="icon_theme_color"/>
+                            <div colspan="2" class="o_ihp_help">
+                                Behind the cards. The cards stay white, so choose white or a very light colour.
+                            </div>
+                            <field name="text_color" widget="icon_theme_color"/>
+                            <div colspan="2" class="o_ihp_help">
+                                Names, prices and headings. Choose a dark colour.
+                            </div>
+                        </group>
+                        <div class="o_ihp_which">
+                            <b>Only one theme is on at a time.</b> When you press <b>Use in the app</b>, the theme that
+                            was on goes off. Phones follow within five minutes. With no theme on, the app has its own
+                            navy and orange.
+                            <br/><br/>
+                            <b>These do not change:</b> red for errors, green for savings, the logo, the opening screen,
+                            and the colours you chose for a header, a banner or a section.
+                        </div>
+                    </div>
+                    </div></div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_app_theme" model="ir.actions.act_window">
+        <field name="name">App Theme</field>
+        <field name="res_model">icon.app.theme</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Choose the colours of the app</p>
+            <p>Press <b>New</b>, choose four colours and look at the phone beside them. Customers see nothing until you
+               press <b>Use in the app</b>. Without a theme the app keeps its own navy and orange.</p>
+        </field>
+    </record>
+</odoo>

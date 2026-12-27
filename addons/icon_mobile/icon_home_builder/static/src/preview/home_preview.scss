@@ -9,29 +9,30 @@
 //
 // Shared by the studio, the full-screen preview and the section form. Colours
 // a section sets for itself arrive as inline styles and win over anything
-// here, exactly as they do in the app.
+// here, exactly as they do in the app. Those a theme changes arrive as the
+// --app-… below (theme_preview/theme_colors.js).
 // ---------------------------------------------------------------------------
 
-$app-navy:       #1A3263;
-$app-navy-deep:  #16284C;
-$app-ink:        #111C36;
-$app-night:      #0B1430;
+$app-navy:       var(--app-navy, #1A3263);
+$app-navy-deep:  var(--app-navy-deep, #16284C);
+$app-ink:        var(--app-ink, #111C36);
+$app-night:      var(--app-night, #0B1430);
 // The masthead: AppMasthead in lib/theme/app_masthead.dart.
-$app-behind-tabs: #070C1C;
-$app-panel-top:  #2B4683;
-$app-panel-mid:  #172953;
-$app-panel-foot: #10162E;
-$app-tint-05:    #F5F7FC;
-$app-tint-10:    #EDF1F9;
-$app-line:       #E4E9F3;
-$app-line-2:     #D5DCEB;
-$app-grey:       #4A5670;
-$app-grey-2:     #5F6B87;
-$app-grey-3:     #868FA8;
-$app-on-navy:    #C3CCDF;
-$app-orange:     #C2410C;
-$app-orange-2:   #F4631E;
-$app-orange-bg:  #FFF1E9;
+$app-behind-tabs: var(--app-behind-tabs, #070C1C);
+$app-panel-top:  var(--app-panel-top, #2B4683);
+$app-panel-mid:  var(--app-panel-mid, #172953);
+$app-panel-foot: var(--app-panel-foot, #10162E);
+$app-tint-05:    var(--app-tint-05, #F5F7FC);
+$app-tint-10:    var(--app-tint-10, #EDF1F9);
+$app-line:       var(--app-line, #E4E9F3);
+$app-line-2:     var(--app-line-2, #D5DCEB);
+$app-grey:       var(--app-grey, #4A5670);
+$app-grey-2:     var(--app-grey-2, #5F6B87);
+$app-grey-3:     var(--app-grey-3, #868FA8);
+$app-on-navy:    var(--app-on-navy, #C3CCDF);
+$app-orange:     var(--app-orange, #C2410C);
+$app-orange-2:   var(--app-orange-2, #F4631E);
+$app-orange-bg:  var(--app-orange-bg, #FFF1E9);
 $app-green:      #0B7A55;
 $app-green-bg:   #E8F3EE;
 
@@ -89,7 +90,7 @@ $app-page: 20px;
     overflow-x: hidden;
     overflow-y: auto;
     border-radius: 34px;
-    background-color: #FFFFFF;
+    background-color: var(--app-page, #FFFFFF);
     scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
 
@@ -160,7 +161,7 @@ $app-page: 20px;
 // The app
 // ------------------------------------------------------------------
 .o_app {
-    background-color: #FFFFFF;
+    background-color: var(--app-page, #FFFFFF);
     color: $app-ink;
     font-family: "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
@@ -371,7 +372,7 @@ $light-icon:  #17294D;
     font-weight: 600;
     opacity: 1 !important;
 
-    &.o_app_pill_navy { background-color: $app-navy; color: #FFFFFF !important; }
+    &.o_app_pill_navy { background-color: $app-navy; color: var(--app-on-main, #FFFFFF) !important; }
 }
 
 // The hero carries the navy of the header on down, with no edge between them.

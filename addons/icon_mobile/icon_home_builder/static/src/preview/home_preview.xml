@@ -38,7 +38,7 @@
     <!-- ============================ The phone ============================ -->
     <t t-name="icon_home_builder.Phone">
         <div class="o_phone" t-att-class="{ o_phone_small: props.size === 'small', o_phone_form: props.size === 'form' }">
-            <div class="o_phone_screen" t-ref="scroller">
+            <div class="o_phone_screen" t-ref="scroller" t-att-style="themeColors">
                 <div class="o_phone_page o_app" t-att-style="headerColors"
                      t-att-class="{
                          o_app_on_sheet: onSheet,

@@ -234,6 +234,11 @@ def _light(rgb):
     return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
 
 
+def lightness(color):
+    """0 for black, 1 for white, as the eye sees it."""
+    return _light(_rgb(color))
+
+
 def contrast(one, other):
     lighter, darker = sorted((_light(one), _light(other)), reverse=True)
     return (lighter + 0.05) / (darker + 0.05)

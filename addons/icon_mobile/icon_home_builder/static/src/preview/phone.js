@@ -42,6 +42,11 @@ export class IconPhone extends Component {
          * animation plays. Null is the app's own look.
          */
         header: { type: [Object, { value: null }], optional: true },
+        /**
+         * The app's own colours that a theme has changed, by the name
+         * home_preview.scss asks for them with. None is the app's own look.
+         */
+        colors: { type: Object, optional: true },
         /** "small" for the studio column, "form" beside a form; full size otherwise. */
         size: { type: String, optional: true },
     };
@@ -87,6 +92,12 @@ export class IconPhone extends Component {
             vars += `--header-text-selected:${selected};`;
         }
         return vars;
+    }
+
+    get themeColors() {
+        return Object.entries(this.props.colors || {})
+            .map(([name, color]) => `--app-${name}:${color};`)
+            .join("");
     }
 
     noteOf(sec) {

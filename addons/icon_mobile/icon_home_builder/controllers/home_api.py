@@ -197,6 +197,15 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
         data['header_revision'] = request.env['icon.home.header']._for_app(layout_key)['header_revision']
         return data
 
+    @api_route('/app/theme')
+    def app_theme(self, payload, session):
+        """The colours switched on under App Theme, or null for the app's own.
+
+        On its own and not in /home: the app may open on Marketplace or Repair,
+        which never ask for the home page.
+        """
+        return {'theme': request.env['icon.app.theme']._for_app()}
+
     @http.route(f'{API_PREFIX}/home/header/<int:header_id>/<string:key>/<any(picture,animation):part>',
                 type='http', auth='public', methods=['GET'], cors='*', save_session=False, sitemap=False)
     def home_header_file(self, header_id, key, part, **_kwargs):
