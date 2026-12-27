@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../theme/theme.dart';
+import 'header_art.dart';
 import 'icon_navigation.dart';
 
 /// The Store's masthead: folder tabs, the logo row, the condition tabs and the
@@ -50,6 +51,13 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
   /// header for it to be drawn over. Null draws the header on solid [ground].
   final ValueListenable<double>? overHero;
 
+  /// What the open tab and the panel under it are made of in the app's own look.
+  /// Null is glass.
+  final LinearGradient? panel;
+
+  /// The header Odoo has sent, or null for the app's own look.
+  final HeaderLook? look;
+
   const IconCollapsingHeader({
     required this.header,
     required this.conditionTabs,
@@ -60,6 +68,8 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
     this.onService,
     this.textScale = 1.0,
     this.overHero,
+    this.panel,
+    this.look,
   });
 
   /// Capped where the rows themselves stop growing, so the two cannot disagree
@@ -84,6 +94,27 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
   /// What stays: the condition tabs and the search field.
   double get _pinned =>
       AppMasthead.underlineTabHeight * _scale + _gap + _searchHeight + _gap;
+
+  /// Where the folder tabs start, from the top of the screen.
+  static double tabsTopFor(double topInset) => topInset + _topPad;
+
+  /// How tall the open header is, for the pages that wear its colours without
+  /// having it.
+  static double heightFor({
+    required double topInset,
+    required double textScale,
+  }) =>
+      topInset +
+      _topPad +
+      (AppMasthead.tabHeight +
+              AppMasthead.logoRow +
+              AppMasthead.underlineTabHeight +
+              AppSize.control) *
+          textScale.clamp(1.0, AppMasthead.maxTextScale) +
+      _gap * 2;
+
+  /// From the end of the search field to the foot of the header.
+  static const foot = _gap;
 
   @override
   double get maxExtent => topInset + _collapsible + _pinned;
@@ -117,13 +148,19 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
     final lift = shrinkOffset.clamp(0.0, _collapsible) * 0.5;
     final opacity = (1 - t / 0.5).clamp(0.0, 1.0);
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(child: _ground(context, t, shrinkOffset)),
-        Positioned.fill(
-          child: InverseColors(
-            ground: overHero == null ? null : ground,
+    return HeaderColors(
+      look: look,
+      ground: ground,
+      panel: panel,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Builder(
+              builder: (inside) => _ground(context, inside, t, shrinkOffset),
+            ),
+          ),
+          Positioned.fill(
             child: Stack(
               children: [
                 // Drawn first, so the pinned rows sit over it as the header
@@ -134,7 +171,10 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: Opacity(opacity: opacity, child: _leaving()),
+                    child: Opacity(
+                      opacity: opacity,
+                      child: Builder(builder: _leaving),
+                    ),
                   ),
                 Positioned(
                   left: 0,
@@ -152,30 +192,47 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _leaving() {
+  Widget _leaving(BuildContext context) {
     final row = Align(alignment: Alignment.topCenter, child: header);
     if (!_hasTabs) return row;
     return IconServiceTabs(
       activeIndex: service!,
       onSelect: onService!,
+      panel: context.masthead.panel,
+      between: look == null
+          ? null
+          : HeaderAnimation(url: look!.animation, foot: foot),
       child: row,
     );
   }
 
-  /// The navy behind the header.
+  /// The navy behind the header, or the shop's own bottom colour.
   ///
   /// Over a hero it is clear at the top of the page, where the picture's own
   /// colour is behind it, and becomes solid as soon as the page starts to pass
   /// underneath. There are two ways that can happen: the header has closed up
   /// ([t]), or it was closed and has been pulled open again half-way down the
   /// page, when it is whole but has a page full of phones behind it.
-  Widget _ground(BuildContext context, double t, double shrinkOffset) {
-    final edge = ground == context.colors.surface
+  Widget _ground(
+    BuildContext context,
+    BuildContext inside,
+    double t,
+    double shrinkOffset,
+  ) {
+    final masthead = inside.masthead;
+    final light = look != null && look!.light;
+    // With no hero behind it the header brings its own near-black for the panel
+    // to stand out from. That has to be gone by the time the panel is: closed,
+    // the header is one plain navy block.
+    final open = overHero == null && _hasTabs && panel != null
+        ? AppMasthead.behindTabs(context.colors)
+        : masthead.ground;
+    final edge = look == null && ground == context.colors.surface
         ? Border(
             bottom: BorderSide(
               color: t > 0.02
@@ -187,9 +244,24 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
         : null;
     Widget block(double strength) => DecoratedBox(
       decoration: BoxDecoration(
-        color: ground.withValues(alpha: strength),
-        border: edge,
-        borderRadius: edge != null
+        color: Color.lerp(
+          open,
+          masthead.ground,
+          t,
+        )!.withValues(alpha: strength),
+        // On a light header the page under it is as light as it is, so it ends
+        // in a line and not in round corners.
+        border: light
+            ? Border(
+                bottom: BorderSide(
+                  color: masthead.rule.withValues(
+                    alpha: masthead.rule.a * strength,
+                  ),
+                  width: AppSize.hairline,
+                ),
+              )
+            : edge,
+        borderRadius: light || edge != null
             ? null
             : const BorderRadius.vertical(
                 bottom: Radius.circular(AppMasthead.sheetRadius),
@@ -217,5 +289,7 @@ class IconCollapsingHeader extends SliverPersistentHeaderDelegate {
       old.searchBar != searchBar ||
       old.topInset != topInset ||
       old.ground != ground ||
-      old.overHero != overHero;
+      old.overHero != overHero ||
+      old.panel != panel ||
+      old.look != look;
 }

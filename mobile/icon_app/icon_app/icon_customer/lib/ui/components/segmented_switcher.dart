@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
+import 'fit_labels.dart';
 
 /// One choice in a [SegmentedSwitcher].
 class SegmentItem {
@@ -76,6 +77,27 @@ class SegmentedSwitcher extends StatelessWidget {
     this.height = AppSize.control,
     this.accentSelectedIcon = false,
   });
+
+  /// Clear on each side of a label, inside its segment.
+  static const _labelPad = AppSpacing.s4 + 2;
+
+  /// Whether every one of [labels] has room for its full size in a switcher
+  /// [width] wide with equal segments.
+  ///
+  /// A label that does not is shrunk to its segment, and a long one ends up too
+  /// small to read. Ask first, and offer such answers as a list instead.
+  static bool fits(
+    BuildContext context, {
+    required List<String> labels,
+    required double width,
+  }) {
+    final room = (width - AppSize.hairline * 2) / labels.length - _labelPad * 2;
+    final scaler = MediaQuery.textScalerOf(context);
+    return labels.every(
+      (label) =>
+          labelWidth(context, label, context.text.buttonSmall, scaler) <= room,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -175,9 +197,7 @@ class SegmentedSwitcher extends StatelessWidget {
             style: context.text.buttonSmall.copyWith(color: fg),
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s4 + 2,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: _labelPad),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,

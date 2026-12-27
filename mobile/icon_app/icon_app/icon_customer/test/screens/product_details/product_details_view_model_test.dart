@@ -21,14 +21,14 @@ void main() {
     test('gallery says which are cut out', () async {
       final vm = await load(FakeShop(productDetail(images: [main_, white])));
       expect(vm.gallery, [
-        (url: main_, cutout: true),
-        (url: white, cutout: true),
+        (url: main_, large: null, cutout: true),
+        (url: white, large: null, cutout: true),
       ]);
     });
 
     test('without gallery, images are used and none is a cut-out', () async {
       final vm = await load(FakeShop(productDetail(cutout: null)));
-      expect(vm.gallery, [(url: main_, cutout: false)]);
+      expect(vm.gallery, [(url: main_, large: null, cutout: false)]);
     });
 
     test('the chosen variant comes before the phone', () async {
@@ -42,6 +42,29 @@ void main() {
       expect(vm.gallery.single.url, white);
       expect(vm.galleryMatchesColour, isTrue);
       expect(vm.shownIn, isNull);
+    });
+  });
+
+  group('the photo that stands for a colour', () {
+    test('is its own, and the same for every storage', () async {
+      final vm = await load(
+        FakeShop(
+          productDetail(
+            inStock: {11, 12, 13, 14},
+            variantImages: {12: white, 14: 'https://example.test/other.png'},
+          ),
+        ),
+      );
+      expect(vm.colourPhoto(202), (url: white, large: null, cutout: true));
+      vm.pickOption(storageId, 102);
+      expect(vm.colourPhoto(202)?.url, white);
+    });
+
+    test('is never the photo of the phone in another colour', () async {
+      final vm = await load(
+        FakeShop(productDetail(variantImages: {12: white})),
+      );
+      expect(vm.colourPhoto(201), isNull);
     });
   });
 
@@ -131,6 +154,10 @@ void main() {
       ('camera', '12 MP + 12 MP'): ('12 + 12', 'megapixels'),
       ('camera', '48 MP + 12 MP (5x telephoto)'): (
         '48 + 12',
+        'megapixels (5x telephoto)',
+      ),
+      ('camera', '48 MP + 13 MP + 10.8 MP (5x telephoto)'): (
+        '48 + 13 + 10.8',
         'megapixels (5x telephoto)',
       ),
       ('camera', 'Dual 12 MP'): ('Dual 12 MP', null),

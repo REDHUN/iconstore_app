@@ -20,6 +20,12 @@ class AnimatedPageIndicator extends StatelessWidget {
   /// at one end of a bar rather than always in the middle of one.
   final bool compact;
 
+  /// How large a dot is, how long the active one gets, and the room between
+  /// two of them. Half of that room is also left at each end.
+  final double size;
+  final double length;
+  final double gap;
+
   const AnimatedPageIndicator({
     super.key,
     required this.count,
@@ -27,6 +33,9 @@ class AnimatedPageIndicator extends StatelessWidget {
     this.active = IconBrand.primary,
     this.inactive = IconBrand.border,
     this.compact = false,
+    this.size = 7,
+    this.length = 32,
+    this.gap = 7,
   });
 
   @override
@@ -44,10 +53,10 @@ class AnimatedPageIndicator extends StatelessWidget {
     // 1 when this dot is the page, 0 when it is a page or more away.
     final t = (1 - (page - i).abs()).clamp(0.0, 1.0);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3.5),
+      padding: EdgeInsets.symmetric(horizontal: gap / 2),
       child: Container(
-        height: 7,
-        width: 7 + 25 * t,
+        height: size,
+        width: size + (length - size) * t,
         decoration: BoxDecoration(
           color: Color.lerp(inactive, active, t),
           borderRadius: BorderRadius.circular(999),

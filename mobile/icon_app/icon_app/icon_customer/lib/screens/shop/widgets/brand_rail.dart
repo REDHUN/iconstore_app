@@ -52,6 +52,7 @@ class _BrandCircleState extends State<_BrandCircle> {
         width: AppHome.brand,
         height: AppHome.brand,
         alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: colors.surface,
           shape: BoxShape.circle,

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../state/wishlist_controller.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
 import 'renewed_explainer_sheet.dart';
-import 'wishlist_card.dart';
 
 /// The iCON Renewed panel: the store's own refurbished programme, explained
 /// and then shown.
@@ -17,7 +15,6 @@ import 'wishlist_card.dart';
 /// is for neither screen to hold the number.
 class RenewedPanelSection extends StatelessWidget {
   final HomeSectionModel section;
-  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -25,7 +22,6 @@ class RenewedPanelSection extends StatelessWidget {
   const RenewedPanelSection({
     super.key,
     required this.section,
-    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
   });
@@ -164,18 +160,11 @@ class RenewedPanelSection extends StatelessWidget {
                       const SizedBox(width: AppSpacing.grid),
                   itemBuilder: (_, i) {
                     final p = products[i];
-                    final pid = p['id'] as int? ?? 0;
                     return SizedBox(
                       width: cardWidth,
-                      child: WishlistCard(
-                        wishlist: wishlist,
-                        productId: pid,
-                        builder: (favourited, onChanged) => ProductCard(
-                          product: p,
-                          saved: favourited,
-                          onSavedChanged: onChanged,
-                          onTap: () => onProductTap(p, 'renewed-${section.id}'),
-                        ),
+                      child: ProductCard(
+                        product: p,
+                        onTap: () => onProductTap(p, 'renewed-${section.id}'),
                       ),
                     );
                   },

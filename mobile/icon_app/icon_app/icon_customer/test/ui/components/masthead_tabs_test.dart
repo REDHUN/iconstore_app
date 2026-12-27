@@ -27,8 +27,31 @@ Future<void> _pump(
   padding: EdgeInsets.zero,
 );
 
+/// How far apart two colours are in strength; 4.5 is needed for small words.
+double _contrast(Color a, Color b) {
+  final (x, y) = (a.computeLuminance() + 0.05, b.computeLuminance() + 0.05);
+  return x > y ? x / y : y / x;
+}
+
 void main() {
   setUpAll(loadAppFonts);
+
+  test('everything on the blue panel can be read', () {
+    final ink = _navy.onHeaderGround();
+    for (final blue in AppMasthead.panel(_navy)!.colors) {
+      expect(_contrast(ink.textPrimary, blue), greaterThan(4.5));
+      expect(_contrast(ink.textSecondary, blue), greaterThan(4.5));
+      expect(_contrast(AppMasthead.openIcon(ink), blue), greaterThan(3));
+    }
+    expect(
+      _contrast(ink.textSecondary, AppMasthead.behindTabs(_navy)),
+      greaterThan(4.5),
+    );
+  });
+
+  test('a palette with white chrome has no blue panel', () {
+    expect(AppMasthead.panel(AppPalette.onyxSilverLight), isNull);
+  });
 
   for (final width in [360.0, 412.0]) {
     for (final scale in [1.0, 1.6, 2.0]) {

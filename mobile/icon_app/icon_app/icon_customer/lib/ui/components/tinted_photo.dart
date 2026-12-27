@@ -16,11 +16,16 @@ class TintedPhoto extends StatelessWidget {
   final bool soldOut;
   final EdgeInsetsGeometry padding;
 
+  /// The same for a photo with a transparent background, which has clear room
+  /// round the phone already. Left out, it is [padding].
+  final EdgeInsetsGeometry? cutoutPadding;
+
   const TintedPhoto({
     super.key,
     required this.product,
     required this.soldOut,
     this.padding = EdgeInsets.zero,
+    this.cutoutPadding,
   });
 
   /// The colour behind the phone. One that cannot be bought gives up its colour
@@ -47,7 +52,8 @@ class TintedPhoto extends StatelessWidget {
         ),
       ),
     );
-    if (product['image_is_cutout'] != true && (photo ?? '').isNotEmpty) {
+    final cutout = product['image_is_cutout'] == true;
+    if (!cutout && (photo ?? '').isNotEmpty) {
       // Clipped, because the filter colours everything it is let loose on.
       picture = ClipRect(
         child: ColorFiltered(
@@ -59,7 +65,7 @@ class TintedPhoto extends StatelessWidget {
     return ColoredBox(
       color: ground,
       child: Padding(
-        padding: padding,
+        padding: cutout ? cutoutPadding ?? padding : padding,
         child: soldOut
             ? Opacity(opacity: AppHome.saleSoldOut, child: picture)
             : picture,

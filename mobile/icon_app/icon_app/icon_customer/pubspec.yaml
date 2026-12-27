@@ -105,12 +105,13 @@ flutter:
     # PNG at 1x / 2.0x / 3.0x, 340 x 380. Flutter picks the right PNG density
     # from the 2.0x/ and 3.0x/ subfolders automatically.
     - assets/onboarding/
-    - assets/gif/
     # Lucide line icons (ISC) — see assets/icons/LUCIDE-LICENSE.txt.
     - assets/icons/
     - assets/lottie/
+    # The colours of the Marketplace map.
+    - assets/map/
     - assets/illustrations/onboarding/
-    - assets/illustrations/onboarding_scenes/
+    - assets/illustrations/welcome/
     - assets/illustrations/props/
     - assets/illustrations/empty_states/
     - assets/illustrations/success/

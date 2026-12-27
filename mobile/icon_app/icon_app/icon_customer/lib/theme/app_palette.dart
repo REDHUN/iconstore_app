@@ -67,6 +67,7 @@ class AppPalette {
   // on app chrome.
   static const transparent = Color(0x00000000);
   static const white60 = Color(0x99FFFFFF);
+  static const white86 = Color(0xDBFFFFFF);
   static const inkWash12 = Color(0x1F0A0A0B);
   static const inkWash26 = Color(0x420A0A0B);
   static const inkWash40 = Color(0x660A0A0B);
@@ -74,11 +75,30 @@ class AppPalette {
   static const mapPinShadow = Color(0x47000000);
   static const heroShadow = Color(0x59000000);
 
-  /// The ground the pre-redesign splash GIF is baked on. It is not a palette
-  /// colour and nothing else may use it: it exists so the splash mark does not
-  /// show as a pale square on white, and it goes when the splash is rebuilt as
-  /// the three-piece logo animation and the GIF is dropped.
-  static const legacySplashGround = Color(0xFFFCFCFC);
+  /// The splash. The ground is written twice more, where the phone draws its
+  /// own first screen: see [AppSplash].
+  static const splashGround = Color(0xFFF6F9FE);
+  static const splashTrack = Color(0xFFDCE6F7);
+  static const splashMark = Color(0xFFF5651D);
+
+  /// The welcome screens.
+  static const welcomeTop = Color(0xFFE9F0FC);
+  static const welcomeFoot = Color(0xFFDCE7FA);
+  static const welcomeDot = Color(0xFFC9D5EA);
+
+  /// The Marketplace: its cards, its filters, its map. What it shares with the
+  /// light header and the welcome screens has its name there; see [AppMarket].
+  static const marketShadow = Color(0xFF2654A0);
+  static const marketRule = Color(0xFFE6EDF9);
+  static const marketPhoto = Color(0xFFEAF1FD);
+  static const marketPapers = Color(0xFF1C5A47);
+  static const marketSellFrom = Color(0xFFC9DBFA);
+  static const marketSellTo = Color(0xFFE6EFFE);
+  static const marketPinPhoto = Color(0xFFE6EEFC);
+  static const conditionLikeNew = Color(0xFF1F9D6B);
+  static const conditionGood = Color(0xFF3E7BE0);
+  static const conditionFair = Color(0xFFF5A11D);
+  static const conditionRepair = Color(0xFFD9432F);
 
   /// A panel on a dark ground, for the dark palette to come.
   static const darkPanel = Color(0xFF1A1A1D);
@@ -244,6 +264,40 @@ class AppPalette {
   /// dark glass of the search field on the masthead.
   static const night = Color(0xFF070C1C);
   static const nightGlass = Color(0x57050918);
+
+  /// The masthead's panel, from the top of the open tab to its foot. Bluer than
+  /// [navyDeep], so the tab stands out from the [night] behind it.
+  static const panelLight = Color(0xFF2B4683);
+  static const panelMid = Color(0xFF172953);
+  static const panelFoot = Color(0xFF10162E);
+
+  /// The light header. The two colours behind it are the shop's and come from
+  /// Odoo; these are the app's own, and are drawn on top of them.
+  static const headerInk = Color(0xFF0E1730);
+  static const headerInkRest = Color(0xFF3A4663);
+  static const headerText = Color(0xFF465069);
+  static const headerMark = Color(0xFF17294D);
+  static const headerOpen = Color(0xFFE8540F);
+  static const headerFieldEdge = Color(0xFFC3D4F2);
+  static const headerFieldText = Color(0xFF56617A);
+  static const headerFieldRule = Color(0xFFC6D1E5);
+  static const headerCardShadow = Color(0x3317294D);
+
+  /// Laid over a hero picture on a light header, from the search field down.
+  static const headerVeilTop = Color(0xFFF4F8FE);
+  static const headerVeilCard = Color(0xFFF0F5FD);
+  static const headerVeilCardFoot = Color(0xFFEDF3FC);
+  static const headerVeilWords = Color(0xFFEAF1FC);
+  static const headerVeilFoot = Color(0xFFE6EEFA);
+
+  // The product stage: sky blue, paler towards the sheet, lightest behind the
+  // phone. And the peach of the exchange card on the same page.
+  static const stageTop = Color(0xFFCCDBF4);
+  static const stageFoot = Color(0xFFF3F6FD);
+  static const stageMark = Color(0xFF3D578F);
+  static const exchangeFrom = Color(0xFFFEF1E7);
+  static const exchangeTo = Color(0xFFFBDCC7);
+
   static const navyTint05 = Color(0xFFF5F7FC);
   static const navyTint10 = Color(0xFFEDF1F9);
   static const navyTint20 = Color(0xFFE4E9F3);
@@ -369,17 +423,21 @@ class AppPalette {
   /// This is the only sanctioned route from a hex to a [Color] outside the
   /// palettes above, and the value has to come from data — never from a
   /// literal written in a widget.
-  static Color fromHex(Object? value, Color fallback) {
+  static Color fromHex(Object? value, Color fallback) =>
+      tryHex(value) ?? fallback;
+
+  /// The same, where a colour that is missing or cannot be read is its own case.
+  static Color? tryHex(Object? value) {
     final s = '${value ?? ''}'.replaceAll('#', '').trim();
     if (s.length == 6) {
       final v = int.tryParse('FF$s', radix: 16);
-      return v == null ? fallback : Color(v);
+      return v == null ? null : Color(v);
     }
     if (s.length == 8) {
       final v = int.tryParse(s, radix: 16);
-      return v == null ? fallback : Color(v);
+      return v == null ? null : Color(v);
     }
-    return fallback;
+    return null;
   }
 }
 

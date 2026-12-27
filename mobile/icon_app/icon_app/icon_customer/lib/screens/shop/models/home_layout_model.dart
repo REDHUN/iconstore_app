@@ -530,9 +530,115 @@ class HomeSectionModel {
   };
 }
 
+/// The look of the app's top section, chosen in Odoo under App Header.
+///
+/// A picture, two colours and a style, and nothing about the page itself: it
+/// changes without the page being published again.
+class AppHeaderModel {
+  final int id;
+  final String style;
+
+  /// As they were sent. One that cannot be read gets the app's own colour where
+  /// it is drawn.
+  final String? topColor;
+  final String? bottomColor;
+
+  /// Of the names, those of the open tab and the chosen page, the icons, and the
+  /// open tab's icon and the line. Null, as most headers have it, leaves them to
+  /// the app.
+  final String? textColor;
+  final String? selectedTextColor;
+  final String? iconColor;
+  final String? highlightColor;
+  final String? imageUrl;
+  final String? animationUrl;
+
+  /// When it stops, by the server's clock. Null for no end.
+  final DateTime? dateEnd;
+
+  const AppHeaderModel({
+    required this.id,
+    this.style = 'dark',
+    this.topColor,
+    this.bottomColor,
+    this.textColor,
+    this.selectedTextColor,
+    this.iconColor,
+    this.highlightColor,
+    this.imageUrl,
+    this.animationUrl,
+    this.dateEnd,
+  });
+
+  bool get isLight => style == 'light';
+
+  bool isActiveAt(DateTime utcNow) =>
+      dateEnd == null || !utcNow.isAfter(dateEnd!);
+
+  /// Reads a `header` as the server sent it. Null when there is none, and when
+  /// what came is not a header at all; one bad value inside it only loses that
+  /// value.
+  static AppHeaderModel? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    try {
+      final header = AppHeaderModel.fromJson(Map<String, dynamic>.from(raw));
+      return header.id > 0 ? header : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _address(Object? value) {
+    final s = _asStr(value);
+    final uri = s == null ? null : Uri.tryParse(s);
+    final web = uri != null && (uri.isScheme('http') || uri.isScheme('https'));
+    return web && uri.host.isNotEmpty ? s : null;
+  }
+
+  factory AppHeaderModel.fromJson(Map<String, dynamic> map) {
+    return AppHeaderModel(
+      id: _asInt(map['id'], 0),
+      style: _asStr(map['style']) ?? 'dark',
+      topColor: _asStr(map['top_color']),
+      bottomColor: _asStr(map['bottom_color']),
+      textColor: _asStr(map['text_color']),
+      iconColor: _asStr(map['icon_color']),
+      selectedTextColor: _asStr(map['selected_text_color']),
+      highlightColor: _asStr(map['highlight_color']),
+      imageUrl: _address(map['image']),
+      animationUrl: _address(map['animation']),
+      dateEnd: _parseServerDateTime(_asStr(map['date_end'])),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'style': style,
+    if (topColor != null) 'top_color': topColor,
+    if (bottomColor != null) 'bottom_color': bottomColor,
+    if (textColor != null) 'text_color': textColor,
+    if (selectedTextColor != null) 'selected_text_color': selectedTextColor,
+    if (iconColor != null) 'icon_color': iconColor,
+    if (highlightColor != null) 'highlight_color': highlightColor,
+    if (imageUrl != null) 'image': imageUrl,
+    if (animationUrl != null) 'animation': animationUrl,
+    if (dateEnd != null) 'date_end': dateEnd!.toIso8601String(),
+  };
+}
+
 class HomeLayoutResponse {
+  /// How long a page is good for, in seconds, when the server does not say.
+  static const usualTtl = 300;
+
   final int schemaVersion;
   final int layoutVersion;
+
+  /// Which header was sent, and when it was last changed. It moves on its own,
+  /// without [layoutVersion]. Empty from an older server and with no header.
+  final String headerRevision;
+
+  /// Null for the app's own look.
+  final AppHeaderModel? header;
   final String layoutKey;
   /// The phone conditions this layout may show, empty when it is not scoped.
   final List<String> phoneTypes;
@@ -547,6 +653,8 @@ class HomeLayoutResponse {
   const HomeLayoutResponse({
     this.schemaVersion = 1,
     this.layoutVersion = 1,
+    this.headerRevision = '',
+    this.header,
     this.layoutKey = 'store_home',
     this.phoneTypes = const [],
     this.platform = 'all',
@@ -612,6 +720,8 @@ class HomeLayoutResponse {
     return HomeLayoutResponse(
       schemaVersion: _asInt(map['schema_version'], 1),
       layoutVersion: _asInt(map['layout_version'], 1),
+      headerRevision: _asStr(map['header_revision']) ?? '',
+      header: AppHeaderModel.tryParse(map['header']),
       layoutKey: layoutKey,
       phoneTypes: scope.toList(),
       platform: _asStr(map['platform']) ?? 'all',
@@ -627,6 +737,8 @@ class HomeLayoutResponse {
   Map<String, dynamic> toJson() => {
     'schema_version': schemaVersion,
     'layout_version': layoutVersion,
+    if (headerRevision.isNotEmpty) 'header_revision': headerRevision,
+    if (header != null) 'header': header!.toJson(),
     'layout_key': layoutKey,
     if (phoneTypes.isNotEmpty) 'phone_types': phoneTypes,
     'platform': platform,

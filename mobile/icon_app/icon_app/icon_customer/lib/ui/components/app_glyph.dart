@@ -12,6 +12,7 @@ import '../../theme/theme.dart';
 enum AppGlyph {
   arrowLeft('arrow_left', Icons.arrow_back_rounded),
   arrowRight('arrow_right', Icons.arrow_forward_rounded),
+  archive('archive', Icons.inventory_2_outlined),
   bag('shopping_bag', Icons.shopping_bag_outlined),
   battery('battery_full', Icons.battery_full_rounded),
   bell('bell', Icons.notifications_none_rounded),
@@ -20,17 +21,27 @@ enum AppGlyph {
   checklist('clipboard_check', Icons.assignment_turned_in_outlined),
   chevronDown('chevron_down', Icons.expand_more_rounded),
   chevronRight('chevron_right', Icons.chevron_right_rounded),
+  chat('message_square', Icons.chat_bubble_outline_rounded),
   chip('cpu', Icons.memory_rounded),
+  close('x', Icons.close_rounded),
   filters('sliders_horizontal', Icons.tune_rounded),
+  focus('focus', Icons.center_focus_strong_rounded),
+  grid('layout_grid', Icons.grid_view_rounded),
   heart('heart', Icons.favorite_border_rounded),
+  map('map', Icons.map_outlined),
   mic('mic', Icons.mic_none_rounded),
+  minus('minus', Icons.remove_rounded),
   phone('smartphone', Icons.smartphone_rounded),
+  pin('map_pin', Icons.place_outlined),
+  plus('plus', Icons.add_rounded),
+  plusCircle('circle_plus', Icons.add_circle_outline_rounded),
   refresh('refresh_cw', Icons.refresh_rounded),
   repair('wrench', Icons.handyman_outlined),
   rupee('indian_rupee', Icons.currency_rupee_rounded),
   search('search', Icons.search_rounded),
   share('share', Icons.ios_share_rounded),
   shield('shield_check', Icons.verified_user_outlined),
+  sort('arrow_down_up', Icons.swap_vert_rounded),
   store('store', Icons.storefront_outlined),
   tag('tag', Icons.sell_outlined),
   truck('truck', Icons.local_shipping_outlined),
@@ -57,11 +68,16 @@ class AppIcon extends StatelessWidget {
   final double size;
   final Color? color;
 
+  /// How strongly the inside of the icon is filled with its own colour, from 0
+  /// to 1. Null leaves it a line drawing.
+  final double? tint;
+
   const AppIcon(
     this.glyph, {
     super.key,
     this.size = AppSize.iconLg,
     this.color,
+    this.tint,
   });
 
   @override
@@ -71,7 +87,7 @@ class AppIcon extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: SvgPicture(
-          _GlyphLoader(glyph.asset),
+          _GlyphLoader(glyph.asset, tint),
           width: size,
           height: size,
           colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
@@ -91,8 +107,9 @@ class AppIcon extends StatelessWidget {
 /// supplied files stay exactly as they were supplied.
 class _GlyphLoader extends SvgLoader<ByteData> {
   final String asset;
+  final double? tint;
 
-  const _GlyphLoader(this.asset);
+  const _GlyphLoader(this.asset, this.tint);
 
   @override
   Future<ByteData?> prepareMessage(BuildContext? context) =>
@@ -103,15 +120,18 @@ class _GlyphLoader extends SvgLoader<ByteData> {
   @override
   String provideSvg(ByteData? message) => utf8
       .decode(Uint8List.sublistView(message!))
+      .replaceFirst('stroke-width="2"', 'stroke-width="${AppSize.glyphStroke}"')
       .replaceFirst(
-        'stroke-width="2"',
-        'stroke-width="${AppSize.glyphStroke}"',
+        'fill="none"',
+        tint == null
+            ? 'fill="none"'
+            : 'fill="currentColor" fill-opacity="$tint"',
       );
 
   @override
   bool operator ==(Object other) =>
-      other is _GlyphLoader && other.asset == asset;
+      other is _GlyphLoader && other.asset == asset && other.tint == tint;
 
   @override
-  int get hashCode => asset.hashCode;
+  int get hashCode => Object.hash(asset, tint);
 }

@@ -33,6 +33,7 @@ Map<String, dynamic> _phone(
 class _Catalog implements CatalogRepository {
   Object? error;
   Completer<void>? hold;
+  List<String> brands = ['Apple', 'Samsung', 'OnePlus', 'Xiaomi', 'Motorola'];
   List<Map<String, dynamic>> popular = [
     _phone(1, 'Apple iPhone 16 Pro Max', upTo: 118000),
     _phone(2, 'Apple iPhone 16', upTo: 0),
@@ -49,13 +50,7 @@ class _Catalog implements CatalogRepository {
     await hold?.future;
     if (error case final e?) throw e;
     return [
-      for (final (i, name) in [
-        'Apple',
-        'Samsung',
-        'OnePlus',
-        'Xiaomi',
-        'Motorola',
-      ].indexed)
+      for (final (i, name) in brands.indexed)
         {'id': i + 1, 'name': name, 'logo': null},
     ];
   }
@@ -136,6 +131,37 @@ void main() {
     await pump(tester, const SellStartScreen());
     expect(find.text('Sell your phone'), findsOneWidget);
     expect(find.text('How it works'), findsOneWidget);
+  });
+
+  testWidgets('a shop without a single exchange price says so', (tester) async {
+    catalog
+      ..brands = []
+      ..popular = [];
+    for (final (size, scale) in [
+      (const Size(412, 900), 1.0),
+      (const Size(360, 640), 1.6),
+    ]) {
+      await pump(
+        tester,
+        const SellStartScreen(exchangeMode: true),
+        size: size,
+        textScale: scale,
+      );
+      expectNoOverflow(tester);
+      expect(find.text('Not available right now'), findsOneWidget);
+      expect(find.text('Choose your brand'), findsNothing);
+      // No promise of a quote that cannot be given.
+      expect(find.text('How it works'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    // Prices were added since: "Try again" is enough, no restart.
+    await pump(tester, const SellStartScreen(exchangeMode: true));
+    catalog.brands = ['Apple'];
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    expect(find.text('Choose your brand'), findsOneWidget);
+    expect(find.text('Apple'), findsOneWidget);
   });
 
   testWidgets('a popular phone says what it can fetch, never "₹0"', (

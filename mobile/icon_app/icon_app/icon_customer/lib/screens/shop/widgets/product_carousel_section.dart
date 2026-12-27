@@ -2,12 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../state/wishlist_controller.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
 import 'home_heading.dart';
-import 'wishlist_card.dart';
 
 /// Reusable horizontal product shelf: a header, then cards that scroll
 /// sideways with the next one peeking in from the edge.
@@ -19,7 +17,6 @@ class ProductCarouselSection extends StatelessWidget {
   final HomeSectionModel section;
   final List<Map<String, dynamic>>? overrideProducts;
   final String heroPrefix;
-  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -31,7 +28,6 @@ class ProductCarouselSection extends StatelessWidget {
   const ProductCarouselSection({
     super.key,
     required this.section,
-    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
     this.overrideProducts,
@@ -95,19 +91,12 @@ class ProductCarouselSection extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.grid),
             itemBuilder: (_, i) {
               final p = products[i];
-              final pid = p['id'] as int? ?? 0;
               return SizedBox(
                 width: cardWidth,
-                child: WishlistCard(
-                  wishlist: wishlist,
-                  productId: pid,
-                  builder: (favourited, onChanged) => ProductCard(
-                    product: p,
-                    saved: favourited,
-                    onSavedChanged: onChanged,
-                    tint: tint,
-                    onTap: () => onProductTap(p, scope),
-                  ),
+                child: ProductCard(
+                  product: p,
+                  tint: tint,
+                  onTap: () => onProductTap(p, scope),
                 ),
               );
             },

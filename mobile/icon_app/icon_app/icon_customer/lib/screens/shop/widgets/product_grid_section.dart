@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../state/wishlist_controller.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../models/home_layout_model.dart';
-import 'wishlist_card.dart';
 
 /// Reusable multi-column product grid driven by server section config.
 ///
@@ -13,7 +11,6 @@ import 'wishlist_card.dart';
 /// line — see [ProductCard.extentFor].
 class ProductGridSection extends StatelessWidget {
   final HomeSectionModel section;
-  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -21,7 +18,6 @@ class ProductGridSection extends StatelessWidget {
   const ProductGridSection({
     super.key,
     required this.section,
-    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
   });
@@ -76,16 +72,9 @@ class ProductGridSection extends StatelessWidget {
             ),
             itemBuilder: (_, i) {
               final p = products[i];
-              final pid = p['id'] as int? ?? 0;
-              return WishlistCard(
-                wishlist: wishlist,
-                productId: pid,
-                builder: (favourited, onChanged) => ProductCard(
-                  product: p,
-                  saved: favourited,
-                  onSavedChanged: onChanged,
-                  onTap: () => onProductTap(p, scope),
-                ),
+              return ProductCard(
+                product: p,
+                onTap: () => onProductTap(p, scope),
               );
             },
           ),

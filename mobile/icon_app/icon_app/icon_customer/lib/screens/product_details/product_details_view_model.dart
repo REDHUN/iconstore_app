@@ -4,8 +4,9 @@ import '../../core/api.dart';
 import '../../core/di/service_locator.dart';
 import '../../repositories/shop_repository.dart';
 
-/// One photograph, and whether its background is transparent.
-typedef ProductPhoto = ({String url, bool cutout});
+/// One photograph, a larger copy of it when there is one, and whether its
+/// background is transparent.
+typedef ProductPhoto = ({String url, String? large, bool cutout});
 
 /// Loads product details and handles variant selection, pricing, stock checks, and savings calculation.
 class ProductDetailsViewModel extends ChangeNotifier {
@@ -108,7 +109,7 @@ class ProductDetailsViewModel extends ChangeNotifier {
   ///
   /// Asked for a guest too. A server with the endpoint tells a guest to log in;
   /// one without it says there is no such page, and then the button must go on
-  /// saying "Sold out".
+  /// saying "Out of stock".
   Future<void> checkAlerts() async {
     try {
       final ids = await _repository.fetchStockAlerts();
@@ -184,11 +185,13 @@ class ProductDetailsViewModel extends ChangeNotifier {
     (v) => v['in_stock'] == true,
   );
 
-  int get savingPct {
-    final mrp = (_product?['new_price'] ?? 0) as num;
-    final p = price;
-    if (mrp <= 0 || mrp <= p) return 0;
-    return ((1 - p / mrp) * 100).round();
+  int get savingPct => savingOn(price);
+
+  /// How far [price] is under the MRP, in per cent. The product has one MRP, so
+  /// an option that costs more than it saves nothing.
+  int savingOn(num price) {
+    if (mrp <= 0 || mrp <= price) return 0;
+    return ((1 - price / mrp) * 100).round();
   }
 
   bool isAvailable(int attrId, int valueId) {
@@ -218,6 +221,17 @@ class ProductDetailsViewModel extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// What the phone costs with this option and the others as they are chosen,
+  /// or null when it is not sold like that.
+  num? optionPrice(int attrId, int valueId) {
+    final want = {..._chosen, attrId: valueId}.values.toList();
+    for (final v in (_product?['variants'] as List? ?? const [])) {
+      final ids = (v['value_ids'] as List).cast<int>();
+      if (want.every(ids.contains)) return v['price'] as num?;
+    }
+    return null;
   }
 
   /// The MRP the saving is measured against.
@@ -264,19 +278,31 @@ class ProductDetailsViewModel extends ChangeNotifier {
   /// `gallery` says of each whether it is a cut-out. A server from before it
   /// sends `image` and `images`, and those are taken to have a background: a
   /// cut-out on a white card looks well, a white box on navy does not.
+  ///
+  /// `large` is the same photograph with more detail, for the stage. A server
+  /// that does not send it has only the one size.
   static List<ProductPhoto> _photosOf(Map? source) {
     final photos = <ProductPhoto>[];
-    void add(Object? raw, {bool cutout = false}) {
+    String? address(Object? raw) {
       final url = raw?.toString().trim();
-      if (url == null || url.isEmpty || url == 'false' || url == 'null') return;
-      if (photos.every((p) => p.url != url)) {
-        photos.add((url: url, cutout: cutout));
+      if (url == null || url.isEmpty || url == 'false' || url == 'null') {
+        return null;
+      }
+      return url;
+    }
+
+    void add(Object? raw, {Object? large, bool cutout = false}) {
+      final url = address(raw);
+      if (url != null && photos.every((p) => p.url != url)) {
+        photos.add((url: url, large: address(large), cutout: cutout));
       }
     }
 
     if (source?['gallery'] case final List sent) {
       for (final g in sent) {
-        if (g is Map) add(g['url'], cutout: g['cutout'] == true);
+        if (g is Map) {
+          add(g['url'], large: g['large'], cutout: g['cutout'] == true);
+        }
       }
     }
     if (photos.isEmpty) {
@@ -303,6 +329,29 @@ class ProductDetailsViewModel extends ChangeNotifier {
       if (photos.isNotEmpty) return photos;
     }
     return const [];
+  }
+
+  /// The photograph that stands for one colour in the row of colours, or null
+  /// when nobody has attached one to it.
+  ///
+  /// From the first variant in that colour that has any, whatever storage is
+  /// chosen: the phone looks the same in every size, and a row of pictures that
+  /// reloads when somebody taps "256 GB" looks as if the colours had changed.
+  /// Never the phone's own photograph, which shows some other colour.
+  ProductPhoto? colourPhoto(int valueId) {
+    final values = (colourAttribute?['values'] as List?) ?? const [];
+    for (final source in [
+      for (final v in (_product?['variants'] as List?) ?? const [])
+        if (v is Map &&
+            ((v['value_ids'] as List?) ?? const []).contains(valueId))
+          v,
+      for (final v in values)
+        if (v is Map && v['id'] == valueId) v,
+    ]) {
+      final photos = _photosOf(source);
+      if (photos.isNotEmpty) return photos.first;
+    }
+    return null;
   }
 
   /// Whether the photographs on screen actually belong to the chosen colour.

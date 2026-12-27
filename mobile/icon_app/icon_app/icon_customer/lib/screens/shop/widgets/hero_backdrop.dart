@@ -32,12 +32,17 @@ class HeroBackdrop extends StatefulWidget {
   final double headerEnd;
   final double titleTop;
 
+  /// The header Odoo has sent. Its colours take the place of the dark behind the
+  /// tabs, and a light one is light behind the cards and the words as well.
+  final HeaderLook? look;
+
   const HeroBackdrop({
     super.key,
     required this.slides,
     required this.current,
     required this.headerEnd,
     required this.titleTop,
+    this.look,
   });
 
   @override
@@ -45,8 +50,12 @@ class HeroBackdrop extends StatefulWidget {
 }
 
 class _HeroBackdropState extends State<HeroBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _fade = AnimationController(vsync: this);
+
+  /// From one header to the other, when the condition tab changes.
+  late final AnimationController _change;
+  HeaderLook? _lookBefore;
   ui.Image? _from;
   ui.Image? _to;
 
@@ -57,6 +66,7 @@ class _HeroBackdropState extends State<HeroBackdrop>
   @override
   void initState() {
     super.initState();
+    _change = AnimationController(vsync: this, value: 1);
     widget.current.addListener(_follow);
   }
 
@@ -73,6 +83,11 @@ class _HeroBackdropState extends State<HeroBackdrop>
       old.current.removeListener(_follow);
       widget.current.addListener(_follow);
     }
+    if (old.look != widget.look) {
+      _lookBefore = old.look;
+      _change.duration = AppMotion.of(context, AppMotion.screen);
+      unawaited(_change.forward(from: 0));
+    }
     _follow();
   }
 
@@ -80,6 +95,7 @@ class _HeroBackdropState extends State<HeroBackdrop>
   void dispose() {
     widget.current.removeListener(_follow);
     _fade.dispose();
+    _change.dispose();
     super.dispose();
   }
 
@@ -112,7 +128,11 @@ class _HeroBackdropState extends State<HeroBackdrop>
             from: _from,
             to: _to,
             fade: _fade,
-            colors: context.colors,
+            ground: context.masthead.wash,
+            haze: context.masthead.haze,
+            lookBefore: _lookBefore,
+            look: widget.look,
+            change: _change,
             headerEnd: widget.headerEnd,
             titleTop: widget.titleTop,
           ),
@@ -126,7 +146,17 @@ class _BackdropPainter extends CustomPainter {
   final ui.Image? from;
   final ui.Image? to;
   final Animation<double> fade;
-  final AppColors colors;
+
+  /// Behind the picture, and all there is until one arrives.
+  final Color ground;
+
+  /// See [MastheadColors.haze].
+  final double haze;
+
+  final HeaderLook? lookBefore;
+  final HeaderLook? look;
+  final Animation<double> change;
+
   final double headerEnd;
   final double titleTop;
 
@@ -134,15 +164,19 @@ class _BackdropPainter extends CustomPainter {
     required this.from,
     required this.to,
     required this.fade,
-    required this.colors,
+    required this.ground,
+    required this.haze,
+    required this.lookBefore,
+    required this.look,
+    required this.change,
     required this.headerEnd,
     required this.titleTop,
-  }) : super(repaint: fade);
+  }) : super(repaint: Listenable.merge([fade, change]));
 
   @override
   void paint(Canvas canvas, Size size) {
     final box = Offset.zero & size;
-    canvas.drawRect(box, Paint()..color = colors.inverseGroundEnd);
+    canvas.drawRect(box, Paint()..color = ground);
 
     // The new picture fades in over the old one at full strength. Fading both
     // would let the navy through half-way, as a dip in the light.
@@ -150,15 +184,21 @@ class _BackdropPainter extends CustomPainter {
     if (t < 1) _draw(canvas, box, from, to == null ? 1 - t : 1);
     _draw(canvas, box, to, t);
 
-    canvas.drawRect(
-      box,
-      Paint()
-        ..shader = AppMasthead.veil(
-          headerEnd: headerEnd,
-          titleTop: titleTop,
-          height: size.height,
-        ).createShader(box),
+    if (haze > 0) {
+      canvas.drawRect(box, Paint()..color = ground.withValues(alpha: haze));
+    }
+
+    LinearGradient veil(HeaderLook? look) => AppMasthead.veil(
+      headerEnd: headerEnd,
+      titleTop: titleTop,
+      height: size.height,
+      look: look,
     );
+    final changed = change.value;
+    final now = changed == 1
+        ? veil(look)
+        : LinearGradient.lerp(veil(lookBefore), veil(look), changed)!;
+    canvas.drawRect(box, Paint()..shader = now.createShader(box));
   }
 
   void _draw(Canvas canvas, Rect box, ui.Image? image, double strength) {
@@ -168,7 +208,7 @@ class _BackdropPainter extends CustomPainter {
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
       box,
       Paint()
-        ..color = colors.textOnInverse.withValues(alpha: strength)
+        ..color = ground.withValues(alpha: strength)
         ..filterQuality = FilterQuality.medium,
     );
   }
@@ -177,7 +217,10 @@ class _BackdropPainter extends CustomPainter {
   bool shouldRepaint(_BackdropPainter old) =>
       old.from != from ||
       old.to != to ||
-      old.colors != colors ||
+      old.ground != ground ||
+      old.haze != haze ||
+      old.lookBefore != lookBefore ||
+      old.look != look ||
       old.headerEnd != headerEnd ||
       old.titleTop != titleTop;
 }

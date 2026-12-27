@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 
 import 'app_colors.dart';
+import 'app_header.dart';
 import 'app_palette.dart';
 import 'app_radius.dart';
+import 'app_spacing.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// The measurements and the glass of a tall navy block: the home masthead, the
@@ -35,7 +37,7 @@ class AppMasthead {
     top: Radius.circular(sheetRadius),
   );
 
-  /// The bar over a navy block: back, share, heart, bag.
+  /// The bar over the product stage: back, share, heart, bag.
   static const barHeight = 56.0;
 
   /// Row of Brand New / iCON Renewed.
@@ -76,6 +78,30 @@ class AppMasthead {
     ),
   ];
 
+  /// The same on a light header, where the one above is a dark smudge.
+  static const liftLight = [
+    BoxShadow(
+      color: AppPalette.headerCardShadow,
+      blurRadius: 36,
+      offset: Offset(0, 18),
+    ),
+  ];
+
+  // The picture and the animation Odoo can put behind the tabs. Both are drawn
+  // for a screen this wide with the tabs starting this far down, and are scaled
+  // to the real screen and moved to the real tabs.
+  static const artWidth = 412.0;
+  static const artTabs = 44.0;
+  static const pictureHeight = 310.0;
+  static const animationHeight = 262.0;
+
+  /// How much of the picture's foot fades away, so that it ends nowhere.
+  static const pictureFade = 0.20;
+
+  /// Past this text size the rows grow and the animation would be behind the
+  /// words, so it is left out.
+  static const animationTextScale = 1.3;
+
   // Which hero card is showing.
   static const dash = 12.0;
   static const dashOpen = 28.0;
@@ -98,6 +124,40 @@ class AppMasthead {
   static LinearGradient folderEdge(Color ink) =>
       _fade(ink, _edgeTop, _edgeBottom);
 
+  /// The blue the folder is made of on the home page.
+  ///
+  /// Solid, not glass: over a photograph glass takes the photograph's colour,
+  /// and behind a grey or copper phone the header turned grey. Null in a palette
+  /// whose chrome is white, which has no navy to be made of and keeps the glass.
+  static LinearGradient? panel(AppColors c) => c.headerGround == c.surface
+      ? null
+      : const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0, 0.45, 1],
+          colors: [
+            AppPalette.panelLight,
+            AppPalette.panelMid,
+            AppPalette.panelFoot,
+          ],
+        );
+
+  /// What the tabs stand on: the near-black the panel stands out from.
+  static Color behindTabs(AppColors c) =>
+      c.headerGround == c.surface ? c.surfaceInverse : AppPalette.night;
+
+  /// The icon of the open tab. The accent alone is too close in strength to the
+  /// blue under it, so it is lifted towards the white of the word beside it.
+  static Color openIcon(AppColors c) =>
+      Color.lerp(c.accent, c.textPrimary, 0.35)!;
+
+  /// How strongly a tab's icon is tinted inside its lines.
+  static const iconTint = 0.24;
+
+  /// The names and icons that are not open, in a colour the shop has chosen.
+  /// The app's own have a quieter ink of their own.
+  static const restStrength = 0.80;
+
   static Color rule(Color ink) => ink.withValues(alpha: _rule);
 
   /// The search field on the masthead. A palette whose chrome is white has no
@@ -113,11 +173,24 @@ class AppMasthead {
   /// masthead's own pixels, because large type moves the words and the dark has
   /// to go with them. At the design size these are the approved stops: 0, 26,
   /// 36, 47, 66, 79 and 100 per cent.
+  ///
+  /// Under a header from Odoo ([look]) its two colours take the place of the
+  /// dark down to the search field. A light one goes on in white below that, for
+  /// dark words.
   static LinearGradient veil({
     required double headerEnd,
     required double titleTop,
     required double height,
+    HeaderLook? look,
   }) {
+    if (look != null) {
+      return _lookVeil(
+        look,
+        headerEnd: headerEnd,
+        titleTop: titleTop,
+        height: height,
+      );
+    }
     double between(double t) => headerEnd + (titleTop - headerEnd) * t;
     Color dark(double strength) => AppPalette.night.withValues(alpha: strength);
     return LinearGradient(
@@ -140,6 +213,49 @@ class AppMasthead {
         dark(0.46),
         dark(0.74),
         dark(0.90),
+      ],
+    );
+  }
+
+  static LinearGradient _lookVeil(
+    HeaderLook look, {
+    required double headerEnd,
+    required double titleTop,
+    required double height,
+  }) {
+    final searchEnd = headerEnd - AppSpacing.s16;
+    // No cards under it: only the header itself.
+    if (titleTop >= height) return look.sky(end: searchEnd, height: height);
+    double between(double t) => headerEnd + (titleTop - headerEnd) * t;
+    Color dark(double strength) => AppPalette.night.withValues(alpha: strength);
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: [
+        0,
+        searchEnd / height,
+        headerEnd / height,
+        between(0.24) / height,
+        between(0.69) / height,
+        titleTop / height,
+        1,
+      ],
+      colors: [
+        look.top,
+        look.bottom,
+        if (look.light) ...[
+          AppPalette.headerVeilTop.withValues(alpha: 0.92),
+          AppPalette.headerVeilCard.withValues(alpha: 0.84),
+          AppPalette.headerVeilCardFoot.withValues(alpha: 0.82),
+          AppPalette.headerVeilWords.withValues(alpha: 0.92),
+          AppPalette.headerVeilFoot.withValues(alpha: 0.97),
+        ] else ...[
+          dark(0.84),
+          dark(0.50),
+          dark(0.46),
+          dark(0.74),
+          dark(0.90),
+        ],
       ],
     );
   }

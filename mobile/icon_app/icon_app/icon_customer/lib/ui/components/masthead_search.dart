@@ -14,7 +14,7 @@ import 'motion_glyph.dart';
 /// opens the search page. The three are siblings rather than two buttons inside
 /// a third, so a screen reader finds all of them.
 ///
-/// Draw it inside [InverseColors]. [SearchField] is the white one that can be
+/// Draw it inside [InverseColors] or [HeaderColors]. [SearchField] is the white one that can be
 /// typed in, for every other page.
 /// ─────────────────────────────────────────────────────────────────────────────
 class MastheadSearch extends StatelessWidget {
@@ -39,18 +39,15 @@ class MastheadSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final masthead = context.masthead;
 
     // Not a Container: that would hold its child inside the border and take two
     // pixels off the height every one of these can be tapped at.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppMasthead.field(colors),
+        color: masthead.field,
         borderRadius: AppRadius.chipR,
-        border: Border.all(
-          color: AppMasthead.rule(colors.textPrimary),
-          width: AppSize.hairline,
-        ),
+        border: Border.all(color: masthead.fieldEdge, width: AppSize.hairline),
       ),
       child: SizedBox(
         height: heightOf(context),
@@ -66,12 +63,18 @@ class MastheadSearch extends StatelessWidget {
                   child: Row(
                     children: [
                       const SizedBox(width: AppSpacing.s16),
-                      const AppIcon(AppGlyph.search, size: AppSize.icon),
+                      AppIcon(
+                        AppGlyph.search,
+                        size: AppSize.icon,
+                        color: masthead.mark,
+                      ),
                       const SizedBox(width: AppSpacing.s12),
                       Expanded(
                         child: LayoutBuilder(
                           builder: (context, box) {
-                            final style = context.text.bodySmall;
+                            final style = context.text.bodySmall.copyWith(
+                              color: masthead.fieldText,
+                            );
                             final scaler = MediaQuery.textScalerOf(context);
                             return Text(
                               [hint, ..._shorter].firstWhere(
@@ -95,23 +98,26 @@ class MastheadSearch extends StatelessWidget {
                 motion: GlyphMotion.mic,
                 semanticLabel: 'Search by voice',
                 size: AppSize.icon,
+                color: masthead.mark,
                 onPressed: onVoice,
               ),
               Center(
                 child: SizedBox(
                   height: AppSize.icon,
                   width: AppSize.hairline,
-                  child: ColoredBox(
-                    color: AppMasthead.rule(colors.textPrimary),
-                  ),
+                  child: ColoredBox(color: masthead.fieldRule),
                 ),
               ),
               AppPressable(
                 onTap: onFilter,
                 semanticLabel: 'Filters',
-                child: const Center(
+                child: Center(
                   widthFactor: 1,
-                  child: AppIcon(AppGlyph.filters, size: AppSize.icon),
+                  child: AppIcon(
+                    AppGlyph.filters,
+                    size: AppSize.icon,
+                    color: masthead.mark,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),

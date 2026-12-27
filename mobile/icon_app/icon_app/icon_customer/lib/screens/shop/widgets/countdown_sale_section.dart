@@ -3,13 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../state/wishlist_controller.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../../../ui/components/fit_labels.dart';
 import '../models/home_layout_model.dart';
 import 'home_heading.dart';
-import 'wishlist_card.dart';
 
 /// Today's deals: a navy block with a live countdown, over the phones in the
 /// campaign on white cards, two to a row.
@@ -23,7 +21,6 @@ import 'wishlist_card.dart';
 class CountdownSaleSection extends StatefulWidget {
   final HomeSectionModel section;
   final Duration serverClockOffset;
-  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -32,7 +29,6 @@ class CountdownSaleSection extends StatefulWidget {
     super.key,
     required this.section,
     required this.serverClockOffset,
-    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
   });
@@ -225,16 +221,10 @@ class _CountdownSaleSectionState extends State<CountdownSaleSection> {
           ),
           itemBuilder: (_, i) {
             final p = products[i];
-            return WishlistCard(
-              wishlist: widget.wishlist,
-              productId: p['id'] as int? ?? 0,
-              builder: (favourited, onChanged) => ProductCard(
-                product: p,
-                saved: favourited,
-                onSavedChanged: onChanged,
-                sale: sale,
-                onTap: () => widget.onProductTap(p, scope),
-              ),
+            return ProductCard(
+              product: p,
+              sale: sale,
+              onTap: () => widget.onProductTap(p, scope),
             );
           },
         );

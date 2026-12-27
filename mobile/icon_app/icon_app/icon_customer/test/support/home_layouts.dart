@@ -6,7 +6,7 @@ import 'package:icon_customer/screens/shop/models/home_layout_model.dart';
 import 'package:icon_customer/screens/shop/shop_screen.dart';
 import 'package:icon_customer/screens/shop/widgets/home_section_renderer.dart';
 import 'package:icon_customer/state/cart_state.dart';
-import 'package:icon_customer/state/wishlist_controller.dart';
+import 'package:icon_customer/state/store_header.dart';
 import 'package:icon_customer/theme/theme.dart';
 import 'package:provider/provider.dart';
 
@@ -282,15 +282,12 @@ Future<List<NavActionModel>> pumpSection(
   int? onSheet = 1,
 }) async {
   final opened = <NavActionModel>[];
-  final wishlist = WishlistController();
-  addTearDown(wishlist.dispose);
   await pumpComponent(
     tester,
     SingleChildScrollView(
       child: HomeSectionRenderer(
         section: HomeSectionModel.fromJson(section),
         serverClockOffset: Duration.zero,
-        wishlist: wishlist,
         onProductTap: (_, _) {},
         onAction: opened.add,
         onSheet: onSheet,
@@ -308,7 +305,10 @@ Future<List<NavActionModel>> pumpSection(
 
 class _FixedHome implements ShopRepository {
   final List<Map<String, dynamic>> sections;
-  _FixedHome(this.sections);
+
+  /// By layout key, so that the two condition tabs can have a header each.
+  final Map<String, Object?> headers;
+  _FixedHome(this.sections, [this.headers = const {}]);
 
   @override
   Future<HomeLayoutResponse?> getCachedDynamicHome() async => null;
@@ -320,6 +320,7 @@ class _FixedHome implements ShopRepository {
     String layoutKey = 'store_home',
   }) async => HomeLayoutResponse.fromJson({
     'layout_key': layoutKey,
+    'header': headers[layoutKey],
     'sections': sections,
   }, fetchedAtUtc: DateTime.now().toUtc());
 
@@ -337,14 +338,24 @@ Future<void> pumpHome(
   bool reducedMotion = false,
   int bagCount = 0,
   ValueChanged<int>? onSelectSection,
+  Object? header,
+  Object? renewedHeader,
+  double statusBar = 36,
 }) async {
   setupDependencies();
   sl.unregister<ShopRepository>();
-  sl.registerSingleton<ShopRepository>(_FixedHome(sections));
+  sl.registerSingleton<ShopRepository>(
+    _FixedHome(sections, {
+      'store_home': header,
+      'store_home_renewed': renewedHeader,
+    }),
+  );
+  // One for the whole app, and so it would still wear the last test's.
+  sl<StoreHeader>().value = null;
 
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
-  tester.view.padding = const FakeViewPadding(top: 36);
+  tester.view.padding = FakeViewPadding(top: statusBar);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       FakeAccessibilityFeatures(disableAnimations: reducedMotion);

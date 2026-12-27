@@ -49,7 +49,6 @@ class LegacyColors {
   // ── Backgrounds & surfaces ─────────────────────────────────────────────────
   static const Color background = AppTokens.background;
   static const Color card = AppPalette.white;
-  static const Color splashBackground = AppPalette.legacySplashGround;
 
   /// The neutral panel behind a product photo.
   static const Color imageBackground = AppPalette.navyTint05;

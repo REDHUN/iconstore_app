@@ -11,7 +11,6 @@ import 'app_surface.dart';
 import 'colour_swatch_picker.dart';
 import 'condition_line.dart';
 import 'fit_labels.dart';
-import 'heart_button.dart';
 import 'price_block.dart';
 import 'tinted_photo.dart';
 import 'soft_glow.dart';
@@ -178,8 +177,7 @@ class ProductCardSale {
 /// That is what the [Spacer] is for, and why the card wants a fixed height from
 /// its grid.
 ///
-/// The card taps as a whole to the product page. The heart sits above it, in
-/// its own 48 dp target, so saving never opens anything.
+/// The card taps as a whole to the product page.
 /// ─────────────────────────────────────────────────────────────────────────────
 class ProductCard extends StatelessWidget {
   /// The `/shop/products` or `/home` card payload. Nothing is hard-coded: a
@@ -187,9 +185,6 @@ class ProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
 
   final VoidCallback? onTap;
-
-  final bool saved;
-  final ValueChanged<bool>? onSavedChanged;
 
   /// Replaces "Notify me" on an out-of-stock card, when the caller has
   /// something better to offer.
@@ -208,8 +203,6 @@ class ProductCard extends StatelessWidget {
     super.key,
     required this.product,
     this.onTap,
-    this.saved = false,
-    this.onSavedChanged,
     this.onNotifyMe,
     this.imageAspectRatio = 1,
     this.tint,
@@ -367,6 +360,16 @@ class ProductCard extends StatelessWidget {
                             aspectRatio: imageAspectRatio,
                             bordered: false,
                             radius: AppRadius.small,
+                            // A cut-out has clear room round the phone already.
+                            // The top keeps its inset, for the saving's tag.
+                            inset: product['image_is_cutout'] == true
+                                ? const EdgeInsets.fromLTRB(
+                                    AppSpacing.s4,
+                                    AppSpacing.s8,
+                                    AppSpacing.s4,
+                                    0,
+                                  )
+                                : const EdgeInsets.all(AppSpacing.s8),
                           ),
                         ),
                         if (!_inStock)
@@ -464,27 +467,10 @@ class ProductCard extends StatelessWidget {
             ),
           );
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: AppPressableCard(
-            onTap: _inStock ? onTap : (onNotifyMe ?? onTap),
-            semanticLabel: _semanticLabel(name),
-            child: card,
-          ),
-        ),
-        if (onSavedChanged != null)
-          Positioned(
-            top: 0,
-            right: 0,
-            child: HeartButton(
-              saved: saved,
-              itemName: name,
-              onPhoto: tint == null && sale == null,
-              onChanged: onSavedChanged,
-            ),
-          ),
-      ],
+    return AppPressableCard(
+      onTap: _inStock ? onTap : (onNotifyMe ?? onTap),
+      semanticLabel: _semanticLabel(name),
+      child: card,
     );
   }
 
@@ -571,6 +557,7 @@ class ProductCard extends StatelessWidget {
               product: product,
               soldOut: !_inStock,
               padding: AppHome.salePhoto,
+              cutoutPadding: AppHome.cutout,
             ),
           ),
           Padding(
@@ -700,7 +687,7 @@ class TintedPhotoPanel extends StatelessWidget {
   final GlowLight? light;
   final bool soldOut;
 
-  /// Round a bare photo. The default leaves the corner clear for the heart.
+  /// Round a bare photo.
   final EdgeInsets insets;
 
   const TintedPhotoPanel({
@@ -710,7 +697,7 @@ class TintedPhotoPanel extends StatelessWidget {
     required this.tint,
     required this.light,
     required this.soldOut,
-    this.insets = AppHome.panelPhoto,
+    this.insets = AppHome.cutout,
   });
 
   @override
@@ -740,8 +727,8 @@ class TintedPhotoPanel extends StatelessWidget {
               else
                 Container(
                   key: const ValueKey('photo card'),
-                  margin: const EdgeInsets.all(AppSpacing.s12),
-                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  margin: const EdgeInsets.all(AppSpacing.s8),
+                  padding: const EdgeInsets.all(AppSpacing.s8),
                   decoration: BoxDecoration(
                     color: colors.surface,
                     borderRadius: AppRadius.smallR,

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/core/api.dart';
 import 'package:icon_customer/screens/cart/cart_screen.dart';
 import 'package:icon_customer/screens/login/login_screen.dart';
+import 'package:icon_customer/screens/product_details/widgets/product_attribute_selector.dart';
 import 'package:icon_customer/state/cart_state.dart';
 import 'package:icon_customer/theme/theme.dart';
 import 'package:icon_customer/ui/components/components.dart';
@@ -25,7 +26,7 @@ void main() {
   }
 
   group('photos', () {
-    testWidgets('a cut-out floats on the navy', (tester) async {
+    testWidgets('a cut-out floats on the stage', (tester) async {
       await pumpProductPage(tester, FakeShop(productDetail()));
       expect(find.byKey(cutout), findsOneWidget);
       expect(find.byKey(card), findsNothing);
@@ -55,19 +56,94 @@ void main() {
       expectNoOverflow(tester);
     });
 
-    testWidgets('swiping moves the counter, and one photo has none', (
+    group('the small photos', () {
+      final shots = [
+        for (var i = 0; i < 12; i++) 'https://example.test/$i.png',
+      ];
+
+      Finder small(int i, int of) => find.byWidgetPredicate(
+        (w) => w is AppPressable && w.semanticLabel == 'Photo $i of $of',
+      );
+      bool ringed(WidgetTester tester, int i, int of) => tester
+          .widget<Semantics>(
+            find
+                .ancestor(of: small(i, of), matching: find.byType(Semantics))
+                .first,
+          )
+          .properties
+          .selected!;
+      double page(WidgetTester tester) =>
+          tester.widget<PageView>(find.byType(PageView)).controller!.page!;
+
+      testWidgets('follow a swipe, and a tap goes to one', (tester) async {
+        await pumpProductPage(
+          tester,
+          FakeShop(productDetail(images: shots.take(3).toList())),
+        );
+        expect(ringed(tester, 1, 3), isTrue);
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 900);
+        await settle(tester);
+        expect(ringed(tester, 1, 3), isFalse);
+        expect(ringed(tester, 2, 3), isTrue);
+
+        await tester.tap(small(3, 3));
+        await settle(tester);
+        expect(page(tester), 2);
+        expect(ringed(tester, 3, 3), isTrue);
+      });
+
+      testWidgets('are not there for a single photo', (tester) async {
+        await pumpProductPage(tester, FakeShop(productDetail()));
+        expect(small(1, 1), findsNothing);
+      });
+
+      testWidgets('keep the one on show in sight when they do not all fit', (
+        tester,
+      ) async {
+        await pumpProductPage(
+          tester,
+          FakeShop(productDetail(images: shots)),
+          width: 360,
+          textScale: 1.6,
+          reducedMotion: true,
+        );
+        expectNoOverflow(tester);
+        for (var i = 1; i < shots.length; i++) {
+          await tester.fling(find.byType(PageView), const Offset(-300, 0), 900);
+          await settle(tester);
+        }
+        expect(ringed(tester, 12, 12), isTrue);
+        final last = tester.getRect(small(12, 12));
+        expect(last.left, greaterThanOrEqualTo(0));
+        expect(last.right, lessThanOrEqualTo(360));
+      });
+    });
+
+    testWidgets('the stage shows the larger copy when the server has one', (
       tester,
     ) async {
-      final shots = [for (var i = 0; i < 3; i++) 'https://example.test/$i.png'];
-      await pumpProductPage(tester, FakeShop(productDetail(images: shots)));
-      expect(find.text('1 / 3'), findsOneWidget);
-      await tester.fling(find.byType(PageView), const Offset(-300, 0), 900);
-      await settle(tester);
-      expect(find.text('2 / 3'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
+      final phone = productDetail();
+      (phone['gallery'] as List).first['large'] =
+          'https://example.test/big.png';
+      await pumpProductPage(tester, FakeShop(phone));
+      final shown = tester.widgetList<TilePicture>(
+        find.descendant(
+          of: find.byKey(cutout),
+          matching: find.byType(TilePicture),
+        ),
+      );
+      expect(shown.map((p) => p.url).toSet(), {'https://example.test/big.png'});
+    });
 
+    testWidgets('nothing moves behind the phone', (tester) async {
       await pumpProductPage(tester, FakeShop(productDetail()));
-      expect(find.textContaining(' / '), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(NavyHeader),
+          matching: find.byType(SoftGlow),
+        ),
+        findsNothing,
+      );
     });
 
     for (final kind in [true, false]) {
@@ -110,7 +186,7 @@ void main() {
       );
       expect(find.text('Shown in another colour'), findsOneWidget);
       final before = tester.getTopLeft(find.text('Storage'));
-      await tester.tap(find.text('White'));
+      await tester.tap(find.bySemanticsLabel('White'));
       await settle(tester);
       expect(find.text('Shown in another colour'), findsNothing);
       expect(tester.getTopLeft(find.text('Storage')), before);
@@ -128,16 +204,17 @@ void main() {
       expect(find.byType(CartScreen), findsOneWidget);
     });
 
-    testWidgets('is "Sold out" and dead when the server cannot tell anybody', (
-      tester,
-    ) async {
-      final shop = FakeShop(productDetail(inStock: {}))
-        ..alertsError = noSuchPage();
-      await pumpProductPage(tester, shop);
-      expect(bar(tester).actionLabel, 'Sold out');
-      expect(bar(tester).onAction, isNull);
-      expect(find.textContaining('Notify me'), findsNothing);
-    });
+    testWidgets(
+      'is "Out of stock" and dead when the server cannot tell anybody',
+      (tester) async {
+        final shop = FakeShop(productDetail(inStock: {}))
+          ..alertsError = noSuchPage();
+        await pumpProductPage(tester, shop);
+        expect(bar(tester).actionLabel, 'Out of stock');
+        expect(bar(tester).onAction, isNull);
+        expect(find.textContaining('Notify me'), findsNothing);
+      },
+    );
 
     testWidgets('asks, says so in green, and takes it back', (tester) async {
       final shop = FakeShop(productDetail(inStock: {}));
@@ -249,17 +326,91 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a screen reader hears what is chosen and what is sold out', (
+    testWidgets('a size says what the whole phone costs with it', (
+      tester,
+    ) async {
+      await pumpProductPage(
+        tester,
+        FakeShop(productDetail(inStock: {11, 12, 13, 14})),
+      );
+      expect(find.text('₹20,399'), findsOneWidget);
+      expect(find.text('Base price'), findsNothing);
+      expect(find.textContaining('+₹'), findsNothing);
+    });
+
+    testWidgets('a size that is out of stock says so in place of a price', (
+      tester,
+    ) async {
+      Finder inStorage(String words) => find.descendant(
+        of: find.byType(ProductAttributeSelector).first,
+        matching: find.text(words),
+      );
+      await pumpProductPage(tester, FakeShop(productDetail(inStock: {11, 13})));
+      expect(inStorage('Out of stock'), findsNothing);
+      // What is saved on each, measured as the price above is.
+      expect(inStorage('↓72%'), findsOneWidget);
+      expect(inStorage('↓69%'), findsOneWidget);
+      expect(inStorage('₹64,900'), findsNWidgets(2));
+      await tester.pumpWidget(const SizedBox());
+
+      await pumpProductPage(tester, FakeShop(productDetail(inStock: {11, 12})));
+      expect(inStorage('Out of stock'), findsOneWidget);
+      expect(inStorage('₹20,399'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      // The chosen one too, when there is none of it at all.
+      await pumpProductPage(tester, FakeShop(productDetail(inStock: {})));
+      expect(inStorage('Out of stock'), findsNWidgets(2));
+    });
+
+    testWidgets('colours with photos come first, with the chosen name beside '
+        'the heading', (tester) async {
+      double top(String words) => tester.getTopLeft(find.text(words)).dy;
+
+      await pumpProductPage(tester, FakeShop(productDetail()));
+      expect(top('Storage'), lessThan(top('Colour')));
+      await tester.pumpWidget(const SizedBox());
+
+      await pumpProductPage(
+        tester,
+        FakeShop(
+          productDetail(
+            inStock: {11, 12},
+            variantImages: {
+              11: 'https://example.test/black.png',
+              12: 'https://example.test/white.png',
+            },
+          ),
+        ),
+      );
+      expect(top('Colour'), lessThan(top('Storage')));
+      expect(find.text('Black'), findsOneWidget);
+      // Two tiles are far from filling the row, and still start at its edge.
+      expect(
+        tester.getTopLeft(find.bySemanticsLabel('Black').last).dx,
+        tester.getTopLeft(find.text('Colour')).dx,
+      );
+      await tester.tap(find.bySemanticsLabel('White'));
+      await settle(tester);
+      expect(find.text('Black'), findsNothing);
+      expect(find.text('White'), findsOneWidget);
+      // The line under the name keeps the catalogue's order.
+      expect(find.text('64 GB, White'), findsOneWidget);
+    });
+
+    testWidgets('a screen reader hears what is chosen and what is not there', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await pumpProductPage(tester, FakeShop(productDetail()));
       expect(
-        tester.getSemantics(find.bySemanticsLabel('64 GB, Base price')),
+        tester.getSemantics(
+          find.bySemanticsLabel('64 GB, ₹17,999, was ₹64,900, 72% off'),
+        ),
         isSemantics(isSelected: true, isButton: true),
       );
       expect(
-        tester.getSemantics(find.bySemanticsLabel('White, sold out')),
+        tester.getSemantics(find.bySemanticsLabel('White, out of stock')),
         isSemantics(isSelected: false, isButton: true, hasTapAction: true),
       );
       handle.dispose();
@@ -376,15 +527,14 @@ void main() {
     }
   });
 
-  testWidgets('a saved heart can be seen on the navy', (tester) async {
+  testWidgets('a saved heart can be seen on its circle', (tester) async {
     await pumpProductPage(tester, FakeShop(productDetail()));
     await tester.tap(find.bySemanticsLabel('Save to wishlist'));
     await settle(tester);
     final red = tester.widget<Icon>(find.byIcon(Icons.favorite_rounded)).color!;
-    final light = red.computeLuminance() + 0.05;
-    final navy = AppPalette.midnightNavyTangerineLight.headerGround;
+    final white = AppPalette.white.computeLuminance() + 0.05;
     // 3 to 1 is what a glyph needs.
-    expect(light / (navy.computeLuminance() + 0.05), greaterThan(3));
+    expect(white / (red.computeLuminance() + 0.05), greaterThan(3));
   });
 
   testWidgets('a phone that will not load can be tried again', (tester) async {

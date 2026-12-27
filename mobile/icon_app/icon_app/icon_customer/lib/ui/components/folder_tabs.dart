@@ -13,7 +13,7 @@ class FolderTab {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// Store, Marketplace, Repair: three folder tabs on one pane of glass.
+/// Store, Marketplace, Repair: three folder tabs on one panel.
 ///
 /// The open tab and the panel under it are a single outline, so what is in
 /// [child] reads as belonging to the tab that is open. When another is chosen
@@ -22,7 +22,7 @@ class FolderTab {
 /// Every measurement comes from the width it is given ([AppMasthead.folder]);
 /// nothing assumes a 412 phone.
 ///
-/// Draw it on a dark block, inside [InverseColors].
+/// Draw it inside [InverseColors] or [HeaderColors].
 /// ─────────────────────────────────────────────────────────────────────────────
 class FolderTabs extends StatelessWidget {
   final List<FolderTab> tabs;
@@ -36,6 +36,20 @@ class FolderTabs extends StatelessWidget {
   /// open tab is then a piece of that page rather than a pane of glass.
   final Color? page;
 
+  /// What the open tab and its panel are made of. Null is what the masthead's
+  /// colours say, which on their own are glass: a pale pane that takes the
+  /// colour of whatever is behind it.
+  final Gradient? panel;
+
+  /// Leaves out the outline, for a page that draws a [FolderShape] of its own
+  /// behind these. Marketplace does: its white runs on under the whole list.
+  final bool bare;
+
+  /// Drawn over the panel and under everything on it: the shop's animation. It
+  /// is given the size of the tabs and the panel together, and may reach above
+  /// them.
+  final Widget? between;
+
   const FolderTabs({
     super.key,
     required this.tabs,
@@ -43,6 +57,9 @@ class FolderTabs extends StatelessWidget {
     required this.onChanged,
     required this.child,
     this.page,
+    this.panel,
+    this.bare = false,
+    this.between,
   });
 
   /// The height of the tabs alone, at the text size in [context].
@@ -51,28 +68,21 @@ class FolderTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final tabHeight = tabHeightOf(context);
     final selected = selectedIndex.clamp(0, tabs.length - 1);
 
     return Stack(
       children: [
-        Positioned.fill(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: selected.toDouble()),
-            duration: AppMotion.of(context, AppMotion.standard),
-            curve: AppMotion.curve,
-            builder: (context, index, _) => CustomPaint(
-              painter: _FolderPainter(
-                index: index,
-                count: tabs.length,
-                tabHeight: tabHeight,
-                ink: colors.textPrimary,
-                page: page,
-              ),
+        if (!bare)
+          Positioned.fill(
+            child: FolderShape(
+              selectedIndex: selected,
+              count: tabs.length,
+              page: page,
+              panel: panel,
             ),
           ),
-        ),
+        if (between != null) Positioned.fill(child: between!),
         // Full width whatever is on the panel: it is this that sizes the Stack,
         // and tabs hanging outside it would be drawn but not tappable.
         Container(
@@ -133,15 +143,15 @@ class FolderTabs extends StatelessWidget {
     double height,
     TextScaler scaler,
   ) {
-    final colors = context.colors;
+    final masthead = context.masthead;
     final tab = tabs[index];
     // On a tab cut from the page the ink is the page's own.
     final onPage = open && page != null;
     final ink = !open
-        ? colors.textSecondary
+        ? masthead.tabRest
         : onPage
-        ? colors.textOnInverse
-        : colors.textPrimary;
+        ? masthead.pageTab
+        : masthead.tab;
 
     return Semantics(
       button: true,
@@ -165,10 +175,11 @@ class FolderTabs extends StatelessWidget {
                       tab.glyph,
                       size: AppSize.iconTab,
                       color: !open
-                          ? colors.textSecondary
+                          ? masthead.tabIconRest
                           : onPage
-                          ? colors.accentSoft
-                          : colors.accent,
+                          ? masthead.pageTabIcon
+                          : masthead.tabIcon,
+                      tint: AppMasthead.iconTint,
                     ),
                     const SizedBox(width: AppSpacing.s8),
                     Text(
@@ -188,19 +199,61 @@ class FolderTabs extends StatelessWidget {
   }
 }
 
+/// The outline of [FolderTabs] by itself: the open tab and the panel under it,
+/// as large as the box it is given.
+class FolderShape extends StatelessWidget {
+  final int selectedIndex;
+  final int count;
+
+  /// See [FolderTabs.page] and [FolderTabs.panel].
+  final Color? page;
+  final Gradient? panel;
+
+  const FolderShape({
+    super.key,
+    required this.selectedIndex,
+    required this.count,
+    this.page,
+    this.panel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final masthead = context.masthead;
+    final tabHeight = FolderTabs.tabHeightOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: selectedIndex.toDouble()),
+      duration: AppMotion.of(context, AppMotion.standard),
+      curve: AppMotion.curve,
+      builder: (context, index, _) => CustomPaint(
+        painter: _FolderPainter(
+          index: index,
+          count: count,
+          tabHeight: tabHeight,
+          page: page,
+          panel: panel ?? masthead.panel,
+          edge: masthead.panelEdge,
+        ),
+      ),
+    );
+  }
+}
+
 class _FolderPainter extends CustomPainter {
   final double index;
   final int count;
   final double tabHeight;
-  final Color ink;
   final Color? page;
+  final Gradient panel;
+  final Gradient edge;
 
   const _FolderPainter({
     required this.index,
     required this.count,
     required this.tabHeight,
-    required this.ink,
     required this.page,
+    required this.panel,
+    required this.edge,
   });
 
   @override
@@ -224,16 +277,13 @@ class _FolderPainter extends CustomPainter {
       return;
     }
     canvas
-      ..drawPath(
-        path,
-        Paint()..shader = AppMasthead.folderFill(ink).createShader(box),
-      )
+      ..drawPath(path, Paint()..shader = panel.createShader(box))
       ..drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = AppSize.hairline
-          ..shader = AppMasthead.folderEdge(ink).createShader(box),
+          ..shader = edge.createShader(box),
       );
   }
 
@@ -242,6 +292,7 @@ class _FolderPainter extends CustomPainter {
       old.index != index ||
       old.count != count ||
       old.tabHeight != tabHeight ||
-      old.ink != ink ||
-      old.page != page;
+      old.edge != edge ||
+      old.page != page ||
+      old.panel != panel;
 }

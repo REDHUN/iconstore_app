@@ -159,14 +159,11 @@ class _ProductViewState extends State<_ProductView> {
         final p = vm.product;
         final failed = vm.error != null && p == null;
 
-        return NavySheetScaffold(
+        return SheetScaffold(
+          backdrop: DecoratedBox(
+            decoration: BoxDecoration(gradient: AppProduct.light),
+          ),
           topBar: (context, solid) => _bar(context, vm, solid),
-          backdrop: failed
-              ? null
-              : const SoftGlow(
-                  light: GlowLight.blueDark,
-                  child: SizedBox.expand(),
-                ),
           header: failed
               ? const SizedBox(height: AppSpacing.s8)
               : ProductStage(
@@ -193,17 +190,19 @@ class _ProductViewState extends State<_ProductView> {
   Widget _bar(BuildContext context, ProductDetailsViewModel vm, bool solid) {
     final p = vm.product;
     return Padding(
-      // The icons line up with the page's edge; their tap areas run past it.
+      // The circles line up with the page's edge; their tap areas run past it.
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.page - (AppSize.minTap - AppSize.iconLg) / 2,
+        horizontal: AppSpacing.page - (AppSize.minTap - AppProduct.barDisc) / 2,
       ),
       child: Row(
         children: [
           _BarIcon(
             glyph: AppGlyph.arrowLeft,
             label: 'Back',
+            solid: solid,
             onTap: () => Navigator.maybePop(context),
           ),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: p == null
                 ? const SizedBox.shrink()
@@ -228,23 +227,31 @@ class _ProductViewState extends State<_ProductView> {
             _BarIcon(
               glyph: AppGlyph.share,
               label: 'Share',
+              solid: solid,
               onTap: () => _share(p),
             ),
-            HeartButton(
-              saved: _saved,
-              onPhoto: false,
-              onChanged: (v) => setState(() => _saved = v),
+            _BarDisc(
+              solid: solid,
+              child: HeartButton(
+                saved: _saved,
+                onPhoto: false,
+                onChanged: (v) => setState(() => _saved = v),
+              ),
             ),
           ],
           Selector<CartState, int>(
             selector: (_, cart) => cart.count,
-            builder: (context, count, _) => MotionGlyphButton(
-              motion: GlyphMotion.bag,
-              semanticLabel: count > 0
-                  ? 'Bag, $count ${count == 1 ? 'item' : 'items'}'
-                  : 'Bag',
-              count: count,
-              onPressed: _openBag,
+            builder: (context, count, _) => _BarDisc(
+              solid: solid,
+              child: MotionGlyphButton(
+                motion: GlyphMotion.bag,
+                semanticLabel: count > 0
+                    ? 'Bag, $count ${count == 1 ? 'item' : 'items'}'
+                    : 'Bag',
+                count: count,
+                size: AppSize.icon,
+                onPressed: _openBag,
+              ),
             ),
           ),
         ],
@@ -286,6 +293,10 @@ class _ProductViewState extends State<_ProductView> {
                     chosen: vm.chosen,
                     isAvailable: vm.isAvailable,
                     onSelect: vm.pickOption,
+                    photoOf: vm.colourPhoto,
+                    priceOf: vm.optionPrice,
+                    mrp: vm.mrp,
+                    savingOn: vm.savingOn,
                     onGradeGuide: _grades(p).isEmpty
                         ? null
                         : () => _openGradeGuide(p),
@@ -340,8 +351,8 @@ class _ProductViewState extends State<_ProductView> {
         ? ' We will tell you when it is back.'
         : ' Tap Notify me and we will tell you when it is back.';
     return vm.anyInStock
-        ? 'This choice is sold out. Try another one.$ask'
-        : 'This phone is sold out.$ask';
+        ? 'This choice is out of stock. Try another one.$ask'
+        : 'This phone is out of stock.$ask';
   }
 
   Widget _buyBar(BuildContext context, ProductDetailsViewModel vm) {
@@ -373,7 +384,7 @@ class _ProductViewState extends State<_ProductView> {
           return StickyActionBar(
             amount: amount,
             note: note,
-            actionLabel: 'Sold out',
+            actionLabel: 'Out of stock',
           );
         }
         return StickyActionBar(
@@ -393,22 +404,65 @@ class _ProductViewState extends State<_ProductView> {
   }
 }
 
-/// A plain icon on the bar: drawn at 24, tapped at 48.
+/// An icon on the bar, in its white circle.
 class _BarIcon extends StatelessWidget {
   final AppGlyph glyph;
   final String label;
+  final bool solid;
   final VoidCallback onTap;
 
   const _BarIcon({
     required this.glyph,
     required this.label,
+    required this.solid,
     required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) => AppPressable(
-    onTap: onTap,
-    semanticLabel: label,
-    child: Center(widthFactor: 1, heightFactor: 1, child: AppIcon(glyph)),
+  Widget build(BuildContext context) => _BarDisc(
+    solid: solid,
+    child: AppPressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: Center(child: AppIcon(glyph, size: AppSize.icon)),
+    ),
   );
+}
+
+/// The white circle behind an icon on the bar: drawn at 44, tapped at 48. On
+/// the solid bar, which is white itself, it takes the page's pale ground.
+class _BarDisc extends StatelessWidget {
+  final bool solid;
+  final Widget child;
+
+  const _BarDisc({required this.solid, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return SizedBox.square(
+      dimension: AppSize.minTap,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: AppMotion.of(context, AppMotion.standard),
+            curve: AppMotion.curve,
+            width: AppProduct.barDisc,
+            height: AppProduct.barDisc,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: solid
+                  ? colors.surfaceMuted
+                  : colors.surface.withValues(
+                      alpha: AppProduct.barDiscStrength,
+                    ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
 }

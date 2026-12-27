@@ -50,6 +50,15 @@ class IconServiceTabs extends StatelessWidget {
   /// The page under the tabs, when they stand directly on it.
   final Color? page;
 
+  /// What the panel is made of; see [FolderTabs.panel].
+  final Gradient? panel;
+
+  /// Without the outline; see [FolderTabs.bare].
+  final bool bare;
+
+  /// Between the panel and what is on it; see [FolderTabs.between].
+  final Widget? between;
+
   final Widget child;
 
   const IconServiceTabs({
@@ -58,6 +67,9 @@ class IconServiceTabs extends StatelessWidget {
     required this.onSelect,
     required this.child,
     this.page,
+    this.panel,
+    this.bare = false,
+    this.between,
   });
 
   @override
@@ -68,6 +80,9 @@ class IconServiceTabs extends StatelessWidget {
     ],
     selectedIndex: activeIndex,
     page: page,
+    panel: panel,
+    bare: bare,
+    between: between,
     onChanged: (i) {
       if (i != activeIndex) AppHaptics.tap();
       onSelect(i);
@@ -108,7 +123,7 @@ class IconAppHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final mark = context.masthead.mark;
 
     return SizedBox(
       height: heightOf(context),
@@ -125,7 +140,7 @@ class IconAppHeader extends StatelessWidget {
               'assets/branding/icon_logo.png',
               height: AppSize.logoMasthead,
               filterQuality: FilterQuality.high,
-              color: colors.textPrimary,
+              color: mark,
               semanticLabel: 'iCON',
             ),
             const SizedBox(width: AppSpacing.s12),
@@ -145,13 +160,14 @@ class IconAppHeader extends StatelessWidget {
                     // Set in the same ink as the mark and separated by
                     // tracking alone, so "iCON STORE" is one lockup and not a
                     // mark with a competing title beside it.
-                    style: context.text.serviceWord,
+                    style: context.text.serviceWord.copyWith(color: mark),
                   ),
                 ),
               ),
             ),
             MotionGlyphButton(
               motion: GlyphMotion.bell,
+              color: mark,
               semanticLabel: hasNotifications
                   ? 'Notifications, new'
                   : 'Notifications',
@@ -160,6 +176,7 @@ class IconAppHeader extends StatelessWidget {
             ),
             MotionGlyphButton(
               motion: GlyphMotion.bag,
+              color: mark,
               semanticLabel: switch (cartCount) {
                 0 => 'Bag, empty',
                 1 => 'Bag, 1 item',

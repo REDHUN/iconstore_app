@@ -77,3 +77,38 @@ int linesOf(
   painter.dispose();
   return lines;
 }
+
+/// The narrowest box in which [words] take no more lines than they do in
+/// [width]. The lines then come out about equally long, and no word is left
+/// alone on the last one.
+double evenWidth(
+  BuildContext context,
+  String words,
+  TextStyle style, {
+  required double width,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(text: words, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout(maxWidth: width);
+  final lines = painter.computeLineMetrics().length;
+  if (lines == 1) {
+    painter.dispose();
+    return width;
+  }
+  var tooNarrow = 0.0;
+  var wideEnough = width;
+  while (wideEnough - tooNarrow > 1) {
+    final middle = (tooNarrow + wideEnough) / 2;
+    painter.layout(maxWidth: middle);
+    // A word that is itself too long is broken, which takes more lines too.
+    if (painter.computeLineMetrics().length > lines) {
+      tooNarrow = middle;
+    } else {
+      wideEnough = middle;
+    }
+  }
+  painter.dispose();
+  return wideEnough;
+}

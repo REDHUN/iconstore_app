@@ -2,6 +2,15 @@ import '../screens/shop/models/home_layout_model.dart';
 import '../services/preferences_service.dart';
 import '../services/shop_service.dart';
 
+/// The server answered, and has no sections for this page: it has never been
+/// published. The page is then drawn the old way, but what came with the empty
+/// layout, the header above all, still counts.
+class EmptyHomeLayout extends StateError {
+  final HomeLayoutResponse layout;
+
+  EmptyHomeLayout(this.layout) : super('Empty dynamic home layout response');
+}
+
 /// Repository for the iCON Store: server-driven home layouts, caching,
 /// collections, catalogue search/filtering, product detail, local history and checkout.
 class ShopRepository {
@@ -47,7 +56,7 @@ class ShopRepository {
       fetchedAtUtc: DateTime.now().toUtc(),
     );
     if (parsed.sections.isEmpty) {
-      throw StateError('Empty dynamic home layout response');
+      throw EmptyHomeLayout(parsed);
     }
     if (layoutKey == 'store_home') {
       await saveCachedDynamicHome(parsed);

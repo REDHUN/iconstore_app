@@ -38,8 +38,6 @@ class StoreProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
   final IconProductCardStyle style;
   final String? heroScope;
-  final bool wishlisted;
-  final ValueChanged<bool>? onWishlist;
   final VoidCallback onTap;
   final String? videoDuration;
   final VoidCallback? onPlayVideo;
@@ -50,8 +48,6 @@ class StoreProductCard extends StatelessWidget {
     required this.onTap,
     this.style = IconProductCardStyle.standard,
     this.heroScope,
-    this.wishlisted = false,
-    this.onWishlist,
     this.videoDuration,
     this.onPlayVideo,
   });
@@ -64,8 +60,6 @@ class StoreProductCard extends StatelessWidget {
     return IconProductCard(
       product: product,
       style: style,
-      wishlisted: wishlisted,
-      onWishlist: onWishlist,
       heroTag: heroTag,
       onTap: onTap,
       videoDuration: videoDuration,

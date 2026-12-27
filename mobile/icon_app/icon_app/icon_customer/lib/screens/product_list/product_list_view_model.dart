@@ -4,7 +4,7 @@ import '../../core/di/service_locator.dart';
 import '../../repositories/shop_repository.dart';
 import '../../state/store_condition_scope.dart';
 
-/// Manages paginated product browsing, brand chips, sort selection, search query, and wishlist marks.
+/// Manages paginated product browsing, brand chips, sort selection, and search query.
 class ProductListViewModel extends ChangeNotifier {
   static const Map<String, String> sortOptions = {
     'featured': 'Featured',
@@ -29,7 +29,6 @@ class ProductListViewModel extends ChangeNotifier {
   final ScrollController scrollController = ScrollController();
 
   final List<dynamic> _items = [];
-  final Set<int> _wishlistedIds = {};
   List<dynamic> _brands = const [];
   int? _brandId;
   String? _phoneType;
@@ -105,17 +104,6 @@ class ProductListViewModel extends ChangeNotifier {
   String get countText => _items.isEmpty
       ? ''
       : '${_items.length}${_hasMore ? '+' : ''} ${_items.length == 1 ? 'phone' : 'phones'}';
-
-  bool isWishlisted(int productId) => _wishlistedIds.contains(productId);
-
-  void toggleWishlist(int productId, bool wishlisted) {
-    if (wishlisted) {
-      _wishlistedIds.add(productId);
-    } else {
-      _wishlistedIds.remove(productId);
-    }
-    notifyListeners();
-  }
 
   void _onScroll() {
     if (!scrollController.hasClients) return;

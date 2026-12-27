@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../state/store_condition_scope.dart';
-import '../../state/wishlist_controller.dart';
+import '../../state/store_header.dart';
 import '../../repositories/shop_repository.dart';
 import 'models/home_layout_model.dart';
 
@@ -28,17 +29,16 @@ class ShopViewModel extends ChangeNotifier {
   int _entranceKey = 0;
   bool _disposed = false;
 
-  /// Which phones are hearted, one flag per phone.
-  ///
-  /// Deliberately *not* notified through this model: the home page sits inside
-  /// one listener, so telling the model a heart changed rebuilt the entire
-  /// scroll view. The model still owns the data — [WishlistController.onChanged]
-  /// reports every change back here — but only the card that was tapped is told
-  /// to redraw.
-  late final WishlistController wishlist = WishlistController(
-    onChanged: _recordWishlist,
-  );
-  final Set<int> _wishlistedIds = {};
+  /// What the masthead wears now. Not simply the layout's: while the other tab
+  /// is loading there is no layout, and going back to navy for that moment would
+  /// be a flash between two headers.
+  AppHeaderModel? _header = resolve<StoreHeader>().value;
+  Duration _clock = Duration.zero;
+
+  /// What the server sent for a page that has never been published. There is
+  /// nothing on it to draw, but the header is for that page too.
+  HomeLayoutResponse? _unpublished;
+  Timer? _headerWatch;
 
   ShopViewModel({ShopRepository? repository})
     : _repository = repository ?? resolve<ShopRepository>() {
@@ -54,6 +54,84 @@ class ShopViewModel extends ChangeNotifier {
   void _publishScope() {
     resolve<StoreConditionScope>().setTypes(phoneTypeScope.toList());
   }
+
+  /// The header to draw, or null for the app's own look.
+  AppHeaderModel? get header => _header;
+
+  /// Every change to the page passes through here, so what the masthead wears
+  /// and what the bar over Marketplace wears can never be two answers.
+  @override
+  void notifyListeners() {
+    _followHeader();
+    super.notifyListeners();
+  }
+
+  void _followHeader() {
+    final layout = _layout ?? _unpublished;
+    // Nothing is known yet: keep what is there.
+    if (layout == null && _home == null) return;
+    if (layout != null) _clock = layout.serverClockOffset;
+    final header = layout?.header;
+    // A header kept on the phone must not outlive its last day, and with no
+    // internet nobody else can say that it is over.
+    final running =
+        header?.isActiveAt(DateTime.now().toUtc().add(_clock)) ?? false;
+    _header = running ? header : null;
+    resolve<StoreHeader>().value = _header;
+  }
+
+  /// Looks again at the header, now and every few minutes while the app is in
+  /// front: whether it is over, and whether another has been switched on.
+  void watchHeader() {
+    if (_disposed) return;
+    final before = _header;
+    _followHeader();
+    if (!identical(before, _header)) notifyListeners();
+    _watchLater();
+  }
+
+  /// Stops asking, with the app in the background.
+  void restHeader() => _headerWatch?.cancel();
+
+  void _watchLater() {
+    _headerWatch?.cancel();
+    if (_disposed) return;
+    final ttl = _layout?.cacheTtl ?? 0;
+    var wait = Duration(seconds: ttl > 0 ? ttl : HomeLayoutResponse.usualTtl);
+    final end = _header?.dateEnd;
+    if (end != null) {
+      final left = end.difference(DateTime.now().toUtc().add(_clock));
+      // A second past it, when it is certainly over.
+      final over = left + const Duration(milliseconds: _afterEnd);
+      if (over < wait) wait = over;
+    }
+    _headerWatch = Timer(wait.isNegative ? Duration.zero : wait, () {
+      unawaited(_layout == null ? _refreshUnpublished() : refreshIfNeeded());
+      watchHeader();
+    });
+  }
+
+  /// [refreshIfNeeded] for a page that has never been published: loads it again
+  /// only if there is something new, because loading replays its entrance.
+  Future<void> _refreshUnpublished() async {
+    final current = _unpublished;
+    if (_disposed || _loading || current == null) return;
+    try {
+      final meta = await _repository.fetchHomeVersion(
+        platform: _currentPlatform(),
+        layoutKey: layoutKey,
+      );
+      if (_disposed || !identical(current, _unpublished)) return;
+      if ((meta['layout_version'] as num?)?.toInt() != current.layoutVersion ||
+          '${meta['header_revision'] ?? ''}' != current.headerRevision) {
+        await load(forceRefresh: true);
+      }
+    } catch (_) {
+      // Silent, as in [refreshIfNeeded].
+    }
+  }
+
+  static const _afterEnd = 1000;
 
   int get conditionTabIndex => _conditionTabIndex;
   String get layoutKey => layoutKeys[_conditionTabIndex];
@@ -93,18 +171,6 @@ class ShopViewModel extends ChangeNotifier {
   List<dynamic> get newArrivals => _scoped(_newArrivals);
   String? get selectedBrand => _selectedBrand;
   int get entranceKey => _entranceKey;
-
-  bool isWishlisted(int productId) => _wishlistedIds.contains(productId);
-
-  /// Records what the controller reports, so the model stays the thing that
-  /// knows the answer. No [notifyListeners]: see [wishlist].
-  void _recordWishlist(int productId, bool wishlisted) {
-    if (wishlisted) {
-      _wishlistedIds.add(productId);
-    } else {
-      _wishlistedIds.remove(productId);
-    }
-  }
 
   List<dynamic> get banners => (_home?['banners'] ?? const []) as List;
   List<dynamic> get brands => (_home?['brands'] ?? const []) as List;
@@ -166,10 +232,13 @@ class ShopViewModel extends ChangeNotifier {
     final next = index.clamp(0, layoutKeys.length - 1);
     if (next == _conditionTabIndex) return;
     _conditionTabIndex = next;
-    _publishScope();
+    _unpublished = null;
     final cached = _layoutsByKey[layoutKey];
+    // The page first: the scope is read from it, and with the page of the tab
+    // just left still here, Brand New would go on listing renewed phones.
+    _layout = cached;
+    _publishScope();
     if (cached != null) {
-      _layout = cached;
       _fromCache = false;
       _error = null;
       _loading = false;
@@ -178,7 +247,6 @@ class ShopViewModel extends ChangeNotifier {
       await refreshIfNeeded();
       return;
     }
-    _layout = null;
     _home = null;
     _error = null;
     await load(forceRefresh: true);
@@ -225,13 +293,15 @@ class ShopViewModel extends ChangeNotifier {
             _layout!.sections.length != remote.sections.length;
         _layoutsByKey[targetKey] = remote;
         _layout = remote;
+        _unpublished = null;
         _publishScope();
         _fromCache = false;
         _error = null;
         if (versionChanged) _entranceKey++;
         dynamicSucceeded = true;
       } catch (dynamicErr) {
-        if (_disposed) return;
+        if (_disposed || layoutKey != targetKey) return;
+        if (dynamicErr is EmptyHomeLayout) _unpublished = dynamicErr.layout;
         // 3. Fall back to legacy `/shop/home` when backend doesn't serve `/home`
         //    or when no cache exists yet. Never replace a valid cache with failure.
         if (_layout == null) {
@@ -276,6 +346,7 @@ class ShopViewModel extends ChangeNotifier {
       if (!_disposed) {
         _loading = false;
         notifyListeners();
+        _watchLater();
       }
     }
   }
@@ -296,7 +367,12 @@ class ShopViewModel extends ChangeNotifier {
       );
       if (_disposed) return;
       final remoteVersion = (meta['layout_version'] as num?)?.toInt();
-      if (remoteVersion == null || remoteVersion != current.layoutVersion) {
+      // The header is changed without publishing the page, so the page's own
+      // version says nothing about it.
+      final remoteHeaderRev = '${meta['header_revision'] ?? ''}';
+      if (remoteVersion == null ||
+          remoteVersion != current.layoutVersion ||
+          remoteHeaderRev != current.headerRevision) {
         await load(forceRefresh: true);
       }
     } catch (_) {
@@ -310,13 +386,10 @@ class ShopViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleWishlist(int productId, bool wishlisted) =>
-      wishlist.set(productId, wishlisted);
-
   @override
   void dispose() {
     _disposed = true;
-    wishlist.dispose();
+    _headerWatch?.cancel();
     super.dispose();
   }
 }

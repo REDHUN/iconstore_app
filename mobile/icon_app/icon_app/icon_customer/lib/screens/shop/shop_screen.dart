@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/animations/animated_entrance.dart';
+import '../../common/widgets/design/header_art.dart';
 import '../../common/widgets/design/icon_collapsing_header.dart';
 import '../../common/widgets/design/icon_merchandising.dart';
 import '../../common/widgets/design/icon_navigation.dart';
@@ -26,7 +27,6 @@ import 'widgets/hero_backdrop.dart';
 import 'widgets/hero_carousel.dart';
 import 'widgets/home_navigation.dart';
 import 'widgets/home_section_renderer.dart';
-import 'widgets/wishlist_card.dart';
 import 'widgets/no_deals_banner.dart';
 
 enum _LegacyShopSection {
@@ -103,8 +103,14 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      context.read<ShopViewModel>().refreshIfNeeded();
+    if (!mounted) return;
+    final shop = context.read<ShopViewModel>();
+    if (state == AppLifecycleState.resumed) {
+      shop
+        ..refreshIfNeeded()
+        ..watchHeader();
+    } else if (state == AppLifecycleState.paused) {
+      shop.restHeader();
     }
   }
 
@@ -185,13 +191,21 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
     return Consumer<ShopViewModel>(
       builder: (context, state, _) {
         final hero = _heroSlides(context, state);
-        final header = _header(context, state, overHero: hero.isNotEmpty);
+        final look = headerLookOf(state.header, colors);
+        final hasBackdrop = hero.isNotEmpty || look != null;
+        final header = _header(
+          context,
+          state,
+          overHero: hasBackdrop,
+          look: look,
+        );
         // The masthead is a navy block that runs under the status bar, so the
         // clock and the signal bars have to be drawn light on it. A palette
         // that keeps its chrome white gets dark icons back without a
-        // screen-level edit.
-        final darkMasthead =
-            hero.isNotEmpty || colors.headerGround != colors.surface;
+        // screen-level edit, and so does a light header from Odoo.
+        final darkMasthead = look != null
+            ? !look.light
+            : (hero.isNotEmpty || colors.headerGround != colors.surface);
 
         final page = RefreshIndicator(
           onRefresh: () => vm.load(forceRefresh: true),
@@ -247,8 +261,13 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
             backgroundColor: colors.pageGround,
             body: Stack(
               children: [
-                if (hero.isNotEmpty)
-                  _backdrop(context, hero, headerEnd: header.maxExtent),
+                if (hasBackdrop)
+                  _backdrop(
+                    context,
+                    hero,
+                    headerEnd: header.maxExtent,
+                    look: look,
+                  ),
                 NotificationListener<ScrollNotification>(
                   onNotification: _onScroll,
                   child: page,
@@ -299,6 +318,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
             slides: slides,
             hold: Duration(seconds: section.config.intervalSeconds),
             current: _heroIndex,
+            look: headerLookOf(state.header, context.colors),
             onAction: (action) => _handleNavAction(context, action),
           ),
         ),
@@ -312,12 +332,43 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
   /// slivers and it has to run unbroken under both, and is moved with the page
   /// by hand. Pulling the page down stretches it, so the navy never lets go of
   /// the top of the screen.
+  ///
+  /// A header from Odoo brings its own colours and picture. They lie here too,
+  /// and so leave with the tabs when the page is scrolled.
   Widget _backdrop(
     BuildContext context,
     List<HeroSlide> slides, {
     required double headerEnd,
+    HeaderLook? look,
   }) {
-    final height = headerEnd + HeroCarousel.heightOf(context, slides);
+    final colors = context.colors;
+    final height =
+        headerEnd +
+        (slides.isNotEmpty ? HeroCarousel.heightOf(context, slides) : 0);
+    final child = HeaderColors(
+      look: look,
+      ground: colors.surfaceInverse,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          HeroBackdrop(
+            slides: slides,
+            current: _heroIndex,
+            headerEnd: headerEnd,
+            titleTop: headerEnd + HeroCarousel.titleTop,
+            look: look,
+          ),
+          HeaderPicture(
+            look: look,
+            tabsTop: IconCollapsingHeader.tabsTopFor(
+              MediaQuery.paddingOf(context).top,
+            ),
+            skyEnd: headerEnd - IconCollapsingHeader.foot,
+          ),
+        ],
+      ),
+    );
+
     return ValueListenableBuilder<double>(
       valueListenable: _scrolled,
       builder: (context, offset, child) => Positioned(
@@ -327,12 +378,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
         height: offset < 0 ? height - offset : height,
         child: child!,
       ),
-      child: HeroBackdrop(
-        slides: slides,
-        current: _heroIndex,
-        headerEnd: headerEnd,
-        titleTop: headerEnd + HeroCarousel.titleTop,
-      ),
+      child: child,
     );
   }
 
@@ -340,6 +386,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
     BuildContext context,
     ShopViewModel state, {
     required bool overHero,
+    HeaderLook? look,
   }) {
     final colors = context.colors;
     final cartCount = context.select<CartState, int>((c) => c.count);
@@ -356,6 +403,8 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
       textScale: chromeScale(context),
       ground: ground,
       overHero: overHero ? _scrolled : null,
+      look: look,
+      panel: AppMasthead.panel(colors),
       service: widget.onSelectSection == null ? null : widget.activeSection,
       onService: widget.onSelectSection,
       conditionTabs: UnderlineTabs(
@@ -410,7 +459,6 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
               child: HomeSectionRenderer(
                 section: sec,
                 serverClockOffset: state.serverClockOffset,
-                wishlist: state.wishlist,
                 onProductTap: (p, scope) => _openProduct(
                   context,
                   p['id'],
@@ -466,17 +514,11 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
             final p = Map<String, dynamic>.from(items[i] as Map);
             final pid = p['id'] as int;
             final scope = 'section-$phoneType';
-            return WishlistCard(
-              wishlist: state.wishlist,
-              productId: pid,
-              builder: (favourited, toggle) => StoreProductCard(
-                product: p,
-                heroScope: scope,
-                wishlisted: favourited,
-                onWishlist: toggle,
-                onTap: () =>
-                    _openProduct(context, pid, heroScope: scope),
-              ),
+            return StoreProductCard(
+              product: p,
+              heroScope: scope,
+              onTap: () =>
+                  _openProduct(context, pid, heroScope: scope),
             );
           },
         ),
@@ -618,19 +660,13 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   index: i,
                   playKey:
                       '${state.entranceKey}-${state.selectedBrand ?? 'all'}',
-                  child: WishlistCard(
-                    wishlist: state.wishlist,
-                    productId: pid,
-                    builder: (favourited, toggle) => StoreProductCard(
-                      product: p,
+                  child: StoreProductCard(
+                    product: p,
+                    heroScope: 'deals',
+                    onTap: () => _openProduct(
+                      context,
+                      pid,
                       heroScope: 'deals',
-                      wishlisted: favourited,
-                      onWishlist: toggle,
-                      onTap: () => _openProduct(
-                        context,
-                        pid,
-                        heroScope: 'deals',
-                      ),
                     ),
                   ),
                 );
@@ -655,19 +691,13 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   state.newArrivals[i] as Map,
                 );
                 final pid = p['id'] as int;
-                return WishlistCard(
-                  wishlist: state.wishlist,
-                  productId: pid,
-                  builder: (favourited, toggle) => StoreProductCard(
-                    product: p,
+                return StoreProductCard(
+                  product: p,
+                  heroScope: 'new',
+                  onTap: () => _openProduct(
+                    context,
+                    pid,
                     heroScope: 'new',
-                    wishlisted: favourited,
-                    onWishlist: toggle,
-                    onTap: () => _openProduct(
-                      context,
-                      pid,
-                      heroScope: 'new',
-                    ),
                   ),
                 );
               },

@@ -7,11 +7,12 @@ import '../../../ui/components/components.dart';
 /// ─────────────────────────────────────────────────────────────────────────────
 /// One condition question, as a row.
 ///
-/// Two answers — which is nearly all of them — sit as a Yes/No switcher on
-/// the right of the question, so six questions fit on one screen and the
-/// seller can see how much is left to do. More than two, or a question that
-/// takes several answers at once, falls back to a list underneath, because
-/// four segments of 70 dp cannot hold "Replaced at a service centre".
+/// Two short answers — which is nearly all of them — sit as a Yes/No switcher
+/// on the right of the question, so six questions fit on one screen and the
+/// seller can see how much is left to do. More than two, a question that takes
+/// several answers at once, or an answer too long for the switcher falls back
+/// to a list underneath: the words come from Odoo, and "Yes, valid bill
+/// available" in a segment of 60 dp was shrunk until nobody could read it.
 ///
 /// Nothing is selected until the seller selects it. A default answer on a
 /// questionnaire that sets the price is a guess made on their behalf.
@@ -21,6 +22,10 @@ class SellQuestionCard extends StatelessWidget {
   final int? selectedSingleId;
   final Set<int> selectedMultiIds;
   final void Function(bool single, int questionId, int optionId) onSelect;
+
+  /// Wide enough for "Yes" and "No" at a large text setting, and fixed so every
+  /// question's switcher lines up down the card.
+  static const _switcher = AppSize.actionWide * 0.75;
 
   const SellQuestionCard({
     super.key,
@@ -61,7 +66,13 @@ class SellQuestionCard extends StatelessWidget {
       onSelect(single, qId, o['id'] as int);
     }
 
-    if (single && options.length == 2) {
+    if (single &&
+        options.length == 2 &&
+        SegmentedSwitcher.fits(
+          context,
+          labels: [for (final o in options) '${o['name']}'],
+          width: _switcher,
+        )) {
       return Padding(
         padding: const EdgeInsets.all(AppSpacing.s16),
         child: Row(
@@ -70,9 +81,7 @@ class SellQuestionCard extends StatelessWidget {
             Expanded(child: prompt),
             const SizedBox(width: AppSpacing.s12),
             SizedBox(
-              // Wide enough for "Yes" and "No" at a large text setting, and
-              // fixed so every question's switcher lines up down the card.
-              width: AppSize.actionWide * 0.75,
+              width: _switcher,
               child: SegmentedSwitcher(
                 semanticGroupLabel: asked,
                 selectedIndex: options.indexWhere(chosen),

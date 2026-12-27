@@ -5,7 +5,6 @@ import '../../../core/design.dart';
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
 import '../../../core/product_condition.dart';
-import '../animations/animated_favourite_button.dart';
 import '../common.dart' show AppHaptics, NetImage;
 import 'icon_primitives.dart';
 
@@ -13,22 +12,22 @@ import 'icon_primitives.dart';
 /// Product presentation: reusable card styles, rail, and responsive grid.
 /// ─────────────────────────────────────────────────────────────────────────────
 
-/// The painted diameter of the wishlist heart on a product card.
-const double _kHeartSize = 32.0;
-
-/// Half the difference between the heart's paint and its touch area.
-const double _kHeartTapInset = (IconSize.minTap - _kHeartSize) / 2;
-
-/// The strip along the top of the photo that the discount badge and the heart
-/// sit in.
+/// The strip along the top of the photo that the discount badge sits in.
 ///
 /// The photo starts below it rather than behind it. Product shots are supplied
 /// by the catalogue and some of them fill their frame edge to edge, so an
-/// overlay laid straight on top landed on the phone itself — the badge reading
-/// over a screenshot of a home screen. Giving the overlays a lane of their own
-/// costs every card the same sliver of photo, which is the point: the photos
-/// stay the same size as each other.
+/// badge laid straight on top landed on the phone itself — the badge reading
+/// over a screenshot of a home screen. Every card gives up the same sliver of
+/// photo, with a badge or without, which is the point: the photos stay the same
+/// size as each other.
 const double _kOverlayLane = 22.0;
+
+/// The same lane over a cut-out. The file has clear room above the phone, which
+/// makes up the rest of it.
+const double _kCutoutLane = 14.0;
+
+/// Between the photo and the edge of its panel.
+const double _kPanelInset = 6.0;
 
 enum IconProductCardStyle {
   standard,
@@ -59,8 +58,6 @@ class IconProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
   final IconProductCardStyle style;
   final VoidCallback? onTap;
-  final bool wishlisted;
-  final ValueChanged<bool>? onWishlist;
   final Widget? action;
   final bool coverImage;
   final String? footnote;
@@ -73,8 +70,6 @@ class IconProductCard extends StatelessWidget {
     required this.product,
     this.style = IconProductCardStyle.standard,
     this.onTap,
-    this.wishlisted = false,
-    this.onWishlist,
     this.action,
     this.coverImage = false,
     this.footnote,
@@ -86,11 +81,11 @@ class IconProductCard extends StatelessWidget {
   /// Consistent main-axis height per card style for grids and horizontal rails,
   /// at normal text size. Use [extentFor] to lay a card out; this is its base.
   static double heightForStyle(IconProductCardStyle style) => switch (style) {
-    IconProductCardStyle.compact => 242.0,
+    IconProductCardStyle.compact => 292.0,
     IconProductCardStyle.horizontal => 128.0,
     IconProductCardStyle.featured => 142.0,
-    IconProductCardStyle.premium => 276.0,
-    IconProductCardStyle.discount => 266.0,
+    IconProductCardStyle.premium => 326.0,
+    IconProductCardStyle.discount => 316.0,
     IconProductCardStyle.video => 266.0,
     IconProductCardStyle.standard => IconSize.productCard,
   };
@@ -225,6 +220,13 @@ class IconProductCard extends StatelessWidget {
     return Color(digits.length == 6 ? 0xff000000 | parsed : parsed);
   }
 
+  /// How far the photo goes past the panel's inset, on each side.
+  ///
+  /// A cut-out has clear room round the phone in the file, so the inset would
+  /// only make the phone smaller. The badge keeps the inset.
+  double get _photoOutset =>
+      product['image_is_cutout'] == true && !coverImage ? _kPanelInset : 0;
+
   static num _num(Object? v) => v is num ? v : (num.tryParse('$v') ?? 0);
 
   @override
@@ -253,10 +255,6 @@ class IconProductCard extends StatelessWidget {
     final isPremium = style == IconProductCardStyle.premium;
     final isVideo = style == IconProductCardStyle.video;
 
-    /// Whether anything sits in the lane along the top of the photo.
-    final hasTopOverlay =
-        saving > 0 || promoLabel != null || onWishlist != null;
-
     return IconCard(
       onTap: onTap,
       borderColor: isPremium ? d.primary.withValues(alpha: 0.25) : d.border,
@@ -270,17 +268,20 @@ class IconProductCard extends StatelessWidget {
             child: IconImagePanel(
               radius: IconRadius.lg,
               color: LegacyColors.transparent,
-              padding: EdgeInsets.all(isVideo ? 0 : 6),
+              padding: EdgeInsets.all(isVideo ? 0 : _kPanelInset),
               child: Stack(
+                clipBehavior: Clip.none,
                 children: [
                   Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
+                    left: isVideo ? 0 : -_photoOutset,
+                    right: isVideo ? 0 : -_photoOutset,
+                    bottom: isVideo ? 0 : -_photoOutset,
                     // A full-bleed photo keeps the whole panel; a product shot
-                    // on white starts below the overlay lane.
-                    top: (coverImage || isVideo || !hasTopOverlay)
+                    // on white starts below the badge's lane.
+                    top: (coverImage || isVideo)
                         ? 0
+                        : _photoOutset > 0
+                        ? _kCutoutLane
                         : _kOverlayLane,
                     child: LayoutBuilder(
                       builder: (_, c) => _maybeHero(
@@ -335,20 +336,6 @@ class IconProductCard extends StatelessWidget {
                       left: -2,
                       top: -2,
                       child: IconBadge.primary(promoLabel),
-                    ),
-                  if (onWishlist != null)
-                    Positioned(
-                      // The heart paints 32 and accepts a tap across
-                      // [IconSize.minTap]; the extra hit area overflows
-                      // symmetrically, so the anchor moves out by half of it
-                      // to leave the visible circle where it has always been.
-                      right: -2 - _kHeartTapInset,
-                      top: -2 - _kHeartTapInset,
-                      child: AnimatedFavouriteButton(
-                        value: wishlisted,
-                        size: _kHeartSize,
-                        onChanged: onWishlist,
-                      ),
                     ),
                   if (!inStock)
                     Positioned(
@@ -520,18 +507,23 @@ class IconProductCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            width: isFeatured ? 108 : 94,
+            width: isFeatured ? 116 : 98,
             height: isFeatured ? 116 : 98,
             child: IconImagePanel(
               color: LegacyColors.transparent,
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(_kPanelInset),
               child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  Positioned.fill(
+                  Positioned(
+                    left: -_photoOutset,
+                    top: -_photoOutset,
+                    right: -_photoOutset,
+                    bottom: -_photoOutset,
                     child: _maybeHero(
                       NetImage(
                         p['image'] as String?,
-                        height: isFeatured ? 104 : 86,
+                        height: (isFeatured ? 104 : 86) + _photoOutset * 2,
                         fit: coverImage ? BoxFit.cover : BoxFit.contain,
                         bleed: coverImage,
                       ),

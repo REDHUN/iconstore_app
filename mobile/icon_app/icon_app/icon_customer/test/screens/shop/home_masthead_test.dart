@@ -58,6 +58,20 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('the panel is the same blue with a hero and without', (
+    tester,
+  ) async {
+    for (final first in [heroSection(), bannerSection()]) {
+      await pumpHome(tester, [first]);
+      final tabs = find.byType(FolderTabs);
+      final panel = tester.widget<FolderTabs>(tabs).panel;
+      expect(panel, AppMasthead.panel(AppPalette.midnightNavyTangerineLight));
+      // Solid all the way down, so no photograph can change its colour.
+      expect(panel!.colors.every((c) => c.a == 1), isTrue);
+      await _end(tester);
+    }
+  });
+
   testWidgets('hero_card with no banners is an ordinary page', (tester) async {
     await pumpHome(tester, [heroSection(items: []), bannerSection()]);
     expect(find.byType(HeroCarousel), findsNothing);

@@ -1,26 +1,41 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:dio/dio.dart';
-import '../../../core/network_client.dart';
 
-import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/legacy_colors.dart';
-import '../../../core/design.dart';
-import '../../../core/format.dart';
+import '../../../common/widgets/common.dart';
 import '../../../state/market_state.dart';
+import '../../../theme/theme.dart';
+import '../../../ui/components/components.dart';
+import 'map_cards.dart';
+import 'map_pin_icons.dart';
+import 'map_pins.dart';
 
-/// Interactive map view for Marketplace listings with phone-photo markers,
-/// search-area action, and a bottom preview card when a marker is tapped.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// The Marketplace's phones on Google's map, and in a row of cards at its foot.
+///
+/// One phone is always the chosen one: its pin is dark and its card is the first
+/// in sight. A swipe over the cards chooses another and takes the map there; a
+/// tap on a pin chooses another and brings its card.
+/// ─────────────────────────────────────────────────────────────────────────────
 class BrowseMapView extends StatefulWidget {
   final List<dynamic> items;
   final MarketState market;
   final bool loading;
+
+  /// The server has more phones than are in [items].
+  final bool hasMore;
+
+  /// The phones could not be read; [onRetry] asks again.
+  final bool failed;
+  final VoidCallback? onRetry;
+
   final ValueChanged<Map<String, dynamic>> onOpenListing;
   final Future<void> Function(LatLng center) onSearchArea;
+
+  /// How much of the map's top is under something else.
   final double topOverlayPadding;
 
   const BrowseMapView({
@@ -30,6 +45,9 @@ class BrowseMapView extends StatefulWidget {
     required this.loading,
     required this.onOpenListing,
     required this.onSearchArea,
+    this.hasMore = false,
+    this.failed = false,
+    this.onRetry,
     this.topOverlayPadding = 0,
   });
 
@@ -38,818 +56,620 @@ class BrowseMapView extends StatefulWidget {
 }
 
 class _BrowseMapViewState extends State<BrowseMapView> {
-  GoogleMapController? _controller;
-  int? _selectedId;
+  GoogleMapController? _map;
+  final _cards = ScrollController(keepScrollOffset: false);
+
+  late MapPinIcons _icons;
+  bool _begun = false;
+  (double, TextStyle, double)? _drawnFor;
+
+  List<MapPhone> _phones = const [];
+  List<MapPin> _pins = const [];
+  int? _chosen;
+
+  /// Where the map stands, and where it stood when the pins were last grouped.
+  late CameraPosition _camera;
+  late CameraPosition _groupedAt;
+
+  /// The app is moving the map itself, and the buyer is not. The map does not
+  /// say which of the two it is; a finger that slides over it does.
+  bool _ours = true;
+  Offset? _finger;
+
   bool _moved = false;
-  LatLng? _cameraCenter;
+  bool _searching = false;
 
-  final Map<String, BitmapDescriptor> _markerIcons = {};
-  final Set<String> _pendingIcons = {};
+  MarketPlace? _place;
+  double _radius = 0;
 
-  List<Map<String, dynamic>> get _mappableItems {
-    final out = <Map<String, dynamic>>[];
-    for (final raw in widget.items) {
-      final m = Map<String, dynamic>.from(raw as Map);
-      if (m['lat'] is num && m['lng'] is num) {
-        out.add(m);
-      }
-    }
-    return out;
-  }
+  String? _style;
+  Size _box = Size.zero;
+  EdgeInsets _padding = EdgeInsets.zero;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _prepareMarkerIcons());
-  }
-
-  @override
-  void didUpdateWidget(covariant BrowseMapView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.items != widget.items) {
-      _prepareMarkerIcons();
-    }
-  }
-
-  String _compactPrice(Object? price) {
-    if (price is! num) return '₹—';
-    if (price >= 100000) {
-      final l = price / 100000;
-      return '₹${l == l.roundToDouble() ? l.toInt() : l.toStringAsFixed(1)}L';
-    }
-    if (price >= 1000) {
-      final k = price / 1000;
-      return '₹${k == k.roundToDouble() ? k.toInt() : k.toStringAsFixed(1)}k';
-    }
-    return '₹${price.toInt()}';
-  }
-
-  String _iconKey(
-    int id,
-    String? url,
-    bool selected,
-    bool inspected,
-    String priceTag,
-  ) => '$id|${url ?? ''}|$selected|$inspected|${selected ? priceTag : ''}';
-
-  Future<void> _prepareMarkerIcons() async {
-    if (!mounted) return;
-    final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.5, 3.0);
-    for (final item in _mappableItems) {
-      final id = item['id'] as int;
-      final url = item['image'] as String?;
-      final inspected = item['is_inspected'] == true;
-      final priceTag = _compactPrice(item['price']);
-      for (final selected in [false, true]) {
-        final key = _iconKey(id, url, selected, inspected, priceTag);
-        if (_markerIcons.containsKey(key) || _pendingIcons.contains(key)) {
-          continue;
-        }
-        _pendingIcons.add(key);
-        (selected
-                ? _buildPricePillMarkerIcon(priceTag: priceTag, dpr: dpr)
-                : _buildPhoneMarkerIcon(
-                    imageUrl: url,
-                    inspected: inspected,
-                    dpr: dpr,
-                  ))
-            .then((icon) {
-              _pendingIcons.remove(key);
-              if (!mounted || icon == null) return;
-              setState(() => _markerIcons[key] = icon);
-            });
-      }
-    }
-  }
-
-  Future<BitmapDescriptor?> _buildPricePillMarkerIcon({
-    required String priceTag,
-    required double dpr,
-  }) async {
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: priceTag,
-        style: TextStyle(
-          fontSize: 13 * dpr,
-          fontWeight: FontWeight.w800,
-          color: LegacyColors.white,
-          letterSpacing: -0.2,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    final hPad = 11.0 * dpr;
-    final pillW = textPainter.width + hPad * 2;
-    final pillH = 28.0 * dpr;
-    final pointerH = 7.0 * dpr;
-    final totalW = pillW + 4 * dpr;
-    final totalH = pillH + pointerH + 4 * dpr;
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    final pillRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(2 * dpr, 1 * dpr, pillW, pillH),
-      Radius.circular(pillH / 2),
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final pixels = MediaQuery.devicePixelRatioOf(context);
+    final words = AppMarket.pinWords(context.text);
+    final size = words.fontSize!;
+    final scale = (MediaQuery.textScalerOf(context).scale(size) / size).clamp(
+      1.0,
+      AppMarket.pinMostScale,
     );
-
-    final shadowPaint = Paint()
-      ..color = LegacyColors.black.withValues(alpha: 0.28)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 * dpr);
-    canvas.drawRRect(pillRect.shift(Offset(0, 1.5 * dpr)), shadowPaint);
-
-    final fillPaint = Paint()..color = LegacyColors.primary;
-    final cx = totalW / 2;
-    final pointerPath = Path()
-      ..moveTo(cx - 5.5 * dpr, pillH)
-      ..lineTo(cx, pillH + pointerH)
-      ..lineTo(cx + 5.5 * dpr, pillH)
-      ..close();
-    canvas.drawPath(pointerPath, fillPaint);
-    canvas.drawRRect(pillRect, fillPaint);
-
-    textPainter.paint(
-      canvas,
-      Offset(2 * dpr + hPad, 1 * dpr + (pillH - textPainter.height) / 2),
-    );
-
-    final picture = recorder.endRecording();
-    final rendered = await picture.toImage(totalW.ceil(), totalH.ceil());
-    final byteData = await rendered.toByteData(format: ui.ImageByteFormat.png);
-    rendered.dispose();
-    if (byteData == null) return null;
-
-    return BitmapDescriptor.bytes(
-      Uint8List.view(byteData.buffer),
-      imagePixelRatio: dpr,
-    );
-  }
-
-  Future<BitmapDescriptor?> _buildPhoneMarkerIcon({
-    required String? imageUrl,
-    required bool inspected,
-    required double dpr,
-  }) async {
-    ui.Image? photo;
-    if (imageUrl != null && imageUrl.isNotEmpty) {
-      try {
-        final resp = await networkClient
-            .get<List<int>>(
-              imageUrl,
-              options: Options(responseType: ResponseType.bytes),
-            )
-            .timeout(const Duration(seconds: 6));
-        final bytes = resp.data;
-        if (resp.statusCode == 200 && bytes != null && bytes.isNotEmpty) {
-          final codec = await ui.instantiateImageCodec(
-            Uint8List.fromList(bytes),
-            targetWidth: (56 * dpr).round(),
-            targetHeight: (56 * dpr).round(),
-          );
-          final frame = await codec.getNextFrame();
-          photo = frame.image;
-        }
-      } catch (_) {
-        photo = null;
-      }
-    }
-
-    final size = 54.0 * dpr;
-    final pointerH = 9.0 * dpr;
-    final totalW = size;
-    final totalH = size + pointerH;
-    final radius = size / 2;
-    final center = Offset(radius, radius);
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    final ringColor = inspected ? LegacyColors.primary : LegacyColors.primary;
-
-    // Subtle drop shadow
-    final shadowPaint = Paint()
-      ..color = LegacyColors.black.withValues(alpha: 0.25)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 * dpr);
-    canvas.drawCircle(
-      center.translate(0, 1.5 * dpr),
-      radius - 1.5 * dpr,
-      shadowPaint,
-    );
-
-    // Bottom pointer triangle
-    final pointerPath = Path()
-      ..moveTo(center.dx - 7 * dpr, size - 6 * dpr)
-      ..lineTo(center.dx, totalH - 1 * dpr)
-      ..lineTo(center.dx + 7 * dpr, size - 6 * dpr)
-      ..close();
-    canvas.drawPath(pointerPath, Paint()..color = ringColor);
-
-    // Outer ring
-    canvas.drawCircle(center, radius - 1.5 * dpr, Paint()..color = ringColor);
-
-    // Inner white border + photo circle
-    final borderW = 2.5 * dpr;
-    final innerR = radius - 1.5 * dpr - borderW;
-    canvas.drawCircle(
-      center,
-      innerR + 1.0 * dpr,
-      Paint()..color = LegacyColors.white,
-    );
-    final innerRect = Rect.fromCircle(
-      center: center,
-      radius: innerR - 1.0 * dpr,
-    );
-
-    canvas.save();
-    canvas.clipPath(Path()..addOval(innerRect));
-    if (photo != null) {
-      final src = Rect.fromLTWH(
-        0,
-        0,
-        photo.width.toDouble(),
-        photo.height.toDouble(),
-      );
-      canvas.drawImageRect(
-        photo,
-        src,
-        innerRect,
-        Paint()..filterQuality = FilterQuality.medium,
-      );
-      photo.dispose();
-    } else {
-      canvas.drawRect(innerRect, Paint()..color = LegacyColors.primarySoft);
-      final iconPainter = TextPainter(
-        text: TextSpan(
-          text: String.fromCharCode(Icons.smartphone_rounded.codePoint),
-          style: TextStyle(
-            fontSize: innerR * 1.15,
-            fontFamily: Icons.smartphone_rounded.fontFamily,
-            color: LegacyColors.primary,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      iconPainter.paint(
-        canvas,
-        center - Offset(iconPainter.width / 2, iconPainter.height / 2),
-      );
-    }
-    canvas.restore();
-
-    final picture = recorder.endRecording();
-    final rendered = await picture.toImage(totalW.ceil(), totalH.ceil());
-    final byteData = await rendered.toByteData(format: ui.ImageByteFormat.png);
-    rendered.dispose();
-    if (byteData == null) return null;
-
-    return BitmapDescriptor.bytes(
-      Uint8List.view(byteData.buffer),
-      imagePixelRatio: dpr,
-    );
-  }
-
-  CameraPosition get _initialPosition {
-    final p = widget.market.place;
-    if (p != null) {
-      return CameraPosition(target: LatLng(p.lat, p.lng), zoom: 11.8);
-    }
-    final mappable = _mappableItems;
-    if (mappable.isNotEmpty) {
-      final first = mappable.first;
-      return CameraPosition(
-        target: LatLng(
-          (first['lat'] as num).toDouble(),
-          (first['lng'] as num).toDouble(),
-        ),
-        zoom: 11.0,
-      );
-    }
-    return const CameraPosition(target: LatLng(20.5937, 78.9629), zoom: 4.8);
-  }
-
-  Set<Marker> _buildMarkers(List<Map<String, dynamic>> mappable) {
-    return mappable.map((item) {
-      final id = item['id'] as int;
-      final url = item['image'] as String?;
-      final lat = (item['lat'] as num).toDouble();
-      final lng = (item['lng'] as num).toDouble();
-      final inspected = item['is_inspected'] == true;
-      final selected = _selectedId == id;
-      final priceTag = _compactPrice(item['price']);
-      final key = _iconKey(id, url, selected, inspected, priceTag);
-
-      return Marker(
-        markerId: MarkerId('listing_$id'),
-        position: LatLng(lat, lng),
-        anchor: const Offset(0.5, 1.0),
-        zIndexInt: selected ? 2 : (inspected ? 1 : 0),
-        icon:
-            _markerIcons[key] ??
-            BitmapDescriptor.defaultMarkerWithHue(
-              selected
-                  ? BitmapDescriptor.hueAzure
-                  : inspected
-                  ? BitmapDescriptor.hueGreen
-                  : BitmapDescriptor.hueOrange,
-            ),
-        onTap: () {
-          setState(() => _selectedId = id);
+    final drawnFor = (pixels, words, scale);
+    if (_drawnFor != drawnFor) {
+      if (_drawnFor != null) _icons.dispose();
+      _drawnFor = drawnFor;
+      _icons = MapPinIcons(
+        words: words,
+        pixels: pixels,
+        scale: scale,
+        onReady: () {
+          if (mounted) setState(() {});
         },
       );
-    }).toSet();
+      if (_begun) _group();
+    }
+    if (!_begun) _begin();
   }
 
-  Set<Circle> _buildCircles() {
-    final p = widget.market.place;
-    if (p == null) return const {};
-    return {
-      Circle(
-        circleId: const CircleId('browse_scope'),
-        center: LatLng(p.lat, p.lng),
-        radius: widget.market.radiusKm * 1000,
-        fillColor: LegacyColors.primary.withValues(alpha: 0.08),
-        strokeColor: LegacyColors.primary.withValues(alpha: 0.35),
-        strokeWidth: 2,
-      ),
-    };
+  void _begin() {
+    _begun = true;
+    _place = widget.market.place;
+    _radius = widget.market.radiusKm;
+    _phones = mapPhones(widget.items, nearestFirst: _place != null);
+    _chosen = _phones.firstOrNull?.id;
+    _camera = _place != null
+        ? _over(_place!)
+        : _phones.isNotEmpty
+        ? CameraPosition(target: _phones.first.at, zoom: AppMarket.mapPhoneZoom)
+        : const CameraPosition(
+            target: LatLng(20.5937, 78.9629),
+            zoom: AppMarket.mapIndiaZoom,
+          );
+    _group();
+    unawaited(_readStyle());
   }
 
-  Future<void> _fitAllMarkers(List<Map<String, dynamic>> mappable) async {
-    final c = _controller;
-    if (c == null || mappable.isEmpty) return;
-    if (mappable.length == 1) {
-      final m = mappable.first;
-      await c.animateCamera(
-        CameraUpdate.newLatLngZoom(
-          LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
-          13.0,
-        ),
-      );
-      return;
-    }
-    double minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-    for (final m in mappable) {
-      final lat = (m['lat'] as num).toDouble();
-      final lng = (m['lng'] as num).toDouble();
-      minLat = math.min(minLat, lat);
-      maxLat = math.max(maxLat, lat);
-      minLng = math.min(minLng, lng);
-      maxLng = math.max(maxLng, lng);
-    }
-    await c.animateCamera(
-      CameraUpdate.newLatLngBounds(
-        LatLngBounds(
-          southwest: LatLng(minLat, minLng),
-          northeast: LatLng(maxLat, maxLng),
-        ),
-        60,
+  /// Without its colours it is Google's ordinary map, and works the same.
+  Future<void> _readStyle() async {
+    try {
+      final style = await DefaultAssetBundle.of(
+        context,
+      ).loadString(AppMarket.mapStyle);
+      if (mounted) setState(() => _style = style);
+    } catch (_) {}
+  }
+
+  CameraPosition _over(MarketPlace place) {
+    final at = LatLng(place.lat, place.lng);
+    return CameraPosition(
+      target: at,
+      zoom: zoomFor(
+        at,
+        radiusKm: widget.market.radiusKm,
+        room: MediaQuery.sizeOf(context).width * AppMarket.mapScope,
       ),
     );
+  }
+
+  @override
+  void didUpdateWidget(BrowseMapView old) {
+    super.didUpdateWidget(old);
+    final market = widget.market;
+    if (market.place != _place || market.radiusKm != _radius) {
+      _place = market.place;
+      _radius = market.radiusKm;
+      // Searching here leaves the map where it is; another place is gone to.
+      if (!_searching) {
+        _moved = false;
+        if (_place != null) _go(_over(_place!));
+      }
+    }
+    if (old.loading && !widget.loading) _searching = false;
+    // Emptied to be filled again: the phones stay until the answer is here.
+    if (widget.loading && widget.items.isEmpty) return;
+    _take(mapPhones(widget.items, nearestFirst: _place != null));
+  }
+
+  void _take(List<MapPhone> phones) {
+    final before = _phones.indexWhere((p) => p.id == _chosen);
+    _phones = phones;
+    _group();
+    var at = phones.indexWhere((p) => p.id == _chosen);
+    if (at < 0) {
+      _chosen = phones.firstOrNull?.id;
+      at = 0;
+      if (phones.isNotEmpty && !_inSight(phones.first.at)) {
+        _go(
+          CameraPosition(
+            target: phones.first.at,
+            zoom: _camera.zoom < AppMarket.mapTownZoom
+                ? AppMarket.mapPhoneZoom
+                : _camera.zoom,
+          ),
+        );
+      }
+    }
+    if (at != before) _bringCard(at, jump: true);
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _icons.dispose();
+    _cards.dispose();
+    _map?.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final mappable = _mappableItems;
-    Map<String, dynamic>? selectedItem;
-    if (_selectedId != null) {
-      for (final m in mappable) {
-        if (m['id'] == _selectedId) {
-          selectedItem = m;
-          break;
-        }
+  // ── The pins ───────────────────────────────────────────────────────────────
+
+  void _group() {
+    _groupedAt = _camera;
+    _pins = groupPins(
+      _phones,
+      zoom: _camera.zoom,
+      bearing: _camera.bearing,
+      sizeOf: _icons.sizeOf,
+    );
+    unawaited(_icons.prepare(_pins));
+  }
+
+  bool get _groupsAreOld =>
+      (_camera.zoom - _groupedAt.zoom).abs() > 0.01 ||
+      (_camera.bearing - _groupedAt.bearing).abs() > 0.5;
+
+  void _tapPin(MapPin pin) {
+    if (pin.phones.length > AppMarket.pinMany &&
+        !pin.oneSpot &&
+        _camera.zoom < AppMarket.pinZoomMost) {
+      _go(
+        CameraPosition(
+          target: pin.at,
+          bearing: _camera.bearing,
+          zoom: math.min(
+            _camera.zoom + AppMarket.pinZoomIn,
+            AppMarket.pinZoomMost,
+          ),
+        ),
+      );
+      return;
+    }
+    AppHaptics.tap();
+    final next = pin.next(_chosen);
+    _choose(next.id);
+    _bringCard(_phones.indexWhere((p) => p.id == next.id));
+  }
+
+  void _choose(int id) {
+    setState(() => _chosen = id);
+    final pin = _pins.where((p) => p.holds(id)).firstOrNull;
+    if (pin != null) {
+      _go(
+        CameraPosition(
+          target: pin.at,
+          zoom: _camera.zoom,
+          bearing: _camera.bearing,
+        ),
+      );
+    }
+  }
+
+  // ── The cards ──────────────────────────────────────────────────────────────
+
+  void _bringCard(int index, {bool jump = false}) {
+    // After a change of the phones the row has to be laid out again first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_cards.hasClients) return;
+      final to = index * MapCards.stepOf(_box.width);
+      if (jump || context.reducedMotion) {
+        _cards.jumpTo(to);
+      } else {
+        unawaited(
+          _cards.animateTo(
+            to,
+            duration: AppMarket.mapMove,
+            curve: AppMarket.mapMoveCurve,
+          ),
+        );
       }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _stopAt(int index) {
+    final id = _phones[index].id;
+    if (id != _chosen) _choose(id);
+  }
+
+  // ── The camera ─────────────────────────────────────────────────────────────
+
+  Size get _room =>
+      Size(_box.width, math.max(0, _box.height - _padding.vertical));
+
+  bool _inSight(LatLng at) {
+    final place = placeOnMap(
+      at,
+      middle: _camera.target,
+      zoom: _camera.zoom,
+      bearing: _camera.bearing,
+    );
+    return place.dx.abs() < _room.width / 2 &&
+        place.dy.abs() < _room.height / 2;
+  }
+
+  void _go(CameraPosition to, {bool jump = false}) =>
+      _move(CameraUpdate.newCameraPosition(to), jump: jump);
+
+  void _move(CameraUpdate update, {bool jump = false}) {
+    final map = _map;
+    if (map == null) return;
+    _ours = true;
+    final moving = jump || context.reducedMotion
+        ? map.moveCamera(update)
+        : map.animateCamera(update, duration: AppMarket.mapMove);
+    // The map may be gone by the time it is asked.
+    unawaited(moving.catchError((_) {}));
+  }
+
+  void _showAll() => _go(
+    fitPhones(_phones, room: _room, pin: _icons.sizeOf(_pins.first).height),
+  );
+
+  void _onFinger(PointerMoveEvent event) {
+    final from = _finger;
+    if (from != null && (event.position - from).distance > kTouchSlop) {
+      _ours = false;
+      _finger = null;
+    }
+  }
+
+  void _onCameraMove(CameraPosition to) {
+    _camera = to;
+    if (!_ours && !_moved) setState(() => _moved = true);
+  }
+
+  void _onCameraIdle() {
+    _ours = false;
+    if (_groupsAreOld) setState(_group);
+  }
+
+  Future<void> _searchHere() async {
+    setState(() {
+      _moved = false;
+      _searching = true;
+    });
+    await widget.onSearchArea(_camera.target);
+    // The same place as before is not asked for again.
+    if (mounted && !widget.loading) setState(() => _searching = false);
+  }
+
+  // ── Building ───────────────────────────────────────────────────────────────
+
+  Set<Marker> get _markers => {
+    for (final pin in _pins)
+      if (_icons.of(pin, chosen: pin.holds(_chosen)) case final icon?)
+        Marker(
+          markerId: MarkerId(pin.key),
+          position: pin.at,
+          anchor: MapPinIcons.anchor,
+          zIndexInt: pin.holds(_chosen)
+              ? 2
+              : pin.inspected
+              ? 1
+              : 0,
+          icon: icon,
+          // Never seen, because the tap does something else: it is the only
+          // name for a screen reader that the map has for a pin.
+          infoWindow: InfoWindow(title: pin.name),
+          consumeTapEvents: true,
+          onTap: () => _tapPin(pin),
+        ),
+  };
+
+  Set<Circle> get _circles => {
+    if (_place case final place?)
+      Circle(
+        circleId: const CircleId('browse_scope'),
+        center: LatLng(place.lat, place.lng),
+        radius: _radius * 1000,
+        fillColor: AppMarket.scopeFill,
+        strokeColor: AppMarket.scopeLine,
+        strokeWidth: AppMarket.scopeWidth,
+      ),
+  };
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wider = _box.width != 0 && _box.width != box.maxWidth;
+      _box = box.biggest;
+      if (wider && _phones.isNotEmpty) {
+        _bringCard(_phones.indexWhere((p) => p.id == _chosen), jump: true);
+      }
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _box.height < AppMarket.mapShort
+            ? AppMarket.mapMostTextShort
+            : AppMarket.mapMostText,
+        child: Builder(builder: _layers),
+      );
+    },
+  );
+
+  Widget _layers(BuildContext context) {
+    final cards = _phones.isEmpty ? 0.0 : MapCards.heightOf(context);
+    final foot = _phones.isEmpty
+        ? AppMarket.mapCardFoot
+        : cards + AppMarket.mapCardFoot + AppMarket.mapButtonsFoot;
+    final pillTop = widget.topOverlayPadding + AppMarket.mapPillTop;
+
+    // Nothing of ours is ever on Google's name: it stands over the cards, and at
+    // the very foot when there are none.
+    final padding = EdgeInsets.only(
+      top: pillTop + AppMarket.mapPill,
+      bottom: _phones.isEmpty
+          ? 0
+          : cards + AppMarket.mapCardFoot + AppMarket.googleRoom,
+    );
+    if (padding != _padding) {
+      _padding = padding;
+      // The map answers this with a small move of its own.
+      _ours = true;
     }
 
+    const column = AppMarket.mapButton * 3 + AppMarket.mapButtonGap;
+    final beside = _box.height - foot - pillTop - AppMarket.mapSearch < column;
+
     return Stack(
+      clipBehavior: Clip.none,
       children: [
-        GoogleMap(
-          initialCameraPosition: _initialPosition,
-          markers: _buildMarkers(mappable),
-          circles: _buildCircles(),
-          myLocationEnabled: true,
-          myLocationButtonEnabled: false,
-          zoomControlsEnabled: false,
-          mapToolbarEnabled: false,
-          onMapCreated: (c) => _controller = c,
-          onTap: (_) {
-            if (_selectedId != null) setState(() => _selectedId = null);
-          },
-          onCameraMove: (pos) {
-            _cameraCenter = pos.target;
-            if (!_moved) setState(() => _moved = true);
-          },
-        ),
-        if (_moved && _cameraCenter != null)
-          Positioned(
-            top: widget.topOverlayPadding + 12,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Material(
-                color: LegacyColors.primary,
-                elevation: 3,
-                borderRadius: BorderRadius.circular(IconRadius.pill),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(IconRadius.pill),
-                  onTap: widget.loading
-                      ? null
-                      : () async {
-                          final center = _cameraCenter!;
-                          setState(() => _moved = false);
-                          await widget.onSearchArea(center);
-                        },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (widget.loading)
-                          const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: LegacyColors.accent,
-                            ),
-                          )
-                        else
-                          const Icon(
-                            Icons.refresh_rounded,
-                            size: 16,
-                            color: LegacyColors.white,
-                          ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'Search this area',
-                          style: TextStyle(
-                            color: LegacyColors.white,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+        Positioned.fill(
+          child: Listener(
+            onPointerDown: (event) => _finger = event.position,
+            onPointerMove: _onFinger,
+            child: GoogleMap(
+              initialCameraPosition: _camera,
+              style: _style,
+              padding: padding,
+              markers: _markers,
+              circles: _circles,
+              myLocationEnabled: true,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
+              mapToolbarEnabled: false,
+              // Seen at a slant, pins that stand apart would run together.
+              tiltGesturesEnabled: false,
+              onMapCreated: (map) {
+                _map = map;
+                // It starts in the middle of the whole map, and from here on
+                // in the middle of what is free of the cards.
+                _go(_camera, jump: true);
+              },
+              onCameraMove: _onCameraMove,
+              onCameraIdle: _onCameraIdle,
             ),
           ),
-        Positioned(
-          right: 14,
-          bottom: selectedItem != null ? 210 : 62,
-          child: Column(
-            children: [
-              Material(
-                color: LegacyColors.white,
-                elevation: 3,
-                shadowColor: LegacyColors.shadowSubtle,
-                borderRadius: BorderRadius.circular(14),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(14),
-                      ),
-                      onTap: () =>
-                          _controller?.animateCamera(CameraUpdate.zoomIn()),
-                      child: const SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          Icons.add_rounded,
-                          size: 20,
-                          color: LegacyColors.primary,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: 24,
-                      height: 1,
-                      color: LegacyColors.divider,
-                    ),
-                    InkWell(
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(14),
-                      ),
-                      onTap: () =>
-                          _controller?.animateCamera(CameraUpdate.zoomOut()),
-                      child: const SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          Icons.remove_rounded,
-                          size: 20,
-                          color: LegacyColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (mappable.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _MapIconButton(
-                  icon: Icons.near_me_outlined,
-                  tooltip: 'Fit all pins',
-                  onTap: () => _fitAllMarkers(mappable),
-                ),
-              ],
-            ],
-          ),
         ),
         Positioned(
-          left: 14,
-          right: 14,
-          bottom: 14,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: LegacyColors.white.withValues(alpha: 0.96),
-                  borderRadius: BorderRadius.circular(IconRadius.pill),
-                  border: Border.all(color: LegacyColors.border),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: LegacyColors.shadowSubtle,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: LegacyColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      '${mappable.length} ${mappable.length == 1 ? 'phone' : 'phones'} in this area',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: LegacyColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (selectedItem != null) ...[
-                const SizedBox(height: 8),
-                _MapListingPreview(
-                  listing: selectedItem,
-                  onTap: () => widget.onOpenListing(selectedItem!),
-                  onClose: () => setState(() => _selectedId = null),
-                ),
-              ],
-            ],
+          top: pillTop,
+          left: AppSpacing.page,
+          right: AppSpacing.page,
+          child: Center(child: _pill(context)),
+        ),
+        Positioned(
+          right: AppMarket.mapButtonsSide,
+          bottom: foot,
+          child: _MapButtons(
+            beside: beside,
+            onNearer: () => _move(CameraUpdate.zoomIn()),
+            onFurther: () => _move(CameraUpdate.zoomOut()),
+            onAll: _phones.isEmpty ? null : _showAll,
           ),
         ),
+        if (_phones.isNotEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: AppMarket.mapCardFoot,
+            height: cards,
+            child: MapCards(
+              phones: _phones,
+              controller: _cards,
+              onOpen: widget.onOpenListing,
+              onStop: _stopAt,
+            ),
+          ),
       ],
     );
   }
-}
 
-class _MapIconButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _MapIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: LegacyColors.white,
-      elevation: 2,
-      shape: const CircleBorder(side: BorderSide(color: LegacyColors.border)),
-      child: IconButton(
-        icon: Icon(icon, size: 20, color: LegacyColors.primary),
-        tooltip: tooltip,
-        onPressed: onTap,
-      ),
+  Widget _pill(BuildContext context) {
+    if (_moved || _searching) {
+      return _MapPill(
+        words: 'Search this area',
+        waiting: widget.loading,
+        onTap: widget.loading ? null : _searchHere,
+        dark: true,
+      );
+    }
+    if (widget.loading) {
+      return const _MapPill(words: 'Finding phones', waiting: true);
+    }
+    if (widget.failed) {
+      return _MapPill(
+        words: 'Could not load phones. Try again',
+        glyph: null,
+        onTap: widget.onRetry,
+        dark: true,
+      );
+    }
+    final count = _phones.length;
+    if (count == 0) return const _MapPill(words: 'No phones in this area');
+    final more = widget.hasMore ? '+' : '';
+    return _MapPill(
+      number: '$count$more ${count == 1 && more.isEmpty ? 'phone' : 'phones'}',
+      words: ' in this area',
     );
   }
 }
 
-class _MapListingPreview extends StatelessWidget {
-  final Map<String, dynamic> listing;
-  final VoidCallback onTap;
-  final VoidCallback onClose;
+/// The words under the top of the map: how many phones there are, or in dark
+/// blue something to tap.
+class _MapPill extends StatelessWidget {
+  final String number;
+  final String words;
+  final AppGlyph? glyph;
+  final bool waiting;
+  final bool dark;
+  final VoidCallback? onTap;
 
-  const _MapListingPreview({
-    required this.listing,
-    required this.onTap,
-    required this.onClose,
+  const _MapPill({
+    required this.words,
+    this.number = '',
+    this.glyph = AppGlyph.search,
+    this.waiting = false,
+    this.dark = false,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final id = listing['id'] as int;
-    final inspected = listing['is_inspected'] == true;
-    final storage =
-        listing['storage'] != null && '${listing['storage']}'.isNotEmpty
-        ? '${listing['storage']}'
-        : null;
-    final condition = listing['condition_label'] != null
-        ? '${listing['condition_label']}'
-        : null;
-    final subSpecs = [storage, condition].whereType<String>().join(' · ');
-    final published = timeAgo(listing['published_at'] as String?);
-    final directions = marketplaceDirectionsUri(listing);
+    final text = context.text;
+    final ink = dark ? AppMarket.white : AppMarket.mark;
+    final body = Container(
+      constraints: BoxConstraints(
+        minHeight: dark ? AppMarket.mapSearch : AppMarket.mapPill,
+      ),
+      padding: AppMarket.mapPillPad,
+      decoration: BoxDecoration(
+        color: dark ? AppMarket.mark : AppMarket.white,
+        borderRadius: AppRadius.chipR,
+        boxShadow: AppMarket.cardShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (waiting)
+            SizedBox.square(
+              dimension: AppMarket.mapWait,
+              child: CircularProgressIndicator(
+                strokeWidth: AppMarket.mapWaitLine,
+                color: ink,
+              ),
+            )
+          else if (dark && glyph != null)
+            AppIcon(glyph!, size: AppMarket.mapPillIcon, color: ink),
+          if (waiting || (dark && glyph != null))
+            const SizedBox(width: AppSpacing.s8),
+          Flexible(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (number.isNotEmpty)
+                    TextSpan(
+                      text: number,
+                      style: AppMarket.mapCountNumber(text),
+                    ),
+                  TextSpan(text: words),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: dark ? AppMarket.button(text) : AppMarket.mapCount(text),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!dark) {
+      return Semantics(
+        liveRegion: true,
+        label: '$number$words',
+        excludeSemantics: true,
+        child: body,
+      );
+    }
+    return AppPressable(
+      onTap: onTap,
+      semanticLabel: words,
+      enforceMinTap: false,
+      child: body,
+    );
+  }
+}
 
-    return Material(
-      color: LegacyColors.white,
-      elevation: 6,
-      shadowColor: LegacyColors.shadowSubtle,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+/// Nearer, further, and all the phones at once.
+class _MapButtons extends StatelessWidget {
+  /// Side by side, on a screen too short for one over the other.
+  final bool beside;
+  final VoidCallback onNearer;
+  final VoidCallback onFurther;
+  final VoidCallback? onAll;
+
+  const _MapButtons({
+    required this.beside,
+    required this.onNearer,
+    required this.onFurther,
+    required this.onAll,
+  });
+
+  static final _ground = BoxDecoration(
+    color: AppMarket.white,
+    borderRadius: AppRadius.chipR,
+    boxShadow: AppMarket.cardShadow,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final way = beside ? Axis.horizontal : Axis.vertical;
+    return Flex(
+      direction: way,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DecoratedBox(
+          decoration: _ground,
+          child: Flex(
+            direction: way,
+            mainAxisSize: MainAxisSize.min,
             children: [
+              _button(AppGlyph.plus, 'Zoom in', onNearer),
               SizedBox(
-                width: 90,
-                height: 98,
-                child: ListingPhoto(
-                  listing['image'] as String?,
-                  radius: const BorderRadius.all(Radius.circular(14)),
-                ),
+                width: beside ? AppSize.hairline : AppMarket.mapButtonRule,
+                height: beside ? AppMarket.mapButtonRule : AppSize.hairline,
+                child: const ColoredBox(color: AppMarket.fieldRule),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          inr(listing['price'] as num?),
-                          style: const TextStyle(
-                            fontSize: 17.5,
-                            fontWeight: FontWeight.w800,
-                            color: LegacyColors.textPrimary,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        if (inspected) ...[
-                          const SizedBox(width: 6),
-                          const InspectedBadge(),
-                        ],
-                        const Spacer(),
-                        SaveHeart(id),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${listing['title']}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: LegacyColors.textPrimary,
-                      ),
-                    ),
-                    if (subSpecs.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subSpecs,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: LegacyColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.place_outlined,
-                          size: 12,
-                          color: LegacyColors.textSecondary,
-                        ),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            '${listing['city']}${marketplaceDistanceText(listing['distance_km']) ?? ''} · $published',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: LegacyColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        // Directions, not chat. The button used to say "Chat"
-                        // and open the listing like the one beside it, so the
-                        // card offered the same action twice under two names
-                        // and promised a messaging feature the app does not
-                        // have. Where the listing is, is the thing a buyer
-                        // standing on a map actually wants next.
-                        if (directions != null) ...[
-                          Expanded(
-                            child: SizedBox(
-                              height: 34,
-                              child: FilledButton.icon(
-                                onPressed: () =>
-                                    openMarketplaceDirections(context, listing),
-                                icon: const Icon(
-                                  Icons.directions_outlined,
-                                  size: 14,
-                                ),
-                                label: const Text(
-                                  'Directions',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: LegacyColors.primary,
-                                  foregroundColor: LegacyColors.white,
-                                  padding: EdgeInsets.zero,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        // A listing with no place on it gets one full-width
-                        // button rather than a dead one beside a live one.
-                        Expanded(
-                          child: SizedBox(
-                            height: 34,
-                            child: TextButton(
-                              onPressed: onTap,
-                              style: TextButton.styleFrom(
-                                backgroundColor: LegacyColors.fill,
-                                foregroundColor: LegacyColors.textPrimary,
-                                padding: EdgeInsets.zero,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                              child: const Text(
-                                'View',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              _button(AppGlyph.minus, 'Zoom out', onFurther),
             ],
           ),
         ),
-      ),
+        if (onAll != null) ...[
+          const SizedBox.square(dimension: AppMarket.mapButtonGap),
+          DecoratedBox(
+            decoration: _ground,
+            child: _button(AppGlyph.focus, 'Show all phones', onAll!),
+          ),
+        ],
+      ],
     );
   }
+
+  Widget _button(AppGlyph glyph, String name, VoidCallback onTap) => Tooltip(
+    message: name,
+    excludeFromSemantics: true,
+    child: AppPressable(
+      onTap: onTap,
+      semanticLabel: name,
+      enforceMinTap: false,
+      child: SizedBox.square(
+        dimension: AppMarket.mapButton,
+        child: Center(
+          child: AppIcon(
+            glyph,
+            size: AppMarket.mapButtonIcon,
+            color: AppMarket.mark,
+          ),
+        ),
+      ),
+    ),
+  );
 }

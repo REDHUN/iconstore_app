@@ -12,7 +12,7 @@ import 'fit_labels.dart';
 /// [AppTabBar], which filters a list: this one changes what the whole page is
 /// selling.
 ///
-/// Draw it on a dark block, inside [InverseColors].
+/// Draw it inside [InverseColors] or [HeaderColors].
 /// ─────────────────────────────────────────────────────────────────────────────
 class UnderlineTabs extends StatelessWidget {
   final List<String> labels;
@@ -31,7 +31,7 @@ class UnderlineTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final masthead = context.masthead;
     final selected = selectedIndex.clamp(0, labels.length - 1);
 
     return SizedBox(
@@ -43,7 +43,7 @@ class UnderlineTabs extends StatelessWidget {
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: AppMasthead.rule(colors.textPrimary),
+                  color: masthead.rule,
                   width: AppSize.hairline,
                 ),
               ),
@@ -85,7 +85,7 @@ class UnderlineTabs extends StatelessWidget {
                         width: word,
                         bottom: 0,
                         height: AppMasthead.underline,
-                        child: ColoredBox(color: colors.accent),
+                        child: ColoredBox(color: masthead.line),
                       ),
                     ],
                   );
@@ -99,7 +99,7 @@ class UnderlineTabs extends StatelessWidget {
   }
 
   Widget _tab(BuildContext context, int index, bool chosen, TextScaler scaler) {
-    final colors = context.colors;
+    final masthead = context.masthead;
     return Semantics(
       button: true,
       selected: chosen,
@@ -116,7 +116,7 @@ class UnderlineTabs extends StatelessWidget {
                 duration: AppMotion.of(context, AppMotion.standard),
                 curve: AppMotion.curve,
                 style: context.text.cardTitle.copyWith(
-                  color: chosen ? colors.textPrimary : colors.textSecondary,
+                  color: chosen ? masthead.choice : masthead.choiceRest,
                 ),
                 child: Text(labels[index], maxLines: 1, textScaler: scaler),
               ),

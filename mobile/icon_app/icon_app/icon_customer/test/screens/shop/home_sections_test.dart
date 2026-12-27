@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:icon_customer/common/widgets/common.dart';
 import 'package:icon_customer/screens/shop/widgets/brand_rail.dart';
 import 'package:icon_customer/screens/shop/widgets/budget_phone.dart';
 import 'package:icon_customer/screens/shop/widgets/budget_steps.dart';
@@ -133,6 +134,33 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Samsung'));
       expect(opened.single.targetId, 2);
       handle.dispose();
+    });
+
+    testWidgets('a logo fills its circle, under the ring, in both rows', (
+      tester,
+    ) async {
+      for (final style in ['rail', 'grid']) {
+        await pumpSection(tester, {
+          'id': 2,
+          'type': 'brand_grid',
+          'title': 'Shop by Brand',
+          'config': {'display_style': style},
+          'items': [
+            {'id': 1, 'title': 'Apple', 'logo': 'https://example.test/a.png'},
+          ],
+        });
+        final circle = find.byWidgetPredicate(
+          (w) => w is Container && w.foregroundDecoration != null,
+        );
+        final logo = find.byWidgetPredicate(
+          (w) => w is TilePicture || w is NetImage,
+        );
+        expect(tester.getSize(circle), const Size.square(AppHome.brand));
+        expect(tester.getSize(logo).height, AppHome.brandLogo);
+        expect(tester.getCenter(logo), tester.getCenter(circle));
+        // The file's white corners reach past the circle.
+        expect(tester.widget<Container>(circle).clipBehavior, isNot(Clip.none));
+      }
     });
 
     testWidgets('the ring is there only while a finger is', (tester) async {

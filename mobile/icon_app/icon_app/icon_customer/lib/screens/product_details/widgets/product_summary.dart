@@ -68,8 +68,8 @@ class ProductSummary extends StatelessWidget {
                 ),
               if (soldOut)
                 Text(
-                  'Sold out',
-                  style: text.buttonSmall.copyWith(color: colors.accent),
+                  'Out of stock',
+                  style: text.buttonSmall.copyWith(color: colors.danger),
                 ),
             ],
           ),

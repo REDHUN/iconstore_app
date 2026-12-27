@@ -8,7 +8,7 @@ import '../../../ui/components/components.dart';
 import '../../sell_start/sell_start_screen.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The trade-in offer, as a navy card on the product page.
+/// The trade-in offer, as a peach card on the product page.
 ///
 /// Before a phone is attached it is an invitation, and the whole card opens it;
 /// after, it names the device and the credit, with a way to change or drop it.
@@ -91,70 +91,63 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final page = context.colors;
     return ClipRRect(
       borderRadius: AppRadius.panelR,
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: AppMasthead.ground(page)),
-        child: SoftGlow(
-          light: GlowLight.warmDark,
-          child: InverseColors(
-            ground: page.surfaceInverse,
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final phone = box.maxWidth * AppProduct.exchangePhone;
-                final tall = phone / AppProduct.exchangePhoneAspect;
-                return Stack(
-                  children: [
-                    Positioned(
-                      right: AppSpacing.s8,
-                      bottom: -tall * AppProduct.exchangePhoneSunk,
-                      width: phone,
-                      height: tall,
-                      child: Image.asset(
-                        ProductExchangeCard._phone,
-                        filterQuality: FilterQuality.medium,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
+        decoration: const BoxDecoration(gradient: AppProduct.exchangeGround),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final phone = box.maxWidth * AppProduct.exchangePhone;
+            final tall = phone / AppProduct.exchangePhoneAspect;
+            return Stack(
+              children: [
+                Positioned(
+                  right: AppSpacing.s8,
+                  bottom: -tall * AppProduct.exchangePhoneSunk,
+                  width: phone,
+                  height: tall,
+                  child: Image.asset(
+                    ProductExchangeCard._phone,
+                    filterQuality: FilterQuality.medium,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppProduct.exchange,
+                    minWidth: double.infinity,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.s20,
+                      AppSpacing.s20,
+                      phone + AppSpacing.s12,
+                      AppSpacing.s16,
                     ),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppProduct.exchange,
-                        minWidth: double.infinity,
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          AppSpacing.s20,
-                          AppSpacing.s20,
-                          phone + AppSpacing.s12,
-                          AppSpacing.s16,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(title, style: context.text.cardTitle),
-                            const SizedBox(height: AppSpacing.s4),
-                            Text(line, style: context.text.bodySmall),
-                            SizedBox(height: footGap),
-                            foot,
-                          ],
-                        ),
-                      ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: context.text.cardTitle),
+                        const SizedBox(height: AppSpacing.s4),
+                        Text(line, style: context.text.bodySmall),
+                        SizedBox(height: footGap),
+                        foot,
+                      ],
                     ),
-                  ],
-                );
-              },
-            ),
-          ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// The white circle that says the card opens. The card is the button.
+/// The dark circle that says the card opens. The card is the button.
 class _Arrow extends StatelessWidget {
   const _Arrow();
 

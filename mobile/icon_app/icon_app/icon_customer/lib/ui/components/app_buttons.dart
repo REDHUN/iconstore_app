@@ -34,6 +34,13 @@ class PrimaryButton extends StatelessWidget {
   /// is waiting on the server.
   final bool busy;
 
+  /// A look of its own, for a screen drawn with another button than the rest of
+  /// the app. Left out, it is the ordinary one.
+  final double height;
+  final BorderRadius radius;
+  final Color? color;
+  final TextStyle? labelStyle;
+
   const PrimaryButton({
     super.key,
     required this.label,
@@ -43,6 +50,10 @@ class PrimaryButton extends StatelessWidget {
     this.subLabel,
     this.expand = true,
     this.busy = false,
+    this.height = AppSize.button,
+    this.radius = AppRadius.buttonR,
+    this.color,
+    this.labelStyle,
   });
 
   @override
@@ -52,6 +63,18 @@ class PrimaryButton extends StatelessWidget {
     final enabled = onPressed != null && !busy;
 
     final fg = enabled ? colors.onActionPrimary : colors.textDisabled;
+
+    // Slightly smaller rather than cut: at a large text setting the end of
+    // "Continue with 128 GB" is the part that says what is being continued
+    // with. On its own it also stays within the height of the button.
+    final words = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        style: (labelStyle ?? text.button).copyWith(color: fg),
+      ),
+    );
 
     final Widget body = busy
         ? SizedBox(
@@ -68,28 +91,24 @@ class PrimaryButton extends StatelessWidget {
                 const SizedBox(width: AppSpacing.s8),
               ],
               Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.button.copyWith(color: fg),
-                    ),
-                    if (subLabel != null)
-                      Text(
-                        subLabel!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.caption.copyWith(
-                          color: enabled
-                              ? colors.textOnInverseMuted
-                              : colors.textDisabled,
-                        ),
+                child: subLabel == null
+                    ? words
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          words,
+                          Text(
+                            subLabel!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.caption.copyWith(
+                              color: enabled
+                                  ? colors.textOnInverseMuted
+                                  : colors.textDisabled,
+                            ),
+                          ),
+                        ],
                       ),
-                  ],
-                ),
               ),
               if (icon != null && iconTrailing) ...[
                 const SizedBox(width: AppSpacing.s8),
@@ -105,13 +124,15 @@ class PrimaryButton extends StatelessWidget {
       child: AnimatedContainer(
         duration: AppMotion.of(context, AppMotion.press),
         curve: AppMotion.curve,
-        height: AppSize.button,
+        height: height,
         width: expand ? double.infinity : null,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: enabled ? colors.actionPrimary : colors.surfaceSelected,
-          borderRadius: AppRadius.buttonR,
+          color: enabled
+              ? color ?? colors.actionPrimary
+              : colors.surfaceSelected,
+          borderRadius: radius,
         ),
         child: body,
       ),

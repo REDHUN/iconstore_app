@@ -112,8 +112,8 @@ class _MainShellView extends StatelessWidget {
 ///
 /// Where the switcher sits is the classic layout's arrangement, kept so the two
 /// layouts look the same: Store carries it inside its collapsing header, so it
-/// scrolls away and leaves the search bar pinned, while Market and Repair get
-/// the fixed [ServiceBar] above them.
+/// scrolls away and leaves the search bar pinned, and so does Market. Repair gets
+/// the fixed [ServiceBar] above it.
 class _OneBar extends StatelessWidget {
   final MainShellViewModel state;
   final MainShellViewModel vm;
@@ -145,7 +145,10 @@ class _OneBar extends StatelessWidget {
           activeSection: state.section,
           onSelectSection: vm.setSection,
         ),
-        _withServiceBar(context, const MarketScreen()),
+        MarketScreen(
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
         _withServiceBar(context, const RepairStartScreen()),
         const SellStartScreen(),
         const AccountScreen(),
@@ -195,15 +198,15 @@ class _Classic extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final storeMode = state.storeMode;
+    // Store and Marketplace have the tabs in a header of their own.
+    final bar = state.section == 2;
     final browse = Column(
       children: [
-        if (!storeMode)
-          ServiceBar(index: state.section, onSelect: vm.setSection),
+        if (bar) ServiceBar(index: state.section, onSelect: vm.setSection),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
-            removeTop: !storeMode,
+            removeTop: bar,
             child: FadeIndexedStack(
               index: state.section,
               children: [
@@ -211,7 +214,11 @@ class _Classic extends StatelessWidget {
                   activeSection: state.section,
                   onSelectSection: vm.setSection,
                 ),
-                const MarketScreen(classicBar: true),
+                MarketScreen(
+                  classicBar: true,
+                  activeSection: state.section,
+                  onSelectSection: vm.setSection,
+                ),
                 const RepairStartScreen(showAccountAction: true),
               ],
             ),

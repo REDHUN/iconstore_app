@@ -27,7 +27,7 @@ class BrandGridSection extends StatelessWidget {
   /// The tile's side. Every logo is drawn into the same box, whatever its own
   /// proportions: left to themselves a tall wordmark and a square glyph gave
   /// the row two weights of brand and looked like a rendering fault.
-  static const _tile = 64.0;
+  static const _tile = AppHome.brand;
 
   static String _nameOf(Map<String, dynamic> item) =>
       '${item['title'] ?? item['name'] ?? ''}'.trim();
@@ -117,9 +117,12 @@ class BrandGridSection extends StatelessWidget {
                       Container(
                         width: _tile,
                         height: _tile,
-                        padding: const EdgeInsets.all(AppSpacing.s12),
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           color: colors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        foregroundDecoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: colors.borderHairline,
@@ -128,7 +131,7 @@ class BrandGridSection extends StatelessWidget {
                         ),
                         child: Center(
                           child: hasLogo
-                              ? NetImage(logo, height: AppSize.iconLg)
+                              ? NetImage(logo, height: AppHome.brandLogo)
                               : Text(
                                   name.isNotEmpty
                                       ? name.substring(0, 1).toUpperCase()

@@ -7,8 +7,6 @@ import '../../../common/widgets/design/icon_product.dart';
 import '../../../common/widgets/store_product_widgets.dart';
 import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
-import '../../../state/wishlist_controller.dart';
-import 'wishlist_card.dart';
 import '../models/home_layout_model.dart';
 
 /// Lazy video product carousel.
@@ -17,7 +15,6 @@ import '../models/home_layout_model.dart';
 /// playback only on demand when the customer taps a card.
 class VideoCarouselSection extends StatelessWidget {
   final HomeSectionModel section;
-  final WishlistController wishlist;
   final void Function(Map<String, dynamic> product, String heroScope)
   onProductTap;
   final ValueChanged<NavActionModel> onAction;
@@ -25,7 +22,6 @@ class VideoCarouselSection extends StatelessWidget {
   const VideoCarouselSection({
     super.key,
     required this.section,
-    required this.wishlist,
     required this.onProductTap,
     required this.onAction,
   });
@@ -176,32 +172,25 @@ class VideoCarouselSection extends StatelessWidget {
                     'image': item['image_url'],
                     'price': 0,
                   };
-            final pid = product['id'] as int? ?? 0;
             final duration = item['video_duration'] as String?;
 
-            return WishlistCard(
-              wishlist: wishlist,
-              productId: pid,
-              builder: (favourited, toggle) => StoreProductCard(
-                product: product,
-                style: IconProductCardStyle.video,
-                heroScope: scope,
-                wishlisted: favourited,
-                onWishlist: rawProduct is Map ? toggle : null,
-                videoDuration: duration,
-                onPlayVideo: () => _openVideoModal(
-                  context,
-                  item,
-                  rawProduct is Map ? product : null,
-                ),
-                onTap: () {
-                  if (rawProduct is Map) {
-                    onProductTap(product, scope);
-                  } else {
-                    _openVideoModal(context, item, null);
-                  }
-                },
+            return StoreProductCard(
+              product: product,
+              style: IconProductCardStyle.video,
+              heroScope: scope,
+              videoDuration: duration,
+              onPlayVideo: () => _openVideoModal(
+                context,
+                item,
+                rawProduct is Map ? product : null,
               ),
+              onTap: () {
+                if (rawProduct is Map) {
+                  onProductTap(product, scope);
+                } else {
+                  _openVideoModal(context, item, null);
+                }
+              },
             );
           },
         ),

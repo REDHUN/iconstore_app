@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../theme/theme.dart';
+import 'navy_header.dart';
+
+/// Draws the bar over a [SheetScaffold]. [solid] turns true once the page
+/// has scrolled far enough for the white sheet to reach the bar.
+typedef SheetBarBuilder = Widget Function(BuildContext context, bool solid);
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// A sky blue stage at the top of the page with a rounded white sheet drawn up
+/// over the foot of it: the product page. The steps of the exchange flow have
+/// the same sheet on navy and keep their header in place, so they use
+/// [NavyHeader].
+///
+/// The stage scrolls away with the page and the sheet follows it up. [topBar],
+/// when there is one, stays: clear while it is over the stage, solid white once
+/// the sheet arrives underneath.
+///
+/// [header] and [topBar] are drawn in [LightBlockColors]. [slivers] are on the
+/// sheet, in the page's ordinary colours.
+/// ─────────────────────────────────────────────────────────────────────────────
+class SheetScaffold extends StatefulWidget {
+  /// What is on the stage. It is given the space below the status bar and
+  /// [topBar], and as much height as it wants.
+  final Widget header;
+
+  /// Drawn behind [header] and right up under the status bar: the light behind
+  /// the phone.
+  final Widget? backdrop;
+
+  final List<Widget> slivers;
+  final SheetBarBuilder? topBar;
+  final Widget? bottomBar;
+  final ScrollController? controller;
+  final RefreshCallback? onRefresh;
+
+  const SheetScaffold({
+    super.key,
+    required this.header,
+    required this.slivers,
+    this.backdrop,
+    this.topBar,
+    this.bottomBar,
+    this.controller,
+    this.onRefresh,
+  });
+
+  /// The height [topBar] is given, below the status bar.
+  static double barHeightOf(BuildContext context) =>
+      AppMasthead.barHeight * AppMasthead.scaleOf(context);
+
+  @override
+  State<SheetScaffold> createState() => _SheetScaffoldState();
+}
+
+class _SheetScaffoldState extends State<SheetScaffold> {
+  final _headerKey = GlobalKey();
+  final _solid = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _solid.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    // Only the page itself: a rail inside the sheet scrolls too.
+    if (n.depth != 0 || widget.topBar == null) return false;
+    final stage = _headerKey.currentContext?.size?.height;
+    if (stage == null) return false;
+    final bar =
+        MediaQuery.paddingOf(context).top + SheetScaffold.barHeightOf(context);
+    _solid.value = n.metrics.pixels >= stage - AppMasthead.sheetOverlap - bar;
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    Widget page = CustomScrollView(
+      controller: widget.controller,
+      physics: widget.onRefresh == null
+          ? null
+          : const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(child: _stage(context)),
+        DecoratedSliver(
+          decoration: BoxDecoration(color: colors.surface),
+          sliver: SliverMainAxisGroup(slivers: widget.slivers),
+        ),
+        // A short page: the sheet still reaches the bottom of the screen.
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: ColoredBox(color: colors.surface),
+        ),
+      ],
+    );
+    if (widget.onRefresh != null) {
+      page = RefreshIndicator(onRefresh: widget.onRefresh!, child: page);
+    }
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: AppPalette.transparent,
+        systemNavigationBarColor: colors.surface,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: colors.surface,
+        bottomNavigationBar: widget.bottomBar,
+        body: Stack(
+          children: [
+            // Seen only when the page is pulled past its end, where it carries
+            // on the colour of whichever end that is.
+            Positioned.fill(
+              child: Column(
+                children: [
+                  const Expanded(child: ColoredBox(color: AppPalette.stageTop)),
+                  Expanded(child: ColoredBox(color: colors.surface)),
+                ],
+              ),
+            ),
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: page,
+            ),
+            if (widget.topBar != null) _bar(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stage(BuildContext context) {
+    final top =
+        MediaQuery.paddingOf(context).top +
+        (widget.topBar == null ? 0 : SheetScaffold.barHeightOf(context));
+
+    return DecoratedBox(
+      key: _headerKey,
+      decoration: const BoxDecoration(gradient: AppProduct.sky),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (widget.backdrop case final light?) Positioned.fill(child: light),
+          Padding(
+            padding: EdgeInsets.only(
+              top: top,
+              bottom: AppMasthead.sheetOverlap,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: LightBlockColors(child: widget.header),
+            ),
+          ),
+          const SheetTop(),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context) {
+    final colors = context.colors;
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _solid,
+        builder: (context, solid, _) => AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.standard),
+          curve: AppMotion.curve,
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          decoration: BoxDecoration(
+            color: colors.surface.withValues(alpha: solid ? 1 : 0),
+            border: Border(
+              bottom: BorderSide(
+                color: colors.border.withValues(
+                  alpha: solid ? colors.border.a : 0,
+                ),
+                width: AppSize.hairline,
+              ),
+            ),
+          ),
+          child: SizedBox(
+            height: SheetScaffold.barHeightOf(context),
+            child: LightBlockColors(
+              child: Builder(
+                builder: (context) => widget.topBar!(context, solid),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

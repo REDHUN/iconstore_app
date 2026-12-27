@@ -281,12 +281,9 @@ class _ProductListView extends StatelessWidget {
                             final p = Map<String, dynamic>.from(
                               state.items[i] as Map,
                             );
-                            final pid = p['id'] as int;
                             return StoreProductCard(
                               product: p,
                               heroScope: 'list',
-                              wishlisted: state.isWishlisted(pid),
-                              onWishlist: (v) => state.toggleWishlist(pid, v),
                               onTap: () => _openProduct(context, p),
                             );
                           },

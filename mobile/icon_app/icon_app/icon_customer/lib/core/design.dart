@@ -142,7 +142,7 @@ class IconSize {
   static const productImage = 136.0;
 
   /// A product card's total height in the two-column grid.
-  static const productCard = 262.0;
+  static const productCard = 312.0;
 }
 
 /// The type scale. One family, six roles, no ad-hoc sizes.

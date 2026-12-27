@@ -5,17 +5,18 @@ import '../../../core/format.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../../../ui/components/fit_labels.dart';
+import '../product_details_view_model.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// One attribute of the device — condition, storage, colour — as a heading with
 /// its options beneath.
 ///
-/// Each option carries a second line saying what it costs: "Base price",
-/// "+₹1,800", or "Sold out". That second line is the whole point of the
+/// Under a thin line, each option says what the phone costs with it, "₹99,900",
+/// and what is saved on it, or "Out of stock". That is the whole point of the
 /// control — a shopper choosing storage is choosing a price, and making them
 /// tap to find out which turns one decision into four.
 ///
-/// An option that is sold out can still be tapped. Tapping it moves to a
+/// An option that is out of stock can still be tapped. Tapping it moves to a
 /// combination that is in stock when there is one, and when there is none it is
 /// how a customer asks to be told about exactly that phone.
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -24,6 +25,16 @@ class ProductAttributeSelector extends StatelessWidget {
   final int? chosenValueId;
   final bool Function(int attrId, int valueId) isAvailable;
   final void Function(int attrId, int valueId) onSelect;
+
+  /// The photograph of the phone in one colour, when there is one.
+  final ProductPhoto? Function(int valueId)? photoOf;
+
+  /// What the phone costs with an option. Null when it is not sold like that.
+  final num? Function(int attrId, int valueId)? priceOf;
+
+  /// The MRP, and how far a price is under it in per cent.
+  final num mrp;
+  final int Function(num price)? savingOn;
 
   /// Shown at the end of the heading row: the grade guide on the condition
   /// attribute, nothing on the others.
@@ -36,6 +47,10 @@ class ProductAttributeSelector extends StatelessWidget {
     required this.chosenValueId,
     required this.isAvailable,
     required this.onSelect,
+    this.photoOf,
+    this.priceOf,
+    this.mrp = 0,
+    this.savingOn,
     this.guideLabel,
     this.onGuide,
   });
@@ -48,17 +63,38 @@ class ProductAttributeSelector extends StatelessWidget {
         .toList();
     if (values.isEmpty) return const SizedBox.shrink();
 
-    bool can(Map<String, dynamic> v) =>
-        chosenValueId == v['id'] || isAvailable(attrId, v['id'] as int);
+    // The chosen one as well: a phone nobody can buy must not look like one
+    // that is there.
+    bool can(Map<String, dynamic> v) => isAvailable(attrId, v['id'] as int);
     void pick(Map<String, dynamic> v) {
       AppHaptics.tap();
       onSelect(attrId, v['id'] as int);
     }
 
-    final title = Semantics(
+    final heading = Semantics(
       header: true,
       child: Text('${attribute['name']}', style: context.text.sectionSmall),
     );
+    final swatches = values.any((v) => v['color'] is String);
+    final colours = [
+      if (swatches)
+        for (final v in values) _colour(v, available: can(v)),
+    ];
+    final chosen = values.indexWhere((v) => v['id'] == chosenValueId);
+    // Photos have no words under them, so the chosen one is named up here.
+    final title = chosen >= 0 && colours.any((c) => c.photo != null)
+        ? Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.s8,
+            children: [
+              heading,
+              Text(
+                colours[chosen].name,
+                style: context.text.label.copyWith(color: AppPalette.stageMark),
+              ),
+            ],
+          )
+        : heading;
     final guided = guideLabel != null && onGuide != null;
 
     return Column(
@@ -75,18 +111,10 @@ class ProductAttributeSelector extends StatelessWidget {
         else
           title,
         SizedBox(height: guided ? AppSpacing.s4 : AppSpacing.s12),
-        if (values.any((v) => v['color'] is String))
+        if (swatches)
           ColourSwatchPicker(
-            colours: [
-              for (final v in values)
-                ProductColour(
-                  id: v['id'] as int?,
-                  name: '${v['name'] ?? ''}',
-                  hex: v['color'] as String?,
-                  available: can(v),
-                ),
-            ],
-            selectedIndex: values.indexWhere((v) => v['id'] == chosenValueId),
+            colours: colours,
+            selectedIndex: chosen,
             onChanged: (i) => pick(values[i]),
           )
         else
@@ -101,7 +129,7 @@ class ProductAttributeSelector extends StatelessWidget {
               Widget tile(Map<String, dynamic> v) => _OptionTile(
                 label: '${v['name']}',
                 scaler: scaler,
-                note: _noteFor(v, can(v)),
+                offer: can(v) ? _offer(v) : null,
                 selected: chosenValueId == v['id'],
                 onTap: () => pick(v),
               );
@@ -135,28 +163,53 @@ class ProductAttributeSelector extends StatelessWidget {
     );
   }
 
-  /// What this option costs on top, or that it cannot be had.
+  ProductColour _colour(Map<String, dynamic> v, {required bool available}) {
+    final photo = photoOf?.call(v['id'] as int);
+    return ProductColour(
+      id: v['id'] as int?,
+      name: '${v['name'] ?? ''}',
+      hex: v['color'] as String?,
+      available: available,
+      photo: photo?.url,
+      cutout: photo?.cutout ?? false,
+    );
+  }
+
+  /// What the phone costs with this option.
   ///
-  /// "Base price" rather than an empty line, so the cheapest choice is stated
-  /// as a choice instead of looking like missing data next to "+₹1,800".
-  String _noteFor(Map<String, dynamic> v, bool available) {
-    if (!available) return 'Sold out';
+  /// The whole price, as the server has it for that phone, so that nobody has
+  /// to add up. Where there is none, what the option costs on top.
+  _Offer _offer(Map<String, dynamic> v) {
+    final price = priceOf?.call(attribute['id'] as int, v['id'] as int);
+    if (price != null && price > 0) {
+      final saving = savingOn?.call(price) ?? 0;
+      return (price: inr(price), saving: saving, was: inr(mrp));
+    }
     final extra = (v['price_extra'] ?? 0) as num;
-    return extra > 0 ? '+${inr(extra)}' : 'Base price';
+    return (
+      price: extra > 0 ? '+${inr(extra)}' : 'Base price',
+      saving: 0,
+      was: '',
+    );
   }
 }
+
+/// The price of an option, how far it is under the MRP in per cent, and the MRP.
+typedef _Offer = ({String price, int saving, String was});
 
 class _OptionTile extends StatelessWidget {
   final String label;
   final TextScaler scaler;
-  final String note;
+
+  /// Null when it is out of stock.
+  final _Offer? offer;
   final bool selected;
   final VoidCallback onTap;
 
   const _OptionTile({
     required this.label,
     required this.scaler,
-    required this.note,
+    required this.offer,
     required this.selected,
     required this.onTap,
   });
@@ -168,12 +221,18 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = context.text;
+    final offer = this.offer;
+    final saves = offer != null && offer.saving > 0;
 
     return Semantics(
       selected: selected,
       child: AppPressable(
         onTap: onTap,
-        semanticLabel: '$label, $note',
+        semanticLabel: [
+          label,
+          offer?.price ?? 'out of stock',
+          if (saves) ...['was ${offer.was}', '${offer.saving}% off'],
+        ].join(', '),
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.micro),
           curve: AppMotion.curve,
@@ -191,14 +250,39 @@ class _OptionTile extends StatelessWidget {
             ),
           ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, textScaler: scaler, style: text.button),
               Text(
-                note,
-                style: text.caption.copyWith(color: colors.textSecondary),
+                label,
+                textScaler: scaler,
+                style: selected
+                    ? text.button
+                    : text.button.copyWith(fontWeight: FontWeight.w500),
               ),
+              Divider(
+                height: AppSpacing.s16 + AppSize.hairline,
+                thickness: AppSize.hairline,
+                color: colors.border,
+              ),
+              if (offer == null)
+                Text(
+                  'Out of stock',
+                  style: text.label.copyWith(color: colors.danger),
+                )
+              else ...[
+                if (saves)
+                  Wrap(
+                    spacing: AppSpacing.s4,
+                    children: [
+                      Text(
+                        '↓${offer.saving}%',
+                        style: text.label.copyWith(color: colors.success),
+                      ),
+                      Text(offer.was, style: text.priceWas),
+                    ],
+                  ),
+                Text(offer.price, style: text.button),
+              ],
             ],
           ),
         ),

@@ -49,10 +49,12 @@ class ProductSpecsCard extends StatefulWidget {
         final m = match(r'^([a-z]+\d+)\s+(.+)$');
         if (m != null) return (m[1]!, rest(m[2]));
       case 'camera':
-        final m = match(r'^(\d+\s*MP(?:\s*\+\s*\d+\s*MP)*)(?=\s|,|$)(.*)$');
+        // Some lenses are not a whole number: "48 MP + 10.8 MP".
+        const lens = r'\d+(?:\.\d+)?\s*MP';
+        final m = match('^($lens(?:\\s*\\+\\s*$lens)*)(?=\\s|,|\$)(.*)\$');
         if (m != null) {
           final figures = RegExp(
-            r'\d+',
+            r'\d+(?:\.\d+)?',
           ).allMatches(m[1]!).map((f) => f[0]).join(' + ');
           return (figures, ['megapixels', ?rest(m[2])].join(' '));
         }

@@ -101,12 +101,17 @@ class HeroCarousel extends StatefulWidget {
   /// Told which slide is in the middle, for [HeroBackdrop].
   final ValueNotifier<int> current;
 
+  /// The header Odoo has sent, whose colours run on behind the cards. Null is
+  /// the app's own navy.
+  final HeaderLook? look;
+
   const HeroCarousel({
     super.key,
     required this.slides,
     required this.hold,
     required this.onAction,
     required this.current,
+    this.look,
   });
 
   /// How many lines to keep for [texts], which take turns in one place.
@@ -223,7 +228,8 @@ class _HeroCarouselState extends State<HeroCarousel>
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            child: InverseColors(
+            child: HeaderColors(
+              look: widget.look,
               ground: colors.surfaceInverse,
               child: Builder(builder: _content),
             ),
@@ -271,7 +277,7 @@ class _HeroCarouselState extends State<HeroCarousel>
                       ? const BouncingScrollPhysics()
                       : const NeverScrollableScrollPhysics(),
                   itemCount: _count > 1 ? null : 1,
-                  itemBuilder: (context, page) => _place(page),
+                  itemBuilder: _place,
                 ),
               ),
             ),
@@ -356,12 +362,12 @@ class _HeroCarouselState extends State<HeroCarousel>
   /// A card at its place in the row: full size in the middle, smaller and
   /// fainter the further it is from there.
   ///
-  /// Fainter by a wash of the masthead's navy over the card, not by [Opacity].
-  /// On navy the two look the same, but a see-through card has to be drawn on a
+  /// Fainter by a wash of the masthead's own ground over the card, not by
+  /// [Opacity]. On that ground the two look the same, but a see-through card has to be drawn on a
   /// layer of its own in every frame of a scroll: measured on an Android
   /// emulator, that alone made half of the frames late instead of a third.
-  Widget _place(int page) {
-    final navy = context.colors.inverseGroundEnd;
+  Widget _place(BuildContext context, int page) {
+    final wash = context.masthead.wash;
     final slide = widget.slides[page % _count];
     final card = RepaintBoundary(
       child: _HeroCard(
@@ -390,7 +396,7 @@ class _HeroCarouselState extends State<HeroCarousel>
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
-                  color: navy.withValues(alpha: faint),
+                  color: wash.withValues(alpha: faint),
                   borderRadius: AppRadius.heroCardR,
                 ),
                 child: child,
@@ -429,7 +435,7 @@ class _HeroCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: slide.ground,
           borderRadius: AppRadius.heroCardR,
-          boxShadow: AppMasthead.lift,
+          boxShadow: context.masthead.lift,
         ),
         child: ClipRRect(
           borderRadius: AppRadius.heroCardR,
@@ -493,7 +499,7 @@ class _Dashes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.colors.textPrimary;
+    final masthead = context.masthead;
     return ExcludeSemantics(
       child: RepaintBoundary(
         child: Row(
@@ -508,7 +514,7 @@ class _Dashes extends StatelessWidget {
                 height: AppMasthead.dashHeight,
                 alignment: Alignment.centerLeft,
                 decoration: BoxDecoration(
-                  color: AppMasthead.dashRest(ink),
+                  color: masthead.dashRest,
                   borderRadius: AppRadius.chipR,
                 ),
                 child: i != index
@@ -521,7 +527,7 @@ class _Dashes extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: ink,
+                              color: masthead.dash,
                               borderRadius: AppRadius.chipR,
                             ),
                           ),

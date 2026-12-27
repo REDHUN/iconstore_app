@@ -8,8 +8,8 @@ import '../../../ui/components/components.dart';
 import '../product_details_view_model.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The product photographs on the navy stage, and the line that says what they
-/// show.
+/// The product photographs on the light stage, a small copy of each to choose
+/// from, and the line that says what they show.
 ///
 /// The gallery is given to it rather than worked out here. Which photographs
 /// belong to the phone as currently configured is a question about the
@@ -72,6 +72,19 @@ class _ProductStageState extends State<ProductStage> {
     super.dispose();
   }
 
+  void _show(int i) {
+    if (!_page.hasClients || i == _index) return;
+    if (context.reducedMotion) {
+      _page.jumpToPage(i);
+    } else {
+      _page.animateToPage(
+        i,
+        duration: AppMotion.standard,
+        curve: AppMotion.curveMove,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final photos = widget.photos;
@@ -96,7 +109,7 @@ class _ProductStageState extends State<ProductStage> {
         AppProduct.stage -
         AppMasthead.sheetOverlap -
         MediaQuery.paddingOf(context).top -
-        NavySheetScaffold.barHeightOf(context) -
+        SheetScaffold.barHeightOf(context) -
         AppProduct.photo.height -
         AppProduct.stageFoot;
 
@@ -129,19 +142,25 @@ class _ProductStageState extends State<ProductStage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                AppSpacing.s16,
+                AppSpacing.s8,
                 AppSpacing.page,
                 AppSpacing.s16,
               ),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 spacing: AppSpacing.s12,
-                runSpacing: AppSpacing.s8,
                 children: [
                   if (widget.shownIn case final line?)
-                    Text(line, style: context.text.caption),
-                  if (count > 1) _Counter(at: _index + 1, of: count),
+                    Flexible(child: Text(line, style: context.text.caption)),
+                  if (count > 1)
+                    Flexible(
+                      flex: 2,
+                      child: _Thumbs(
+                        photos: photos!,
+                        index: _index,
+                        onTap: _show,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -154,9 +173,9 @@ class _ProductStageState extends State<ProductStage> {
 
 /// One photograph.
 ///
-/// A cut-out floats on the navy with its own shadow. Any other photograph
+/// A cut-out floats on the stage with its own shadow. Any other photograph
 /// brings a background with it, so it is given a white card to belong to:
-/// there is never a bare white box on the navy.
+/// there is never a bare white box on the blue.
 class _StagePhoto extends StatelessWidget {
   final ProductPhoto photo;
 
@@ -165,13 +184,13 @@ class _StagePhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    Widget picture({Color? ink, bool words = true}) => TilePicture(
-      photo.url,
+    Widget picture({bool words = true}) => TilePicture(
+      photo.large ?? photo.url,
       // Fixed, because the photo grows and shrinks on its way to and from the
       // card that opened the page, and would be decoded afresh at every step.
       decodeWidth: AppProduct.photo.width,
-      placeholder: words ? _Glyph(ink: ink) : null,
-      fallback: words ? _NoPhoto(ink: ink) : null,
+      placeholder: words ? const _Glyph() : null,
+      fallback: words ? const _NoPhoto() : null,
     );
 
     if (photo.cutout) {
@@ -201,83 +220,169 @@ class _StagePhoto extends StatelessWidget {
         ],
       );
     }
-    // On the stage the roles are swapped round: the page's white is
-    // [AppColors.surfaceInverse] and its dark ink is [AppColors.textOnInverse].
     return Container(
       key: const ValueKey('photo card'),
       padding: const EdgeInsets.all(AppSpacing.s16),
       decoration: BoxDecoration(
-        color: colors.surfaceInverse,
+        color: colors.surface,
         borderRadius: AppRadius.heroCardR,
       ),
-      child: picture(ink: colors.textOnInverse),
+      child: picture(),
     );
   }
 }
 
 class _Glyph extends StatelessWidget {
-  final Color? ink;
-
-  const _Glyph({this.ink});
+  const _Glyph();
 
   @override
   Widget build(BuildContext context) => Center(
     child: AppIcon(
       AppGlyph.phone,
       size: AppSize.control,
-      color: AppHome.halo(ink ?? context.colors.textPrimary),
+      color: AppHome.halo(context.colors.textPrimary),
     ),
   );
 }
 
 /// A phone the catalogue has no picture of yet, or one that will not load.
 class _NoPhoto extends StatelessWidget {
-  final Color? ink;
-
-  const _NoPhoto({this.ink});
+  const _NoPhoto();
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      _Glyph(ink: ink),
+      const _Glyph(),
       const SizedBox(height: AppSpacing.s12),
       Text(
         'Image coming soon',
         textAlign: TextAlign.center,
-        style: context.text.caption.copyWith(color: ink),
+        style: context.text.caption,
       ),
     ],
   );
 }
 
-/// "2 / 5".
-class _Counter extends StatelessWidget {
-  final int at;
-  final int of;
+/// The photographs again, small, to go straight to one of them. The ring says
+/// which is on show, and the row follows it when there are more than fit.
+class _Thumbs extends StatefulWidget {
+  final List<ProductPhoto> photos;
+  final int index;
+  final ValueChanged<int> onTap;
 
-  const _Counter({required this.at, required this.of});
+  const _Thumbs({
+    required this.photos,
+    required this.index,
+    required this.onTap,
+  });
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Photo $at of $of',
-    child: ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s8,
-          vertical: AppSpacing.s4 / 2,
-        ),
-        decoration: BoxDecoration(
-          color: context.colors.surfaceSelected,
-          borderRadius: AppRadius.chipR,
-        ),
-        child: Text(
-          '$at / $of',
-          style: context.text.caption.copyWith(
-            color: context.colors.textPrimary,
+  State<_Thumbs> createState() => _ThumbsState();
+}
+
+class _ThumbsState extends State<_Thumbs> {
+  final ScrollController _row = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant _Thumbs old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+    }
+  }
+
+  @override
+  void dispose() {
+    _row.dispose();
+    super.dispose();
+  }
+
+  void _follow() {
+    if (!mounted || !_row.hasClients) return;
+    final position = _row.position;
+    final middle =
+        widget.index * (AppProduct.thumb + AppProduct.thumbGap) +
+        AppProduct.thumb / 2;
+    final to = (middle - position.viewportDimension / 2).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (to == position.pixels) return;
+    if (context.reducedMotion) {
+      _row.jumpTo(to);
+    } else {
+      _row.animateTo(
+        to,
+        duration: AppMotion.standard,
+        curve: AppMotion.curveMove,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    controller: _row,
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppProduct.thumbGap,
+      children: [
+        for (final (i, photo) in widget.photos.indexed)
+          _Thumb(
+            photo: photo,
+            label: 'Photo ${i + 1} of ${widget.photos.length}',
+            selected: i == widget.index,
+            onTap: () => widget.onTap(i),
           ),
-        ),
-      ),
+      ],
     ),
   );
+}
+
+class _Thumb extends StatelessWidget {
+  final ProductPhoto photo;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _Thumb({
+    required this.photo,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      selected: selected,
+      child: AppPressable(
+        onTap: onTap,
+        semanticLabel: label,
+        child: AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.micro),
+          curve: AppMotion.curve,
+          width: AppProduct.thumb,
+          height: AppProduct.thumb,
+          padding: const EdgeInsets.all(AppSpacing.s4),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: AppRadius.buttonR,
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: AppRadius.buttonR,
+            border: Border.all(
+              color: selected
+                  ? colors.accentSoft
+                  : colors.accentSoft.withValues(alpha: 0),
+              width: AppProduct.thumbRing,
+            ),
+          ),
+          child: TilePicture(photo.url),
+        ),
+      ),
+    );
+  }
 }

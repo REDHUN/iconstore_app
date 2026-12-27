@@ -27,9 +27,10 @@ class AppHome {
   static const brand = 64.0;
   static const brandRing = 2.0;
 
-  /// The square a logo is fitted into. A wordmark comes with white above and
-  /// below it, and is this wide.
-  static const brandLogo = 32.0;
+  /// The square a logo is fitted into. The files have white all round the logo,
+  /// an eighth of their width or more, so the logo itself is about 36 wide. The
+  /// corners of the square reach the ring: clip them, and draw the ring on top.
+  static const brandLogo = 48.0;
 
   // Just Landed.
   static const shelfCard = 164.0;
@@ -37,8 +38,10 @@ class AppHome {
   /// The tinted panel behind a product photo: 164 wide, 190 high.
   static const panelAspect = 164 / 190;
 
-  /// Clear of the heart, which sits in the top corner.
-  static const panelPhoto = EdgeInsets.fromLTRB(20, 44, 20, 16);
+  /// Round a cut-out on that panel, and in the flash sale. The file has clear
+  /// room of its own round the phone, so this much is enough to keep the phone
+  /// off the edges.
+  static const cutout = EdgeInsets.all(4);
 
   // Shop by Category: a row of two, and a row of three.
   static const tileLarge = 238.0;
@@ -88,9 +91,9 @@ class AppHome {
   static const serviceTile = 130.0;
 
   // Flash Sale: a navy block 372 wide with two white cards, 164 wide, in it.
-  static const salePhotoAspect = 164 / 176;
+  static const salePhotoAspect = panelAspect;
 
-  /// Clear of the heart, which sits in the top corner.
+  /// Round a photo with a background, which has the phone up to its edges.
   static const salePhoto = EdgeInsets.fromLTRB(16, 32, 16, 12);
 
   /// How strongly a phone that is sold out is still drawn.
@@ -103,6 +106,10 @@ class AppHome {
   /// The phone on it, and the share of a narrower card it keeps.
   static const leaderPhoto = 132.0;
   static const leaderPhotoShare = 0.355;
+
+  /// How much larger a cut-out is drawn there. What goes past its share is the
+  /// clear room in the file.
+  static const leaderCutout = 1.25;
   static const sellerTab = 36.0;
   static const sellerPhoto = Size(68, 76);
   static const sellerNumberWidth = 30.0;

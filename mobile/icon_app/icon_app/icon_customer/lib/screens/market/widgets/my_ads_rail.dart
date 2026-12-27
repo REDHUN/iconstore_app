@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 import '../../listing_details/listing_details_screen.dart';
 import '../../my_listings/my_listings_screen.dart';
 import '../../my_listings/my_listings_view_model.dart';
@@ -25,8 +26,6 @@ class MyAdsRail extends StatelessWidget {
   final VoidCallback? onChanged;
 
   const MyAdsRail({super.key, this.onChanged});
-
-  static const _cardWidth = 186.0;
 
   /// A quiet line under the title: how many are live, and how many are asking
   /// to be renewed, which is the one thing here that needs acting on.
@@ -78,14 +77,16 @@ class MyAdsRail extends StatelessWidget {
           ),
           const SizedBox(height: IconSpace.md),
           SizedBox(
-            height: ListingCard.gridExtent,
+            height: ListingCard.extentFor(context, width: AppMarket.railCard),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
+              // The shadow of a card reaches past its foot.
+              clipBehavior: Clip.none,
               padding: const EdgeInsets.symmetric(horizontal: IconSpace.screen),
               itemCount: ads.length,
               separatorBuilder: (_, _) => const SizedBox(width: IconSpace.grid),
               itemBuilder: (_, i) => SizedBox(
-                width: _cardWidth,
+                width: AppMarket.railCard,
                 child: ListingCard(
                   listing: ads[i],
                   onTap: () => _open(context, ads[i]['id'] as int),

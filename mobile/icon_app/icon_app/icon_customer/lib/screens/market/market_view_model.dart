@@ -64,9 +64,15 @@ class BrowseListingsViewModel extends ChangeNotifier {
   int _page = 1;
   bool _hasMore = true;
   bool _loading = false;
+  bool _refreshing = false;
   Object? _error;
   String? _loadedScope;
   bool _disposed = false;
+
+  /// Counts what has been asked for, so that an answer that comes after a newer
+  /// question is thrown away. Two filters pressed one after the other would
+  /// otherwise both fill the list.
+  int _asked = 0;
 
   BrowseListingsViewModel({
     required MarketState marketState,
@@ -109,21 +115,24 @@ class BrowseListingsViewModel extends ChangeNotifier {
   bool get loading => _loading;
   Object? get error => _error;
 
+  /// Whether the server has more phones than are in the list so far.
+  bool get hasMore => _hasMore;
+
   String get _scopeKey {
     final p = _market.place;
     return p == null ? 'all' : '${p.lat},${p.lng},${_market.radiusKm}';
   }
 
+  /// How many filters are on, as the buttons show them: a price is one however
+  /// it is written, and so are a bill and a box together. The order of the list
+  /// is not a filter; it is named beside the list.
   int get filterCount => [
     _brandId != null,
     _condition != null,
     _storage != null,
-    _minPrice != null,
-    _maxPrice != null,
+    _minPrice != null || _maxPrice != null,
     _inspectedOnly,
-    _hasBill,
-    _hasBox,
-    _sort != 'newest',
+    _hasBill || _hasBox,
   ].where((b) => b).length;
 
   bool get hasChipNarrowing =>
@@ -165,10 +174,26 @@ class BrowseListingsViewModel extends ChangeNotifier {
     }
   }
 
+  Map<String, dynamic> _query(int page) => {
+    'page': page,
+    'q': searchController.text.trim(),
+    'brand_id': _brandId,
+    'sort': _sort,
+    'condition': _condition,
+    'storage': _storage,
+    'min_price': _minPrice,
+    'max_price': _maxPrice,
+    'inspected': _inspectedOnly ? '1' : null,
+    'has_bill': _hasBill ? '1' : null,
+    'has_box': _hasBox ? '1' : null,
+    ..._market.scopeQuery,
+  };
+
   Future<void> load({bool reset = false}) async {
-    if (_loading && !reset) return;
-    if (!reset && !_hasMore) return;
+    if (!reset && (_loading || _refreshing || !_hasMore)) return;
+    final asked = ++_asked;
     _loading = true;
+    _refreshing = false;
     _error = null;
     if (reset) {
       _page = 1;
@@ -178,21 +203,8 @@ class BrowseListingsViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final data = await _repository.fetchListings({
-        'page': _page,
-        'q': searchController.text.trim(),
-        'brand_id': _brandId,
-        'sort': _sort,
-        'condition': _condition,
-        'storage': _storage,
-        'min_price': _minPrice,
-        'max_price': _maxPrice,
-        'inspected': _inspectedOnly ? '1' : null,
-        'has_bill': _hasBill ? '1' : null,
-        'has_box': _hasBox ? '1' : null,
-        ..._market.scopeQuery,
-      });
-      if (_disposed) return;
+      final data = await _repository.fetchListings(_query(_page));
+      if (_disposed || asked != _asked) return;
       final fetched = (data['items'] as List?) ?? const [];
       _market.syncSaved(fetched);
       _items.addAll(fetched);
@@ -201,13 +213,48 @@ class BrowseListingsViewModel extends ChangeNotifier {
       if (data['sort'] is String) _sort = data['sort'] as String;
       _page += 1;
     } catch (e) {
-      if (_disposed) return;
+      if (_disposed || asked != _asked) return;
       _error = e;
     } finally {
-      if (!_disposed) {
+      if (!_disposed && asked == _asked) {
         _loading = false;
         notifyListeners();
       }
+    }
+  }
+
+  /// Asks again for the phones that are in the list and puts the answer in their
+  /// place, without emptying it first: a buyer who comes back from a phone stays
+  /// where they were. When it does not succeed the list is left as it is.
+  Future<void> refresh() async {
+    if (_items.isEmpty) return load(reset: true);
+    if (_loading || _refreshing) return;
+    final asked = ++_asked;
+    final pages = _page - 1;
+    _refreshing = true;
+    try {
+      final fresh = <dynamic>[];
+      var more = true;
+      var page = 1;
+      while (page <= pages && more) {
+        final data = await _repository.fetchListings(_query(page));
+        if (_disposed || asked != _asked) return;
+        fresh.addAll((data['items'] as List?) ?? const []);
+        if (data['brands'] != null) _brands = data['brands'] as List;
+        more = data['has_more'] == true;
+        page += 1;
+      }
+      _items
+        ..clear()
+        ..addAll(fresh);
+      _page = page;
+      _hasMore = more;
+      _market.syncSaved(fresh);
+      notifyListeners();
+    } catch (_) {
+      // Nothing was asked for by hand, so nothing is said about it.
+    } finally {
+      if (asked == _asked) _refreshing = false;
     }
   }
 
@@ -267,6 +314,14 @@ class BrowseListingsViewModel extends ChangeNotifier {
 
   void toggleHasBox() {
     _hasBox = !_hasBox;
+    load(reset: true);
+  }
+
+  /// "Bill + Box" is one button for the two of them.
+  void toggleBillAndBox() {
+    final on = !(_hasBill && _hasBox);
+    _hasBill = on;
+    _hasBox = on;
     load(reset: true);
   }
 

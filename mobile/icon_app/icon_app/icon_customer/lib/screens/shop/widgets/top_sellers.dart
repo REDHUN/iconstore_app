@@ -233,12 +233,14 @@ Widget _photo(
   _Placed phone,
   String scope, {
   EdgeInsetsGeometry padding = EdgeInsets.zero,
+  EdgeInsetsGeometry? cutoutPadding,
 }) {
   final id = phone.product['id'];
   final photo = TintedPhoto(
     product: phone.product,
     soldOut: !_inStock(phone.product),
     padding: padding,
+    cutoutPadding: cutoutPadding,
   );
   return id is int
       ? Hero(tag: 'product-image-$scope-$id', child: photo)
@@ -286,13 +288,17 @@ class _Leader extends StatelessWidget {
                 AppHome.leaderPhoto,
                 box.maxWidth * AppHome.leaderPhotoShare,
               );
+              // Drawn past its share on both sides; the words keep theirs.
+              final drawn = phone.product['image_is_cutout'] == true
+                  ? photo * AppHome.leaderCutout
+                  : photo;
               return Stack(
                 children: [
                   Positioned(
                     top: AppSpacing.s12,
                     bottom: AppSpacing.s12,
-                    right: AppSpacing.s12,
-                    width: photo,
+                    right: AppSpacing.s12 - (drawn - photo) / 2,
+                    width: drawn,
                     child: _photo(phone, heroScope),
                   ),
                   Padding(
@@ -416,6 +422,7 @@ class _Row extends StatelessWidget {
                   phone,
                   heroScope,
                   padding: const EdgeInsets.all(AppSpacing.s8),
+                  cutoutPadding: EdgeInsets.zero,
                 ),
               ),
             ),

@@ -7,7 +7,9 @@ import '../../theme/theme.dart';
 import '../../ui/components/components.dart';
 import '../../ui/components/fit_labels.dart';
 import '../../repositories/catalog_repository.dart';
+import 'animations/animated_empty_state.dart';
 import 'common.dart';
+import 'design/icon_states.dart';
 import 'shimmer.dart';
 
 /// ViewModel managing brand & model search and selection for [DevicePickerScreen].
@@ -305,6 +307,22 @@ class _BrandPage extends StatelessWidget {
             ),
           ],
         ),
+      );
+    }
+    // The shop lists a brand here only once one of its phones has a price. With
+    // none at all, the page would be a gap over promises it cannot keep.
+    if (vm.brands.isEmpty && vm.popular.isEmpty) {
+      return IconEmptyState(
+        kind: EmptyStateKind.search,
+        title: 'Not available right now',
+        message: vm.isSell
+            ? 'We cannot give a price for old phones yet. '
+                  'Please check again soon.'
+            : 'There are no phones to choose from yet. '
+                  'Please check again soon.',
+        actionLabel: 'Try again',
+        onAction: vm.init,
+        compact: true,
       );
     }
 

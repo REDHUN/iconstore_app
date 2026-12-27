@@ -125,6 +125,9 @@ class AppImagePanel extends StatelessWidget {
   final double radius;
   final bool bordered;
 
+  /// Between the photo and the edge of the panel.
+  final EdgeInsetsGeometry inset;
+
   /// Shown in place of the photo when [url] is empty or fails. The catalogue
   /// does ship phones with no shot yet, and "Image coming soon" is the honest
   /// answer — an empty frame reads as a broken app.
@@ -140,6 +143,7 @@ class AppImagePanel extends StatelessWidget {
     this.fit = BoxFit.contain,
     this.radius = AppRadius.card,
     this.bordered = true,
+    this.inset = const EdgeInsets.all(AppSpacing.s8),
     this.emptyLabel = 'Image coming soon',
     this.heroTag,
   });
@@ -166,7 +170,7 @@ class AppImagePanel extends StatelessWidget {
               child: SizedBox.expand(child: content),
             )
           : Padding(
-              padding: const EdgeInsets.all(AppSpacing.s8),
+              padding: inset,
               child: SizedBox.expand(child: content),
             ),
     );
