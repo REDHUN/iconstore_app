@@ -11,7 +11,6 @@ class RepairIssueVisual extends StatelessWidget {
 
   /// The main colour, unless given.
   final Color? iconColor;
-  final double radius;
 
   const RepairIssueVisual({
     super.key,
@@ -19,7 +18,6 @@ class RepairIssueVisual extends StatelessWidget {
     this.size = 44,
     this.iconSize = 22,
     this.iconColor,
-    this.radius = 12,
   });
 
   static String shortLabel(String name) {
@@ -74,10 +72,7 @@ class RepairIssueVisual extends StatelessWidget {
     final img = issue['image']?.toString();
     final hasImage = img != null && img.isNotEmpty;
     if (hasImage) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: NetImage(img, height: size, fit: BoxFit.contain),
-      );
+      return NetImage(img, height: size);
     }
     return Icon(
       fallbackIcon(issue),

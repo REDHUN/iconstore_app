@@ -1,32 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../screens/cart/cart_screen.dart';
-import '../../state/cart_state.dart';
-import 'design/icon_primitives.dart';
 import 'design/icon_product.dart';
-
-/// Cart icon action button with its live item count for screen headers.
-class CartButton extends StatelessWidget {
-  final bool onDark;
-
-  const CartButton({super.key, this.onDark = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final count = context.select<CartState, int>((c) => c.count);
-    return IconActionButton(
-      Icons.shopping_cart_outlined,
-      tooltip: 'Bag',
-      badge: count,
-      onDark: onDark,
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const CartScreen()),
-      ),
-    );
-  }
-}
 
 /// Store product card delegating rendering to [IconProductCard].
 ///

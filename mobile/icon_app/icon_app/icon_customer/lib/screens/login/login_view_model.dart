@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../state/auth_state.dart';
+import 'login_input.dart';
 
 /// ViewModel handling OTP request, OTP verification, and staff login flows.
 class LoginViewModel extends ChangeNotifier {
@@ -14,21 +15,45 @@ class LoginViewModel extends ChangeNotifier {
   bool _busy = false;
   String? _devCode;
   Object? _error;
+  bool _numberShort = false;
+  String _numberSeen = '';
 
-  LoginViewModel(this._auth);
+  LoginViewModel(this._auth) {
+    phoneController.addListener(_numberChanged);
+  }
 
   bool get otpSent => _otpSent;
   bool get busy => _busy;
   String? get devCode => _devCode;
   Object? get error => _error;
-  String get phone => phoneController.text;
+
+  /// The ten digits, without the space they are shown with.
+  String get phone => mobileDigits(phoneController.text);
+
+  /// Whether a code was asked for with too few digits. It goes as soon as the
+  /// number changes.
+  bool get numberShort => _numberShort;
+
+  void _numberChanged() {
+    // Also told when only the cursor moves.
+    if (phoneController.text == _numberSeen) return;
+    _numberSeen = phoneController.text;
+    if (!_numberShort) return;
+    _numberShort = false;
+    notifyListeners();
+  }
 
   Future<bool> sendOtp() async {
-    _busy = true;
     _error = null;
+    if (!isWholeMobile(phone)) {
+      _numberShort = true;
+      notifyListeners();
+      return false;
+    }
+    _busy = true;
     notifyListeners();
     try {
-      final res = await _auth.requestOtp(phoneController.text);
+      final res = await _auth.requestOtp(phone);
       _otpSent = true;
       _devCode = res['dev_code']?.toString();
       return true;
@@ -48,7 +73,7 @@ class LoginViewModel extends ChangeNotifier {
     try {
       final trimmedName = nameController.text.trim();
       await _auth.verifyOtp(
-        phoneController.text,
+        phone,
         codeController.text,
         name: trimmedName.isEmpty ? null : trimmedName,
       );
@@ -80,7 +105,9 @@ class LoginViewModel extends ChangeNotifier {
 
   void changeNumber() {
     _otpSent = false;
+    _devCode = null;
     _error = null;
+    codeController.clear();
     notifyListeners();
   }
 

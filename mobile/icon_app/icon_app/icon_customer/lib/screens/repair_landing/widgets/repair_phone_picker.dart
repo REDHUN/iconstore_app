@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/widgets/brand_logo.dart';
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/shimmer.dart';
 import '../../../theme/theme.dart';
+import '../../../ui/components/app_pressable.dart';
+import '../../../ui/components/fit_labels.dart';
+import 'repair_card.dart';
 
-/// 4x2 grid of top brands with brand logo images, names, and "View more >" action (iCON styled).
+/// The first brands, each with its logo and its name, and "View more".
 class RepairTopBrandsGrid extends StatelessWidget {
   final bool loading;
   final Object? error;
@@ -25,146 +29,101 @@ class RepairTopBrandsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cols = MediaQuery.sizeOf(context).width >= 640 ? 6 : 4;
-    if (loading) {
-      return GridView.count(
-        crossAxisCount: cols,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.95,
-        children: [
-          for (var i = 0; i < 8; i++)
-            const Shimmer(
-              child: ShimmerBox(radius: BorderRadius.all(Radius.circular(14))),
-            ),
-        ],
-      );
-    }
-
-    if (error != null && brands.isEmpty) {
-      return Container(
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: context.colors.borderHairline),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Text(
-              'Could not load brands.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.colors.textSecondary),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-          ],
+    if (!loading && error != null && brands.isEmpty) {
+      return RepairCard(
+        child: RepairLoadError(
+          message: 'Could not load brands.',
+          onRetry: onRetry,
         ),
       );
     }
-
-    if (brands.isEmpty) {
+    if (!loading && brands.isEmpty) {
       return Text(
         'No brands available yet.',
-        style: TextStyle(color: context.colors.textSecondary),
+        style: AppRepair.hint(context.text),
       );
     }
-
-    final top = brands.take(8).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: top.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.95,
+        LayoutBuilder(builder: (context, box) => _grid(context, box.maxWidth)),
+        if (!loading) ...[
+          const SizedBox(height: AppRepair.moreTop),
+          RepairMore(
+            what: 'brands',
+            onTap: () {
+              AppHaptics.tap();
+              onViewMore();
+            },
           ),
-          itemBuilder: (_, i) {
-            final b = Map<String, dynamic>.from(top[i] as Map);
-            final logo = b['logo']?.toString();
-            final hasLogo = logo != null && logo.isNotEmpty;
-            final name = '${b['name']}';
-            return Material(
-              color: context.colors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: context.colors.borderHairline),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  AppHaptics.tap();
-                  onTapBrand(b);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
+        ],
+      ],
+    );
+  }
+
+  Widget _grid(BuildContext context, double width) {
+    final top = [
+      if (!loading)
+        for (final brand in brands.take(AppRepair.first))
+          Map<String, dynamic>.from(brand as Map),
+    ];
+    final style = AppRepair.brand(context.text);
+    final scaler = MediaQuery.textScalerOf(context);
+    final columns = AppRepair.columns(
+      width,
+      scaler.scale(style.fontSize!) / style.fontSize!,
+    );
+    final words = fitLabels(
+      context,
+      labels: [for (final brand in top) '${brand['name']}'],
+      style: style,
+      room:
+          (width - AppRepair.brandGap * (columns - 1)) / columns -
+          AppRepair.brandSide * 2,
+    );
+    final name = AppMarket.line(style, words);
+    final height = AppRepair.brandCard - AppRepair.brandName + name;
+
+    return RepairGrid(
+      count: loading ? AppRepair.first : top.length,
+      columns: columns,
+      gap: AppRepair.brandGap,
+      lineGap: AppRepair.brandGap,
+      builder: (context, i) => loading
+          ? Shimmer(
+              child: ShimmerBox(height: height, radius: AppRepair.brandR),
+            )
+          : AppPressable(
+              onTap: () {
+                AppHaptics.tap();
+                onTapBrand(top[i]);
+              },
+              semanticLabel: '${top[i]['name']}',
+              child: SizedBox(
+                height: height,
+                child: RepairCard(
+                  radius: AppRepair.brandR,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppRepair.brandSide,
+                    AppRepair.brandTop,
+                    AppRepair.brandSide,
+                    AppRepair.brandNameFoot,
+                  ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: Center(
-                          child: hasLogo
-                              ? NetImage(logo, height: 34)
-                              : Text(
-                                  name.isNotEmpty
-                                      ? name.substring(0, 1).toUpperCase()
-                                      : '?',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: context.colors.mainInk,
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
+                      Expanded(child: Center(child: BrandLogo(top[i]))),
                       Text(
-                        name,
+                        '${top[i]['name']}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: context.colors.textPrimary,
-                        ),
+                        textScaler: words,
+                        style: style,
                       ),
                     ],
                   ),
                 ),
               ),
-            );
-          },
-        ),
-        const SizedBox(height: 6),
-        Center(
-          child: TextButton.icon(
-            onPressed: () {
-              AppHaptics.tap();
-              onViewMore();
-            },
-            iconAlignment: IconAlignment.end,
-            icon: const Icon(Icons.chevron_right_rounded, size: 18),
-            label: const Text(
-              'View more',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            style: TextButton.styleFrom(
-              foregroundColor: context.colors.mainInk,
-              visualDensity: VisualDensity.compact,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

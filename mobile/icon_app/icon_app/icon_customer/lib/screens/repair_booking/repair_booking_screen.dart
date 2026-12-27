@@ -19,6 +19,9 @@ class RepairBookingScreen extends StatelessWidget {
   final String initialNote;
   final int? initialStoreId;
 
+  /// Which slots are over depends on it.
+  final DateTime Function() clock;
+
   const RepairBookingScreen({
     super.key,
     required this.model,
@@ -27,6 +30,7 @@ class RepairBookingScreen extends StatelessWidget {
     this.initialMode = 'doorstep',
     this.initialNote = '',
     this.initialStoreId,
+    this.clock = DateTime.now,
   });
 
   @override
@@ -40,6 +44,7 @@ class RepairBookingScreen extends StatelessWidget {
         initialMode: initialMode,
         initialNote: initialNote,
         initialStoreId: initialStoreId,
+        clock: clock,
       ),
       child: const _RepairBookingView(),
     );
@@ -87,7 +92,7 @@ class _RepairBookingViewState extends State<_RepairBookingView> {
               ? 'See you at the store. We will confirm your slot shortly.'
               : 'We will collect your phone at the time you chose.',
           summary: [
-            ('Request', '#${booked['id']}'),
+            ('Request', '${booked['name'] ?? '#${booked['id']}'}'),
             ('Device', deviceName),
             ('Service', mode == 'store' ? 'Walk in' : 'Pickup'),
             ('Estimate', inr(total)),
@@ -204,6 +209,7 @@ class _RepairBookingViewState extends State<_RepairBookingView> {
                       slot: vm.slot,
                       onDate: vm.setDate,
                       onSlot: vm.setSlot,
+                      now: vm.now,
                     ),
                     const SizedBox(height: 16),
                     TextField(

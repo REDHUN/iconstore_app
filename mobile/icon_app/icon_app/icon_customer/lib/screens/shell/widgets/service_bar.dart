@@ -11,10 +11,9 @@ import '../../../state/store_header.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 
-/// The Store / Marketplace / Repair tabs above Repair, and above the chats, ads
-/// and saved phones of the classic layout. Store has its own, in
-/// [IconCollapsingHeader], and so does the Marketplace page, where the sky goes on
-/// behind the title and the filters.
+/// The Store / Marketplace / Repair tabs above the chats, ads and saved phones of
+/// the classic layout. Store has its own, in [IconCollapsingHeader], and so do the
+/// Marketplace and the Repair page, where the sky goes on behind the title.
 ///
 /// The same tabs in the same place on the same near-black, so moving between the
 /// three services changes the page and not the top of the screen. Here the open

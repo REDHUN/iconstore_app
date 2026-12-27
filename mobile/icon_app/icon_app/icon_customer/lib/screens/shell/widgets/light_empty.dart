@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+
+import '../../../theme/theme.dart';
+import '../../../ui/components/app_buttons.dart';
+import '../../../ui/components/fit_labels.dart';
+
+/// A sheet with nothing on it yet: a picture in a round light, what is missing,
+/// and the button that helps. The empty cart, and the Seller hub of somebody who
+/// is not logged in.
+class LightEmpty extends StatelessWidget {
+  final String picture;
+  final double pictureHeight;
+  final String title;
+  final String line;
+  final String action;
+  final VoidCallback onAction;
+
+  const LightEmpty({
+    super.key,
+    required this.picture,
+    this.pictureHeight = AppCart.bagHeight,
+    required this.title,
+    required this.line,
+    required this.action,
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Align(
+            alignment: AppCart.emptyAt,
+            child: Padding(
+              padding:
+                  AppCart.emptyPad +
+                  EdgeInsets.only(
+                    left: inset.left,
+                    right: inset.right,
+                    bottom: inset.bottom,
+                  ),
+              child: LightEmptyBody(
+                picture: picture,
+                pictureHeight: pictureHeight,
+                title: title,
+                line: line,
+                action: action,
+                onAction: onAction,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What is on it, for a page that scrolls by itself.
+class LightEmptyBody extends StatelessWidget {
+  final String picture;
+  final double pictureHeight;
+  final String title;
+
+  /// Nothing, where the title says it all.
+  final String? line;
+
+  /// The button is only there while [onAction] is.
+  final String? action;
+  final VoidCallback? onAction;
+
+  const LightEmptyBody({
+    super.key,
+    required this.picture,
+    this.pictureHeight = AppCart.bagHeight,
+    required this.title,
+    this.line,
+    this.action,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            width: AppCart.light,
+            height: AppCart.light,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: AppRepair.light(context.colors),
+              shape: BoxShape.circle,
+            ),
+            child: Image.asset(
+              picture,
+              height: pictureHeight,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppCart.emptyTitleTop),
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppCart.emptyTitle(text),
+          ),
+        ),
+        if (line case final line?) ...[
+          const SizedBox(height: AppCart.emptyTextTop),
+          LayoutBuilder(
+            builder: (context, box) {
+              final style = AppCart.emptyText(text);
+              // Lines about equally long, and no word alone on the last.
+              return Center(
+                child: SizedBox(
+                  width: evenWidth(context, line, style, width: box.maxWidth),
+                  child: Text(line, textAlign: TextAlign.center, style: style),
+                ),
+              );
+            },
+          ),
+        ],
+        if (onAction != null) ...[
+          const SizedBox(height: AppCart.emptyButtonTop),
+          PrimaryButton(
+            label: action!,
+            onPressed: onAction,
+            height: AppCart.emptyButton,
+            radius: AppRepair.barButtonR,
+            color: context.market.fill,
+          ),
+        ],
+      ],
+    );
+  }
+}

@@ -109,7 +109,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
               ? 'Thank you. Your phone is reserved and on its way.'
               : 'Thank you. Pay on delivery when your phone arrives.',
           summary: [
-            ('Order', '#${order['id']}'),
+            ('Order', '${order['name'] ?? '#${order['id']}'}'),
             ('Items', '${res.count}'),
             ('Total', inr(res.total)),
             ('Payment', paid ? 'Paid online' : 'Cash on delivery'),

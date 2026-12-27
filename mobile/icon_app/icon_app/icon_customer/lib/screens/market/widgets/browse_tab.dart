@@ -19,6 +19,7 @@ import '../../listing_details/listing_details_screen.dart';
 import '../../location_picker/location_picker_screen.dart';
 import '../../login/login_screen.dart';
 import '../../post_listing/post_listing_screen.dart';
+import '../../shell/widgets/market_sky.dart';
 import '../market_view_model.dart';
 import 'browse_map_view.dart';
 import 'market_blocks.dart';

@@ -25,7 +25,10 @@ class OnboardingGround extends StatelessWidget {
         ),
         Positioned.fromRect(
           rect: at.place(AppWelcome.background.place),
-          child: OnboardingPicture(part: AppWelcome.background, at: at),
+          child: OnboardingPicture(
+            part: AppWelcome.background,
+            width: at.place(AppWelcome.background.place).width,
+          ),
         ),
         Positioned.fromRect(
           rect: at.panel,

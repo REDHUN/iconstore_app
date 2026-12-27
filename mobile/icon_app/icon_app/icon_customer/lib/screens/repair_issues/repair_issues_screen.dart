@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../core/format.dart';
 import '../../theme/theme.dart';
+import '../../ui/components/amount_bar.dart';
 import '../login/login_screen.dart';
 import '../repair_booking/repair_booking_screen.dart';
-import '../repair_landing/widgets/repair_step_progress.dart';
+import '../repair_landing/widgets/repair_card.dart';
+import '../repair_landing/widgets/repair_step_page.dart';
 import 'repair_issues_view_model.dart';
+import 'widgets/repair_about.dart';
 import 'widgets/repair_device_banner.dart';
 import 'widgets/repair_price_tile.dart';
 
+/// The second step: what has to be repaired, and what it costs.
 class RepairIssuesScreen extends StatelessWidget {
   final int modelId;
   final List<int> preselectedIssueIds;
@@ -47,7 +52,7 @@ class RepairIssuesScreen extends StatelessWidget {
   }
 }
 
-class _RepairIssuesView extends StatelessWidget {
+class _RepairIssuesView extends StatefulWidget {
   final String serviceMode;
   final String note;
   final int? storeId;
@@ -58,225 +63,178 @@ class _RepairIssuesView extends StatelessWidget {
     required this.storeId,
   });
 
-  Widget _guaranteeCard(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String subtitle,
-  ) => Container(
-    width: 224,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-    decoration: BoxDecoration(
-      color: context.colors.mainBlock,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: context.colors.blockWell,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: context.colors.markOn(context.colors.blockWell),
-          ),
+  @override
+  State<_RepairIssuesView> createState() => _RepairIssuesViewState();
+}
+
+class _RepairIssuesViewState extends State<_RepairIssuesView> {
+  /// On the service that was chosen on the way here and has no price.
+  final _chosen = GlobalKey();
+  bool _shown = false;
+
+  /// Scrolls to it, once, unless it is on the screen already.
+  void _showChosen() {
+    final chosen = _chosen.currentContext;
+    if (!mounted || chosen == null) return;
+    final row = chosen.findRenderObject()!;
+    final position = Scrollable.of(chosen).position;
+    final end = RenderAbstractViewport.of(row).getOffsetToReveal(row, 1).offset;
+    if (end <= position.pixels) return;
+    Scrollable.ensureVisible(
+      chosen,
+      alignment: AppRepair.showAt,
+      duration: AppMotion.of(context, AppMotion.standard),
+      curve: AppMotion.curve,
+    );
+  }
+
+  Future<void> _continue(RepairIssuesViewModel vm) async {
+    if (!await ensureLoggedIn(context) || !mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RepairBookingScreen(
+          model: vm.model!,
+          prices: vm.selectedPrices,
+          unpricedIssues: vm.selectedUnpriced,
+          initialMode: widget.serviceMode,
+          initialNote: widget.note,
+          initialStoreId: widget.storeId,
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: context.colors.textOnInverse,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: context.colors.textOnInverseMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return Consumer<RepairIssuesViewModel>(
-      builder: (context, vm, _) {
-        final model = vm.model;
-        final n = vm.selectedCount;
-        final totalLabel = vm.total > 0 ? inr(vm.total) : 'Quote on visit';
-
-        return Scaffold(
-          backgroundColor: context.colors.pageGround,
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const PageHeader('Select Services', back: true),
-              const RepairStepProgress(
-                step: 2,
-                totalSteps: 3,
-                label: "What's Wrong",
+  Widget build(BuildContext context) => Consumer<RepairIssuesViewModel>(
+    builder: (context, vm, _) {
+      final model = vm.model;
+      final n = vm.selectedCount;
+      if (model != null && !_shown) {
+        _shown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showChosen());
+      }
+      return RepairStepPage(
+        title: 'Select Services',
+        step: 2,
+        label: "What's Wrong",
+        bar: model == null
+            ? null
+            : AmountBar(
+                label: vm.countLabel,
+                amount: n == 0
+                    ? 'Select service'
+                    : vm.total > 0
+                    ? inr(vm.total)
+                    : 'Quote on visit',
+                action: 'Continue',
+                onPressed: n == 0 ? null : () => _continue(vm),
               ),
-              Expanded(
-                child: () {
-                  if (vm.loading && model == null) {
-                    return const SingleChildScrollView(
-                      child: ShimmerDetail(showHero: false),
-                    );
-                  }
-                  if (vm.error != null && model == null) {
-                    return ErrorView(vm.error!, onRetry: vm.load);
-                  }
-                  if (model == null) return const SizedBox.shrink();
+        child: model != null
+            ? _services(context, vm, model)
+            : vm.loading
+            ? const SingleChildScrollView(child: ShimmerDetail(showHero: false))
+            : vm.error != null
+            ? ErrorView(vm.error!, onRetry: vm.load)
+            : const SizedBox.shrink(),
+      );
+    },
+  );
 
-                  final prices = vm.repairPrices;
-                  final unpricedIssues = vm.unpricedIssues;
+  Widget _services(
+    BuildContext context,
+    RepairIssuesViewModel vm,
+    Map<String, dynamic> model,
+  ) {
+    final priced = vm.repairPrices;
+    final toQuote = vm.unpricedIssues;
 
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      14,
-                      AppSpacing.page,
-                      28,
-                    ),
-                    children: [
-                      SizedBox(
-                        height: 60,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            _guaranteeCard(
-                              context,
-                              Icons.verified_user_outlined,
-                              'Up to 6 Months Warranty',
-                              'On every repair, every part tier',
-                            ),
-                            const SizedBox(width: 10),
-                            _guaranteeCard(
-                              context,
-                              Icons.workspace_premium_outlined,
-                              '100% Certified Parts',
-                              'Pay only after the repair',
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        "What's the issue?",
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                          color: context.colors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      RepairDeviceBanner(
-                        model: model,
-                        onChange: () => Navigator.maybePop(context),
-                      ),
-                      if (vm.unpriced.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        UnpricedIssuesNotice(unpriced: vm.unpriced),
-                      ],
-                      const SizedBox(height: 16),
-                      if (prices.isEmpty && unpricedIssues.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 32),
-                          child: Text(
-                            'No repair services available yet.\nCall your nearest iCON store.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: context.colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      for (final raw in prices)
-                        RepairPriceTile(
-                          item: Map<String, dynamic>.from(raw as Map),
-                          selected: vm.selectedPriceIds.contains(raw['id']),
-                          onTap: () => vm.togglePrice(raw['id'] as int),
-                        ),
-                      if (unpricedIssues.isNotEmpty) ...[
-                        if (prices.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-                            child: Text(
-                              'More repair services (Quote after inspection)',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: context.colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        for (final raw in unpricedIssues)
-                          RepairPriceTile(
-                            item: Map<String, dynamic>.from(raw as Map),
-                            selected: vm.selectedUnpricedIssueIds.contains(
-                              raw['id'],
-                            ),
-                            onTap: () =>
-                                vm.toggleUnpricedIssue(raw['id'] as int),
-                          ),
-                      ],
-                    ],
-                  );
-                }(),
-              ),
-            ],
+    return SingleChildScrollView(
+      padding: RepairStepPage.sides(
+        context,
+      ).copyWith(top: AppRepair.pagePadTop, bottom: AppRepair.pageFoot),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              "What's the issue?",
+              style: AppRepair.heading(context.text),
+            ),
           ),
-          bottomNavigationBar: model == null
-              ? null
-              : TotalBar(
-                  label: n == 1 ? '1 repair' : '$n repairs',
-                  amount: n == 0 ? 'Select service' : totalLabel,
-                  action: 'Continue',
-                  onPressed: n == 0
-                      ? null
-                      : () async {
-                          if (!await ensureLoggedIn(context) ||
-                              !context.mounted) {
-                            return;
-                          }
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => RepairBookingScreen(
-                                model: model,
-                                prices: vm.selectedPrices,
-                                unpricedIssues: vm.selectedUnpriced,
-                                initialMode: serviceMode,
-                                initialNote: note,
-                                initialStoreId: storeId,
-                              ),
-                            ),
-                          );
-                        },
+          const SizedBox(height: AppRepair.headingGap),
+          RepairDeviceBanner(
+            model: model,
+            onChange: () => Navigator.maybePop(context),
+          ),
+          for (final (i, raw) in priced.indexed) ...[
+            SizedBox(
+              height: i == 0 ? AppRepair.firstCardTop : AppRepair.cardGap,
+            ),
+            RepairPriceTile(
+              line: RepairLine(Map<String, dynamic>.from(raw as Map)),
+              selected: vm.selectedPriceIds.contains(raw['id']),
+              onTap: () => vm.togglePrice(raw['id'] as int),
+            ),
+          ],
+          if (priced.isEmpty && toQuote.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s32),
+              child: Text(
+                'No repair services available yet.\nCall your nearest iCON store.',
+                textAlign: TextAlign.center,
+                style: AppRepair.hint(context.text),
+              ),
+            ),
+          const SizedBox(height: AppRepair.promiseTop),
+          const RepairPromises(),
+          if (toQuote.isNotEmpty) ...[
+            const SizedBox(height: AppRepair.quotesTop),
+            if (priced.isNotEmpty)
+              Semantics(
+                header: true,
+                child: Text(
+                  'More repair services',
+                  style: AppRepair.subheading(context.text),
                 ),
-        );
-      },
+              ),
+            Text(
+              'Quote after inspection',
+              style: AppRepair.under(context.text),
+            ),
+            const SizedBox(height: AppRepair.quotesGap),
+            RepairCard(
+              radius: AppRepair.flowCardR,
+              child: ClipRRect(
+                borderRadius: AppRepair.flowCardR,
+                child: Column(
+                  children: [
+                    for (final (i, raw) in toQuote.indexed) ...[
+                      if (i > 0)
+                        SizedBox(
+                          height: AppSize.hairline,
+                          width: double.infinity,
+                          child: ColoredBox(color: context.market.rule),
+                        ),
+                      RepairQuoteRow(
+                        key: raw['id'] == vm.chosenWithoutPrice
+                            ? _chosen
+                            : null,
+                        line: RepairLine(Map<String, dynamic>.from(raw as Map)),
+                        selected: vm.selectedUnpricedIssueIds.contains(
+                          raw['id'],
+                        ),
+                        onTap: () => vm.toggleUnpricedIssue(raw['id'] as int),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

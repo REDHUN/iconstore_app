@@ -155,6 +155,133 @@ class ProductCardSale {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
+/// The dress of a [ProductCard] on the page that lists the phones of the shop: a
+/// white card with a soft shadow, the phone on a pale blue panel, and its colours
+/// beside its condition.
+///
+/// Worked out for the phones of one row, not of the whole list: a list grows while
+/// it is scrolled, and one long name on the second page must not make the cards on
+/// the first one higher.
+/// ─────────────────────────────────────────────────────────────────────────────
+@immutable
+class ProductCardList {
+  final double width;
+  final int nameLines;
+
+  /// The brand stands over the name.
+  final bool brand;
+
+  /// The colours stand under the condition, where they have no room beside it,
+  /// and the old price under the price.
+  final bool dotsUnder;
+  final bool wasUnder;
+
+  /// The size of the prices: smaller than the phone's own where one of them would
+  /// not fit.
+  final TextScaler prices;
+
+  final double height;
+
+  const ProductCardList._({
+    required this.width,
+    required this.nameLines,
+    required this.brand,
+    required this.dotsUnder,
+    required this.wasUnder,
+    required this.prices,
+    required this.height,
+  });
+
+  static double roomIn(double width) =>
+      width - (AppPhones.cardPad + AppPhones.wordsSide) * 2;
+
+  /// The dress for [products], the ones of one row, on cards [width] wide. None is
+  /// a row that is still being waited for.
+  factory ProductCardList.of(
+    BuildContext context,
+    Iterable<Map<String, dynamic>> products, {
+    required double width,
+    required bool brands,
+  }) {
+    final text = context.text;
+    final scaler = MediaQuery.textScalerOf(context);
+    final room = roomIn(width);
+    final cards = [for (final p in products) ProductCard(product: p)];
+
+    final nameStyle = AppPhones.name(text);
+    final size = nameStyle.fontSize!;
+    final lines = cards.fold(
+      1,
+      (most, card) => math.max(
+        most,
+        linesOf(
+          context,
+          card._shortName,
+          nameStyle,
+          width: room,
+          max: AppPhones.nameLines(scaler.scale(size) / size),
+        ),
+      ),
+    );
+    final brand =
+        brands &&
+        (cards.isEmpty || cards.any((card) => card._brand.isNotEmpty));
+    final dotsUnder = cards.any((card) => !card._kindFits(context, room));
+
+    final widths = [
+      for (final card in cards)
+        if (card._inStock) card._priceWidth(context, scaler),
+    ];
+    final widest = widths.fold(0.0, math.max);
+    final priceSize = AppPhones.price(text).fontSize!;
+    final prices = widest <= room
+        ? scaler
+        : TextScaler.linear(
+            scaler.scale(priceSize) / priceSize * room / widest * 0.99,
+          );
+    final wasUnder = cards.any(
+      (card) =>
+          card._was != null &&
+          card._priceWidth(context, prices) +
+                  AppPhones.wasGap +
+                  labelWidth(
+                    context,
+                    inr(card._was),
+                    AppPhones.was(text),
+                    scaler,
+                  ) >
+              room,
+    );
+
+    final kind = AppMarket.line(AppPhones.kind(text), scaler);
+    return ProductCardList._(
+      width: width,
+      nameLines: lines,
+      brand: brand,
+      dotsUnder: dotsUnder,
+      wasUnder: wasUnder,
+      prices: prices,
+      height:
+          (AppPhones.cardPad +
+                  AppPhones.photoHeight +
+                  AppPhones.wordsTop +
+                  (brand ? kind : 0) +
+                  AppMarket.line(nameStyle, scaler) * lines +
+                  AppPhones.kindTop +
+                  kind * (dotsUnder ? 2 : 1) +
+                  AppPhones.priceTop +
+                  AppMarket.line(AppPhones.price(text), scaler) +
+                  (wasUnder
+                      ? AppPhones.wasTop +
+                            AppMarket.line(AppPhones.was(text), scaler)
+                      : 0) +
+                  AppPhones.cardFoot)
+              .ceilToDouble(),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
 /// One phone, as every grid, rail and shelf in the app shows it.
 ///
 /// It answers the questions the design exists to answer, in the order a shopper
@@ -199,6 +326,11 @@ class ProductCard extends StatelessWidget {
   /// The look inside the flash sale's navy block.
   final ProductCardSale? sale;
 
+  /// The look on the page that lists the phones of the shop, with the photo that
+  /// page draws: whole, and as high as the one beside it.
+  final ProductCardList? list;
+  final Widget? photo;
+
   const ProductCard({
     super.key,
     required this.product,
@@ -207,7 +339,15 @@ class ProductCard extends StatelessWidget {
     this.imageAspectRatio = 1,
     this.tint,
     this.sale,
-  }) : assert(tint == null || sale == null, 'A card wears one look.');
+    this.list,
+    this.photo,
+  }) : assert(
+         (tint == null ? 0 : 1) +
+                 (sale == null ? 0 : 1) +
+                 (list == null ? 0 : 1) <=
+             1,
+         'A card wears one look.',
+       );
 
   /// The height of everything below the photograph, at the text scale in
   /// [context].
@@ -334,7 +474,10 @@ class ProductCard extends StatelessWidget {
 
     final tint = this.tint;
     final sale = this.sale;
-    final card = sale != null
+    final list = this.list;
+    final card = list != null
+        ? _inList(context, list)
+        : sale != null
         ? _onSale(context, sale, name)
         : tint != null
         ? _tinted(context, tint, name)
@@ -654,6 +797,320 @@ class ProductCard extends StatelessWidget {
     );
   }
 
+  // ── In the list of phones ──────────────────────────────────────────────────
+  String get _brand => '${product['brand'] ?? ''}'.trim();
+
+  /// The name without the brand, which stands over it or over the whole list.
+  String get _shortName {
+    final name = withoutBrand(displayName(product['name']), _brand);
+    return name.isEmpty ? 'Unnamed phone' : name;
+  }
+
+  String get _kind =>
+      '${product['phone_type_label'] ?? ProductCondition.of(product).label}';
+
+  /// The price to strike through. A "From" price has none, as on the white card.
+  num? get _was => _inStock && !_priceVaries ? _mrp : null;
+
+  double _priceWidth(BuildContext context, TextScaler scaler) =>
+      labelWidth(context, inr(_price), AppPhones.price(context.text), scaler) +
+      (_priceVaries
+          ? AppPhones.fromGap +
+                labelWidth(
+                  context,
+                  'From',
+                  AppPhones.from(context.text),
+                  scaler,
+                )
+          : 0) +
+      1;
+
+  /// How many of the colours have room in [room]; the rest are a number.
+  int _dotsIn(BuildContext context, double room) {
+    final count = _colours.length;
+    for (var n = math.min(count, AppPhones.dots); n > 0; n--) {
+      final more = count == n
+          ? 0
+          : AppPhones.dotGap +
+                labelWidth(
+                  context,
+                  '+${count - n}',
+                  AppPhones.kind(context.text),
+                  MediaQuery.textScalerOf(context),
+                );
+      if (AppPhones.dotsWidth(n) + more <= room) return n;
+    }
+    return 0;
+  }
+
+  /// Whether the rating, or one of the colours, has room beside the condition.
+  bool _kindFits(BuildContext context, double room) {
+    final style = AppPhones.kind(context.text);
+    final scaler = MediaQuery.textScalerOf(context);
+    final free =
+        room - labelWidth(context, _kind, style, scaler) - AppPhones.dotsGap;
+    if (_rating case final rating?) {
+      return AppPhones.dot +
+              AppPhones.dotGap +
+              labelWidth(context, rating.toStringAsFixed(1), style, scaler) <=
+          free;
+    }
+    return _colours.length < 2 || _dotsIn(context, free) > 0;
+  }
+
+  Widget _inList(BuildContext context, ProductCardList list) {
+    final colors = context.colors;
+    final text = context.text;
+    final scaler = MediaQuery.textScalerOf(context);
+    final room = ProductCardList.roomIn(list.width);
+    final nameStyle = AppPhones.name(text);
+    final kindStyle = AppPhones.kind(text);
+    final kindLine = AppMarket.line(kindStyle, scaler);
+    final name = fitWhole(
+      context,
+      _shortName,
+      nameStyle,
+      width: room,
+      lines: list.nameLines,
+      least: AppPhones.nameLeast,
+    );
+    final kind = Text(_kind, maxLines: 1, style: kindStyle);
+
+    return Container(
+      width: list.width,
+      height: list.height,
+      padding: const EdgeInsets.fromLTRB(
+        AppPhones.cardPad,
+        AppPhones.cardPad,
+        AppPhones.cardPad,
+        0,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppPhones.cardR,
+        boxShadow: context.market.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: AppPhones.photoHeight,
+            decoration: BoxDecoration(
+              gradient: AppPhones.panel(colors),
+              borderRadius: AppPhones.panelR,
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppPhones.photoSide,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints.loose(AppPhones.photo),
+                      child: photo,
+                    ),
+                  ),
+                ),
+                if (!_inStock || _savingPct > 0)
+                  Positioned(
+                    left: AppPhones.tagAt,
+                    top: AppPhones.tagAt,
+                    child: _Tag.round(
+                      context,
+                      // As on the white card, a phone that cannot be bought has
+                      // no saving to tell of.
+                      label: _inStock ? '$_savingPct% Off' : 'Sold out',
+                      background: _inStock
+                          ? AppPhones.warm(colors)
+                          : colors.surface,
+                      foreground: _inStock
+                          ? AppPhones.warmWords(colors)
+                          : AppMarket.quiet(text),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppPhones.wordsSide,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: AppPhones.wordsTop),
+                if (list.brand)
+                  SizedBox(
+                    height: kindLine,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(_brand, maxLines: 1, style: kindStyle),
+                    ),
+                  ),
+                SizedBox(
+                  height: AppMarket.line(nameStyle, scaler) * list.nameLines,
+                  child: Text(
+                    name.words,
+                    maxLines: list.nameLines,
+                    textScaler: name.scaler,
+                    style: nameStyle,
+                  ),
+                ),
+                const SizedBox(height: AppPhones.kindTop),
+                if (list.dotsUnder) ...[
+                  SizedBox(
+                    height: kindLine,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: kind,
+                    ),
+                  ),
+                  SizedBox(height: kindLine, child: _extras(context, room)),
+                ] else
+                  SizedBox(
+                    height: kindLine,
+                    child: Row(
+                      children: [
+                        // The words first: what is over is for the dots.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: room),
+                          child: FittedBox(fit: BoxFit.scaleDown, child: kind),
+                        ),
+                        const Spacer(),
+                        _extras(
+                          context,
+                          room -
+                              labelWidth(context, _kind, kindStyle, scaler) -
+                              AppPhones.dotsGap,
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: AppPhones.priceTop),
+                _inStock ? _listPrice(context, list) : _listNotify(context),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The rating, or else the colours.
+  Widget _extras(BuildContext context, double room) {
+    final colors = context.colors;
+    final style = AppPhones.kind(context.text);
+    if (_rating case final rating?) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppPhones.dotGap,
+        children: [
+          Icon(Icons.star_rounded, size: AppPhones.dot, color: colors.accent),
+          Text(rating.toStringAsFixed(1), maxLines: 1, style: style),
+        ],
+      );
+    }
+    final colours = _colours;
+    if (colours.length < 2) return const SizedBox.shrink();
+    final shown = _dotsIn(context, room);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppPhones.dotGap,
+      children: [
+        for (final colour in colours.take(shown))
+          Container(
+            width: AppPhones.dot,
+            height: AppPhones.dot,
+            decoration: BoxDecoration(
+              color: colour.fill(colors),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: colors.borderStrong,
+                width: AppSize.hairline,
+              ),
+            ),
+          ),
+        if (shown > 0 && colours.length > shown)
+          Text('+${colours.length - shown}', maxLines: 1, style: style),
+      ],
+    );
+  }
+
+  Widget _listPrice(BuildContext context, ProductCardList list) {
+    final text = context.text;
+    final was = _was == null
+        ? null
+        : Text(inr(_was), maxLines: 1, style: AppPhones.was(text));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: AppMarket.line(
+            AppPhones.price(text),
+            MediaQuery.textScalerOf(context),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              if (_priceVaries) ...[
+                Text(
+                  'From',
+                  textScaler: list.prices,
+                  style: AppPhones.from(text),
+                ),
+                const SizedBox(width: AppPhones.fromGap),
+              ],
+              Text(
+                inr(_price),
+                maxLines: 1,
+                textScaler: list.prices,
+                style: AppPhones.price(text),
+              ),
+              if (was != null && !list.wasUnder) ...[
+                const SizedBox(width: AppPhones.wasGap),
+                was,
+              ],
+            ],
+          ),
+        ),
+        if (was != null && list.wasUnder) ...[
+          const SizedBox(height: AppPhones.wasTop),
+          was,
+        ],
+      ],
+    );
+  }
+
+  Widget _listNotify(BuildContext context) {
+    final text = context.text;
+    return SizedBox(
+      height: AppMarket.line(
+        AppPhones.price(text),
+        MediaQuery.textScalerOf(context),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          spacing: AppPhones.notifyGap,
+          children: [
+            AppIcon(
+              AppGlyph.bell,
+              size: AppSize.iconTab,
+              color: AppMarket.quiet(text),
+            ),
+            Text('Notify me', style: AppPhones.notify(text)),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Everything the card says, in the order it says it, as one announcement —
   /// so a screen reader gets one card rather than seven fragments.
   String _semanticLabel(String name) {
@@ -788,29 +1245,43 @@ class _Tag extends StatelessWidget {
   final String label;
   final Color background;
   final Color foreground;
+  final EdgeInsets padding;
+  final BorderRadius radius;
+  final TextStyle? style;
 
   const _Tag({
     required this.label,
     required this.background,
     required this.foreground,
-  });
+  }) : padding = const EdgeInsets.symmetric(
+         horizontal: AppSpacing.s8,
+         vertical: AppSpacing.s4 / 2,
+       ),
+       radius = AppRadius.smallR,
+       style = null;
+
+  /// The one of the list of phones.
+  _Tag.round(
+    BuildContext context, {
+    required this.label,
+    required this.background,
+    required this.foreground,
+  }) : padding = AppPhones.tagPad,
+       radius = AppRadius.chipR,
+       style = AppPhones.tag(context.text, foreground);
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.s8,
-      vertical: AppSpacing.s4 / 2,
-    ),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: AppRadius.smallR,
-    ),
+    padding: padding,
+    decoration: BoxDecoration(color: background, borderRadius: radius),
     child: Text(
       label,
-      style: context.text.caption.copyWith(
-        color: foreground,
-        fontWeight: FontWeight.w600,
-      ),
+      style:
+          style ??
+          context.text.caption.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w600,
+          ),
     ),
   );
 }

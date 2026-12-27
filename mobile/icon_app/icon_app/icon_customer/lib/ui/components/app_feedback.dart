@@ -72,6 +72,12 @@ Future<T?> showAppSheet<T>({
 
   /// False for a sheet that must be answered rather than dismissed.
   bool dismissible = true,
+
+  /// For a sheet over a page whose own panel is rounder.
+  BorderRadius radius = AppRadius.sheetR,
+
+  /// In place of the ordinary grip, for the look of another part of the app.
+  Widget? handle,
 }) {
   final colors = context.colors;
 
@@ -84,11 +90,16 @@ Future<T?> showAppSheet<T>({
     barrierColor: colors.scrim,
     elevation: 0,
     useSafeArea: true,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetR),
+    // [_SheetFrame] draws the handle; the theme's would be a second one.
+    showDragHandle: false,
+    shape: RoundedRectangleBorder(borderRadius: radius),
     constraints: BoxConstraints(
       maxHeight: MediaQuery.sizeOf(context).height * (expand ? 0.92 : 0.9),
     ),
-    builder: (context) => _SheetFrame(child: Builder(builder: builder)),
+    builder: (context) => _SheetFrame(
+      handle: handle,
+      child: Builder(builder: builder),
+    ),
   );
 }
 
@@ -96,7 +107,8 @@ Future<T?> showAppSheet<T>({
 /// to leave room for the keyboard or the home indicator.
 class _SheetFrame extends StatelessWidget {
   final Widget child;
-  const _SheetFrame({required this.child});
+  final Widget? handle;
+  const _SheetFrame({required this.child, this.handle});
 
   @override
   Widget build(BuildContext context) {
@@ -106,17 +118,18 @@ class _SheetFrame extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-            child: Container(
-              height: 4,
-              width: 36,
-              decoration: BoxDecoration(
-                color: colors.borderStrong,
-                borderRadius: AppRadius.chipR,
+          handle ??
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+                child: Container(
+                  height: 4,
+                  width: 36,
+                  decoration: BoxDecoration(
+                    color: colors.borderStrong,
+                    borderRadius: AppRadius.chipR,
+                  ),
+                ),
               ),
-            ),
-          ),
           Flexible(child: child),
         ],
       ),

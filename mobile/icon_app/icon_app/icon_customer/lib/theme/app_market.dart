@@ -290,6 +290,7 @@ class AppMarket {
   static const sheetHeadPad = EdgeInsets.fromLTRB(20, 20, 20, 8);
   static const sheetListPad = EdgeInsets.fromLTRB(20, 0, 20, 12);
   static const sheetShare = 0.75;
+  static const sheetNotePad = EdgeInsets.fromLTRB(0, 14, 12, 14);
 
   // ── The map ────────────────────────────────────────────────────────────────
   static const mapStyle = 'assets/map/map_style.json';

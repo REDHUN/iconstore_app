@@ -71,10 +71,6 @@ class AppFilterChip extends StatelessWidget {
   /// A count after the label — "iPhone 12", the number of matches.
   final int? count;
 
-  /// Filled and without an edge, and a little taller: the series chips of the
-  /// exchange flow, under a search field drawn the same way.
-  final bool filled;
-
   const AppFilterChip({
     super.key,
     required this.label,
@@ -83,7 +79,6 @@ class AppFilterChip extends StatelessWidget {
     this.onRemove,
     this.icon,
     this.count,
-    this.filled = false,
   });
 
   bool get _isSelected =>
@@ -124,22 +119,16 @@ class AppFilterChip extends StatelessWidget {
     final chip = AnimatedContainer(
       duration: AppMotion.of(context, AppMotion.standard),
       curve: AppMotion.curve,
-      height: filled ? AppExchange.chip : AppSize.chip,
+      height: AppSize.chip,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       // No alignment: a Container that is given one expands to fill the width
       // it is offered, which inside a Wrap is the whole row. The Row below is
       // MainAxisSize.min and the fixed height centres it, so the chip stays
       // the width of its own label.
       decoration: ShapeDecoration(
-        color: _isSelected
-            ? colors.actionPrimary
-            : filled
-            ? colors.surfaceMuted
-            : colors.surface,
+        color: _isSelected ? colors.actionPrimary : colors.surface,
         shape: disabled
             ? _DashedStadiumBorder(color: colors.borderStrong)
-            : filled
-            ? const StadiumBorder()
             : StadiumBorder(
                 side: BorderSide(
                   color: _isSelected ? colors.actionPrimary : colors.border,

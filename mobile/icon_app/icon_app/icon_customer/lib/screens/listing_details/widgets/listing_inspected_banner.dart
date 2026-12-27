@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
 import '../../../theme/theme.dart';
+import '../../../ui/components/app_glyph.dart';
 
-/// Green callout banner explaining that iCON staff inspected the device.
+/// Says that iCON staff have seen the phone, what they wrote and when.
 class ListingInspectedBanner extends StatelessWidget {
   final Map<String, dynamic> listing;
 
@@ -11,55 +12,42 @@ class ListingInspectedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = context.text;
     final note = listing['inspection_note'] as String?;
     final on = listing['inspected_on'] as String?;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: AppListing.notePad,
       decoration: BoxDecoration(
-        color: context.colors.mainBlock,
-        borderRadius: BorderRadius.circular(18),
+        color: AppListing.tile(context.colors),
+        borderRadius: AppListing.tileR,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.verified_rounded,
-            size: 20,
-            color: context.colors.markOn(context.colors.mainBlock),
+          AppIcon(
+            AppGlyph.shield,
+            size: AppListing.noteIcon,
+            color: AppListing.mark(context.colors),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppListing.noteIconGap),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'iCON inspected',
-                  style: TextStyle(
-                    color: context.colors.textOnInverse,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
+                Text('iCON inspected', style: AppListing.noteTitle(text)),
+                const SizedBox(height: AppListing.noteTextTop),
                 Text(
                   note?.isNotEmpty == true
                       ? note!
                       : 'A member of iCON staff has seen this phone and confirmed it matches the ad.',
-                  style: TextStyle(
-                    color: context.colors.textOnInverseMuted,
-                    fontSize: 12.5,
-                    height: 1.45,
-                  ),
+                  style: AppListing.noteText(text),
                 ),
                 if (on != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.only(top: AppListing.noteDateTop),
                     child: Text(
                       'Checked on ${niceDate(on)}',
-                      style: TextStyle(
-                        color: context.colors.textOnInverseMuted,
-                        fontSize: 11,
-                      ),
+                      style: AppListing.noteDate(text),
                     ),
                   ),
               ],
@@ -69,4 +57,29 @@ class ListingInspectedBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// At the top of an ad that nobody can buy from any more.
+class ListingStateNote extends StatelessWidget {
+  final bool sold;
+
+  const ListingStateNote({super.key, required this.sold});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: AppListing.notePad,
+    decoration: BoxDecoration(
+      color: sold ? AppListing.tile(context.colors) : context.colors.dangerWash,
+      borderRadius: AppListing.tileR,
+    ),
+    child: Text(
+      sold
+          ? 'This phone has been sold.'
+          : 'This ad is hidden by iCON. Contact support if you think this is a mistake.',
+      style: AppListing.noteWords(
+        context.text,
+        sold ? AppMarket.ink(context.text) : context.colors.danger,
+      ),
+    ),
+  );
 }

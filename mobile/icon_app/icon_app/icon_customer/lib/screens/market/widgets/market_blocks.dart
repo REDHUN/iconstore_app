@@ -495,10 +495,17 @@ class MarketPillButton extends StatelessWidget {
 }
 
 /// Three things to remember before paying a stranger.
+///
+/// White in the list. With a [ground] it is the card on the page of one ad, where
+/// the advice is said in full: the shield stands beside the first lines of it, and
+/// above it where the words are large.
 class MarketSafetyCard extends StatelessWidget {
-  const MarketSafetyCard({super.key});
+  final List<String> lines;
+  final LinearGradient? ground;
 
-  static const _lines = [
+  const MarketSafetyCard({super.key, this.lines = _short, this.ground});
+
+  static const _short = [
     'Meet in a public place',
     'Check the phone before paying',
     'Never pay in advance',
@@ -507,57 +514,85 @@ class MarketSafetyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = context.text;
+    final full = ground != null;
+    final picture = full ? AppListing.safePicture : AppMarket.safePicture;
+    final shield = SizedBox.fromSize(
+      size: picture,
+      child: _Drawing('item_shield', width: picture.width),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text('Buy safely', style: AppMarket.safeTitle(text)),
+        ),
+        for (final line in lines)
+          Padding(
+            padding: EdgeInsets.only(
+              top: full ? AppListing.safeLineGap : AppMarket.safeLineTop,
+            ),
+            child: _line(context, line),
+          ),
+      ],
+    );
+    final style = AppMarket.safeText(text);
+    final large =
+        full &&
+        AppMarket.shrink(style, MediaQuery.textScalerOf(context)) <
+            1 / AppRepair.roomyScale;
+
     return Container(
       padding: AppMarket.safePad,
       decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: AppMarket.blockR,
-        boxShadow: context.market.cardShadow,
+        color: full ? null : context.colors.surface,
+        gradient: ground,
+        borderRadius: full ? AppListing.safeR : AppMarket.blockR,
+        boxShadow: full ? null : context.market.cardShadow,
       ),
-      child: Row(
-        children: [
-          SizedBox.fromSize(
-            size: AppMarket.safePicture,
-            child: _Drawing('item_shield', width: AppMarket.safePicture.width),
-          ),
-          const SizedBox(width: AppMarket.safeGap),
-          Expanded(
-            child: Column(
+      child: large
+          ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              children: [shield, words],
+            )
+          : Row(
+              crossAxisAlignment: full
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text('Buy safely', style: AppMarket.safeTitle(text)),
-                ),
-                for (final line in _lines)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppMarket.safeLineTop),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          height: AppMarket.line(
-                            AppMarket.safeText(text),
-                            MediaQuery.textScalerOf(context),
-                          ),
-                          child: AppIcon(
-                            AppGlyph.check,
-                            size: AppMarket.safeTick,
-                            color: context.market.orange,
-                          ),
+                full
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppListing.safePictureTop,
                         ),
-                        const SizedBox(width: AppSpacing.s8),
-                        Expanded(
-                          child: Text(line, style: AppMarket.safeText(text)),
-                        ),
-                      ],
-                    ),
-                  ),
+                        child: shield,
+                      )
+                    : shield,
+                const SizedBox(width: AppMarket.safeGap),
+                Expanded(child: words),
               ],
             ),
+    );
+  }
+
+  Widget _line(BuildContext context, String line) {
+    final style = AppMarket.safeText(context.text);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: AppMarket.line(style, MediaQuery.textScalerOf(context)),
+          child: AppIcon(
+            AppGlyph.check,
+            size: AppMarket.safeTick,
+            color: ground == null
+                ? context.market.orange
+                : AppListing.papersMark,
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(child: Text(line, style: style)),
+      ],
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/screens/sell_questions/widgets/sell_question_card.dart';
+import 'package:icon_customer/screens/sell_start/widgets/sell_radio.dart';
 import 'package:icon_customer/theme/theme.dart';
 import 'package:icon_customer/ui/components/components.dart';
 
@@ -46,10 +47,17 @@ void main() {
     return tester.getRect(finder).height / tester.getSize(finder).height;
   }
 
-  testWidgets('Yes and No share the switcher, at full size', (tester) async {
+  testWidgets('Yes and No stand beside each other, at full size', (
+    tester,
+  ) async {
     for (final scale in [1.0, 1.6]) {
       await ask(tester, ['Yes', 'No'], textScale: scale);
-      expect(find.byType(SegmentedSwitcher), findsOneWidget);
+      final yes = tester.getRect(find.bySemanticsLabel('Yes'));
+      final no = tester.getRect(find.bySemanticsLabel('No'));
+      expect(yes.top, no.top);
+      expect(yes.right, lessThan(no.left));
+      expect(yes.height, greaterThanOrEqualTo(AppSize.minTap));
+      expect(find.byType(SellRadio), findsNothing);
       expect(drawn(tester, 'Yes'), closeTo(1, 0.01));
     }
   });
@@ -65,8 +73,13 @@ void main() {
         width: width,
         textScale: scale,
       );
-      expect(find.byType(SegmentedSwitcher), findsNothing);
-      expect(find.byType(RadioCard), findsNWidgets(2));
+      expect(find.byType(SellRadio), findsNWidgets(2));
+      expect(
+        tester.getRect(find.bySemanticsLabel('No')).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.bySemanticsLabel(long)).bottom,
+        ),
+      );
       expect(drawn(tester, long), closeTo(1, 0.01));
       await tester.tap(find.text(long));
       await tester.tap(find.text('No'));

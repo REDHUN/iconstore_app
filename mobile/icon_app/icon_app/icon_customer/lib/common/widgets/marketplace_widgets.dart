@@ -226,7 +226,15 @@ class SaveHeart extends StatelessWidget {
   /// Without the white circle, on a card's own white.
   final bool bare;
 
-  const SaveHeart(this.listingId, {super.key, this.bare = false});
+  /// How large the bare heart is drawn.
+  final double size;
+
+  const SaveHeart(
+    this.listingId, {
+    super.key,
+    this.bare = false,
+    this.size = AppMarket.heartBare,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +273,7 @@ class SaveHeart extends StatelessWidget {
                 child: AppIcon(
                   AppGlyph.heart,
                   key: ValueKey(saved),
-                  size: bare ? AppMarket.heartBare : AppMarket.heartIcon,
+                  size: bare ? size : AppMarket.heartIcon,
                   color: saved ? context.market.saved : context.market.mark,
                   tint: saved ? 1 : null,
                 ),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../common/widgets/common.dart';
 import '../../../theme/theme.dart';
+import '../../../ui/components/app_glyph.dart';
+import '../../../ui/components/app_pressable.dart';
+import '../../repair_landing/widgets/repair_card.dart';
+import '../../repair_landing/widgets/repair_phone_photo.dart';
 
-/// Dark green header card showing the selected device and a Change trigger.
+/// The phone that is repaired, with "Change".
 class RepairDeviceBanner extends StatelessWidget {
   final Map<String, dynamic> model;
   final VoidCallback onChange;
@@ -15,133 +18,122 @@ class RepairDeviceBanner extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: context.colors.mainBlock,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 48,
-          child: ImagePanel(image: model['image']?.toString(), height: 56),
+  Widget build(BuildContext context) => AppPressable(
+    onTap: onChange,
+    semanticLabel: 'Change your device: ${model['display_name']}',
+    child: RepairCard(
+      radius: AppRepair.flowCardR,
+      padding: AppRepair.devicePad,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: AppRepair.device - AppRepair.devicePad.vertical,
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Your device',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: context.colors.textOnInverseMuted,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${model['display_name']}',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: context.colors.textOnInverse,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Material(
-          color: context.colors.accent,
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onChange,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: Text(
-                'Change',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: context.colors.inkOn(context.colors.accent),
-                ),
+        child: Row(
+          children: [
+            SizedBox.fromSize(
+              size: AppRepair.devicePhoto,
+              child: RepairPhonePhoto(model['image']?.toString()),
+            ),
+            const SizedBox(width: AppRepair.deviceGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Your device', style: AppRepair.small(context.text)),
+                  Text(
+                    '${model['display_name']}',
+                    style: AppRepair.deviceName(context.text),
+                  ),
+                ],
               ),
             ),
-          ),
+            const SizedBox(width: AppSpacing.s8),
+            Text(
+              'Change',
+              style: AppRepair.changeWords(
+                context.text,
+                AppRepair.change(context.colors),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }
 
-/// Warning banner naming any selected issues that have no fixed price for this model.
-class UnpricedIssuesNotice extends StatelessWidget {
-  final List<String> unpriced;
-
-  const UnpricedIssuesNotice({super.key, required this.unpriced});
+/// What is promised with every repair, in full.
+class RepairPromises extends StatelessWidget {
+  const RepairPromises({super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
+  Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: context.colors.warningWash,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: context.colors.warning.withValues(alpha: 0.22)),
+      gradient: AppRepair.promises(context.colors),
+      borderRadius: AppRepair.flowCardR,
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(
-            Icons.info_outline,
-            size: 18,
-            color: context.colors.warning,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                unpriced.length == 1
-                    ? 'We cannot price ${unpriced.first} for this phone yet'
-                    : 'We cannot price these for this phone yet',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.35,
-                ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppRepair.promisePad),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _promise(
+                context,
+                AppGlyph.shield,
+                'Up to 6 Months Warranty',
+                'On every repair, every part tier',
               ),
-              if (unpriced.length > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    unpriced.join(', '),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.35,
-                      color: context.colors.textSecondary,
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  'Book the rest below, or call your nearest iCON store about it.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: context.colors.textSecondary,
-                  ),
-                ),
+            ),
+            SizedBox(
+              width: AppSize.hairline,
+              child: ColoredBox(color: AppRepair.promiseLine(context.colors)),
+            ),
+            Expanded(
+              child: _promise(
+                context,
+                AppGlyph.award,
+                '100% Certified Parts',
+                'Pay only after the repair',
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
+    ),
+  );
+
+  Widget _promise(
+    BuildContext context,
+    AppGlyph glyph,
+    String title,
+    String words,
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppRepair.promisePad),
+    child: MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: AppRepair.promiseTile,
+            height: AppRepair.promiseTile,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.colors.surface,
+              borderRadius: AppRepair.promiseTileR,
+            ),
+            child: AppIcon(
+              glyph,
+              size: AppRepair.promiseIcon,
+              color: AppRepair.stepNumber(context.colors),
+            ),
+          ),
+          const SizedBox(height: AppRepair.promiseTitleTop),
+          Text(title, style: AppRepair.promiseTitle(context.text)),
+          Text(words, style: AppRepair.promiseText(context.text)),
+        ],
+      ),
     ),
   );
 }

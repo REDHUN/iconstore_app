@@ -125,9 +125,6 @@ class IconSize {
   /// Compact button, chip, icon button inside a header.
   static const controlSm = 40.0;
 
-  /// Header icon buttons.
-  static const iconButton = 40.0;
-
   /// The smallest a tappable area may be, whatever it looks like.
   ///
   /// 48dp is Android's floor (Material) and clears iOS's 44pt, so one number

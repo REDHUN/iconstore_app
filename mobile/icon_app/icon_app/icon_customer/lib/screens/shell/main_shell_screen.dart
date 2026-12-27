@@ -15,7 +15,6 @@ import '../sell_start/sell_start_screen.dart';
 import '../shop/shop_screen.dart';
 import 'main_shell_view_model.dart';
 import 'widgets/fade_indexed_stack.dart';
-import 'widgets/service_bar.dart';
 
 /// Top-level customer shell, in whichever navigation layout is set.
 ///
@@ -112,27 +111,12 @@ class _MainShellView extends StatelessWidget {
 ///
 /// Where the switcher sits is the classic layout's arrangement, kept so the two
 /// layouts look the same: Store carries it inside its collapsing header, so it
-/// scrolls away and leaves the search bar pinned, and so does Market. Repair gets
-/// the fixed [ServiceBar] above it.
+/// scrolls away and leaves the search bar pinned, and so do Market and Repair.
 class _OneBar extends StatelessWidget {
   final MainShellViewModel state;
   final MainShellViewModel vm;
 
   const _OneBar({required this.state, required this.vm});
-
-  /// A service with the fixed switcher above it.
-  Widget _withServiceBar(BuildContext context, Widget child) => Column(
-    children: [
-      ServiceBar(index: state.section, onSelect: vm.setSection),
-      Expanded(
-        child: MediaQuery.removePadding(
-          context: context,
-          removeTop: true,
-          child: child,
-        ),
-      ),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -149,7 +133,10 @@ class _OneBar extends StatelessWidget {
           activeSection: state.section,
           onSelectSection: vm.setSection,
         ),
-        _withServiceBar(context, const RepairStartScreen()),
+        RepairStartScreen(
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
         const SellStartScreen(),
         const AccountScreen(),
       ],
@@ -198,31 +185,23 @@ class _Classic extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Store and Marketplace have the tabs in a header of their own.
-    final bar = state.section == 2;
-    final browse = Column(
+    // Each of the three has the tabs in a header of its own.
+    final browse = FadeIndexedStack(
+      index: state.section,
       children: [
-        if (bar) ServiceBar(index: state.section, onSelect: vm.setSection),
-        Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: bar,
-            child: FadeIndexedStack(
-              index: state.section,
-              children: [
-                ShopScreen(
-                  activeSection: state.section,
-                  onSelectSection: vm.setSection,
-                ),
-                MarketScreen(
-                  classicBar: true,
-                  activeSection: state.section,
-                  onSelectSection: vm.setSection,
-                ),
-                const RepairStartScreen(showAccountAction: true),
-              ],
-            ),
-          ),
+        ShopScreen(
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
+        MarketScreen(
+          classicBar: true,
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
+        ),
+        RepairStartScreen(
+          showAccountAction: true,
+          activeSection: state.section,
+          onSelectSection: vm.setSection,
         ),
       ],
     );

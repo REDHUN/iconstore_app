@@ -7,6 +7,19 @@ import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../../sell_start/sell_start_screen.dart';
 
+/// Asks which phone comes in exchange, and puts it with the cart.
+Future<void> pickExchange(BuildContext context) async {
+  final selection = await Navigator.push<ExchangeSelection>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const SellStartScreen(exchangeMode: true),
+    ),
+  );
+  if (selection != null && context.mounted) {
+    context.read<CartState>().setExchange(selection);
+  }
+}
+
 /// ─────────────────────────────────────────────────────────────────────────────
 /// The trade-in offer, as a peach card on the product page.
 ///
@@ -19,21 +32,17 @@ import '../../sell_start/sell_start_screen.dart';
 /// this replaces how it looks, not what it does.
 /// ─────────────────────────────────────────────────────────────────────────────
 class ProductExchangeCard extends StatelessWidget {
-  const ProductExchangeCard({super.key});
+  /// How high it is at the least, and its corners: the cart has cards of its own.
+  final double height;
+  final BorderRadius radius;
+
+  const ProductExchangeCard({
+    super.key,
+    this.height = AppProduct.exchange,
+    this.radius = AppRadius.panelR,
+  });
 
   static const _phone = 'assets/illustrations/props/exchange_phone.webp';
-
-  Future<void> _pickExchange(BuildContext context) async {
-    final selection = await Navigator.push<ExchangeSelection>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const SellStartScreen(exchangeMode: true),
-      ),
-    );
-    if (selection != null && context.mounted) {
-      context.read<CartState>().setExchange(selection);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,17 +53,21 @@ class ProductExchangeCard extends StatelessWidget {
         const line = 'Get instant credit towards this order';
         if (exchange == null) {
           return AppPressableCard(
-            onTap: () => _pickExchange(context),
+            onTap: () => pickExchange(context),
             semanticLabel: '$title. $line',
-            child: const _Card(
+            child: _Card(
+              height: height,
+              radius: radius,
               title: title,
               line: line,
-              foot: _Arrow(),
+              foot: const _Arrow(),
               footGap: AppSpacing.s12,
             ),
           );
         }
         return _Card(
+          height: height,
+          radius: radius,
           title: 'Exchange: ${exchange.deviceName}',
           line: 'Up to ${inr(exchange.quotedPrice)} credit applied',
           foot: Wrap(
@@ -62,7 +75,7 @@ class ProductExchangeCard extends StatelessWidget {
             children: [
               TextAction(
                 label: 'Change',
-                onPressed: () => _pickExchange(context),
+                onPressed: () => pickExchange(context),
               ),
               TextAction(
                 label: 'Remove',
@@ -77,12 +90,16 @@ class ProductExchangeCard extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
+  final double height;
+  final BorderRadius radius;
   final String title;
   final String line;
   final Widget foot;
   final double footGap;
 
   const _Card({
+    required this.height,
+    required this.radius,
     required this.title,
     required this.line,
     required this.foot,
@@ -92,7 +109,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: AppRadius.panelR,
+      borderRadius: radius,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: AppProduct.exchangeGround(context.colors),
@@ -116,8 +133,8 @@ class _Card extends StatelessWidget {
                   ),
                 ),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppProduct.exchange,
+                  constraints: BoxConstraints(
+                    minHeight: height,
                     minWidth: double.infinity,
                   ),
                   child: Padding(

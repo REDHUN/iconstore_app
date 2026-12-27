@@ -10,9 +10,11 @@ import 'onboarding_scenes.dart';
 /// that cannot be read is left out.
 class OnboardingPicture extends StatelessWidget {
   final WelcomePart part;
-  final WelcomeLayout at;
 
-  const OnboardingPicture({super.key, required this.part, required this.at});
+  /// How wide it is shown.
+  final double width;
+
+  const OnboardingPicture({super.key, required this.part, required this.width});
 
   static String asset(WelcomePart part) =>
       'assets/illustrations/welcome/${part.name}.webp';
@@ -22,12 +24,11 @@ class OnboardingPicture extends StatelessWidget {
   static ImageProvider _file(
     BuildContext context,
     WelcomePart part,
-    WelcomeLayout at,
+    double width,
   ) {
-    final width =
-        at.place(part.place).width * MediaQuery.devicePixelRatioOf(context);
+    final pixels = width * MediaQuery.devicePixelRatioOf(context);
     return ResizeImage.resizeIfNeeded(
-      width < 1 ? 1 : width.round(),
+      pixels < 1 ? 1 : pixels.round(),
       null,
       AssetImage(asset(part)),
     );
@@ -43,7 +44,11 @@ class OnboardingPicture extends StatelessWidget {
         ...onboardingScenes[page].parts,
       ])
         // A picture that cannot be read is also left out here.
-        precacheImage(_file(context, part, at), context, onError: (_, _) {}),
+        precacheImage(
+          _file(context, part, at.place(part.place).width),
+          context,
+          onError: (_, _) {},
+        ),
     ]);
   }
 
@@ -51,7 +56,7 @@ class OnboardingPicture extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: RepaintBoundary(
       child: Image(
-        image: _file(context, part, at),
+        image: _file(context, part, width),
         fit: BoxFit.fill,
         gaplessPlayback: true,
         filterQuality: FilterQuality.medium,

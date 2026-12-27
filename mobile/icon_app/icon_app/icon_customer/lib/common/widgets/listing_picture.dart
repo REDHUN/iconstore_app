@@ -26,7 +26,15 @@ class ListingPicture extends StatefulWidget {
   /// A phone shown whole stands in the middle and not at the foot.
   final bool centred;
 
-  const ListingPicture(this.url, {super.key, this.centred = false});
+  /// The ground behind it, where it is not the one of the Marketplace.
+  final Gradient? ground;
+
+  const ListingPicture(
+    this.url, {
+    super.key,
+    this.centred = false,
+    this.ground,
+  });
 
   /// Where a picture comes from. A test, which has no internet, sets another.
   static ImageProvider Function(String url) picture = kept;
@@ -45,6 +53,9 @@ class ListingPicture extends StatefulWidget {
     if (shape != null) _shapes[url] = shape;
     return shape;
   }
+
+  /// The answer of [shapeOf], when it has been given before.
+  static PictureShape? knownShape(String url) => _shapes[url];
 
   @visibleForTesting
   static void reset() {
@@ -147,7 +158,9 @@ class _ListingPictureState extends State<ListingPicture> {
   Widget build(BuildContext context) {
     final shape = _shape;
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: context.market.photoGround),
+      decoration: BoxDecoration(
+        gradient: widget.ground ?? context.market.photoGround,
+      ),
       child: _url.isEmpty
           ? const _NoPhoto()
           : shape == null
@@ -226,6 +239,23 @@ Future<ui.Image?> readPicture(ImageProvider picture, {required int width}) {
   return done.future;
 }
 
+/// Where there is something on a picture of [w] by [h] points, as parts of its
+/// width and height. Null when every point of it is [empty].
+Rect? drawnPart(int w, int h, bool Function(int x, int y) empty) {
+  var (left, top, right, bottom) = (w, h, -1, -1);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      if (empty(x, y)) continue;
+      left = math.min(left, x);
+      right = math.max(right, x);
+      top = math.min(top, y);
+      bottom = math.max(bottom, y);
+    }
+  }
+  if (right < 0) return null;
+  return Rect.fromLTRB(left / w, top / h, (right + 1) / w, (bottom + 1) / h);
+}
+
 /// Looks at [picture], read very small: the answer is needed for every ad that is
 /// scrolled past.
 Future<PictureShape?> _readShape(ImageProvider picture) async {
@@ -243,28 +273,10 @@ Future<PictureShape?> _readShape(ImageProvider picture) async {
         clear(w - 1, h - 1))) {
       return PictureShape(clear: false, aspect: aspect);
     }
-    var (left, top, right, bottom) = (w, h, -1, -1);
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++) {
-        if (clear(x, y)) continue;
-        left = math.min(left, x);
-        right = math.max(right, x);
-        top = math.min(top, y);
-        bottom = math.max(bottom, y);
-      }
-    }
+    final phone = drawnPart(w, h, clear);
     // Nothing on it at all.
-    if (right < 0) return PictureShape(clear: false, aspect: aspect);
-    return PictureShape(
-      clear: true,
-      aspect: aspect,
-      phone: Rect.fromLTRB(
-        left / w,
-        top / h,
-        (right + 1) / w,
-        (bottom + 1) / h,
-      ),
-    );
+    if (phone == null) return PictureShape(clear: false, aspect: aspect);
+    return PictureShape(clear: true, aspect: aspect, phone: phone);
   } catch (_) {
     return null;
   } finally {

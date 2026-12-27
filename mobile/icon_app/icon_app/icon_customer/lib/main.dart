@@ -12,6 +12,7 @@ import 'screens/chat_thread/chat_thread_screen.dart';
 import 'screens/jobs/jobs_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/order_detail/order_detail_screen.dart';
 import 'screens/product_details/product_details_screen.dart';
 import 'screens/repair_detail/repair_detail_screen.dart';
 import 'screens/sell_request_detail/sell_request_detail_screen.dart';
@@ -117,6 +118,7 @@ class _IconAppState extends State<IconApp> {
     final resModel = data['res_model']?.toString();
     final resId = int.tryParse('${data['res_id'] ?? ''}');
     final Widget page = switch (resModel) {
+      'sale.order' when resId != null => OrderDetail(id: resId),
       'icon.buyback.order' when resId != null => SellRequestDetail(id: resId),
       'icon.repair.booking' when resId != null => RepairDetail(id: resId),
       'icon.marketplace.thread' when resId != null => ChatThreadScreen(

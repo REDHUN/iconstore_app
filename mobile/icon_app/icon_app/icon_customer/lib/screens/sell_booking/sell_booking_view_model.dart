@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/booking_slots.dart';
 import '../../core/di/service_locator.dart';
-import '../../core/format.dart';
 import '../../repositories/sell_repository.dart';
 import '../../state/auth_state.dart';
 
 /// Holds sell-pickup address, slot, store, payout mode, and submission logic.
 class SellBookingViewModel extends ChangeNotifier {
   final SellRepository _repository;
+  final DateTime Function() _clock;
   final Map<String, dynamic> variant;
   final List<int> optionIds;
 
@@ -18,7 +19,7 @@ class SellBookingViewModel extends ChangeNotifier {
   final TextEditingController upiController = TextEditingController();
 
   String _mode = 'pickup';
-  String? _date = isoDate(DateTime.now().add(const Duration(days: 1)));
+  late String? _date = tomorrow(now);
   String? _slot = '09_12';
   String _payout = 'upi';
   int? _storeId;
@@ -30,6 +31,7 @@ class SellBookingViewModel extends ChangeNotifier {
     required this.variant,
     required this.optionIds,
     SellRepository? repository,
+    this._clock = DateTime.now,
   }) : _repository = repository ?? resolve<SellRepository>() {
     final u = authState.user ?? {};
     String str(String key) => (u[key] is String) ? u[key] as String : '';
@@ -46,6 +48,9 @@ class SellBookingViewModel extends ChangeNotifier {
   int? get storeId => _storeId;
   bool get busy => _busy;
 
+  /// The time it is, for what can still be chosen.
+  DateTime get now => _clock();
+
   void setMode(String value) {
     if (_mode == value) return;
     _mode = value;
@@ -54,6 +59,7 @@ class SellBookingViewModel extends ChangeNotifier {
 
   void setDate(String? value) {
     _date = value;
+    _slot = slotOn(value, _slot, now);
     notifyListeners();
   }
 
@@ -82,6 +88,14 @@ class SellBookingViewModel extends ChangeNotifier {
     }
     if (_mode == 'store' && _storeId == null) {
       return (request: null, validationError: 'Choose a store', error: null);
+    }
+    // Looked at again now: the page may have been open since before it began.
+    if (_mode == 'pickup') {
+      if (slotProblem(_date, _slot, now) case final problem?) {
+        _slot = null;
+        notifyListeners();
+        return (request: null, validationError: problem, error: null);
+      }
     }
 
     _busy = true;

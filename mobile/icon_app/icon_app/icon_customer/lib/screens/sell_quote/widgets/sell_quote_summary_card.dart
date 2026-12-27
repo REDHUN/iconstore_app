@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/widgets/common.dart' show AppHaptics;
 import '../../../core/format.dart';
 import '../../../theme/theme.dart';
-import '../../../ui/components/components.dart';
+import '../../../ui/components/app_glyph.dart';
+import '../../../ui/components/app_pressable.dart';
+import '../../../ui/components/fit_labels.dart';
+import '../../repair_landing/widgets/repair_card.dart';
+import '../../repair_landing/widgets/repair_phone_photo.dart';
 import '../quote_breakdown.dart';
 
+/// Whether the words are so large that what stands side by side goes under each
+/// other.
+bool _roomy(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) > AppSell.roomyScale;
+
 /// ─────────────────────────────────────────────────────────────────────────────
-/// The offer, on black, with the phone it is for.
+/// The offer, with the phone it is for.
 ///
-/// The one figure the whole flow exists to produce, given the page's only
-/// dark surface so that nothing else competes with it.
+/// The one figure the whole flow exists to produce, on the page's only ground of
+/// its own so that nothing else competes with it.
 /// ─────────────────────────────────────────────────────────────────────────────
 class SellQuoteSummaryCard extends StatelessWidget {
   final Map<String, dynamic> model;
@@ -25,58 +35,66 @@ class SellQuoteSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final text = context.text;
+    final quiet = AppSell.priceQuiet(context.colors);
+    final roomy = _roomy(context);
+    final high = roomy ? AppSell.pricePhotoSmall : AppSell.pricePhoto;
+    final photo = SizedBox(
+      width: high * AppSell.photoPart,
+      height: high,
+      child: RepairPhonePhoto(
+        model['image']?.toString(),
+        plate: AppSell.deviceTileR,
+      ),
+    );
+    final lead = Text(
+      'Your selling price',
+      style: AppSell.priceWords(text, quiet),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!roomy) lead,
+        // Whole on its one line, also in large text.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(inr(price), maxLines: 1, style: AppSell.price(text)),
+        ),
+        const SizedBox(height: AppSell.priceNameTop),
+        Text('${model['display_name']}', style: AppSell.priceName(text)),
+        Text('${variant['name']}', style: AppSell.priceWords(text, quiet)),
+      ],
+    );
 
-    return AppCard(
-      color: colors.surfaceInverse,
-      bordered: false,
-      radius: AppRadius.hero,
-      padding: const EdgeInsets.all(AppSpacing.s20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+    return Container(
+      padding: const EdgeInsets.all(AppSell.pricePad),
+      decoration: BoxDecoration(
+        gradient: AppSell.priceGround(context.colors),
+        borderRadius: AppSell.priceR,
+      ),
+      child: roomy
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '${model['display_name']}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall.copyWith(color: colors.textOnInverse),
+                Row(
+                  children: [
+                    Expanded(child: lead),
+                    const SizedBox(width: AppSell.priceGap),
+                    photo,
+                  ],
                 ),
-                Text(
-                  '${variant['name']}',
-                  style: text.bodySmall.copyWith(
-                    color: colors.textOnInverseMuted,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s16),
-                const Eyebrow('Your selling price', onInverse: true),
-                const SizedBox(height: AppSpacing.s4),
-                Text(
-                  inr(price),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.priceLarge.copyWith(color: colors.textOnInverse),
-                ),
+                words,
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: AppSell.priceGap),
+                photo,
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          SizedBox(
-            width: AppSize.swatch * 2,
-            child: AppImagePanel(
-              url: model['image']?.toString(),
-              bordered: false,
-              radius: AppRadius.small,
-              emptyLabel: '',
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -103,25 +121,28 @@ class ExchangeEffectRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final text = context.text;
     final after = productPrice - credit;
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      radius: AppRadius.panel,
+    return RepairCard(
+      radius: AppSell.cardR,
+      padding: AppSell.effectPad,
       child: Row(
         children: [
-          SizedBox(
-            width: AppSize.swatch,
-            child: AppImagePanel(
-              url: productImage,
-              bordered: false,
-              radius: AppRadius.small,
-              emptyLabel: '',
+          Container(
+            width: AppSell.effectTile.width,
+            height: AppSell.effectTile.height,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: AppSell.photoGround(context.colors),
+              borderRadius: AppSell.deviceTileR,
+            ),
+            child: SizedBox(
+              height: AppSell.effectPhoto,
+              child: RepairPhonePhoto(productImage),
             ),
           ),
-          const SizedBox(width: AppSpacing.s12),
+          const SizedBox(width: AppSell.effectGap),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,40 +150,90 @@ class ExchangeEffectRow extends StatelessWidget {
               children: [
                 Text(
                   '$productName after exchange',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall,
+                  style: AppSell.effectName(text),
                 ),
+                const SizedBox(height: AppSell.effectLineTop),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: AppSpacing.s8,
+                  runSpacing: AppSpacing.s4,
                   children: [
-                    Text(inr(productPrice), style: text.priceWas),
-                    Text(inr(after < 0 ? 0 : after), style: text.price),
+                    Text(inr(productPrice), style: AppSell.effectWas(text)),
+                    Text(
+                      inr(after < 0 ? 0 : after),
+                      style: AppSell.effectNow(text),
+                    ),
+                    Container(
+                      padding: AppSell.effectPill,
+                      decoration: BoxDecoration(
+                        color: context.market.fill,
+                        borderRadius: AppRadius.chipR,
+                      ),
+                      child: Text(
+                        '\u2212${inr(credit)}',
+                        style: AppSell.effectWords(text, context.market.onFill),
+                      ),
+                    ),
                   ],
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s8),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s12,
-              vertical: AppSpacing.s8,
-            ),
-            decoration: BoxDecoration(
-              color: colors.surfaceInverse,
-              borderRadius: AppRadius.chipR,
-            ),
-            child: Text(
-              '\u2212${inr(credit)}',
-              style: text.badge.copyWith(color: colors.textOnInverse),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// "How we got here", and the way to put it away.
+class SellQuoteHeading extends StatelessWidget {
+  final bool open;
+  final VoidCallback onToggle;
+
+  const SellQuoteHeading({
+    super.key,
+    required this.open,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text('How we got here', style: AppSell.section(context.text)),
+        ),
+      ),
+      const SizedBox(width: AppSell.gap),
+      Semantics(
+        expanded: open,
+        child: AppPressable(
+          onTap: () {
+            AppHaptics.tap();
+            onToggle();
+          },
+          semanticLabel: open ? 'Hide' : 'Show',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(open ? 'Hide' : 'Show', style: AppSell.toggle(context.text)),
+              const SizedBox(width: AppSell.toggleGap),
+              AnimatedRotation(
+                turns: open ? 0.5 : 0,
+                duration: AppMotion.of(context, AppMotion.standard),
+                child: AppIcon(
+                  AppGlyph.chevronDown,
+                  size: AppSell.toggleIcon,
+                  color: AppMarket.ink(context.text),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -174,7 +245,7 @@ class ExchangeEffectRow extends StatelessWidget {
 ///
 /// The arithmetic is [QuoteBreakdown]'s, not this widget's. All it does is
 /// draw what it is handed, which is why the column always reaches the figure
-/// in the black card.
+/// in the card over it.
 /// ─────────────────────────────────────────────────────────────────────────────
 class SellQuoteDeductionsCard extends StatelessWidget {
   final QuoteBreakdown breakdown;
@@ -185,82 +256,160 @@ class SellQuoteDeductionsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = context.text;
+    final rule = Divider(height: AppSize.hairline, color: context.market.rule);
 
-    Widget line(String reason, String amount, Color ink, Widget? dot) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (dot != null) ...[dot, const SizedBox(width: AppSpacing.s8)],
-              Expanded(child: Text(reason, style: text.body)),
-              const SizedBox(width: AppSpacing.s12),
-              Text(amount, style: text.bodyStrong.copyWith(color: ink)),
-            ],
-          ),
-        );
-
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-      radius: AppRadius.panel,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          line(
-            breakdown.baseLabel,
-            inr(breakdown.base),
-            colors.textPrimary,
-            null,
-          ),
-          for (final l in breakdown.lines) ...[
-            Divider(height: AppSize.hairline, color: colors.borderHairline),
-            line(
-              l.reason,
-              // The sign is spelled out, so a bonus and a deduction are told
-              // apart by a character and not only by a colour.
-              '${l.isBonus ? '+' : '\u2212'}${inr(l.amount.abs())}',
-              l.isBonus ? colors.success : colors.danger,
-              _Dot(colour: l.isBonus ? colors.success : colors.danger),
+    return RepairCard(
+      radius: AppSell.cardR,
+      child: ClipRRect(
+        borderRadius: AppSell.cardR,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSell.workSide),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Line(
+                    breakdown.baseLabel,
+                    inr(breakdown.base),
+                    AppMarket.ink(text),
+                  ),
+                  for (final l in breakdown.lines) ...[
+                    rule,
+                    _Line(
+                      l.reason,
+                      // The sign is spelled out, so a bonus and a deduction are
+                      // told apart by a character and not only by a colour.
+                      '${l.isBonus ? '+' : '\u2212'}${inr(l.amount.abs())}',
+                      l.isBonus ? colors.success : colors.danger,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Container(
+              constraints: const BoxConstraints(minHeight: AppSell.workTotal),
+              color: AppSell.pale(colors),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSell.workSide,
+                vertical: AppSpacing.s12,
+              ),
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: double.infinity,
+                child: MergeSemantics(
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('You get', style: AppSell.workName(text)),
+                      Text(inr(breakdown.total), style: AppSell.total(text)),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ],
-          Divider(height: AppSize.hairline, color: colors.borderHairline),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
-            child: Row(
-              children: [
-                Expanded(child: Text('You get', style: text.label)),
-                Text(inr(breakdown.total), style: text.price),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _Dot extends StatelessWidget {
-  final Color colour;
+/// A reason, and what it does to the price.
+class _Line extends StatelessWidget {
+  final String reason;
+  final String amount;
+  final Color ink;
 
-  const _Dot({required this.colour});
+  const _Line(this.reason, this.amount, this.ink);
 
   @override
   Widget build(BuildContext context) {
-    final line = context.text.body;
-    return Padding(
-      // Sits on the first line's optical centre rather than its top, so a
-      // reason that wraps to two lines keeps its mark beside the first.
-      padding: EdgeInsets.only(
-        top:
-            (MediaQuery.textScalerOf(context).scale(line.fontSize!) *
-                    (line.height ?? 1.2) -
-                AppSpacing.s8) /
-            2,
-      ),
+    final why = Text(reason, style: AppSell.work(context.text));
+    final much = Text(
+      amount,
+      maxLines: 1,
+      style: AppSell.workAmount(context.text, ink),
+    );
+    return MergeSemantics(
       child: Container(
-        width: AppSpacing.s8,
-        height: AppSpacing.s8,
-        decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+        constraints: const BoxConstraints(minHeight: AppSell.workLine),
+        padding: const EdgeInsets.symmetric(vertical: AppSell.workPad),
+        child: _roomy(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [why, much],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: why),
+                  const SizedBox(width: AppSell.workGap),
+                  much,
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// What still has to happen before the money comes.
+class SellQuoteNotes extends StatelessWidget {
+  const SellQuoteNotes({super.key});
+
+  static const _notes = [
+    (
+      AppGlyph.shield,
+      'The final price is confirmed after a quick check at pickup.',
+    ),
+    (AppGlyph.user, 'Remove your iCloud or Google account before pickup.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppSell.note(context.text);
+    final line = AppMarket.line(style, MediaQuery.textScalerOf(context));
+    return RepairCard(
+      radius: AppSell.cardR,
+      padding: AppSell.notesPad,
+      child: Column(
+        spacing: AppSell.notesGap,
+        children: [
+          for (final (glyph, words) in _notes)
+            MergeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    // In the middle of the first line.
+                    height: line > AppSell.notesIcon ? line : AppSell.notesIcon,
+                    child: AppIcon(
+                      glyph,
+                      size: AppSell.notesIcon,
+                      color: context.market.mark,
+                    ),
+                  ),
+                  const SizedBox(width: AppSell.notesIconGap),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) => SizedBox(
+                        // Lines of about the same length.
+                        width: evenWidth(
+                          context,
+                          words,
+                          style,
+                          width: box.maxWidth,
+                        ).ceilToDouble().clamp(0, box.maxWidth),
+                        child: Text(words, style: style),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

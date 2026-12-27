@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/theme.dart';
-import 'navy_header.dart';
+import 'sheet_top.dart';
 
 /// Draws the bar over a [SheetScaffold]. [solid] turns true once the page
 /// has scrolled far enough for the white sheet to reach the bar.
@@ -10,9 +10,7 @@ typedef SheetBarBuilder = Widget Function(BuildContext context, bool solid);
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// A sky blue stage at the top of the page with a rounded white sheet drawn up
-/// over the foot of it: the product page. The steps of the exchange flow have
-/// the same sheet on navy and keep their header in place, so they use
-/// [NavyHeader].
+/// over the foot of it: the product page.
 ///
 /// The stage scrolls away with the page and the sheet follows it up. [topBar],
 /// when there is one, stays: clear while it is over the stage, solid white once
@@ -36,6 +34,19 @@ class SheetScaffold extends StatefulWidget {
   final ScrollController? controller;
   final RefreshCallback? onRefresh;
 
+  /// The stage, when it is not the product page's sky.
+  final LinearGradient? stageGround;
+
+  /// Laid over the stage behind [topBar] and the clock, for a stage that may be
+  /// dark: a photograph. It goes when the bar turns solid.
+  final LinearGradient? barVeil;
+
+  /// The solid bar has a soft shadow instead of a line.
+  final bool raisedBar;
+
+  /// How much of the stage the sheet covers.
+  final double overlap;
+
   const SheetScaffold({
     super.key,
     required this.header,
@@ -45,6 +56,10 @@ class SheetScaffold extends StatefulWidget {
     this.bottomBar,
     this.controller,
     this.onRefresh,
+    this.stageGround,
+    this.barVeil,
+    this.raisedBar = false,
+    this.overlap = AppMasthead.sheetOverlap,
   });
 
   /// The height [topBar] is given, below the status bar.
@@ -72,7 +87,7 @@ class _SheetScaffoldState extends State<SheetScaffold> {
     if (stage == null) return false;
     final bar =
         MediaQuery.paddingOf(context).top + SheetScaffold.barHeightOf(context);
-    _solid.value = n.metrics.pixels >= stage - AppMasthead.sheetOverlap - bar;
+    _solid.value = n.metrics.pixels >= stage - widget.overlap - bar;
     return false;
   }
 
@@ -118,7 +133,13 @@ class _SheetScaffoldState extends State<SheetScaffold> {
             Positioned.fill(
               child: Column(
                 children: [
-                  Expanded(child: ColoredBox(color: AppProduct.skyTop(colors))),
+                  Expanded(
+                    child: ColoredBox(
+                      color:
+                          widget.stageGround?.colors.first ??
+                          AppProduct.skyTop(colors),
+                    ),
+                  ),
                   Expanded(child: ColoredBox(color: colors.pageGround)),
                 ],
               ),
@@ -127,6 +148,7 @@ class _SheetScaffoldState extends State<SheetScaffold> {
               onNotification: _onScroll,
               child: page,
             ),
+            if (widget.barVeil case final veil?) _veil(context, veil),
             if (widget.topBar != null) _bar(context),
           ],
         ),
@@ -141,29 +163,48 @@ class _SheetScaffoldState extends State<SheetScaffold> {
 
     return DecoratedBox(
       key: _headerKey,
-      decoration: BoxDecoration(gradient: AppProduct.sky(context.colors)),
+      decoration: BoxDecoration(
+        gradient: widget.stageGround ?? AppProduct.sky(context.colors),
+      ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           if (widget.backdrop case final light?) Positioned.fill(child: light),
           Padding(
-            padding: EdgeInsets.only(
-              top: top,
-              bottom: AppMasthead.sheetOverlap,
-            ),
+            padding: EdgeInsets.only(top: top, bottom: widget.overlap),
             child: SizedBox(
               width: double.infinity,
               child: LightBlockColors(child: widget.header),
             ),
           ),
-          const SheetTop(),
+          SheetTop(overlap: widget.overlap),
         ],
       ),
     );
   }
 
+  Widget _veil(BuildContext context, LinearGradient veil) => Positioned(
+    top: 0,
+    left: 0,
+    right: 0,
+    height:
+        MediaQuery.paddingOf(context).top + SheetScaffold.barHeightOf(context),
+    child: IgnorePointer(
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _solid,
+        builder: (context, solid, child) => AnimatedOpacity(
+          opacity: solid ? 0 : 1,
+          duration: AppMotion.of(context, AppListing.bar),
+          child: child,
+        ),
+        child: DecoratedBox(decoration: BoxDecoration(gradient: veil)),
+      ),
+    ),
+  );
+
   Widget _bar(BuildContext context) {
     final colors = context.colors;
+    final raised = widget.raisedBar;
     return Positioned(
       top: 0,
       left: 0,
@@ -171,19 +212,25 @@ class _SheetScaffoldState extends State<SheetScaffold> {
       child: ValueListenableBuilder<bool>(
         valueListenable: _solid,
         builder: (context, solid, _) => AnimatedContainer(
-          duration: AppMotion.of(context, AppMotion.standard),
+          duration: AppMotion.of(
+            context,
+            raised ? AppListing.bar : AppMotion.standard,
+          ),
           curve: AppMotion.curve,
           padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
           decoration: BoxDecoration(
             color: colors.pageGround.withValues(alpha: solid ? 1 : 0),
-            border: Border(
-              bottom: BorderSide(
-                color: colors.border.withValues(
-                  alpha: solid ? colors.border.a : 0,
-                ),
-                width: AppSize.hairline,
-              ),
-            ),
+            boxShadow: raised && solid ? AppListing.barShadow(colors) : null,
+            border: raised
+                ? null
+                : Border(
+                    bottom: BorderSide(
+                      color: colors.border.withValues(
+                        alpha: solid ? colors.border.a : 0,
+                      ),
+                      width: AppSize.hairline,
+                    ),
+                  ),
           ),
           child: SizedBox(
             height: SheetScaffold.barHeightOf(context),

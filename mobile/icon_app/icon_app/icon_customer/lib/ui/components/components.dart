@@ -10,6 +10,7 @@
 /// states; see test/ui/components/.
 library;
 
+export 'amount_bar.dart';
 export 'app_bottom_nav.dart';
 export 'app_buttons.dart';
 export 'app_chips.dart';
@@ -28,8 +29,6 @@ export 'folder_tabs.dart';
 export 'heart_button.dart';
 export 'masthead_search.dart';
 export 'motion_glyph.dart';
-export 'navy_header.dart';
-export 'option_row.dart';
 export 'pill_button.dart';
 export 'pixel_mascot.dart';
 export 'price_block.dart';
@@ -38,9 +37,10 @@ export 'tinted_photo.dart';
 export 'search_field.dart';
 export 'section_header.dart';
 export 'segmented_switcher.dart';
+export 'sheet_head.dart';
 export 'sheet_scaffold.dart';
+export 'sheet_top.dart';
 export 'soft_glow.dart';
-export 'step_progress.dart';
 export 'sticky_action_bar.dart';
 export 'tile_picture.dart';
 export 'trust_columns.dart';

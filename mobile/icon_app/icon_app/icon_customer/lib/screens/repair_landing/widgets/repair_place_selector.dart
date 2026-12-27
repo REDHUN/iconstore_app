@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../theme/theme.dart';
+import 'repair_card.dart';
 
 /// Step 3 place cards (Doorstep vs Store), How it works explainer, and sticky summary CTA bar.
 class RepairPlaceSelector extends StatelessWidget {
@@ -195,163 +196,81 @@ class HowRepairWorksCard extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: context.colors.surface,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: context.colors.borderHairline),
-    ),
+  Widget build(BuildContext context) => RepairCard(
+    padding: AppRepair.howPad,
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'How it works',
-          style: TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-          ),
+        Semantics(
+          header: true,
+          child: Text('How it works', style: AppRepair.howTitle(context.text)),
         ),
-        const SizedBox(height: 14),
-        for (var i = 0; i < _steps.length; i++) ...[
-          if (i > 0) const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 24,
-                height: 24,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: context.colors.accentWash,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '${i + 1}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: context.colors.mainInk,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _steps[i].$1,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: context.colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _steps[i].$2,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.35,
-                        color: context.colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+        const SizedBox(height: AppRepair.howGap),
+        for (final (i, step) in _steps.indexed)
+          _step(context, i, step, last: i == _steps.length - 1),
       ],
     ),
   );
-}
 
-class RepairSummaryBar extends StatelessWidget {
-  final int issueCount;
-  final String? modelDisplayName;
-  final String mode;
-  final bool ready;
-  final String missingLabel;
-  final VoidCallback onPressed;
-
-  const RepairSummaryBar({
-    super.key,
-    required this.issueCount,
-    required this.modelDisplayName,
-    required this.mode,
-    required this.ready,
-    required this.missingLabel,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final chosen = [
-      if (issueCount > 0) issueCount == 1 ? '1 repair' : '$issueCount repairs',
-      ?modelDisplayName,
-    ].join(' · ');
-    final place = mode == 'store' ? 'At an iCON store' : 'At your doorstep';
-
-    return BottomAction(
-      background: context.colors.surface,
-      borderColor: context.colors.borderHairline,
+  Widget _step(
+    BuildContext context,
+    int i,
+    (String, String) step, {
+    required bool last,
+  }) {
+    final colors = context.colors;
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  chosen.isEmpty ? 'No repairs picked yet' : chosen,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: context.colors.textPrimary,
+          Column(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppRepair.stepGround(colors),
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox.square(
+                  dimension: AppRepair.step,
+                  child: Center(
+                    child: MediaQuery.withNoTextScaling(
+                      child: Text(
+                        '${i + 1}',
+                        style: AppRepair.number(
+                          context.text,
+                          AppRepair.stepNumber(colors),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  ready ? '$place · Pay after repair' : missingLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: ready ? FontWeight.w400 : FontWeight.w600,
-                    color: ready
-                        ? context.colors.textSecondary
-                        : context.colors.mainInk,
+              ),
+              if (!last)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppRepair.stepLineGap,
+                    ),
+                    child: ColoredBox(
+                      color: AppRepair.stepLine(colors),
+                      child: const SizedBox(width: AppSize.hairline),
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          FilledButton(
-            onPressed: onPressed,
-            style: FilledButton.styleFrom(
-              backgroundColor: ready
-                  ? context.colors.actionPrimary
-                  : context.colors.accentWash,
-              foregroundColor: ready
-                  ? context.colors.onActionPrimary
-                  : context.colors.mainInk,
-              elevation: 0,
-              minimumSize: const Size(0, 52),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('See prices'),
-                SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 18),
-              ],
+          const SizedBox(width: AppRepair.stepGap),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : AppRepair.stepFoot),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(step.$1, style: AppRepair.stepTitle(context.text)),
+                  const SizedBox(height: AppRepair.stepTextTop),
+                  Text(step.$2, style: AppRepair.stepText(context.text)),
+                ],
+              ),
             ),
           ),
         ],

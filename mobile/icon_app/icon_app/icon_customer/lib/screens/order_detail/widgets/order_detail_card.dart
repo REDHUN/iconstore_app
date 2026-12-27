@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/request_widgets.dart';
 import '../../../core/design.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
 /// Summary card for a store order showing line items, tax breakdown, payment status, and address.
 class OrderDetailCard extends StatelessWidget {
@@ -100,6 +102,12 @@ class OrderDetailCard extends StatelessWidget {
           PriceRow('Subtotal', (order['amount_untaxed'] as num?) ?? 0),
           if (((order['delivery_fee'] as num?) ?? 0) > 0)
             PriceRow('Delivery', order['delivery_fee'] as num),
+          // Without it, the total is less than the phone and nothing says why.
+          if (((order['exchange_credit'] as num?) ?? 0) > 0)
+            PriceRow(
+              'Exchange (${(order['exchange'] as Map?)?['device'] ?? 'Trade-in'})',
+              -(order['exchange_credit'] as num),
+            ),
           PriceRow('Taxes', (order['amount_tax'] as num?) ?? 0),
           PriceRow('Total', (order['amount_total'] as num?) ?? 0, bold: true),
           const SizedBox(height: IconSpace.sm),
@@ -108,7 +116,53 @@ class OrderDetailCard extends StatelessWidget {
             'Deliver to',
             formatRequestAddress(order['delivery_address'] as Map?),
           ),
+          for (final shipment in (order['shipments'] as List?) ?? const []) ...[
+            DetailInfoRow('Courier', (shipment as Map)['courier'] as String?),
+            if (shipment['tracking_number'] case final String number)
+              _TrackingNumber(number),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// The number the courier's own page asks for. A press copies it.
+class _TrackingNumber extends StatelessWidget {
+  final String number;
+
+  const _TrackingNumber(this.number);
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: number));
+    if (context.mounted) {
+      showMessage(context, 'Tracking number copied', success: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      hint: 'Copies the number',
+      child: InkWell(
+        onTap: () => _copy(context),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: Row(
+            children: [
+              Expanded(child: DetailInfoRow('Tracking no.', number)),
+              const SizedBox(width: IconSpace.sm),
+              Icon(
+                Icons.copy_rounded,
+                size: IconSize.icon,
+                color: context.colors.mainInk,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

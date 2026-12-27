@@ -118,7 +118,7 @@ void main() {
     expect(find.text('No phones here yet.'), findsOneWidget);
     expect(find.text('See all phones'), findsNothing);
 
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.bySemanticsLabel('Back'));
     await _settle(tester);
     expect(find.text('Home'), findsOneWidget, reason: 'not the empty list');
   });

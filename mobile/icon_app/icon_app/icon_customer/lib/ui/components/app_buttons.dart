@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
+import 'app_glyph.dart';
 import 'app_pressable.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -18,7 +19,7 @@ class PrimaryButton extends StatelessWidget {
   /// A glyph before the label. Decorative: the label carries the meaning.
   final IconData? icon;
 
-  /// Puts [icon] after the label instead of before it: a forward arrow on a
+  /// Puts [icon] or [glyph] after the label instead of before it: a forward arrow on a
   /// "Continue" is a direction, and a direction belongs at the end of the
   /// sentence it points past.
   final bool iconTrailing;
@@ -41,6 +42,16 @@ class PrimaryButton extends StatelessWidget {
   final Color? color;
   final TextStyle? labelStyle;
 
+  /// The same while it cannot be pressed.
+  final Color? restColor;
+  final Color? restLabelColor;
+
+  /// One of the app's own line icons at the label, instead of [icon].
+  final AppGlyph? glyph;
+
+  /// The least room at either side of the label.
+  final double side;
+
   const PrimaryButton({
     super.key,
     required this.label,
@@ -54,6 +65,10 @@ class PrimaryButton extends StatelessWidget {
     this.radius = AppRadius.buttonR,
     this.color,
     this.labelStyle,
+    this.restColor,
+    this.restLabelColor,
+    this.glyph,
+    this.side = AppSpacing.s20,
   });
 
   @override
@@ -62,7 +77,9 @@ class PrimaryButton extends StatelessWidget {
     final text = context.text;
     final enabled = onPressed != null && !busy;
 
-    final fg = enabled ? colors.onActionPrimary : colors.textDisabled;
+    final fg = enabled
+        ? colors.onActionPrimary
+        : restLabelColor ?? colors.textDisabled;
 
     // Slightly smaller rather than cut: at a large text setting the end of
     // "Continue with 128 GB" is the part that says what is being continued
@@ -86,6 +103,10 @@ class PrimaryButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (glyph != null && !iconTrailing) ...[
+                AppIcon(glyph!, size: AppSize.icon, color: fg),
+                const SizedBox(width: AppSpacing.s8),
+              ],
               if (icon != null && !iconTrailing) ...[
                 Icon(icon, size: AppSize.icon, color: fg),
                 const SizedBox(width: AppSpacing.s8),
@@ -114,6 +135,10 @@ class PrimaryButton extends StatelessWidget {
                 const SizedBox(width: AppSpacing.s8),
                 Icon(icon, size: AppSize.icon, color: fg),
               ],
+              if (glyph != null && iconTrailing) ...[
+                const SizedBox(width: AppSpacing.s8),
+                AppIcon(glyph!, size: AppSize.icon, color: fg),
+              ],
             ],
           );
 
@@ -126,12 +151,12 @@ class PrimaryButton extends StatelessWidget {
         curve: AppMotion.curve,
         height: height,
         width: expand ? double.infinity : null,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+        padding: EdgeInsets.symmetric(horizontal: side),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: enabled
               ? color ?? colors.actionPrimary
-              : colors.surfaceSelected,
+              : restColor ?? colors.surfaceSelected,
           borderRadius: radius,
         ),
         child: body,

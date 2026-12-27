@@ -16,7 +16,9 @@ class RepairIssuesViewModel extends ChangeNotifier {
   List<dynamic> _catalogIssues = const [];
   final Set<int> _selectedPriceIds = {};
   final Set<int> _selectedUnpricedIssueIds = {};
-  final List<String> _unpriced = [];
+
+  /// Those of [preselectedIssueIds] that have no price for this phone.
+  final List<int> _chosenBefore = [];
   bool _preselected = false;
   bool _disposed = false;
 
@@ -33,24 +35,48 @@ class RepairIssuesViewModel extends ChangeNotifier {
   Set<int> get selectedPriceIds => Set.unmodifiable(_selectedPriceIds);
   Set<int> get selectedUnpricedIssueIds =>
       Set.unmodifiable(_selectedUnpricedIssueIds);
-  List<String> get unpriced => List.unmodifiable(_unpriced);
 
   List<dynamic> get repairPrices =>
       (_model?['repair_prices'] as List?) ?? const [];
 
-  /// Catalog issues that do not have a fixed price entry for this model.
-  List<dynamic> get unpricedIssues {
-    final pricedIds = repairPrices
-        .map((p) => (p['issue'] as Map?)?['id'])
-        .whereType<int>()
-        .toSet();
-    return _catalogIssues
-        .where((i) => !pricedIds.contains(i['id'] as int?))
-        .toList();
-  }
+  /// The services without a price for this phone. One that was chosen on the way
+  /// here stands first, also when the list of services did not arrive.
+  List<dynamic> get unpricedIssues => [
+    for (final id in _chosenBefore)
+      _catalogIssues.firstWhere(
+        (issue) => issue['id'] == id,
+        orElse: () => {
+          'id': id,
+          'name': issueNames[id] ?? 'A repair you picked',
+        },
+      ),
+    for (final issue in _catalogIssues)
+      if (!_pricedIds.contains(issue['id']) &&
+          !_chosenBefore.contains(issue['id']))
+        issue,
+  ];
+
+  /// The one to show when the page opens, or null.
+  int? get chosenWithoutPrice => _chosenBefore.firstOrNull;
+
+  Set<Object?> get _pricedIds => {
+    for (final price in repairPrices) (price['issue'] as Map?)?['id'],
+  };
 
   int get selectedCount =>
       _selectedPriceIds.length + _selectedUnpricedIssueIds.length;
+
+  /// "3 repairs", and how many of them the total says nothing about.
+  String get countLabel {
+    final n = selectedCount;
+    final quotes =
+        _selectedUnpricedIssueIds.length +
+        selectedPrices.where((p) => ((p['price'] as num?) ?? 0) <= 0).length;
+    return [
+      n == 1 ? '1 repair' : '$n repairs',
+      if (total > 0 && quotes > 0) '$quotes to quote',
+    ].join(', ');
+  }
 
   num get total => repairPrices
       .where((p) => _selectedPriceIds.contains(p['id']))
@@ -59,7 +85,7 @@ class RepairIssuesViewModel extends ChangeNotifier {
   List<dynamic> get selectedPrices =>
       repairPrices.where((p) => _selectedPriceIds.contains(p['id'])).toList();
 
-  List<dynamic> get selectedUnpriced => _catalogIssues
+  List<dynamic> get selectedUnpriced => unpricedIssues
       .where((i) => _selectedUnpricedIssueIds.contains(i['id']))
       .toList();
 
@@ -91,13 +117,7 @@ class RepairIssuesViewModel extends ChangeNotifier {
             .where((id) => !pricedIssueIds.contains(id))
             .toList();
         _selectedUnpricedIssueIds.addAll(remaining);
-        _unpriced
-          ..clear()
-          ..addAll(
-            remaining
-                .map((id) => issueNames[id] ?? 'A repair you picked')
-                .toSet(),
-          );
+        _chosenBefore.addAll(remaining.toSet());
       }
     } catch (e) {
       if (_disposed) return;

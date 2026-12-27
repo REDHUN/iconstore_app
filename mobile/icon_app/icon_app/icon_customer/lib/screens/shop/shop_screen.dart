@@ -621,7 +621,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                       : () => _openList(
                           context,
                           brandId: state.brandIdFor(state.selectedBrand),
-                          title: '${state.selectedBrand} phones',
+                          title: state.selectedBrand,
                         ),
                 ),
               ),

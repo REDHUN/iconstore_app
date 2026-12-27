@@ -3,10 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/shimmer.dart';
 import '../../../theme/theme.dart';
+import '../../../ui/components/app_feedback.dart';
+import '../../../ui/components/app_glyph.dart';
+import '../../../ui/components/app_pressable.dart';
+import '../../../ui/components/fit_labels.dart';
+import 'repair_card.dart';
 import 'repair_issue_visual.dart';
 import 'repair_step_progress.dart';
 
-/// Horizontal scrollable repair service strip + "View More >" modal picker + note trigger.
+/// The first services, and "View more" for a sheet with all of them.
 class RepairIssueGrid extends StatelessWidget {
   final bool loading;
   final Object? error;
@@ -23,233 +28,236 @@ class RepairIssueGrid extends StatelessWidget {
     required this.onRetry,
   });
 
-  Future<void> _openAllIssuesSheet(BuildContext context) async {
+  Future<void> _openAll(BuildContext context) async {
     AppHaptics.tap();
-    final picked = await showModalBottomSheet<int>(
+    final picked = await showAppSheet<int>(
       context: context,
-      backgroundColor: context.colors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.72,
-        minChildSize: 0.45,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (_, ctrl) => Column(
-          children: [
-            const SizedBox(height: 12),
-            const RepairSheetHandle(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
-              child: Row(
-                children: [
-                  Expanded(
+      expand: true,
+      radius: AppMarket.sheetR,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              0,
+              AppSpacing.s8,
+              AppSpacing.s8,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
                     child: Text(
                       'Services Available',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: context.colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Close'),
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, color: context.colors.borderHairline),
-            Expanded(
-              child: GridView.builder(
-                controller: ctrl,
-                padding: const EdgeInsets.all(16),
-                itemCount: issues.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 0.86,
-                ),
-                itemBuilder: (_, i) {
-                  final item = Map<String, dynamic>.from(issues[i] as Map);
-                  return _issueTile(
-                    context,
-                    item,
-                    () => Navigator.pop(ctx, item['id'] as int),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (picked != null) onTapIssue(picked);
-  }
-
-  Widget _issueTile(
-    BuildContext context,
-    Map<String, dynamic> issue,
-    VoidCallback onTap,
-  ) {
-    final name = '${issue['name']}';
-    return Semantics(
-      button: true,
-      label: name,
-      child: Material(
-        color: context.colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: context.colors.borderHairline),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            AppHaptics.tap();
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: context.colors.surfaceMuted,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Center(
-                    child: RepairIssueVisual(
-                      issue: issue,
-                      size: 40,
-                      iconSize: 22,
-                      iconColor: context.colors.mainInk,
-                      radius: 9,
+                      style: AppRepair.section(sheet.text),
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: Center(
-                    child: Text(
-                      RepairIssueVisual.shortLabel(name),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                        color: context.colors.textPrimary,
-                      ),
+                AppPressable(
+                  onTap: () => Navigator.pop(sheet),
+                  semanticLabel: 'Close',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s12,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Text('Close', style: AppRepair.more(sheet.text)),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: AppRepair.sheetGridPad.copyWith(
+                bottom: AppSpacing.s24 + MediaQuery.viewPaddingOf(sheet).bottom,
+              ),
+              child: _Services(
+                issues: issues,
+                onTap: (id) => Navigator.pop(sheet, id),
+              ),
+            ),
+          ),
+        ],
       ),
     );
+    if (picked != null) onTapIssue(picked);
   }
 
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return SizedBox(
-        height: 112,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: 5,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
-          itemBuilder: (_, _) => const SizedBox(
-            width: 96,
-            child: Shimmer(
-              child: ShimmerBox(radius: BorderRadius.all(Radius.circular(16))),
-            ),
-          ),
-        ),
+      return const Padding(
+        padding: AppRepair.gridPad,
+        child: _Services(issues: null),
       );
     }
     if (error != null) {
-      return Container(
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: context.colors.borderHairline),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Text(
-              'Could not load repair types.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.colors.textSecondary),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-          ],
-        ),
+      return RepairLoadError(
+        message: 'Could not load repair types.',
+        onRetry: onRetry,
       );
     }
     if (issues.isEmpty) {
-      return Text(
-        'No repair types available yet.',
-        style: TextStyle(color: context.colors.textSecondary),
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.s20),
+        child: Text(
+          'No repair types available yet.',
+          style: AppRepair.hint(context.text),
+        ),
       );
     }
-
+    final more = issues.length > AppRepair.first;
     return Column(
       children: [
-        SizedBox(
-          height: 116,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: issues.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, i) {
-              final issue = Map<String, dynamic>.from(issues[i] as Map);
-              return SizedBox(
-                width: 98,
-                child: _issueTile(
-                  context,
-                  issue,
-                  () => onTapIssue(issue['id'] as int),
-                ),
-              );
-            },
+        Padding(
+          padding: AppRepair.gridPad,
+          child: _Services(
+            issues: more ? issues.sublist(0, AppRepair.first) : issues,
+            onTap: onTapIssue,
           ),
         ),
-        if (issues.length > 3) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => _openAllIssuesSheet(context),
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.chevron_right_rounded, size: 18),
-              label: const Text(
-                'View more',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-              ),
-              style: TextButton.styleFrom(
-                foregroundColor: context.colors.mainInk,
-                visualDensity: VisualDensity.compact,
-              ),
-            ),
-          ),
-        ],
+        if (more) ...[
+          const SizedBox(height: AppRepair.moreTop),
+          RepairMore(what: 'services', onTap: () => _openAll(context)),
+        ] else
+          const SizedBox(height: AppRepair.moreFoot),
       ],
     );
   }
 }
 
+/// Services side by side, or the places where they will be while [issues] is
+/// null.
+class _Services extends StatelessWidget {
+  final List<dynamic>? issues;
+  final ValueChanged<int>? onTap;
+
+  const _Services({required this.issues, this.onTap});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final style = AppRepair.service(context.text);
+      final scaler = MediaQuery.textScalerOf(context);
+      final columns = AppRepair.columns(
+        box.maxWidth,
+        scaler.scale(style.fontSize!) / style.fontSize!,
+      );
+      final shown = [
+        for (final issue in issues ?? const [])
+          Map<String, dynamic>.from(issue as Map),
+      ];
+      final tile = AppRepair.tileSizeIn(box.maxWidth / columns);
+      final names = [
+        for (final issue in shown)
+          RepairIssueVisual.shortLabel('${issue['name']}'),
+      ];
+      final words = fitLines(
+        context,
+        labels: names,
+        style: style,
+        room: box.maxWidth / columns - AppRepair.nameSide * 2,
+        lines: AppRepair.nameLines,
+      );
+      final nameHeight = (AppMarket.line(style, words) * AppRepair.nameLines)
+          .ceilToDouble();
+
+      return RepairGrid(
+        count: issues == null ? AppRepair.first : shown.length,
+        columns: columns,
+        lineGap: AppRepair.rowGap,
+        builder: (context, i) {
+          if (issues == null) {
+            return _Waiting(tile: tile, nameHeight: nameHeight);
+          }
+          final issue = shown[i];
+          return AppPressable(
+            onTap: () {
+              AppHaptics.tap();
+              onTap?.call(issue['id'] as int);
+            },
+            semanticLabel: '${issue['name']}',
+            child: Column(
+              children: [
+                RepairIssueTile(issue: issue, size: tile),
+                const SizedBox(height: AppRepair.nameTop),
+                Container(
+                  height: nameHeight,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppRepair.nameSide,
+                  ),
+                  alignment: Alignment.topCenter,
+                  child: Text(
+                    names[i],
+                    textAlign: TextAlign.center,
+                    maxLines: AppRepair.nameLines,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: words,
+                    style: style,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+class _Waiting extends StatelessWidget {
+  final double tile;
+  final double nameHeight;
+
+  const _Waiting({required this.tile, required this.nameHeight});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Shimmer(
+        child: ShimmerBox(width: tile, height: tile, radius: AppRepair.tileR),
+      ),
+      SizedBox(height: AppRepair.nameTop + nameHeight),
+    ],
+  );
+}
+
+/// The picture of a service on its pale tile.
+class RepairIssueTile extends StatelessWidget {
+  final Map<String, dynamic> issue;
+  final double size;
+
+  const RepairIssueTile({
+    super.key,
+    required this.issue,
+    this.size = AppRepair.tileSize,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: AppRepair.tile(context.colors),
+      borderRadius: AppRepair.tileR,
+    ),
+    child: RepairIssueVisual(
+      issue: issue,
+      size: AppRepair.picture * size / AppRepair.tileSize,
+      iconSize: AppRepair.icon,
+      iconColor: context.market.mark,
+    ),
+  );
+}
+
+/// The way to say in words what is wrong, and then what was said.
 class RepairDescribeButton extends StatelessWidget {
   final String note;
   final VoidCallback onTap;
@@ -261,48 +269,44 @@ class RepairDescribeButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    child: Material(
-      color: context.colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: context.colors.borderHairline),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
+  Widget build(BuildContext context) {
+    final words = note.isEmpty ? 'Something else? Describe it' : 'Note: $note';
+    return AppPressable(
+      onTap: onTap,
+      semanticLabel: words,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppRepair.describeRow),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: AppRepair.describePad,
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.edit_note_outlined,
-                size: 18,
-                color: context.colors.textSecondary,
+              AppIcon(
+                AppGlyph.pencil,
+                size: AppRepair.describeIcon,
+                color: context.market.orange,
               ),
-              const SizedBox(width: 8),
-              Flexible(
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
                 child: Text(
-                  note.isEmpty ? 'Something else? Describe it' : 'Note: $note',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    color: note.isEmpty
-                        ? context.colors.textSecondary
-                        : context.colors.textPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  words,
+                  // The invitation is always whole; a long note is not.
+                  maxLines: note.isEmpty ? null : 1,
+                  overflow: note.isEmpty ? null : TextOverflow.ellipsis,
+                  style: AppRepair.describe(context.text),
                 ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              AppIcon(
+                AppGlyph.chevronRight,
+                size: AppRepair.moreIcon,
+                color: context.market.quiet,
               ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Future<String?> showRepairNoteSheet(

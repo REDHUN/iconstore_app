@@ -9,11 +9,10 @@ import '../../core/theme.dart';
 import '../../theme/theme.dart';
 import '../../ui/components/components.dart';
 
-// Two widgets that used to be declared here now live in the component
-// library, where they are themed and golden-tested. They are re-exported so
+// A widget that used to be declared here now lives in the component
+// library, where it is themed and golden-tested. It is re-exported so
 // the screens that import this file keep working unchanged.
 export '../../ui/components/search_field.dart' show SearchField;
-export '../../ui/components/step_progress.dart' show StepProgress;
 import 'animations/animated_empty_state.dart';
 import 'shimmer.dart';
 
@@ -419,11 +418,6 @@ class PageHeader extends StatelessWidget {
   /// title and the content and belongs to neither.
   final bool? divider;
 
-  /// The header of the exchange and sell flow: white on navy, with the page
-  /// under it a white sheet. It ends with the gap the sheet's content needs, so
-  /// the content below starts at nought.
-  final bool navy;
-
   const PageHeader(
     this.title, {
     super.key,
@@ -434,103 +428,10 @@ class PageHeader extends StatelessWidget {
     this.actions = const [],
     this.bottom,
     this.divider,
-    this.navy = false,
   });
-
-  Widget _onNavy(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: SystemUiOverlayStyle.light.copyWith(
-      statusBarColor: AppPalette.transparent,
-      systemNavigationBarColor: context.colors.surface,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-    child: NavyHeader(
-      top: MediaQuery.paddingOf(context).top,
-      child: Builder(
-        builder: (context) {
-          final text = context.text;
-          final canPop = back || onBack != null;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(
-              0,
-              AppSpacing.s12,
-              AppSpacing.page,
-              AppSpacing.s32,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    // The arrow stands on the gutter; the room it can be
-                    // tapped in reaches past it.
-                    if (canPop)
-                      Padding(
-                        padding: const EdgeInsets.only(left: AppSpacing.s8),
-                        child: AppPressable(
-                          onTap: onBack ?? () => Navigator.maybePop(context),
-                          semanticLabel: 'Back',
-                          child: const SizedBox(
-                            width: AppSize.minTap,
-                            child: Center(child: AppIcon(AppGlyph.arrowLeft)),
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox(width: AppSpacing.page),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (eyebrow != null)
-                            Text(
-                              eyebrow!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodySmall,
-                            ),
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textScaler: MediaQuery.textScalerOf(context)
-                                  .clamp(
-                                    maxScaleFactor: AppExchange.maxTitleScale,
-                                  ),
-                              style: text.flowTitle,
-                            ),
-                          ),
-                          if (subtitle != null)
-                            Text(subtitle!, style: text.bodySmall),
-                        ],
-                      ),
-                    ),
-                    for (final a in actions) ...[
-                      const SizedBox(width: AppSpacing.s8),
-                      a,
-                    ],
-                  ],
-                ),
-                if (bottom != null)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpacing.page,
-                      top: AppSpacing.s20,
-                    ),
-                    child: bottom,
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
-    if (navy) return _onNavy(context);
     final canPop = back || onBack != null;
     final colors = context.colors;
     final text = context.text;
@@ -910,110 +811,6 @@ class GroupLabel extends StatelessWidget {
   );
 }
 
-/// White rounded card holding [GroupTile] rows separated by hairlines.
-class GroupCard extends StatelessWidget {
-  final List<Widget> children;
-  const GroupCard({super.key, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: d.card,
-        borderRadius: BorderRadius.circular(IconRadius.xxl),
-        border: Border.all(color: d.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: IconSpace.lg,
-                endIndent: IconSpace.lg,
-                color: d.divider,
-              ),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class GroupTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onTap;
-  final Color? color;
-  final bool chevron;
-  const GroupTile(
-    this.icon,
-    this.title, {
-    super.key,
-    this.subtitle,
-    this.onTap,
-    this.color,
-    this.chevron = true,
-  });
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: context.colors.surfaceMuted,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: color ?? context.colors.mainInk),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: color,
-                  ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: context.colors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (chevron)
-            Icon(
-              Icons.chevron_right,
-              size: 20,
-              color: context.colors.textSecondary,
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
 class StatusChip extends StatelessWidget {
   final String state;
   final String? label;
@@ -1274,132 +1071,6 @@ class BottomAction extends StatelessWidget {
         ),
       ),
       child: child,
-    );
-  }
-}
-
-/// Bottom bar with a label/amount on the left and a primary button on the right.
-class TotalBar extends StatelessWidget {
-  final String label;
-  final String amount;
-  final String action;
-  final VoidCallback? onPressed;
-
-  /// Optional palette overrides. Left null, every one of these resolves from
-  /// the active [IconDesign], which is what the store, cart and product page
-  /// used to pass by hand — six hardcoded light-mode colours per call site,
-  /// which is also why those bars stayed white in dark mode.
-  final Color? accent;
-  final Color? onAccent;
-  final Color? labelColor;
-  final Color? amountColor;
-  final Color? background;
-  final Color? borderColor;
-
-  /// A third line under the amount — the product page states the saving
-  /// here, so the bar carries the whole price story and not just the total.
-  final String? note;
-  final Color? noteColor;
-
-  /// Optional glyph inside the action button.
-  final IconData? actionIcon;
-
-  const TotalBar({
-    super.key,
-    required this.label,
-    required this.amount,
-    required this.action,
-    this.onPressed,
-    this.accent,
-    this.onAccent,
-    this.labelColor,
-    this.amountColor,
-    this.background,
-    this.borderColor,
-    this.note,
-    this.noteColor,
-    this.actionIcon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final d = IconDesign.of(context);
-    return BottomAction(
-      background: background,
-      borderColor: borderColor,
-      child: Row(
-        children: [
-          // Bounded, so a long total or a large text scale shortens the
-          // figure rather than pushing the button off the bar.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 164),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (label.isNotEmpty)
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.iconType.caption.copyWith(
-                      fontSize: 12,
-                      color: labelColor ?? d.textSecondary,
-                    ),
-                  ),
-                Text(
-                  amount,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.iconType.price.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.4,
-                    color: amountColor ?? d.textPrimary,
-                  ),
-                ),
-                if (note != null && note!.isNotEmpty)
-                  Text(
-                    note!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.iconType.caption.copyWith(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: noteColor ?? d.success,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: IconSpace.lg - 2),
-          Expanded(
-            child: FilledButton(
-              onPressed: onPressed,
-              style: FilledButton.styleFrom(
-                backgroundColor: accent ?? d.primary,
-                foregroundColor: onAccent ?? d.onPrimary,
-              ),
-              child: actionIcon == null
-                  ? Text(action, maxLines: 1, overflow: TextOverflow.ellipsis)
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(actionIcon, size: 18),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            action,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

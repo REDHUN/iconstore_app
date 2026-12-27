@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../common/widgets/common.dart';
 import '../../core/format.dart';
 import '../../state/cart_state.dart';
 import '../../theme/theme.dart';
-import '../../ui/components/components.dart';
 import '../login/login_screen.dart';
+import '../repair_landing/widgets/repair_step_page.dart';
 import '../sell_booking/sell_booking_screen.dart';
+import '../sell_start/widgets/sell_bar.dart';
 import 'quote_breakdown.dart';
 import 'widgets/sell_quote_summary_card.dart';
 
@@ -44,8 +44,6 @@ class _SellQuoteScreenState extends State<SellQuoteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     final breakdown = QuoteBreakdown.of(
       widget.quote,
       baseLabel: 'Max price for ${widget.variant['name']}',
@@ -60,90 +58,54 @@ class _SellQuoteScreenState extends State<SellQuoteScreen> {
         ? cart.items.first
         : null;
 
-    return Scaffold(
-      backgroundColor: colors.pageGround,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const PageHeader(
-            'Your price',
-            eyebrow: 'Step 4 of 4',
-            back: true,
-            navy: true,
-            bottom: StepProgress(labels: StepProgress.sell, currentIndex: 3),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                0,
-                AppSpacing.page,
-                AppSpacing.s32,
-              ),
-              children: [
-                SellQuoteSummaryCard(
-                  model: widget.model,
-                  variant: widget.variant,
-                  price: price,
-                ),
-                if (buying != null) ...[
-                  const SizedBox(height: AppSpacing.s12),
-                  ExchangeEffectRow(
-                    productName: buying.name,
-                    productImage: buying.image,
-                    productPrice: buying.price,
-                    credit: price,
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.s24),
-                Row(
-                  children: [
-                    const Expanded(child: Eyebrow('How we got here')),
-                    TextAction(
-                      label: _showWorking ? 'Hide' : 'Show',
-                      trailingIcon: _showWorking
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
-                      onPressed: () =>
-                          setState(() => _showWorking = !_showWorking),
-                    ),
-                  ],
-                ),
-                if (_showWorking) ...[
-                  const SizedBox(height: AppSpacing.s12),
-                  SellQuoteDeductionsCard(breakdown: breakdown),
-                ],
-                const SizedBox(height: AppSpacing.s12),
-                const AppNotice(
-                  'The final price is confirmed after a quick check at '
-                  'pickup. Remove your iCloud or Google account before '
-                  'pickup.',
-                ),
-              ],
-            ),
-          ),
-        ],
+    return RepairStepPage(
+      title: 'Your price',
+      step: 4,
+      steps: AppSell.steps,
+      label: 'Get paid',
+      bar: SellBar(
+        label: widget.exchangeMode
+            ? 'Apply ${inr(price)} exchange credit'
+            : 'Sell for ${inr(price)}',
+        onPressed: () => _confirm(context, price),
+        // A way back into the answers that does not look like a mistake has been
+        // made: the quote is only as good as what was said about the phone, and
+        // sellers do get a question wrong.
+        under: 'Recheck my answers',
+        onUnder: () => Navigator.maybePop(context),
       ),
-      bottomNavigationBar: BottomAction(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PrimaryButton(
-              label: widget.exchangeMode
-                  ? 'Apply ${inr(price)} exchange credit'
-                  : 'Sell for ${inr(price)}',
-              onPressed: () => _confirm(context, price),
-            ),
-            const SizedBox(height: AppSpacing.s4),
-            // A way back into the answers that does not look like a mistake
-            // has been made: the quote is only as good as what was said about
-            // the phone, and sellers do get a question wrong.
-            TextAction(
-              label: 'Recheck my answers',
-              onPressed: () => Navigator.maybePop(context),
+      child: ListView(
+        padding: RepairStepPage.sides(context).copyWith(
+          top: AppSell.pageTop,
+          bottom: AppSell.pageFoot + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          SellQuoteSummaryCard(
+            model: widget.model,
+            variant: widget.variant,
+            price: price,
+          ),
+          if (buying != null) ...[
+            const SizedBox(height: AppSell.effectTop),
+            ExchangeEffectRow(
+              productName: buying.name,
+              productImage: buying.image,
+              productPrice: buying.price,
+              credit: price,
             ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.s20),
+          SellQuoteHeading(
+            open: _showWorking,
+            onToggle: () => setState(() => _showWorking = !_showWorking),
+          ),
+          if (_showWorking) ...[
+            const SizedBox(height: AppSpacing.s4),
+            SellQuoteDeductionsCard(breakdown: breakdown),
+          ],
+          const SizedBox(height: AppSell.notesTop),
+          const SellQuoteNotes(),
+        ],
       ),
     );
   }

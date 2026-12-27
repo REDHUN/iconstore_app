@@ -7,10 +7,15 @@ import '../../core/format.dart';
 import '../../state/market_state.dart';
 import '../../theme/theme.dart';
 import '../login/login_screen.dart';
+import '../shell/widgets/sky_sheet_page.dart';
 import 'chat_thread_view_model.dart';
+import 'widgets/chat_ad_card.dart';
 import 'widgets/chat_composer.dart';
-import 'widgets/chat_listing_strip.dart';
-import 'widgets/chat_message_bubble.dart';
+import 'widgets/chat_messages.dart';
+import 'widgets/chat_offer_sheet.dart';
+import 'widgets/chat_person.dart';
+import 'widgets/chat_quick_replies.dart';
+import 'widgets/chat_room.dart';
 import 'widgets/chat_safety_note.dart';
 
 /// Opens the chat with the seller of [listing], asking to log in first.
@@ -54,313 +59,208 @@ class ChatThreadScreen extends StatelessWidget {
   }
 }
 
-class _ChatThreadView extends StatelessWidget {
+class _ChatThreadView extends StatefulWidget {
   const _ChatThreadView();
 
-  Future<void> _send(BuildContext context) async {
-    final err = await context.read<ChatThreadViewModel>().sendMessage();
-    if (err != null && context.mounted) {
-      showMessage(context, err);
-    }
-  }
-
-  Future<void> _sendQuick(BuildContext context, String text) async {
-    final err = await context.read<ChatThreadViewModel>().sendQuickText(text);
-    if (err != null && context.mounted) {
-      showMessage(context, err);
-    }
-  }
-
-  Future<void> _openCustomOffer(BuildContext context, num askingPrice) async {
-    final amount = await showDialog<int>(
-      context: context,
-      builder: (_) => _CustomOfferDialog(askingPrice: askingPrice),
-    );
-    if (amount == null || !context.mounted) return;
-    await _sendQuick(
-      context,
-      'Hi, would you consider ${inr(amount)} for this phone?',
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    return Consumer<ChatThreadViewModel>(
-      builder: (context, vm, _) {
-        final listing = vm.listing;
-        final messages = vm.messages;
-        return Scaffold(
-          backgroundColor: context.colors.pageGround,
-          body: Column(
-            children: [
-              PageHeader(
-                vm.headerTitle,
-                back: true,
-                subtitle: listing == null ? null : '${listing['title']}',
-              ),
-              if (listing != null) ChatListingStrip(listing: listing),
-              Expanded(
-                child: vm.thread == null
-                    ? (vm.error == null
-                          ? const ShimmerList()
-                          : Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Text(
-                                  '${vm.error}',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ))
-                    : messages.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 36),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.chat_bubble_outline,
-                                size: 34,
-                                color: context.colors.textSecondary,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                vm.role == 'seller'
-                                    ? 'Say hello and answer the buyer’s questions.'
-                                    : 'Ask whether the phone is still available, or request more photos.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: context.colors.textSecondary,
-                                  fontSize: 13.5,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: vm.scrollController,
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.page,
-                          4,
-                          AppSpacing.page,
-                          16,
-                        ),
-                        itemCount: messages.length + 1,
-                        itemBuilder: (_, i) {
-                          if (i == messages.length) {
-                            return const ChatSafetyNote();
-                          }
-                          return ChatMessageBubble(
-                            message: Map<String, dynamic>.from(
-                              messages[i] as Map,
-                            ),
-                          );
-                        },
-                      ),
-              ),
-              if (vm.thread != null)
-                vm.isClosed
-                    ? BottomAction(
-                        child: Text(
-                          'iCON closed this chat.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: context.colors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (vm.role == 'buyer' &&
-                              listing != null &&
-                              listing['state'] == 'active' &&
-                              listing['price'] is num)
-                            _QuickOfferBar(
-                              askingPrice: listing['price'] as num,
-                              disabled: vm.sending,
-                              onQuickTap: (text) => _sendQuick(context, text),
-                              onCustomOffer: () => _openCustomOffer(
-                                context,
-                                listing['price'] as num,
-                              ),
-                            ),
-                          ChatComposer(
-                            controller: vm.inputController,
-                            sending: vm.sending,
-                            onSend: () => _send(context),
-                          ),
-                        ],
-                      ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  State<_ChatThreadView> createState() => _ChatThreadViewState();
 }
 
-class _QuickOfferBar extends StatelessWidget {
-  final num askingPrice;
-  final bool disabled;
-  final ValueChanged<String> onQuickTap;
-  final VoidCallback onCustomOffer;
+class _ChatThreadViewState extends State<_ChatThreadView> {
+  late final _input = context.read<ChatThreadViewModel>().inputController;
 
-  const _QuickOfferBar({
-    required this.askingPrice,
-    required this.disabled,
-    required this.onQuickTap,
-    required this.onCustomOffer,
-  });
+  /// How many lines the message in the box takes. With one more there may be no
+  /// room for something else on the page.
+  int _typed = 1;
 
   @override
-  Widget build(BuildContext context) {
-    final offer5 = ((askingPrice * 0.95) / 100).round() * 100;
-    final offer10 = ((askingPrice * 0.90) / 100).round() * 100;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      decoration: BoxDecoration(
-        color: context.colors.pageGround,
-        border: Border(top: BorderSide(color: context.colors.borderHairline)),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            _OfferChip(
-              label: 'Still available?',
-              onTap: disabled
-                  ? null
-                  : () => onQuickTap('Hi, is this phone still available?'),
-            ),
-            if (offer5 > 0) ...[
-              const SizedBox(width: 8),
-              _OfferChip(
-                label: 'Offer ${inr(offer5)}',
-                highlight: true,
-                onTap: disabled
-                    ? null
-                    : () =>
-                          onQuickTap('Hi, would you consider ${inr(offer5)}?'),
-              ),
-            ],
-            if (offer10 > 0 && offer10 != offer5) ...[
-              const SizedBox(width: 8),
-              _OfferChip(
-                label: 'Offer ${inr(offer10)}',
-                highlight: true,
-                onTap: disabled
-                    ? null
-                    : () =>
-                          onQuickTap('Hi, would you consider ${inr(offer10)}?'),
-              ),
-            ],
-            const SizedBox(width: 8),
-            _OfferChip(
-              label: 'Make an offer',
-              onTap: disabled ? null : onCustomOffer,
-            ),
-          ],
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    _input.addListener(_onTyped);
   }
-}
-
-class _OfferChip extends StatelessWidget {
-  final String label;
-  final bool highlight;
-  final VoidCallback? onTap;
-
-  const _OfferChip({required this.label, this.highlight = false, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: highlight
-          ? context.colors.surfaceSelected
-          : context.colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(99),
-        side: BorderSide(
-          color: highlight
-              ? context.colors.mainInk.withValues(alpha: 0.25)
-              : context.colors.borderHairline,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(99),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: highlight
-                  ? context.colors.mainInk
-                  : context.colors.textPrimary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CustomOfferDialog extends StatefulWidget {
-  final num askingPrice;
-
-  const _CustomOfferDialog({required this.askingPrice});
-
-  @override
-  State<_CustomOfferDialog> createState() => _CustomOfferDialogState();
-}
-
-class _CustomOfferDialogState extends State<_CustomOfferDialog> {
-  late final TextEditingController _ctrl = TextEditingController(
-    text: '${(widget.askingPrice * 0.9).round()}',
-  );
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _input.removeListener(_onTyped);
     super.dispose();
+  }
+
+  double get _width =>
+      MediaQuery.sizeOf(context).width - SkySheetPage.sides(context).horizontal;
+
+  void _onTyped() {
+    if (ChatComposer.linesIn(context, _input.text, _width) != _typed) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _send() async {
+    final err = await context.read<ChatThreadViewModel>().sendMessage();
+    if (err != null && mounted) showMessage(context, err);
+  }
+
+  Future<void> _sendQuick(String text) async {
+    final err = await context.read<ChatThreadViewModel>().sendQuickText(text);
+    if (err != null && mounted) showMessage(context, err);
+  }
+
+  Future<void> _makeOffer(Map<String, dynamic> listing) async {
+    final amount = await askForOffer(context, listing);
+    if (amount == null || !mounted) return;
+    await _sendQuick('Hi, would you consider ${inr(amount)} for this phone?');
+  }
+
+  ChatRoom _roomFor({
+    required Map<String, dynamic>? listing,
+    required bool open,
+    required bool offers,
+    required bool note,
+  }) {
+    final media = MediaQuery.of(context);
+    final text = context.text;
+    final onSky = AppChat.onSky(media.textScaler);
+    _typed = ChatComposer.linesIn(context, _input.text, _width);
+    return ChatRoom.within(
+      media.size.height - media.viewInsets.bottom,
+      fixed:
+          media.padding.top +
+          AppChat.top(ChatPerson.heightOf(text, onSky, AppMarket.ink(text))) +
+          AppChat.boxUp +
+          AppChat.boxFoot +
+          media.padding.bottom,
+      card: listing == null
+          ? 0
+          : AppChat.adTop +
+                ChatAdCard.heightOf(
+                  context,
+                  listing,
+                  width: _width,
+                  scaler: onSky,
+                  offers: offers,
+                ),
+      quick: offers
+          ? ChatQuickReplies.heightOf(context) + AppChat.quickFoot
+          : 0,
+      note: note
+          ? AppChat.noteTop + ChatSafetyNote.heightOf(context, _width)
+          : 0,
+      typed: open ? _typed : 1,
+      box: (lines) => ChatComposer.heightOf(context, lines),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Make an offer'),
-      content: TextField(
-        controller: _ctrl,
-        keyboardType: TextInputType.number,
-        autofocus: true,
-        decoration: const InputDecoration(
-          prefixText: '₹ ',
-          labelText: 'Your offer amount',
-        ),
+    final vm = context.watch<ChatThreadViewModel>();
+    final listing = vm.listing;
+    final loaded = vm.thread != null;
+    final open = loaded && !vm.isClosed;
+    final price = listing?['price'];
+    final offers =
+        open &&
+        vm.role == 'buyer' &&
+        listing?['state'] == 'active' &&
+        price is num;
+    // A chat that could not be opened has nothing to warn about.
+    final note = loaded || vm.error == null;
+    final room = _roomFor(
+      listing: listing,
+      open: open,
+      offers: offers,
+      note: note,
+    );
+    final sides = SkySheetPage.sides(context);
+
+    return SkySheetPage(
+      title: (context, ink) => loaded
+          ? ChatPerson(
+              name: vm.headerTitle,
+              role: vm.role == 'seller' ? 'Buyer' : 'Seller',
+              ink: ink,
+            )
+          : SkyTitle(vm.headerTitle, ink: ink),
+      below: listing == null || !room.card
+          ? null
+          : (context, _) => Padding(
+              padding: AppSpacing.pageH.copyWith(top: AppChat.adTop),
+              child: ChatAdCard(
+                listing: listing,
+                offers: offers,
+                onOffer: vm.sending ? null : () => _makeOffer(listing),
+              ),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (note && room.note)
+            Padding(
+              padding: sides.copyWith(top: AppChat.noteTop),
+              child: const ChatSafetyNote(),
+            ),
+          // They keep their place and their words when a part goes or comes.
+          Expanded(
+            key: const ValueKey('messages'),
+            child: loaded
+                ? ChatMessages(
+                    messages: vm.messages,
+                    otherName: vm.headerTitle,
+                    emptyWords: vm.role == 'seller'
+                        ? 'Say hello and answer the buyer’s questions.'
+                        : 'Ask whether the phone is still available, or '
+                              'request more photos.',
+                    controller: vm.scrollController,
+                    withNote: !room.note,
+                  )
+                : vm.error == null
+                ? const ShimmerList()
+                : Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(AppSpacing.s24),
+                      child: Text(
+                        '${vm.error}',
+                        textAlign: TextAlign.center,
+                        style: AppChat.empty(context.text),
+                      ),
+                    ),
+                  ),
+          ),
+          if (offers && room.quick)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppChat.quickFoot),
+              child: ChatQuickReplies(
+                askingPrice: price,
+                disabled: vm.sending,
+                onTap: _sendQuick,
+              ),
+            ),
+          if (open)
+            Padding(
+              key: const ValueKey('box'),
+              padding: sides.copyWith(
+                top: AppChat.boxUp,
+                bottom: AppChat.boxFoot + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: ChatComposer(
+                controller: vm.inputController,
+                sending: vm.sending,
+                onSend: _send,
+                lines: room.lines,
+              ),
+            )
+          else if (loaded)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: AppChat.closedPad,
+                child: Text(
+                  'iCON closed this chat.',
+                  textAlign: TextAlign.center,
+                  style: AppChat.closed(context.text),
+                ),
+              ),
+            ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            final v = int.tryParse(_ctrl.text.trim());
-            if (v != null && v > 0) Navigator.pop(context, v);
-          },
-          child: const Text('Send offer'),
-        ),
-      ],
     );
   }
 }

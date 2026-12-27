@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -57,6 +58,14 @@ class FakeMarket implements MarketRepository {
   List<Map<String, dynamic>> mine = const [];
   bool more = false;
   Object? fails;
+
+  /// What the server says about the seller. Empty is a server that says nothing.
+  Map<String, dynamic> summary = const {};
+
+  /// What was asked about the customer's own ads: "renew 3", "sold 3". While
+  /// [wait] is set the server does not answer.
+  final changes = <String>[];
+  Completer<void>? wait;
   final asked = <Map<String, dynamic>>[];
 
   FakeMarket(this.ads);
@@ -81,10 +90,33 @@ class FakeMarket implements MarketRepository {
   }
 
   @override
-  Future<List<dynamic>> fetchMyListings() async => mine;
+  Future<List<dynamic>> fetchMyListings() async {
+    if (fails != null) throw fails!;
+    return mine;
+  }
 
   @override
-  Future<Map<String, dynamic>> fetchProfileSummary() async => {};
+  Future<Map<String, dynamic>> fetchProfileSummary() async => summary;
+
+  @override
+  Future<Map<String, dynamic>> renewListing(int listingId) =>
+      _change('renew $listingId');
+
+  @override
+  Future<Map<String, dynamic>> updateListingStatus(
+    int listingId,
+    String state,
+  ) => _change('$state $listingId');
+
+  Future<Map<String, dynamic>> _change(String what) async {
+    changes.add(what);
+    await wait?.future;
+    if (fails != null) throw fails!;
+    return const {};
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchThreads() async => {'items': const []};
 
   @override
   Future<void> saveScope(

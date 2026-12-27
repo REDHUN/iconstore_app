@@ -87,6 +87,31 @@ class AppPalette {
   static const welcomeFoot = Color(0xFFDCE7FA);
   static const welcomeDot = Color(0xFFC9D5EA);
 
+  // The login page: the foot of the round light, and on the panel the labels,
+  // the small icons and a box that has its digit.
+  static const loginLight = Color(0xFFDCE8FC);
+  static const loginLabel = Color(0xFF37435E);
+  static const loginMark = Color(0xFF2459A6);
+  static const loginDigit = Color(0xFFF1F6FE);
+
+  /// Behind a phone in the cart, over [loginDigit].
+  static const cartPhotoTop = Color(0xFFE3ECFC);
+
+  /// Behind the picture of a repair service.
+  static const repairTile = Color(0xFFEDF3FE);
+
+  /// A repair service that has been chosen, and the card with the two promises.
+  static const repairChosen = Color(0xFFF3F7FF);
+  static const repairPromiseFrom = Color(0xFFD4E3FB);
+  static const repairPromiseTo = Color(0xFFE8F0FD);
+
+  /// The Seller hub: "Renew", the number of chats, the words on both, and the
+  /// second line of the peach card.
+  static const sellerRenew = Color(0xFFFFE9DB);
+  static const sellerCount = Color(0xFFFFE3D2);
+  static const sellerRenewWords = Color(0xFF9A3208);
+  static const sellerCashLine = Color(0xFF5A3B25);
+
   /// The Marketplace: its cards, its filters, its map. What it shares with the
   /// light header and the welcome screens has its name there; see [AppMarket].
   static const marketShadow = Color(0xFF2654A0);
@@ -96,6 +121,12 @@ class AppPalette {
   static const marketSellFrom = Color(0xFFC9DBFA);
   static const marketSellTo = Color(0xFFE6EFFE);
   static const marketPinPhoto = Color(0xFFE6EEFC);
+
+  /// The page of one ad: the top of the blue behind the phone, the card with the
+  /// advice, and the card of an ad with its bill or its box.
+  static const marketStageTop = Color(0xFFC3D6F7);
+  static const marketSafeFrom = Color(0xFFD9E6FC);
+  static const marketPapersWash = Color(0xFFE6F3EE);
   static const conditionLikeNew = Color(0xFF1F9D6B);
   static const conditionGood = Color(0xFF3E7BE0);
   static const conditionFair = Color(0xFFF5A11D);

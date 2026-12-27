@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/booking_slots.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/format.dart';
 import '../../repositories/catalog_repository.dart';
@@ -9,31 +10,29 @@ import '../../theme/theme.dart';
 import 'common.dart';
 import 'shimmer.dart';
 
-const kSlots = [
-  ('09_12', '9 AM - 12 PM'),
-  ('12_15', '12 PM - 3 PM'),
-  ('15_18', '3 PM - 6 PM'),
-  ('18_21', '6 PM - 9 PM'),
-];
-
-/// Horizontal date chips (next 7 days) + time slot chips.
+/// Horizontal date chips (next 7 days) + time slot chips. A slot that has begun,
+/// and a day on which none is left, are pale and cannot be chosen.
 class DateSlotPicker extends StatelessWidget {
   final String? date;
   final String? slot;
   final ValueChanged<String> onDate;
   final ValueChanged<String> onSlot;
+
+  /// The time it is.
+  final DateTime now;
+
   const DateSlotPicker({
     super.key,
     this.date,
     this.slot,
     required this.onDate,
     required this.onSlot,
+    required this.now,
   });
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final days = List.generate(7, (i) => today.add(Duration(days: i)));
+    final days = bookingDays(now);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -52,51 +51,54 @@ class DateSlotPicker extends StatelessWidget {
               final d = days[i];
               final value = isoDate(d);
               final selected = value == date;
-              return InkWell(
-                onTap: () {
-                  AppHaptics.tap();
-                  onDate(value);
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  width: 66,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? context.colors.textPrimary
-                        : context.colors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
+              return _Closed(
+                closed: !dayIsOpen(value, now),
+                child: InkWell(
+                  onTap: () {
+                    AppHaptics.tap();
+                    onDate(value);
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    curve: Curves.easeOutCubic,
+                    width: 66,
+                    decoration: BoxDecoration(
                       color: selected
                           ? context.colors.textPrimary
-                          : context.colors.borderHairline,
+                          : context.colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: selected
+                            ? context.colors.textPrimary
+                            : context.colors.borderHairline,
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        i == 0 ? 'Today' : DateFormat('EEE').format(d),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: selected
-                              ? context.colors.markOn(
-                                  context.colors.textPrimary,
-                                )
-                              : context.colors.textSecondary,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          i == 0 ? 'Today' : DateFormat('EEE').format(d),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: selected
+                                ? context.colors.markOn(
+                                    context.colors.textPrimary,
+                                  )
+                                : context.colors.textSecondary,
+                          ),
                         ),
-                      ),
-                      Text(
-                        DateFormat('d MMM').format(d),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: selected
-                              ? context.colors.textOnInverse
-                              : context.colors.textPrimary,
+                        Text(
+                          DateFormat('d MMM').format(d),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: selected
+                                ? context.colors.textOnInverse
+                                : context.colors.textPrimary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -114,7 +116,14 @@ class DateSlotPicker extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final s in kSlots)
-              Pill(s.$2, selected: slot == s.$1, onTap: () => onSlot(s.$1)),
+              _Closed(
+                closed: date != null && !slotIsOpen(date!, s.$1, now),
+                child: Pill(
+                  s.$2,
+                  selected: slot == s.$1,
+                  onTap: () => onSlot(s.$1),
+                ),
+              ),
           ],
         ),
       ],
@@ -122,21 +131,97 @@ class DateSlotPicker extends StatelessWidget {
   }
 }
 
+/// Something to choose that is over, when [closed]: pale, and a screen reader says
+/// that it cannot be chosen.
+class _Closed extends StatelessWidget {
+  final bool closed;
+  final Widget child;
+
+  const _Closed({required this.closed, required this.child});
+
+  @override
+  Widget build(BuildContext context) => !closed
+      ? child
+      : Semantics(
+          container: true,
+          enabled: false,
+          child: IgnorePointer(
+            child: Opacity(opacity: AppSell.closed, child: child),
+          ),
+        );
+}
+
+/// One of the fields of an address: what it is called, how it is typed and
+/// filled in by the phone, and what must be in it.
+typedef AddressField = ({
+  TextEditingController controller,
+  String label,
+  String autofill,
+  TextCapitalization capitals,
+  TextInputType? keyboard,
+  TextInputAction action,
+  FormFieldValidator<String>? check,
+});
+
+/// The four fields of an address. [field] draws them another way than the ones
+/// of the app, and [stacked] puts the town and the PIN code under each other.
 class AddressFields extends StatelessWidget {
   final TextEditingController street;
   final TextEditingController street2;
   final TextEditingController city;
   final TextEditingController zip;
+  final Widget Function(AddressField field)? field;
+  final double gap;
+  final bool stacked;
+
   const AddressFields({
     super.key,
     required this.street,
     required this.street2,
     required this.city,
     required this.zip,
+    this.field,
+    this.gap = 10,
+    this.stacked = false,
   });
+
+  static String? _required(String? typed) =>
+      (typed ?? '').trim().isEmpty ? 'Required' : null;
+
+  static String? _pin(String? typed) =>
+      (typed ?? '').trim().length < 5 ? 'Valid PIN' : null;
+
+  static Widget _own(AddressField f) => TextFormField(
+    controller: f.controller,
+    keyboardType: f.keyboard,
+    autofillHints: [f.autofill],
+    textCapitalization: f.capitals,
+    textInputAction: f.action,
+    decoration: InputDecoration(labelText: f.label),
+    validator: f.check,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final draw = field ?? _own;
+    final town = draw((
+      controller: city,
+      label: 'City *',
+      autofill: AutofillHints.addressCity,
+      capitals: TextCapitalization.words,
+      keyboard: null,
+      action: TextInputAction.next,
+      check: _required,
+    ));
+    final pin = draw((
+      controller: zip,
+      label: 'PIN code *',
+      autofill: AutofillHints.postalCode,
+      capitals: TextCapitalization.none,
+      keyboard: TextInputType.number,
+      action: TextInputAction.done,
+      check: _pin,
+    ));
     // Wrapped in an AutofillGroup so Android treats the four inputs as one
     // address and can fill them together; the hints below are what it
     // matches on. Without this a customer booking a doorstep repair types
@@ -144,52 +229,41 @@ class AddressFields extends StatelessWidget {
     return AutofillGroup(
       child: Column(
         children: [
-          TextFormField(
+          draw((
             controller: street,
-            autofillHints: const [AutofillHints.streetAddressLine1],
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'House no., street, area *',
-            ),
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
+            label: 'House no., street, area *',
+            autofill: AutofillHints.streetAddressLine1,
+            capitals: TextCapitalization.words,
+            keyboard: null,
+            action: TextInputAction.next,
+            check: _required,
+          )),
+          SizedBox(height: gap),
+          draw((
             controller: street2,
-            autofillHints: const [AutofillHints.streetAddressLine2],
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Landmark (optional)'),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: city,
-                  autofillHints: const [AutofillHints.addressCity],
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'City *'),
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Required' : null,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: zip,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.postalCode],
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'PIN code *'),
-                  validator: (v) =>
-                      (v ?? '').trim().length < 5 ? 'Valid PIN' : null,
-                ),
-              ),
-            ],
-          ),
+            label: 'Landmark (optional)',
+            autofill: AutofillHints.streetAddressLine2,
+            capitals: TextCapitalization.words,
+            keyboard: null,
+            action: TextInputAction.next,
+            check: null,
+          )),
+          SizedBox(height: gap),
+          if (stacked) ...[
+            town,
+            SizedBox(height: gap),
+            pin,
+          ] else
+            Row(
+              crossAxisAlignment: field == null
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+              children: [
+                Expanded(child: town),
+                SizedBox(width: gap),
+                Expanded(child: pin),
+              ],
+            ),
         ],
       ),
     );

@@ -8,11 +8,14 @@ import 'package:icon_customer/common/widgets/device_picker.dart';
 import 'package:icon_customer/core/api.dart';
 import 'package:icon_customer/core/di/service_locator.dart';
 import 'package:icon_customer/repositories/catalog_repository.dart';
+import 'package:icon_customer/screens/repair_landing/widgets/repair_step_page.dart';
 import 'package:icon_customer/screens/sell_quote/sell_quote_screen.dart';
 import 'package:icon_customer/screens/sell_start/sell_start_screen.dart';
+import 'package:icon_customer/screens/sell_variant/sell_variant_screen.dart';
+import 'package:icon_customer/screens/shop/models/home_layout_model.dart';
 import 'package:icon_customer/state/cart_state.dart';
+import 'package:icon_customer/state/store_header.dart';
 import 'package:icon_customer/theme/theme.dart';
-import 'package:icon_customer/ui/components/components.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/components.dart';
@@ -174,17 +177,17 @@ void main() {
     expect(find.bySemanticsLabel('Apple iPhone 16'), findsOneWidget);
   });
 
-  testWidgets('brands are four to a row, and three in large type', (
+  testWidgets('brands are three to a row, and two in large type', (
     tester,
   ) async {
     await pump(tester, const SellStartScreen());
-    expect(at(tester, 'Xiaomi').dy, at(tester, 'Apple').dy);
-    expect(at(tester, 'Motorola').dy, greaterThan(at(tester, 'Apple').dy));
+    expect(at(tester, 'OnePlus').dy, at(tester, 'Apple').dy);
+    expect(at(tester, 'Xiaomi').dy, greaterThan(at(tester, 'Apple').dy));
     await tester.pumpWidget(const SizedBox());
 
     await pump(tester, const SellStartScreen(), textScale: 1.6);
-    expect(at(tester, 'OnePlus').dy, at(tester, 'Apple').dy);
-    expect(at(tester, 'Xiaomi').dy, greaterThan(at(tester, 'Apple').dy));
+    expect(at(tester, 'Samsung').dy, at(tester, 'Apple').dy);
+    expect(at(tester, 'OnePlus').dy, greaterThan(at(tester, 'Apple').dy));
   });
 
   testWidgets('a brand opens its models, a series narrows them, and back '
@@ -209,10 +212,13 @@ void main() {
       findsNWidgets(2),
     );
 
-    await tester.tap(find.text('iPhone 15'));
+    // Under a brand its name is not said again on every phone.
+    const phone = 'iPhone 15, get up to \u20b967,000';
+    expect(find.text('iPhone 16 Pro Max'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('iPhone 15'));
     await settle(tester);
-    expect(find.text('Apple iPhone 16 Pro Max'), findsNothing);
-    await tester.tap(find.text('Apple iPhone 15'));
+    expect(find.text('iPhone 16 Pro Max'), findsNothing);
+    await tester.tap(find.bySemanticsLabel(phone));
     expect(picked!['id'], 3);
 
     await tester.tap(find.bySemanticsLabel('Back'));
@@ -258,7 +264,10 @@ void main() {
     catalog.error = null;
     tester.widget<ErrorView>(find.byType(ErrorView)).onRetry();
     await settle(tester);
-    expect(find.text('Apple iPhone 15'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('iPhone 15, get up to \u20b967,000'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('leaving before the brands arrive is no error', (tester) async {
@@ -271,73 +280,73 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('the navy header', () {
+  group('the top', () {
+    const light = AppHeaderModel(
+      id: 7,
+      style: 'light',
+      topColor: '#86ACF0',
+      bottomColor: '#F0F5FD',
+    );
+    const dark = AppHeaderModel(
+      id: 9,
+      style: 'dark',
+      topColor: '#0B3B2E',
+      bottomColor: '#14614A',
+    );
+    tearDown(() => sl<StoreHeader>().value = null);
+
     Color ink(WidgetTester tester, String words) =>
         tester.widget<Text>(find.text(words)).style!.color!;
 
-    testWidgets('is white on navy, and the ordinary one is as it was', (
-      tester,
-    ) async {
+    const price = SellQuoteScreen(
+      model: {'id': 1, 'display_name': 'Apple iPhone 15'},
+      variant: {'id': 1, 'name': '128 GB'},
+      quote: {'price': 28500},
+      optionIds: [],
+    );
+
+    testWidgets('is white on a dark sky and dark on a light one, with the '
+        'clock', (tester) async {
       final colors = AppPalette.midnightNavyTangerineLight;
-      for (final navy in [true, false]) {
-        await pump(
-          tester,
-          Scaffold(
-            body: Column(
-              children: [PageHeader('Your price', back: true, navy: navy)],
-            ),
-          ),
-        );
-        expect(
-          ink(tester, 'Your price'),
-          navy ? colors.textOnInverse : colors.textPrimary,
-        );
-        expect(find.byType(NavyHeader), navy ? findsOneWidget : findsNothing);
+      for (final header in [light, dark]) {
+        for (final (page, title) in [
+          (const SellStartScreen(), 'Sell your phone'),
+          (price, 'Your price'),
+        ]) {
+          sl<StoreHeader>().value = header;
+          await pump(tester, page);
+          expect(
+            ink(tester, title),
+            header == dark ? colors.textOnInverse : isNot(colors.textOnInverse),
+          );
+          expect(
+            SystemChrome.latestStyle?.statusBarIconBrightness,
+            header == dark ? Brightness.light : Brightness.dark,
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
       }
     });
 
-    testWidgets('asks for light status bar icons', (tester) async {
-      await pump(tester, const SellStartScreen());
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-    });
-
-    testWidgets('draws done steps white, this one orange, the rest faint', (
+    testWidgets('draws the steps up to this one, and the rest faint', (
       tester,
     ) async {
       final colors = AppPalette.midnightNavyTangerineLight;
-      await pump(
-        tester,
-        const Scaffold(
-          body: PageHeader(
-            'Title',
-            navy: true,
-            bottom: StepProgress(labels: StepProgress.sell, currentIndex: 2),
-          ),
-        ),
-        reducedMotion: true,
-      );
+      sl<StoreHeader>().value = dark;
+      await pump(tester, const SellVariantScreen(modelId: 3));
       final lines = [
         for (final box in tester.widgetList<DecoratedBox>(
           find.descendant(
-            of: find.byType(StepProgress),
+            of: find.byType(StepBars),
             matching: find.byType(DecoratedBox),
           ),
         ))
           (box.decoration as BoxDecoration).color,
       ];
       final faint = colors.textOnInverse.withValues(
-        alpha: AppExchange.stepRest,
+        alpha: AppRepair.barRestDark,
       );
-      expect(lines, [
-        colors.textOnInverse,
-        colors.textOnInverse,
-        faint,
-        colors.accentSoft,
-        faint,
-      ]);
+      expect(lines, [colors.textOnInverse, colors.textOnInverse, faint, faint]);
     });
   });
 
@@ -366,6 +375,7 @@ void main() {
           find.byType(ListView).last,
           const Offset(0, -80),
         );
+        await tester.pump();
         await tester.tap(find.bySemanticsLabel('Samsung'));
         await settle(tester);
         expect(find.text('Which Samsung phone?'), findsOneWidget);

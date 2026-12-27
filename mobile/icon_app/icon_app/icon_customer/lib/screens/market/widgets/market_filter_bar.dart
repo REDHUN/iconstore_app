@@ -267,6 +267,10 @@ class MarketChip extends StatelessWidget {
   /// choice. Any other one is on or off, and has a cross while it is on.
   final bool opens;
 
+  /// One of a row of which one is always on. That cannot be taken off, so it has
+  /// no cross.
+  final bool oneOf;
+
   /// With a thin line and no shadow, on the white bar.
   final bool lined;
 
@@ -278,6 +282,7 @@ class MarketChip extends StatelessWidget {
     this.glyph,
     this.condition,
     this.opens = false,
+    this.oneOf = false,
     this.lined = false,
   });
 
@@ -285,7 +290,7 @@ class MarketChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = chosen ? context.market.onFill : AppMarket.ink(context.text);
     final after = chosen
-        ? (opens ? null : AppGlyph.close)
+        ? (opens || oneOf ? null : AppGlyph.close)
         : (opens ? AppGlyph.chevronDown : null);
     return MergeSemantics(
       child: Semantics(
@@ -490,12 +495,13 @@ String? marketBrandName(BrowseListingsViewModel state) {
 }
 
 /// A sheet with one list to choose from. Answers with the index of the choice,
-/// or null when it is closed without one.
+/// or null when it is closed without one. [notes] stand under the choices.
 Future<int?> showMarketChoices(
   BuildContext context, {
   required String heading,
   required List<String> choices,
   required int? chosen,
+  List<String>? notes,
 }) => showModalBottomSheet<int>(
   context: context,
   backgroundColor: context.colors.surface,
@@ -504,19 +510,43 @@ Future<int?> showMarketChoices(
   useSafeArea: true,
   clipBehavior: Clip.antiAlias,
   shape: const RoundedRectangleBorder(borderRadius: AppMarket.sheetR),
-  builder: (context) =>
-      _Choices(heading: heading, choices: choices, chosen: chosen),
+  builder: (context) => _Choices(
+    heading: heading,
+    choices: choices,
+    chosen: chosen,
+    notes: notes,
+  ),
 );
+
+/// The grip at the top of a sheet of the Marketplace.
+class MarketSheetHandle extends StatelessWidget {
+  const MarketSheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      margin: const EdgeInsets.only(top: AppSpacing.s12),
+      width: AppMarket.handleSize.width,
+      height: AppMarket.handleSize.height,
+      decoration: BoxDecoration(
+        color: context.market.handle,
+        borderRadius: AppRadius.chipR,
+      ),
+    ),
+  );
+}
 
 class _Choices extends StatelessWidget {
   final String heading;
   final List<String> choices;
   final int? chosen;
+  final List<String>? notes;
 
   const _Choices({
     required this.heading,
     required this.choices,
     required this.chosen,
+    this.notes,
   });
 
   @override
@@ -532,17 +562,7 @@ class _Choices extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: AppSpacing.s12),
-                width: AppMarket.handleSize.width,
-                height: AppMarket.handleSize.height,
-                decoration: BoxDecoration(
-                  color: context.market.handle,
-                  borderRadius: AppRadius.chipR,
-                ),
-              ),
-            ),
+            const MarketSheetHandle(),
             Padding(
               padding: AppMarket.sheetHeadPad,
               child: Semantics(
@@ -566,12 +586,17 @@ class _Choices extends StatelessWidget {
 
   Widget _row(BuildContext context, int i) {
     final on = i == chosen;
+    final note = notes?[i];
+    final words = Text(
+      choices[i],
+      style: AppMarket.choice(context.text, chosen: on),
+    );
     return MergeSemantics(
       child: Semantics(
         selected: on,
         child: AppPressable(
           onTap: () => Navigator.pop(context, i),
-          semanticLabel: choices[i],
+          semanticLabel: note == null ? choices[i] : '${choices[i]}. $note',
           enforceMinTap: false,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -587,10 +612,18 @@ class _Choices extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      choices[i],
-                      style: AppMarket.choice(context.text, chosen: on),
-                    ),
+                    child: note == null
+                        ? words
+                        : Padding(
+                            padding: AppMarket.sheetNotePad,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                words,
+                                Text(note, style: AppMarket.hint(context.text)),
+                              ],
+                            ),
+                          ),
                   ),
                   if (on)
                     AppIcon(

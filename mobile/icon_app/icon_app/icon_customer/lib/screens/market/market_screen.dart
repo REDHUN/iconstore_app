@@ -10,11 +10,11 @@ import '../my_listings/my_listings_screen.dart';
 import '../my_listings/my_listings_view_model.dart';
 import '../post_listing/post_listing_screen.dart';
 import '../saved_listings/saved_listings_screen.dart';
+import '../shell/widgets/market_sky.dart';
 import '../shell/widgets/service_bar.dart';
 import 'market_view_model.dart';
 import 'widgets/browse_tab.dart';
 import 'widgets/market_bottom_bar.dart';
-import 'widgets/market_top.dart';
 
 /// Market: the person-to-person listings feed.
 ///

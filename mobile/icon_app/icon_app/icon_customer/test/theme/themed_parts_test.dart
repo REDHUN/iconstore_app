@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/core/colors/legacy_colors.dart';
 import 'package:icon_customer/core/design.dart';
 import 'package:icon_customer/theme/theme.dart';
-import 'package:icon_customer/ui/components/navy_header.dart';
+import 'package:icon_customer/ui/components/sheet_top.dart';
 
 const _own = AppThemeColors.own;
 

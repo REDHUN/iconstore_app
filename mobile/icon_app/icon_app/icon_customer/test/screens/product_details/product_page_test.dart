@@ -137,13 +137,7 @@ void main() {
 
     testWidgets('nothing moves behind the phone', (tester) async {
       await pumpProductPage(tester, FakeShop(productDetail()));
-      expect(
-        find.descendant(
-          of: find.byType(NavyHeader),
-          matching: find.byType(SoftGlow),
-        ),
-        findsNothing,
-      );
+      expect(find.byType(SoftGlow), findsNothing);
     });
 
     for (final kind in [true, false]) {

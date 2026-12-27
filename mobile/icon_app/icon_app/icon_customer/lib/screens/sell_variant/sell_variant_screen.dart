@@ -5,8 +5,10 @@ import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../state/cart_state.dart';
 import '../../theme/theme.dart';
-import '../../ui/components/components.dart';
+import '../../ui/components/app_glyph.dart';
+import '../repair_landing/widgets/repair_step_page.dart';
 import '../sell_questions/sell_questions_screen.dart';
+import '../sell_start/widgets/sell_bar.dart';
 import 'sell_variant_view_model.dart';
 import 'widgets/sell_variant_header.dart';
 
@@ -66,109 +68,110 @@ class _SellVariantViewState extends State<_SellVariantView> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Consumer<SellVariantViewModel>(
-      builder: (context, vm, _) {
-        final model = vm.model;
-        final variants = [
-          for (final raw in (model?['variants'] as List?) ?? const [])
-            Map<String, dynamic>.from(raw as Map),
-        ];
-        final chosen = variants.isEmpty
-            ? null
-            : variants[_chosen.clamp(0, variants.length - 1)];
-
-        return Scaffold(
-          backgroundColor: colors.pageGround,
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const PageHeader(
-                'Choose variant',
-                eyebrow: 'Step 2 of 4',
-                back: true,
-                navy: true,
-                bottom: StepProgress(
-                  labels: StepProgress.sell,
-                  currentIndex: 1,
-                ),
-              ),
-              Expanded(
-                child: () {
-                  if (vm.loading && model == null) {
-                    return const SingleChildScrollView(child: ShimmerDetail());
-                  }
-                  if (vm.error != null && model == null) {
-                    return ErrorView(vm.error!, onRetry: vm.load);
-                  }
-                  if (model == null) return const SizedBox.shrink();
-
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      0,
-                      AppSpacing.page,
-                      AppSpacing.s32,
-                    ),
-                    children: [
-                      SellVariantHeader(
-                        model: model,
-                        onChange: () => Navigator.maybePop(context),
-                      ),
-                      const SizedBox(height: AppSpacing.s24),
-                      Row(
-                        children: [
-                          const Expanded(child: Eyebrow('Storage')),
-                          // Where to find it, next to the question rather
-                          // than in a help sheet: a seller who does not know
-                          // their storage is looking at this row now.
-                          Icon(
-                            Icons.info_outline_rounded,
-                            size: AppSize.iconSm,
-                            color: colors.textTertiary,
-                          ),
-                          const SizedBox(width: AppSpacing.s4),
-                          Flexible(
-                            child: Text(
-                              'Settings \u203a General \u203a About',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.caption,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.s12),
-                      for (var i = 0; i < variants.length; i++)
-                        SellVariantTile(
-                          variant: variants[i],
-                          selected: i == _chosen,
-                          onTap: () {
-                            AppHaptics.tap();
-                            setState(() => _chosen = i);
-                          },
-                        ),
-                    ],
-                  );
-                }(),
-              ),
-            ],
-          ),
-          bottomNavigationBar: chosen == null
-              ? null
-              : BottomAction(
-                  child: PrimaryButton(
-                    label: 'Continue with ${SellVariantTile.labelOf(chosen)}',
-                    icon: Icons.arrow_forward_rounded,
-                    iconTrailing: true,
-                    onPressed: () => _continue(context, model!, chosen),
-                  ),
-                ),
-        );
-      },
-    );
+  /// Where the phone says how much storage it has. It is only there on an iPhone.
+  static bool _isApple(Map<String, dynamic> model) {
+    final brand = model['brand'];
+    final name = brand is Map ? brand['name'] : null;
+    return '${name ?? model['display_name'] ?? ''}'
+            .trim()
+            .toLowerCase()
+            .split(' ')
+            .first ==
+        'apple';
   }
+
+  @override
+  Widget build(BuildContext context) => Consumer<SellVariantViewModel>(
+    builder: (context, vm, _) {
+      final model = vm.model;
+      final variants = [
+        for (final raw in (model?['variants'] as List?) ?? const [])
+          Map<String, dynamic>.from(raw as Map),
+      ];
+      final chosen = variants.isEmpty
+          ? null
+          : variants[_chosen.clamp(0, variants.length - 1)];
+
+      return RepairStepPage(
+        title: 'Choose variant',
+        step: 2,
+        steps: AppSell.steps,
+        label: 'Model',
+        bar: chosen == null
+            ? null
+            : SellBar(
+                label: 'Continue with ${SellVariantTile.labelOf(chosen)}',
+                arrow: true,
+                onPressed: () => _continue(context, model!, chosen),
+              ),
+        child: vm.loading && model == null
+            ? const SingleChildScrollView(child: ShimmerDetail())
+            : vm.error != null && model == null
+            ? ErrorView(vm.error!, onRetry: vm.load)
+            : model == null
+            ? const SizedBox.shrink()
+            : ListView(
+                padding: RepairStepPage.sides(context).copyWith(
+                  top: AppSell.pageTop,
+                  bottom:
+                      AppSell.pageFoot + MediaQuery.paddingOf(context).bottom,
+                ),
+                children: [
+                  SellVariantHeader(
+                    model: model,
+                    onChange: () => Navigator.maybePop(context),
+                  ),
+                  if (variants.isNotEmpty) ...[
+                    const SizedBox(height: AppSell.sectionTop),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Storage',
+                        style: AppSell.section(context.text),
+                      ),
+                    ),
+                    if (_isApple(model)) const _Help(),
+                    const SizedBox(height: AppSell.sectionGap),
+                  ],
+                  for (final (i, variant) in variants.indexed)
+                    SellVariantTile(
+                      variant: variant,
+                      selected: variant == chosen,
+                      onTap: () {
+                        AppHaptics.tap();
+                        setState(() => _chosen = i);
+                      },
+                    ),
+                ],
+              ),
+      );
+    },
+  );
+}
+
+/// Where to find it, right under the question: a seller who does not know their
+/// storage is looking here now.
+class _Help extends StatelessWidget {
+  const _Help();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSell.helpTop),
+    child: Row(
+      children: [
+        AppIcon(
+          AppGlyph.info,
+          size: AppSell.helpIcon,
+          color: context.market.quiet,
+        ),
+        const SizedBox(width: AppSell.helpGap),
+        Flexible(
+          child: Text(
+            'Settings \u203a General \u203a About',
+            style: AppSell.help(context.text),
+          ),
+        ),
+      ],
+    ),
+  );
 }

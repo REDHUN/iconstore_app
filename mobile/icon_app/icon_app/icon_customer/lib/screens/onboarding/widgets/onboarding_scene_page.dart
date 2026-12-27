@@ -56,7 +56,8 @@ class OnboardingScenePage extends StatelessWidget {
     );
 
     Widget picture(int i, WelcomePart part) {
-      Widget child = OnboardingPicture(part: part, at: at);
+      final place = at.place(part.place);
+      Widget child = OnboardingPicture(part: part, width: place.width);
       if (part.float case final time? when !still) {
         child = OnboardingFloat(
           time: time,
@@ -67,7 +68,7 @@ class OnboardingScenePage extends StatelessWidget {
         );
       }
       return Positioned.fromRect(
-        rect: at.place(part.place),
+        rect: place,
         child: moving(
           child,
           strength: part.person

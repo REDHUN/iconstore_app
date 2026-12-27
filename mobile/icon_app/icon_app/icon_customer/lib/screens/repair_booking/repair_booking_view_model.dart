@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/booking_slots.dart';
 import '../../core/di/service_locator.dart';
-import '../../core/format.dart';
 import '../../repositories/repair_repository.dart';
 import '../../state/auth_state.dart';
 
 /// Holds repair booking address/slot/store selection and submission logic.
 class RepairBookingViewModel extends ChangeNotifier {
   final RepairRepository _repository;
+  final DateTime Function() _clock;
   final Map<String, dynamic> model;
   final List<dynamic> prices;
   final List<dynamic> unpricedIssues;
@@ -19,7 +20,7 @@ class RepairBookingViewModel extends ChangeNotifier {
   late final TextEditingController noteController;
 
   String _mode;
-  String? _date = isoDate(DateTime.now().add(const Duration(days: 1)));
+  late String? _date = tomorrow(now);
   String? _slot = '12_15';
   int? _storeId;
   bool _busy = false;
@@ -34,6 +35,7 @@ class RepairBookingViewModel extends ChangeNotifier {
     String initialNote = '',
     int? initialStoreId,
     RepairRepository? repository,
+    this._clock = DateTime.now,
   }) : _mode = initialMode,
        _storeId = initialStoreId,
        _repository = repository ?? resolve<RepairRepository>() {
@@ -52,6 +54,9 @@ class RepairBookingViewModel extends ChangeNotifier {
   int? get storeId => _storeId;
   bool get busy => _busy;
 
+  /// The time it is, for what can still be chosen.
+  DateTime get now => _clock();
+
   num get total =>
       prices.fold<num>(0, (sum, p) => sum + ((p['price'] as num?) ?? 0));
 
@@ -63,6 +68,7 @@ class RepairBookingViewModel extends ChangeNotifier {
 
   void setDate(String? value) {
     _date = value;
+    _slot = slotOn(value, _slot, now);
     notifyListeners();
   }
 
@@ -85,6 +91,12 @@ class RepairBookingViewModel extends ChangeNotifier {
     }
     if (_mode == 'store' && _storeId == null) {
       return (booking: null, validationError: 'Choose a store', error: null);
+    }
+    // Looked at again now: the page may have been open since before it began.
+    if (slotProblem(_date, _slot, now) case final problem?) {
+      _slot = null;
+      notifyListeners();
+      return (booking: null, validationError: problem, error: null);
     }
 
     _busy = true;
