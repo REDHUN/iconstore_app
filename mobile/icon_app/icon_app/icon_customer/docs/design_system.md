@@ -208,7 +208,7 @@ size that fits. A price is never cut short.
 * No shadows, except under the hero card, under a cut-out phone, and on the
   Marketplace, whose white cards, buttons and pins stand on a sky or a map.
 * Measurements that belong to one page have a file of their own: `app_home.dart`,
-  `app_product.dart`, `app_exchange.dart`, `app_masthead.dart`,
+  `app_product.dart`, `app_sell.dart`, `app_masthead.dart`,
   `app_splash.dart`, `app_welcome.dart`, `app_market.dart`.
 
 ---

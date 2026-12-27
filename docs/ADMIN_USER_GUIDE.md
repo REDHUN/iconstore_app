@@ -74,7 +74,13 @@ clicking through will show you which.
 
 **Online Store**
 * *Refurbished Phones* — the handsets you sell in the app.
-* *Customer Orders* — orders placed through the app and the webshop.
+* *Customer Orders* — orders placed through the app and the webshop. Open an
+  order and press the dark button for the next step. First *Packed*. Then
+  *Shipped* if a courier takes the phone (fill in the courier and the tracking
+  number), or straight *Out for Delivery* if your own staff bring it. At the
+  end *Delivered*. The customer gets a message in the app each time.
+  *One Step Back* undoes a wrong press. If you cancel an order that was paid, a
+  yellow line reminds you to refund it; press *Handled* when that is done.
 * *Returns*.
 
 **Marketplace** — customer-to-customer ads.

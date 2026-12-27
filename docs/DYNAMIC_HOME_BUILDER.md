@@ -152,7 +152,7 @@ from a real device, and "Recommended for You" cannot know the customer.
 
 An animation may contain drawn shapes only: no pictures, fonts, web addresses or expressions, at most 60 frames a second and 12 seconds.
 
-`tools/build_app_headers.py` adds three to start with: Plain light, New Year and Winter. It prints what it would do, saves only with `--apply`, always switched off, and never changes one whose name is already there.
+`tools/build_app_headers.py` adds four to start with: Plain light, New Year, Winter and Day sky, which has a daytime sky with clouds. It prints what it would do, saves only with `--apply`, always switched off, and never changes one whose name is already there.
 
 ### App Theme
 **App Management → App Theme** changes the colours of the whole app. It needs no publishing, and phones follow within five minutes.

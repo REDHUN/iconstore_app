@@ -1,5 +1,219 @@
 # Changelog
 
+## 2026-12-27 — The new list of phones
+
+### Changed (customer app)
+
+* The page that lists the phones of the shop has the sky of the shop's header and a light sheet. The Back button, the
+  search and the bag stay at the top while the phones scroll. On its side, or with the keyboard open on a small phone,
+  the row with the title scrolls away with them.
+* The brands are white cards with their logos. The chosen one has a line round it and is in view when the page opens.
+* A phone has a pale panel with the whole phone in it, its name without the brand, its condition, its colours and its
+  price. The prices of two phones beside each other stand on one line. With large text there is one column.
+* The number of phones is the one the server sends. It was the number of phones that were loaded, such as "20+ phones".
+* "Sort by" has a Close button and rows with a round mark. The five choices are as before.
+* The page follows the theme from Odoo. The home page and the search look as before.
+
+### Added (customer app)
+
+* "Filters", with the budgets of the shop. The button says how many phones there are before it is pressed. A budget that
+  is on stands above the phones, and a tap takes it off. The brand, the search and the sorting stay.
+* A page that was opened for a budget shows that budget in the same place.
+
+### Fixed (customer app)
+
+* The filter button opened "Sort by". It opens "Filters" now.
+* The title kept the name of the brand the page was opened for, also after another brand was chosen. A page that was
+  opened for a collection, a category, a budget or a condition keeps its title, as long as that budget or condition is
+  on.
+* The brands on this page never showed their logos, because the app read them from the wrong field.
+
+### Removed (customer app)
+
+* `CartButton`, `IconActionButton` and the old sheet for the sorting. Nothing used them any more.
+
+## 2026-12-27 — The new Sell and Exchange pages
+
+### Changed (customer app)
+
+* Selling a phone, and giving one in exchange, has the sky of the shop's header and a light sheet on every page: the
+  brand, the phone, the storage, the questions, the price, the booking and the request.
+* The first page has a Back button only when there is a page to go back to.
+* The price stands on a light orange card with the phone. "How we got here" is under it, open at the start, and adds up
+  to the price.
+* The booking has two cards for pickup and store, larger fields, and days and times that are easy to press. A store
+  shows its opening hours when there are any.
+* The request has its steps, the phone and the details in cards. Its number stands once, under the title.
+* All of it follows the theme from Odoo. The questions, the way the price is worked out, the login before the booking
+  and the exchange credit in the cart are as before.
+
+### Fixed (customer app)
+
+* A pickup or a repair could be booked for a time that was already over, such as "Today, 9 AM - 12 PM" in the evening.
+  Such times and days are pale now and cannot be chosen, and the time is looked at again when the button is pressed.
+* The page of a phone that is brought to a store spoke of a pickup and an agent. It has the words of a store now, with
+  its name and address and without a pickup time.
+
+### Removed (customer app)
+
+* The navy header (`NavyHeader` and `PageHeader.navy`), `StepProgress`, `OptionRow` and `AppExchange`. Nothing used them
+  any more.
+
+## 2026-12-27 — The new chat page
+
+### Changed (customer app)
+
+* The chat between a buyer and a seller has the sky of the shop's header and a light sheet. At the top are the name and
+  whether the other person is the seller or the buyer, and under it a card with the phone.
+* "Make an offer" is on that card. It opens a sheet from the bottom, with the phone and the amount with its commas.
+* The warning about advance payments stands over the messages in every chat, also before the first message.
+* A short chat stands right above the message box. Messages in a row of one person and one time have the time once.
+* The page no longer moves for somebody who reads further up, only when there is a new message.
+* With the keyboard open on a small phone the card of the ad makes room first, then the quick replies, and then the
+  warning scrolls with the messages.
+* A screen reader says who wrote each message and when, and reads a new one from the other person by itself.
+* The words that are sent, the refresh every 8 seconds, the login and the limit of 2000 letters are as before.
+
+### Removed (customer app)
+
+* `ChatListingStrip`. Nothing used it any more.
+
+## 2026-12-27 — The new Seller hub and Account pages
+
+### Changed (customer app)
+
+* The Seller hub has the sky of the shop's header and a light sheet. "What are you selling?" is a card with the phone
+  field, "Want cash today instead?" and the shortcuts stand under it, and an ad has a card with its photo and its
+  buttons.
+* Account has the same sky, a card with who is logged in, picture tiles for "Your activity", and "More". When it was
+  opened from another page it has a Back button, which it did not have.
+* The address of the server is no longer shown to customers. The row is there in a debug build, or in an app built with
+  `--dart-define=SHOW_SERVER=true`. A phone where it was changed before keeps its address.
+* Both pages follow the theme from Odoo. What the buttons do and what asks for the login are as before.
+
+### Fixed (customer app)
+
+* Closing the window with the address of the server gave an error in a debug build.
+
+### Removed (customer app)
+
+* `MarketProfileDashboard`, `GroupCard` and `GroupTile`. Nothing used them any more.
+
+## 2026-12-27 — The steps of an order
+
+### Added (Odoo)
+
+* A store order has the steps Packed, Out for Delivery and Delivered. The next step is one button on the order, and
+  "One Step Back" undoes a wrong press. The delivery has the same buttons.
+* A courier's parcel has the step Shipped too, between Packed and Out for Delivery. It asks for the courier and the
+  tracking number. A phone that our own staff bring skips it, and its customer does not see it.
+* An order that is not paid, or whose old phone is not collected yet, cannot leave the shop.
+* The customer gets a message in the app at every step, and when an order is cancelled or returned.
+* Customer Orders shows the status of every order and has the filters To Pack, Packed, Shipped and
+  Out for Delivery.
+* The app gets more fields for an order: `stage`, `can_pay`, `refund_due`, `steps` and `shipments`. No field was changed
+  or removed.
+
+### Changed (Odoo)
+
+* An online order that the staff confirm before it is paid stays "Pending". The customer can still pay for it in the
+  app, and an invoice that is already posted is paid by that payment.
+* Cancelling a paid order puts "refund it" on the order and makes a task for the staff.
+* Cancelled orders stay in My orders, and an order whose phone came back says "Returned".
+
+### Changed (customer app)
+
+* The page of an order shows its steps, the courier, the exchange credit, and the refund of a cancelled order. A press
+  on the tracking number copies it.
+* "Order placed" and "Repair booked" show the number of the order or the booking, not the internal id.
+* A message about an order opens the order.
+
+## 2026-12-27 — The new cart
+
+### Changed (customer app)
+
+* The cart has the sky of the shop's header and a light sheet, as the Repair pages do. The top says how many items
+  there are.
+* A phone has a card with its photo, its name and, on a line of its own, its colour and storage. With two or more it
+  also says what one costs. The name in the order is the same as before.
+* With an exchange, a peach card names the old phone, and a small list shows how the total is made. Without one there is
+  the exchange card of the product page.
+* The empty cart shows the bag of the welcome screens.
+* The page follows the theme from Odoo. The limit of 10, Undo, the login before the checkout and the exchange are as
+  before.
+
+### Removed (customer app)
+
+* `ExchangeOfferCard` and `TotalBar`. Nothing used them any more.
+
+## 2026-12-27 — The new page of one phone in the Marketplace
+
+### Changed (customer app)
+
+* A phone from the catalogue stands whole on light blue, and a seller's own photo fills the area. There are dots only
+  when there is more than one photo.
+* The price, the name and the place are on a white sheet. After scrolling, the price and the name are in the bar at the
+  top too.
+* The details are tiles, and the bill and the box have a card of their own. What the seller did not fill in has no tile.
+  The brand is shown only when the model is missing.
+* Call, WhatsApp and "Chat with seller" stay at the bottom. My own ad has Remove, Edit and "Mark as sold" there.
+* The page follows the theme from Odoo. The calls to the server, the login and the WhatsApp message are as before.
+
+### Removed (customer app)
+
+* `ListingSafetyBox`. The page now uses the "Buy safely" card of the Marketplace.
+
+## 2026-12-27 — The new Repair pages
+
+### Changed (customer app)
+
+* The Repair tab and the pages Select Brand, Select Model and Select Services have the sky of the shop's header and a
+  light sheet. Brands show their logo, and services show their picture from Odoo. Without a picture there is an icon.
+* The Repair tab shows the first eight services, and "View more" shows the rest.
+* The search is always open on Select Brand and Select Model. Phones stand in the order of the series, and their names
+  no longer repeat the brand.
+* On Select Services a small i explains a service without adding it. A service that was chosen before and has no price
+  for this phone comes first in "More repair services" and is already ticked.
+* The bar at the bottom counts the services without a price too: "3 repairs, 1 to quote".
+
+### Removed (customer app)
+
+* `RepairHero`, `RepairSummaryBar`, `RepairStepHeader`, `RepairSelectionSummaryCard` and `UnpricedIssuesNotice`. Nothing
+  opened them any more.
+
+## 2026-12-27 — Repair prices for iPhones
+
+### Added (Odoo)
+
+* `tools/add_repair_prices.py` adds the prices in `repair_prices.json` to **Repairs → Repair Price List**: screen and
+  battery for 39 iPhones, and back glass for 16 of them. They are what another repair company asks. A price that is
+  already there stays. Without a price the app says "Quote after inspection".
+
+## 2026-12-27 — The new login page
+
+### Changed (customer app)
+
+* The login page has the daytime sky, the boy from the welcome screens and a white panel. While somebody types, the panel
+  moves up, so that the field and its button stay above the keyboard. Logging in works as before.
+* The mobile number is shown as "98765 43210". A pasted number may have +91, a 0 or spaces. A number that is too short is
+  not sent, and the page says so.
+* The code has six boxes, and the phone can still fill it in. "Change number" keeps the number and empties the code.
+* Staff log in on a sheet from the bottom. The panel and the sheet follow the theme from Odoo.
+* The search filters and the sheet that explains Renewed had two grips at the top. They have one now.
+
+## 2026-12-27 — Daytime pictures instead of the winter look
+
+### Changed (customer app)
+
+* The splash and the welcome screens have a daytime sky with clouds, and the people wear T-shirts. The "Sell your phone
+  here" card in the Marketplace has the same new people. Only the picture files changed.
+* The app icon has no white dots any more on the iPhone and on Android before version 8.
+
+### Added (Odoo)
+
+* `tools/build_app_headers.py` has a fourth header, Day sky, with a picture of a daytime sky. It is saved switched off,
+  like the others.
+
 ## 2026-12-27 — The app's colours from Odoo
 
 ### Added (Odoo, `icon_home_builder` 19.0.1.12.0)
