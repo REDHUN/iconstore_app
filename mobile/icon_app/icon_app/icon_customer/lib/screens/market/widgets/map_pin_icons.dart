@@ -19,6 +19,7 @@ import 'map_pins.dart';
 /// ─────────────────────────────────────────────────────────────────────────────
 class MapPinIcons {
   final TextStyle words;
+  final MarketColors colors;
 
   /// Pixels to a point, and how much larger the phone's text size makes a pin.
   final double pixels;
@@ -29,6 +30,7 @@ class MapPinIcons {
 
   MapPinIcons({
     required this.words,
+    required this.colors,
     required this.pixels,
     required this.scale,
     required this.onReady,
@@ -191,7 +193,7 @@ class MapPinIcons {
 
   void _paint(Canvas canvas, MapPin pin, double width, bool chosen) {
     const height = AppMarket.pin;
-    final body = chosen ? AppMarket.mark : AppMarket.white;
+    final body = chosen ? colors.fill : AppPalette.white;
     final middle = width / 2;
     final shape = Path.combine(
       PathOperation.union,
@@ -211,7 +213,7 @@ class MapPinIcons {
       ..drawPath(
         shape.shift(const Offset(0, 3)),
         Paint()
-          ..color = AppMarket.pinShade
+          ..color = colors.pinShade
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
       )
       ..drawPath(shape, Paint()..color = body);
@@ -232,7 +234,7 @@ class MapPinIcons {
 
     final text = _text(
       pin.label,
-      words.copyWith(color: chosen ? AppMarket.white : AppMarket.ink),
+      chosen ? words.copyWith(color: colors.onFill) : words,
     );
     text.paint(
       canvas,
@@ -243,7 +245,7 @@ class MapPinIcons {
 
   void _paintPhoto(Canvas canvas, Rect box, _Photo? photo) {
     canvas
-      ..drawOval(box, Paint()..color = AppMarket.pinPhotoGround)
+      ..drawOval(box, Paint()..color = colors.pinPhotoGround)
       ..save()
       ..clipPath(Path()..addOval(box));
     if (photo == null) {
@@ -253,7 +255,7 @@ class MapPinIcons {
         TextStyle(
           fontFamily: icon.fontFamily,
           fontSize: AppMarket.pinPhone * 0.75,
-          color: AppMarket.quiet,
+          color: colors.quiet,
         ),
       );
       glyph.paint(

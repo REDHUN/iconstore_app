@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 import '../models/home_layout_model.dart';
 
 /// Wide promotional strip placed between product sections.
@@ -70,7 +70,7 @@ class PromotionalStripSection extends StatelessWidget {
 
     final bg = iconHexColor(
       item?['bg_color'] ?? cfg.bgColor,
-      LegacyColors.primarySoft,
+      context.colors.surfaceSelected,
     );
     final fg = iconHexColor(item?['text_color'] ?? cfg.textColor, d.primary);
 
@@ -102,7 +102,7 @@ class PromotionalStripSection extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: IconType.title.copyWith(color: fg),
+                          style: context.iconType.title.copyWith(color: fg),
                         ),
                         if (subtitle.isNotEmpty) ...[
                           const SizedBox(height: 2),
@@ -110,7 +110,7 @@ class PromotionalStripSection extends StatelessWidget {
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: IconType.caption.copyWith(
+                            style: context.iconType.caption.copyWith(
                               color: fg.withValues(alpha: 0.78),
                             ),
                           ),

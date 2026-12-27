@@ -5,8 +5,8 @@ import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_primitives.dart';
 import '../../../common/widgets/design/icon_product.dart';
 import '../../../common/widgets/store_product_widgets.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 import '../models/home_layout_model.dart';
 
 /// Lazy video product carousel.
@@ -68,7 +68,7 @@ class VideoCarouselSection extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: IconType.section,
+                      style: context.iconType.section,
                     ),
                   ),
                   IconButton(
@@ -93,12 +93,12 @@ class VideoCarouselSection extends StatelessWidget {
                           fit: BoxFit.cover,
                           bleed: true,
                         ),
-                        Container(color: LegacyColors.black26),
-                        const Center(
+                        Container(color: AppPalette.navyWash26),
+                        Center(
                           child: Icon(
                             Icons.play_circle_filled_rounded,
                             size: 56,
-                            color: LegacyColors.white,
+                            color: context.colors.textOnInverse,
                           ),
                         ),
                       ],

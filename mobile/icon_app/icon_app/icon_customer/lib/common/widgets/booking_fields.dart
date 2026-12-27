@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../core/format.dart';
-import '../../core/theme.dart';
 import '../../repositories/catalog_repository.dart';
+import '../../theme/theme.dart';
 import 'common.dart';
 import 'shimmer.dart';
 
@@ -63,10 +63,14 @@ class DateSlotPicker extends StatelessWidget {
                   curve: Curves.easeOutCubic,
                   width: 66,
                   decoration: BoxDecoration(
-                    color: selected ? IconColors.ink : LegacyColors.white,
+                    color: selected
+                        ? context.colors.textPrimary
+                        : context.colors.surface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: selected ? IconColors.ink : IconColors.border,
+                      color: selected
+                          ? context.colors.textPrimary
+                          : context.colors.borderHairline,
                     ),
                   ),
                   child: Column(
@@ -76,14 +80,20 @@ class DateSlotPicker extends StatelessWidget {
                         i == 0 ? 'Today' : DateFormat('EEE').format(d),
                         style: TextStyle(
                           fontSize: 12,
-                          color: selected ? IconColors.lime : IconColors.muted,
+                          color: selected
+                              ? context.colors.markOn(
+                                  context.colors.textPrimary,
+                                )
+                              : context.colors.textSecondary,
                         ),
                       ),
                       Text(
                         DateFormat('d MMM').format(d),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: selected ? LegacyColors.white : IconColors.ink,
+                          color: selected
+                              ? context.colors.textOnInverse
+                              : context.colors.textPrimary,
                         ),
                       ),
                     ],

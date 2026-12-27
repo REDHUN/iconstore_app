@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/theme.dart';
+import '../../theme/theme.dart';
 
 class CustomerCard extends StatelessWidget {
   final String? name;
@@ -38,7 +38,7 @@ class CustomerCard extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(height: 4),
-            Text(_addr, style: const TextStyle(color: IconColors.muted)),
+            Text(_addr, style: TextStyle(color: context.colors.textSecondary)),
             const SizedBox(height: 10),
             Row(
               children: [

@@ -91,7 +91,7 @@ class _SellQuestionsView extends StatelessWidget {
         final ready = vm.complete;
 
         return Scaffold(
-          backgroundColor: colors.surface,
+          backgroundColor: colors.pageGround,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
 /// Single aligned chat bubble with sender styling and relative timestamp.
 class ChatMessageBubble extends StatelessWidget {
@@ -21,14 +21,16 @@ class ChatMessageBubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(13, 9, 13, 7),
         decoration: BoxDecoration(
-          color: mine ? LegacyColors.primary : LegacyColors.white,
+          color: mine ? context.colors.mainBlock : context.colors.surface,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: Radius.circular(mine ? 16 : 4),
             bottomRight: Radius.circular(mine ? 4 : 16),
           ),
-          border: mine ? null : Border.all(color: LegacyColors.border),
+          border: mine
+              ? null
+              : Border.all(color: context.colors.borderHairline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -38,7 +40,9 @@ class ChatMessageBubble extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14.5,
                 height: 1.4,
-                color: mine ? LegacyColors.white : LegacyColors.textPrimary,
+                color: mine
+                    ? context.colors.textOnInverse
+                    : context.colors.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
@@ -47,8 +51,8 @@ class ChatMessageBubble extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10.5,
                 color: mine
-                    ? LegacyColors.mutedOnDark
-                    : LegacyColors.textSecondary,
+                    ? context.colors.textOnInverseMuted
+                    : context.colors.textSecondary,
               ),
             ),
           ],

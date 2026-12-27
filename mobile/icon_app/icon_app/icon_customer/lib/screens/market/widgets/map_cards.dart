@@ -134,7 +134,7 @@ class MapCard extends StatelessWidget {
   static double _buttonOf(BuildContext context) => math.max(
     AppMarket.mapCardButton,
     AppMarket.line(
-          AppMarket.button(context.text),
+          AppMarket.button(context.text, context.market.onFill),
           MediaQuery.textScalerOf(context),
         ) +
         AppMarket.mapCardButtonPad * 2,
@@ -175,9 +175,9 @@ class MapCard extends StatelessWidget {
               semanticLabel: marketplaceWords(l),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppMarket.white,
+                  color: context.colors.surface,
                   borderRadius: AppMarket.mapCardR,
-                  boxShadow: AppMarket.cardShadow,
+                  boxShadow: context.market.cardShadow,
                 ),
                 child: ClipRRect(
                   borderRadius: AppMarket.mapCardR,
@@ -357,7 +357,7 @@ class _CardButton extends StatelessWidget {
         horizontal: AppMarket.mapCardButtonPad,
       ),
       decoration: BoxDecoration(
-        color: icon == null ? AppMarket.mapCardView : AppMarket.mark,
+        color: icon == null ? context.market.mapCardView : context.market.fill,
         borderRadius: AppRadius.chipR,
       ),
       child: FittedBox(
@@ -365,14 +365,18 @@ class _CardButton extends StatelessWidget {
         child: Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: AppMarket.mapCardIcon, color: AppMarket.white),
+              Icon(
+                icon,
+                size: AppMarket.mapCardIcon,
+                color: context.market.onFill,
+              ),
               const SizedBox(width: AppMarket.mapCardIconGap),
             ],
             Text(
               label,
               style: icon == null
                   ? AppMarket.mapView(context.text)
-                  : AppMarket.button(context.text),
+                  : AppMarket.button(context.text, context.market.onFill),
             ),
           ],
         ),

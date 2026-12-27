@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../repositories/repair_repository.dart';
+import '../../theme/theme.dart';
 import '../repair_brand/repair_select_brand_screen.dart';
 import '../repair_issues/repair_issues_screen.dart';
 import '../repair_landing/widgets/repair_issue_visual.dart';
 import '../repair_landing/widgets/repair_step_progress.dart';
-import '../../theme/app_spacing.dart';
 
 /// Step 1 screen displaying selected brand, series filter grid, and 3-column model grid.
 class RepairSelectModelScreen extends StatefulWidget {
@@ -172,7 +171,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: LegacyColors.background,
+      backgroundColor: context.colors.pageGround,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -209,21 +208,21 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                 28,
               ),
               children: [
-                const Text(
+                Text(
                   'Which phone needs a repair?',
                   style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
-                    color: LegacyColors.textPrimary,
+                    color: context.colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Pick the device that needs a repair.',
                   style: TextStyle(
                     fontSize: 13.5,
-                    color: LegacyColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -253,13 +252,13 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Select Series',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: LegacyColors.textPrimary,
+                            color: context.colors.textPrimary,
                           ),
                         ),
                       ),
@@ -268,7 +267,7 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                           onPressed: () => _selectSeries(null),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            foregroundColor: LegacyColors.primary,
+                            foregroundColor: context.colors.mainInk,
                           ),
                           child: const Text(
                             'All series',
@@ -294,13 +293,15 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                       final s = _series[i];
                       final on = _selectedSeries == s;
                       return Material(
-                        color: on ? LegacyColors.primary : LegacyColors.white,
+                        color: on
+                            ? context.colors.actionPrimary
+                            : context.colors.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
                             color: on
-                                ? LegacyColors.primary
-                                : LegacyColors.border,
+                                ? context.colors.mainInk
+                                : context.colors.borderHairline,
                           ),
                         ),
                         clipBehavior: Clip.antiAlias,
@@ -318,8 +319,8 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
                                   color: on
-                                      ? LegacyColors.white
-                                      : LegacyColors.textPrimary,
+                                      ? context.colors.onActionPrimary
+                                      : context.colors.textPrimary,
                                 ),
                               ),
                             ),
@@ -332,22 +333,22 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                 const SizedBox(height: 22),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Select Model',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: LegacyColors.textPrimary,
+                          color: context.colors.textPrimary,
                         ),
                       ),
                     ),
                     if (!_modelsLoading && _models.isNotEmpty)
                       Text(
                         '${_models.length} models',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: LegacyColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                   ],
@@ -379,15 +380,15 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
                       horizontal: 20,
                     ),
                     decoration: BoxDecoration(
-                      color: LegacyColors.white,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: LegacyColors.border),
+                      border: Border.all(color: context.colors.borderHairline),
                     ),
                     child: Column(
                       children: [
-                        const Text(
+                        Text(
                           'No models found for this filter.',
-                          style: TextStyle(color: LegacyColors.textSecondary),
+                          style: TextStyle(color: context.colors.textSecondary),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton(
@@ -441,10 +442,10 @@ class _ModelTileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final img = model['image']?.toString();
     return Material(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: LegacyColors.border),
+        side: BorderSide(color: context.colors.borderHairline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -466,11 +467,11 @@ class _ModelTileCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   height: 1.25,
                   fontWeight: FontWeight.w500,
-                  color: LegacyColors.textPrimary,
+                  color: context.colors.textPrimary,
                 ),
               ),
             ],

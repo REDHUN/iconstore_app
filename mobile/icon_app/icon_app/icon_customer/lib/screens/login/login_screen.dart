@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../state/auth_state.dart';
+import '../../theme/theme.dart';
 import 'login_view_model.dart';
 import 'widgets/login_benefit_row.dart';
 
@@ -115,14 +115,16 @@ class _LoginView extends StatelessWidget {
   Widget build(BuildContext context) {
     final canClose = Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: LegacyColors.background,
+      backgroundColor: context.colors.pageGround,
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
           Container(
-            decoration: const BoxDecoration(
-              color: LegacyColors.primary,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+            decoration: BoxDecoration(
+              color: context.colors.mainBlock,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(32),
+              ),
             ),
             padding: EdgeInsets.fromLTRB(
               24,
@@ -150,7 +152,7 @@ class _LoginView extends StatelessWidget {
                       'assets/branding/icon_logo.png',
                       height: 38,
                       filterQuality: FilterQuality.high,
-                      color: LegacyColors.white,
+                      color: context.colors.textOnInverse,
                       semanticLabel: 'iCON',
                     ),
                     const SizedBox(width: 4),
@@ -158,8 +160,8 @@ class _LoginView extends StatelessWidget {
                       width: 8,
                       height: 8,
                       margin: const EdgeInsets.only(bottom: 3),
-                      decoration: const BoxDecoration(
-                        color: LegacyColors.accent,
+                      decoration: BoxDecoration(
+                        color: context.colors.markOn(context.colors.mainBlock),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -174,8 +176,8 @@ class _LoginView extends StatelessWidget {
                       otpSent
                           ? 'Enter the 6-digit code we sent to +91 $phone.'
                           : 'Log in or create an account in seconds.',
-                      style: const TextStyle(
-                        color: LegacyColors.mutedOnDark,
+                      style: TextStyle(
+                        color: context.colors.textOnInverseMuted,
                         fontSize: 22,
                         fontWeight: FontWeight.w500,
                         letterSpacing: -0.4,
@@ -204,12 +206,12 @@ class _LoginView extends StatelessWidget {
   }
 
   List<Widget> _phoneStep(BuildContext context, LoginViewModel vm) => [
-    const Text(
+    Text(
       'Mobile number',
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: LegacyColors.textSecondary,
+        color: context.colors.textSecondary,
       ),
     ),
     const SizedBox(height: 8),
@@ -218,15 +220,17 @@ class _LoginView extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: LegacyColors.primary, width: 1.5),
+        border: Border.all(color: context.colors.mainInk, width: 1.5),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              border: Border(right: BorderSide(color: LegacyColors.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                right: BorderSide(color: context.colors.borderHairline),
+              ),
             ),
             child: const Text(
               '+91',
@@ -257,9 +261,9 @@ class _LoginView extends StatelessWidget {
       ),
     ),
     const SizedBox(height: 8),
-    const Text(
+    Text(
       'We’ll text you a 6-digit code. New here? We’ll ask your name next.',
-      style: TextStyle(fontSize: 12, color: LegacyColors.textSecondary),
+      style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
     ),
     const SizedBox(height: 20),
     FilledButton(
@@ -270,7 +274,7 @@ class _LoginView extends StatelessWidget {
     Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LegacyColors.imageBackground,
+        color: context.colors.surfaceMuted,
         borderRadius: BorderRadius.circular(18),
       ),
       child: const Column(
@@ -289,12 +293,12 @@ class _LoginView extends StatelessWidget {
   ];
 
   List<Widget> _otpStep(BuildContext context, LoginViewModel vm) => [
-    const Text(
+    Text(
       'Verification code',
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: LegacyColors.textSecondary,
+        color: context.colors.textSecondary,
       ),
     ),
     const SizedBox(height: 8),
@@ -316,7 +320,7 @@ class _LoginView extends StatelessWidget {
         hintText: '••••••',
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: LegacyColors.primary, width: 1.5),
+          borderSide: BorderSide(color: context.colors.mainInk, width: 1.5),
         ),
       ),
     ),
@@ -325,15 +329,12 @@ class _LoginView extends StatelessWidget {
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: LegacyColors.accentSoft,
+          color: context.colors.accentWash,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           'Test mode · your code is ${vm.devCode}',
-          style: const TextStyle(
-            fontSize: 13,
-            color: LegacyColors.textSecondary,
-          ),
+          style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
         ),
       ),
     const SizedBox(height: 16),
@@ -359,13 +360,13 @@ class _LoginView extends StatelessWidget {
   ];
 
   List<Widget> _footer(BuildContext context, LoginViewModel vm) => [
-    const Text(
+    Text(
       'By continuing you agree to the iCON Terms and Privacy policy.',
       textAlign: TextAlign.center,
       style: TextStyle(
         fontSize: 12,
         height: 1.5,
-        color: LegacyColors.textSecondary,
+        color: context.colors.textSecondary,
       ),
     ),
     const SizedBox(height: 12),
@@ -374,7 +375,9 @@ class _LoginView extends StatelessWidget {
       onPressed: vm.busy ? null : () => _staffPasswordLogin(context),
       icon: const Icon(Icons.lock_outline, size: 16),
       label: const Text('Staff login', style: TextStyle(fontSize: 13)),
-      style: TextButton.styleFrom(foregroundColor: LegacyColors.textSecondary),
+      style: TextButton.styleFrom(
+        foregroundColor: context.colors.textSecondary,
+      ),
     ),
   ];
 }

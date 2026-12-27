@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_primitives.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../core/design.dart';
+import '../../theme/theme.dart';
 import '../account/account_screen.dart';
 import '../login/login_screen.dart';
 import '../repair_brand/repair_select_brand_screen.dart';
@@ -15,7 +15,6 @@ import 'widgets/repair_issue_grid.dart';
 import 'widgets/repair_phone_picker.dart';
 import 'widgets/repair_place_selector.dart';
 import 'widgets/repair_step_header.dart';
-import '../../theme/app_spacing.dart';
 
 class RepairStartScreen extends StatelessWidget {
   /// Classic navigation only: Account is a bottom-bar destination in the
@@ -112,7 +111,7 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
           Expanded(
             child: Text(
               'Repair',
-              style: IconType.page.copyWith(color: d.textPrimary),
+              style: context.iconType.page.copyWith(color: d.textPrimary),
             ),
           ),
           IconActionButton(
@@ -140,7 +139,7 @@ class _RepairLandingViewState extends State<_RepairLandingView> {
   Widget build(BuildContext context) {
     return Consumer<RepairLandingViewModel>(
       builder: (context, vm, _) => Scaffold(
-        backgroundColor: LegacyColors.background,
+        backgroundColor: context.colors.pageGround,
         body: SafeArea(
           bottom: false,
           child: ListView(

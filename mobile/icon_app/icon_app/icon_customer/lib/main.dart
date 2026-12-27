@@ -22,6 +22,7 @@ import 'services/push_notification_service.dart';
 import 'state/auth_state.dart';
 import 'state/cart_state.dart';
 import 'state/market_state.dart';
+import 'state/store_theme.dart';
 
 export 'screens/shell/main_shell_screen.dart' show MainShell;
 
@@ -130,10 +131,12 @@ class _IconAppState extends State<IconApp> {
 
   @override
   Widget build(BuildContext context) {
-    // [AppThemeScope] holds the live palette. In a release build that is
-    // always Midnight navy & tangerine; in a debug build it can be cycled,
-    // which is how we check that no screen has grown a colour of its own.
+    // [AppThemeScope] holds the live palette: the colours the shop has switched
+    // on in Odoo, or else Midnight navy & tangerine. In a debug build it can be
+    // cycled, which is how we check that no screen has grown a colour of its
+    // own.
     return AppThemeScope(
+      chosen: resolve<StoreTheme>(),
       builder: (context, theme) => MaterialApp(
         navigatorKey: _navigatorKey,
         scaffoldMessengerKey: _messengerKey,

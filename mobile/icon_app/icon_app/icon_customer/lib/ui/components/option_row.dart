@@ -92,7 +92,7 @@ class RadioCard extends StatelessWidget {
               color: selected ? colors.surfaceSelected : colors.surface,
               borderRadius: AppRadius.buttonR,
               border: Border.all(
-                color: selected ? colors.actionPrimary : colors.border,
+                color: selected ? colors.mainInk : colors.border,
                 width: AppSize.hairline,
               ),
             ),
@@ -167,7 +167,7 @@ class _Radio extends StatelessWidget {
     final ring = unavailable
         ? colors.borderHairline
         : selected
-        ? colors.actionPrimary
+        ? colors.mainInk
         : colors.borderStrong;
 
     return AnimatedContainer(
@@ -344,7 +344,7 @@ class CheckRow extends StatelessWidget {
               color: checked ? colors.surfaceSelected : colors.surface,
               borderRadius: AppRadius.buttonR,
               border: Border.all(
-                color: checked ? colors.actionPrimary : colors.border,
+                color: checked ? colors.mainInk : colors.border,
                 width: AppSize.hairline,
               ),
             ),
@@ -399,7 +399,7 @@ class _Tick extends StatelessWidget {
         color: checked ? colors.actionPrimary : colors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.s4 + 2),
         border: Border.all(
-          color: checked ? colors.actionPrimary : colors.borderStrong,
+          color: checked ? colors.mainInk : colors.borderStrong,
           width: AppSize.hairline,
         ),
       ),

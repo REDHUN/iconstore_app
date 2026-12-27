@@ -142,8 +142,7 @@ class ShopViewModel extends ChangeNotifier {
   /// parsed; this is the same rule for the legacy `/shop/home` fallback and
   /// for New Arrivals, which come from endpoints that know nothing about the
   /// tab. Without it the Renewed tab's fallback is a shelf of sealed phones.
-  Set<String> get phoneTypeScope =>
-      (_layout?.phoneTypes.isNotEmpty ?? false)
+  Set<String> get phoneTypeScope => (_layout?.phoneTypes.isNotEmpty ?? false)
       ? _layout!.phoneTypes.toSet()
       : (kLayoutPhoneTypes[layoutKey] ?? const <String>[]).toSet();
 
@@ -154,12 +153,14 @@ class ShopViewModel extends ChangeNotifier {
     if (scope.isEmpty) return rows;
     return [
       for (final row in rows)
-        if (row is! Map) row
+        if (row is! Map)
+          row
         else if (row['phone_type'] == null ||
             scope.contains('${row['phone_type']}'.trim().toLowerCase()))
           row,
     ];
   }
+
   HomeLayoutResponse? get layout => _layout;
   Map<String, dynamic>? get home => _home;
   bool get loading => _loading;
@@ -265,7 +266,10 @@ class ShopViewModel extends ChangeNotifier {
       //    disk read never blocks the network fetch.
       if (targetKey == 'store_home' && _layout == null && _home == null) {
         _repository.getCachedDynamicHome().then((cached) {
-          if (_disposed || layoutKey != targetKey || _layout != null || _home != null) {
+          if (_disposed ||
+              layoutKey != targetKey ||
+              _layout != null ||
+              _home != null) {
             return;
           }
           if (cached != null && cached.sections.isNotEmpty) {

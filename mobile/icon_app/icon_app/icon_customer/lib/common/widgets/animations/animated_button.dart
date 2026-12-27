@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/motion.dart';
-import '../../../core/theme.dart';
+import '../../../theme/theme.dart';
 
 /// A primary button with spring press feedback and a light haptic tick.
 ///
@@ -82,8 +82,12 @@ class BrandButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    final bg = enabled ? (background ?? IconBrand.primary) : IconBrand.border;
-    final fg = enabled ? (foreground ?? LegacyColors.white) : IconBrand.muted;
+    final bg = enabled
+        ? (background ?? context.colors.actionPrimary)
+        : context.colors.borderHairline;
+    final fg = enabled
+        ? (foreground ?? context.colors.onActionPrimary)
+        : context.colors.textSecondary;
 
     return AnimatedPressable(
       onPressed: onPressed,
@@ -145,16 +149,16 @@ class BrandTextButton extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(
-        color: IconBrand.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: IconBrand.border),
+        border: Border.all(color: context.colors.borderHairline),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: IconBrand.text,
+          color: context.colors.textPrimary,
         ),
       ),
     ),

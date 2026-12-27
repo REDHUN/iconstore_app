@@ -62,7 +62,7 @@ class _SearchView extends StatelessWidget {
     final vm = context.read<SearchViewModel>();
 
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.pageGround,
       body: SafeArea(
         bottom: false,
         child: Column(

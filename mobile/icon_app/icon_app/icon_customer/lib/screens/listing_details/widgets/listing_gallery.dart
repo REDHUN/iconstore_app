@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/market_state.dart';
+import '../../../theme/theme.dart';
 import '../../login/login_screen.dart';
 
 /// Top photo gallery with page dots, fullscreen viewer, save heart, and report trigger.
@@ -76,8 +76,8 @@ class ListingGallery extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      LegacyColors.black.withValues(alpha: 0.28),
-                      LegacyColors.transparent,
+                      context.colors.textPrimary.withValues(alpha: 0.28),
+                      AppPalette.transparent,
                     ],
                   ),
                 ),
@@ -124,11 +124,14 @@ class ListingGallery extends StatelessWidget {
                       height: 6,
                       decoration: BoxDecoration(
                         color: i == activeIndex
-                            ? LegacyColors.white
-                            : LegacyColors.white60,
+                            ? context.colors.surface
+                            : AppPalette.white60,
                         borderRadius: BorderRadius.circular(3),
                         boxShadow: const [
-                          BoxShadow(color: LegacyColors.black26, blurRadius: 4),
+                          BoxShadow(
+                            color: AppPalette.navyWash26,
+                            blurRadius: 4,
+                          ),
                         ],
                       ),
                     ),
@@ -174,7 +177,7 @@ class PhotoViewerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: LegacyColors.black,
+    backgroundColor: context.colors.textPrimary,
     body: Stack(
       children: [
         PageView.builder(

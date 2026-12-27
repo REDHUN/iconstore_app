@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme.dart';
+import '../../../theme/theme.dart';
 import 'animated_button.dart';
 import 'animated_illustration.dart';
 
@@ -176,7 +177,7 @@ class AnimatedEmptyState extends StatelessWidget {
             Text(
               title ?? spec.title,
               textAlign: TextAlign.center,
-              style: IconType.section.copyWith(fontSize: 19),
+              style: context.iconType.section.copyWith(fontSize: 19),
             ),
             // An empty message is a title that says it all, and leaves no gap.
             if (message != '') ...[
@@ -184,9 +185,9 @@ class AnimatedEmptyState extends StatelessWidget {
               Text(
                 message ?? spec.message,
                 textAlign: TextAlign.center,
-                style: IconType.body.copyWith(
+                style: context.iconType.body.copyWith(
                   height: 1.5,
-                  color: IconPalette.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ],

@@ -61,7 +61,7 @@ class ServiceBar extends StatelessWidget {
               child: IconServiceTabs(
                 activeIndex: index,
                 onSelect: onSelect,
-                page: colors.surface,
+                page: colors.pageGround,
                 // A tab is drawn 46 high and takes a 48 tap.
                 child: SizedBox(
                   height: math.max(

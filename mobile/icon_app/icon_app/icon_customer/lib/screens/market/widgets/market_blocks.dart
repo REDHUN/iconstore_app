@@ -125,7 +125,7 @@ class MarketCountLine extends StatelessWidget {
     initialValue: state.sort,
     tooltip: 'Sort',
     position: PopupMenuPosition.under,
-    color: AppMarket.white,
+    color: context.colors.surface,
     shape: const RoundedRectangleBorder(borderRadius: AppRadius.buttonR),
     onSelected: state.setSort,
     itemBuilder: (_) => [
@@ -142,10 +142,10 @@ class MarketCountLine extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppIcon(
+            AppIcon(
               AppGlyph.sort,
               size: AppMarket.sortIcon,
-              color: AppMarket.mark,
+              color: context.market.mark,
             ),
             const SizedBox(width: AppSpacing.s4),
             Flexible(
@@ -195,8 +195,8 @@ class MarketViewSwitch extends StatelessWidget {
                   : AppMarket.switchSegmentHeight) +
               AppMarket.switchPad * 2,
           padding: const EdgeInsets.all(AppMarket.switchPad),
-          decoration: const BoxDecoration(
-            color: AppMarket.switchGround,
+          decoration: BoxDecoration(
+            color: context.market.switchGround,
             borderRadius: AppRadius.chipR,
           ),
           child: AnimatedAlign(
@@ -205,8 +205,8 @@ class MarketViewSwitch extends StatelessWidget {
             alignment: mapMode ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(
               width: AppMarket.switchSegmentWidth,
-              decoration: const BoxDecoration(
-                color: AppMarket.white,
+              decoration: BoxDecoration(
+                color: context.colors.surface,
                 borderRadius: AppRadius.chipR,
               ),
             ),
@@ -214,15 +214,20 @@ class MarketViewSwitch extends StatelessWidget {
         ),
         Row(
           children: [
-            Expanded(child: _side(AppGlyph.grid, 'List', map: false)),
-            Expanded(child: _side(AppGlyph.map, 'Map', map: true)),
+            Expanded(child: _side(context, AppGlyph.grid, 'List', map: false)),
+            Expanded(child: _side(context, AppGlyph.map, 'Map', map: true)),
           ],
         ),
       ],
     ),
   );
 
-  Widget _side(AppGlyph glyph, String name, {required bool map}) {
+  Widget _side(
+    BuildContext context,
+    AppGlyph glyph,
+    String name, {
+    required bool map,
+  }) {
     final open = map == mapMode;
     return MergeSemantics(
       child: Semantics(
@@ -241,7 +246,7 @@ class MarketViewSwitch extends StatelessWidget {
               child: AppIcon(
                 glyph,
                 size: AppMarket.switchIcon,
-                color: open ? AppMarket.orange : AppMarket.quiet,
+                color: open ? context.market.orange : context.market.quiet,
               ),
             ),
           ),
@@ -272,13 +277,16 @@ class MarketAlertLine extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppIcon(
+            AppIcon(
               AppGlyph.bell,
               size: AppMarket.alertIcon,
-              color: AppMarket.alert,
+              color: context.market.alert,
             ),
             const SizedBox(width: AppMarket.alertGap),
-            Text('Save alert', style: AppMarket.alertWords(context.text)),
+            Text(
+              'Save alert',
+              style: AppMarket.alertWords(context.text, context.market.alert),
+            ),
           ],
         ),
       ),
@@ -317,8 +325,8 @@ class MarketSellCard extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       constraints: const BoxConstraints(minHeight: AppMarket.sellHeight),
-      decoration: const BoxDecoration(
-        gradient: AppMarket.sellGround,
+      decoration: BoxDecoration(
+        gradient: context.market.sellGround,
         borderRadius: AppMarket.blockR,
       ),
       child: LayoutBuilder(
@@ -341,7 +349,12 @@ class MarketSellCard extends StatelessWidget {
                     max: 2,
                   ) ==
                   1 &&
-              labelWidth(context, _button, AppMarket.button(text), scaler) +
+              labelWidth(
+                        context,
+                        _button,
+                        AppMarket.button(text, context.market.onFill),
+                        scaler,
+                      ) +
                       AppMarket.sellButtonPad.horizontal <=
                   beside;
 
@@ -411,7 +424,7 @@ class _People extends StatelessWidget {
             height: radius * 2,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppMarket.sellLight,
+                color: context.market.sellLight,
                 shape: BoxShape.circle,
               ),
             ),
@@ -464,14 +477,18 @@ class MarketPillButton extends StatelessWidget {
     child: Container(
       constraints: const BoxConstraints(minHeight: AppMarket.sellButton),
       padding: AppMarket.sellButtonPad,
-      decoration: const BoxDecoration(
-        color: AppMarket.mark,
+      decoration: BoxDecoration(
+        color: context.market.fill,
         borderRadius: AppRadius.chipR,
       ),
       child: Center(
         widthFactor: 1,
         heightFactor: 1,
-        child: Text(label, maxLines: 1, style: AppMarket.button(context.text)),
+        child: Text(
+          label,
+          maxLines: 1,
+          style: AppMarket.button(context.text, context.market.onFill),
+        ),
       ),
     ),
   );
@@ -493,9 +510,9 @@ class MarketSafetyCard extends StatelessWidget {
     return Container(
       padding: AppMarket.safePad,
       decoration: BoxDecoration(
-        color: AppMarket.white,
+        color: context.colors.surface,
         borderRadius: AppMarket.blockR,
-        boxShadow: AppMarket.cardShadow,
+        boxShadow: context.market.cardShadow,
       ),
       child: Row(
         children: [
@@ -523,10 +540,10 @@ class MarketSafetyCard extends StatelessWidget {
                             AppMarket.safeText(text),
                             MediaQuery.textScalerOf(context),
                           ),
-                          child: const AppIcon(
+                          child: AppIcon(
                             AppGlyph.check,
                             size: AppMarket.safeTick,
-                            color: AppMarket.orange,
+                            color: context.market.orange,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.s8),

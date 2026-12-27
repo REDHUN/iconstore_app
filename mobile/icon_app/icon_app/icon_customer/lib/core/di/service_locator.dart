@@ -27,6 +27,7 @@ import '../../state/cart_state.dart';
 import '../../state/market_state.dart';
 import '../../state/store_condition_scope.dart';
 import '../../state/store_header.dart';
+import '../../state/store_theme.dart';
 
 /// Central GetIt dependency container.
 final GetIt sl = GetIt.instance;
@@ -117,6 +118,8 @@ void setupDependencies() {
   sl.registerLazySingleton<StoreHeader>(
     () => StoreHeader()..restore(sl<ShopRepository>()),
   );
+  // The colours the whole app is drawn in, when the shop has chosen some.
+  sl.registerLazySingleton<StoreTheme>(() => StoreTheme(sl<ShopRepository>()));
 }
 
 /// Ensures dependencies are registered before resolving [T].

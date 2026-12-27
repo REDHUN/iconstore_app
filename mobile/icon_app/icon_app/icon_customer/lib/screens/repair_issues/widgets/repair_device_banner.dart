@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Dark green header card showing the selected device and a Change trigger.
 class RepairDeviceBanner extends StatelessWidget {
@@ -18,7 +18,7 @@ class RepairDeviceBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: LegacyColors.primary,
+      color: context.colors.mainBlock,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
@@ -32,36 +32,39 @@ class RepairDeviceBanner extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Your device',
-                style: TextStyle(fontSize: 12, color: LegacyColors.mutedOnDark),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.colors.textOnInverseMuted,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 '${model['display_name']}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: LegacyColors.white,
+                  color: context.colors.textOnInverse,
                 ),
               ),
             ],
           ),
         ),
         Material(
-          color: LegacyColors.accent,
+          color: context.colors.accent,
           shape: const StadiumBorder(),
           child: InkWell(
             customBorder: const StadiumBorder(),
             onTap: onChange,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               child: Text(
                 'Change',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: LegacyColors.textPrimary,
+                  color: context.colors.inkOn(context.colors.accent),
                 ),
               ),
             ),
@@ -82,19 +85,19 @@ class UnpricedIssuesNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: LegacyColors.warningSoft,
+      color: context.colors.warningWash,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: LegacyColors.warning.withValues(alpha: 0.22)),
+      border: Border.all(color: context.colors.warning.withValues(alpha: 0.22)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
           child: Icon(
             Icons.info_outline,
             size: 18,
-            color: LegacyColors.warning,
+            color: context.colors.warning,
           ),
         ),
         const SizedBox(width: 10),
@@ -117,21 +120,21 @@ class UnpricedIssuesNotice extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
                     unpriced.join(', '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 1.35,
-                      color: LegacyColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ),
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   'Book the rest below, or call your nearest iCON store about it.',
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.35,
-                    color: LegacyColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_theme.dart';
+import '../theme/app_theme_colors.dart';
 import '../theme/app_typography.dart';
 import 'colors/legacy_colors.dart';
 
@@ -283,6 +286,40 @@ class IconType {
   );
 }
 
+/// [IconType] in the colours the app wears now. The styles themselves are
+/// constants, so their colours are the app's own navy whatever the shop chose
+/// in Odoo; a page asks for `context.iconType.body` instead.
+///
+/// Badges and buttons have no colour of their own: use [IconType.badge] and
+/// [IconType.button].
+class IconTypeColors {
+  final AppColors _colors;
+  const IconTypeColors(this._colors);
+
+  TextStyle get page => IconType.page.copyWith(color: _colors.textPrimary);
+  TextStyle get section =>
+      IconType.section.copyWith(color: _colors.textPrimary);
+  TextStyle get title => IconType.title.copyWith(color: _colors.textPrimary);
+  TextStyle get product =>
+      IconType.product.copyWith(color: _colors.textPrimary);
+  TextStyle get price => IconType.price.copyWith(color: _colors.textPrimary);
+  TextStyle get priceWas => IconType.priceWas.copyWith(
+    color: _colors.textSecondary,
+    decorationColor: _colors.textSecondary,
+  );
+  TextStyle get body => IconType.body.copyWith(color: _colors.textPrimary);
+  TextStyle get caption =>
+      IconType.caption.copyWith(color: _colors.textSecondary);
+  TextStyle get captionSm =>
+      IconType.captionSm.copyWith(color: _colors.textSecondary);
+  TextStyle get viewAll => IconType.viewAll.copyWith(color: _colors.mainInk);
+  TextStyle get label => IconType.label.copyWith(color: _colors.textPrimary);
+}
+
+extension IconTypeContext on BuildContext {
+  IconTypeColors get iconType => IconTypeColors(colors);
+}
+
 /// The design system as a [ThemeExtension], so a widget can reach the tokens
 /// through `Theme.of(context)` and a future dark mode can hand it different
 /// values without touching call sites.
@@ -354,10 +391,26 @@ class IconDesign extends ThemeExtension<IconDesign> {
     error: IconPalette.error,
   );
 
-  /// The tokens in scope, falling back to [light] so a widget still renders
-  /// correctly if it is built outside the app's theme (tests, previews).
-  static IconDesign of(BuildContext context) =>
-      Theme.of(context).extension<IconDesign>() ?? light;
+  /// These names filled from the colours the app wears now, so a widget still
+  /// written against them follows the theme like the rest.
+  static IconDesign of(BuildContext context) {
+    final colors = context.colors;
+    return IconDesign(
+      primary: colors.actionPrimary,
+      onPrimary: colors.onActionPrimary,
+      accent: colors.accent,
+      background: colors.pageGround,
+      card: colors.surface,
+      imageBackground: colors.surfaceMuted,
+      fill: colors.surfaceMuted,
+      textPrimary: colors.textPrimary,
+      textSecondary: colors.textSecondary,
+      border: colors.borderHairline,
+      divider: colors.borderHairline,
+      success: colors.success,
+      error: colors.danger,
+    );
+  }
 
   @override
   IconDesign copyWith({

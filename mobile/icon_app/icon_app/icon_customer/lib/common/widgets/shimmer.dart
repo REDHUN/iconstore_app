@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
 import '../../theme/theme.dart';
 
 /// Provides a shared animation clock to all [ShimmerBox] descendants.
@@ -87,11 +86,6 @@ class ShimmerBox extends StatelessWidget {
     this.shape = BoxShape.rectangle,
   });
 
-  // Two neutral greys on the pure-white page: enough contrast to read as a
-  // placeholder, not enough to look like content.
-  static const _base = LegacyColors.shimmerBase;
-  static const _highlight = LegacyColors.shimmerHighlight;
-
   @override
   Widget build(BuildContext context) {
     final anim = Shimmer.maybeOf(context);
@@ -133,6 +127,10 @@ class _ShimmerFill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clock = anim ?? Shimmer.maybeOf(context)!;
+    // Two neutral greys on the page: enough contrast to read as a placeholder,
+    // not enough to look like content.
+    final base = context.colors.shimmerBase;
+    final highlight = context.colors.shimmerHighlight;
     final br = shape == BoxShape.circle
         ? null
         : (radius ?? BorderRadius.circular(12));
@@ -149,11 +147,7 @@ class _ShimmerFill extends StatelessWidget {
             gradient: LinearGradient(
               begin: const Alignment(-1.0, -0.2),
               end: const Alignment(1.0, 0.2),
-              colors: const [
-                ShimmerBox._base,
-                ShimmerBox._highlight,
-                ShimmerBox._base,
-              ],
+              colors: [base, highlight, base],
               stops: const [0.15, 0.5, 0.85],
               transform: _SlideGradientTransform(slide),
             ),
@@ -217,9 +211,9 @@ class ShimmerList extends StatelessWidget {
           height: itemHeight,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: LegacyColors.white,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: IconColors.border),
+            border: Border.all(color: context.colors.borderHairline),
           ),
           child: Row(
             children: [
@@ -288,9 +282,9 @@ class ShimmerProductGrid extends StatelessWidget {
         itemBuilder: (_, _) => Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: LegacyColors.white,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: IconColors.border),
+            border: Border.all(color: context.colors.borderHairline),
           ),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -486,9 +480,9 @@ class ShimmerBrandGrid extends StatelessWidget {
             itemBuilder: (_, _) => Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: LegacyColors.white,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: IconColors.border),
+                border: Border.all(color: context.colors.borderHairline),
               ),
               child: const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -563,9 +557,9 @@ class ShimmerDetail extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: LegacyColors.white,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: IconColors.border),
+                border: Border.all(color: context.colors.borderHairline),
               ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

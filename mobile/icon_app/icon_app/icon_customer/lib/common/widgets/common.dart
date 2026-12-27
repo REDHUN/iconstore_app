@@ -89,7 +89,9 @@ void showMessage(BuildContext context, Object error, {bool success = false}) {
         // branch already fires the error haptic -- so it gets the error
         // colour the palette has always defined.
         content: Text(text),
-        backgroundColor: success ? IconColors.success : IconPalette.error,
+        backgroundColor: success
+            ? context.colors.success
+            : context.colors.danger,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -98,12 +100,10 @@ void showMessage(BuildContext context, Object error, {bool success = false}) {
 /// Stylised phone silhouette, used while an image loads or when a model has none.
 class PhoneMock extends StatelessWidget {
   final double height;
-  final Color rim;
-  const PhoneMock({
-    super.key,
-    required this.height,
-    this.rim = IconPalette.border,
-  });
+
+  /// A hairline, unless given.
+  final Color? rim;
+  const PhoneMock({super.key, required this.height, this.rim});
 
   @override
   Widget build(BuildContext context) {
@@ -113,16 +113,19 @@ class PhoneMock extends StatelessWidget {
       width: w,
       height: height,
       decoration: BoxDecoration(
-        color: IconPalette.card,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(r),
-        border: Border.all(color: rim, width: 1.5),
+        border: Border.all(
+          color: rim ?? context.colors.borderHairline,
+          width: 1.5,
+        ),
       ),
       padding: EdgeInsets.all(height * 0.045),
       child: Center(
         child: Icon(
           Icons.smartphone_outlined,
           size: height * 0.34,
-          color: IconPalette.textDisabled,
+          color: context.colors.textDisabled,
         ),
       ),
     );
@@ -169,7 +172,7 @@ class NetImage extends StatelessWidget {
         ? SizedBox(
             height: height,
             width: double.infinity,
-            child: const ColoredBox(color: IconColors.surfaceDeep),
+            child: ColoredBox(color: context.colors.surfaceSelected),
           )
         : SizedBox(
             height: height,
@@ -222,20 +225,22 @@ class ImagePanel extends StatelessWidget {
   final String? image;
   final double height;
   final Widget? badge;
-  final Color color;
+
+  /// The tint behind every product photo, unless given.
+  final Color? color;
   const ImagePanel({
     super.key,
     this.image,
     required this.height,
     this.badge,
-    this.color = IconColors.surface,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) => Container(
     height: height,
     decoration: BoxDecoration(
-      color: color,
+      color: color ?? context.colors.surfaceMuted,
       borderRadius: BorderRadius.circular(14),
     ),
     padding: const EdgeInsets.all(10),
@@ -261,20 +266,24 @@ class DarkBadge extends StatelessWidget {
       vertical: icon == null ? 4 : 5,
     ),
     decoration: BoxDecoration(
-      color: IconPalette.primary,
+      color: context.colors.actionPrimary,
       borderRadius: BorderRadius.circular(icon == null ? IconRadius.sm : 13),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 14, color: IconColors.lime),
+          Icon(
+            icon,
+            size: 14,
+            color: context.colors.markOn(context.colors.actionPrimary),
+          ),
           const SizedBox(width: 6),
         ],
         Text(
           text,
-          style: const TextStyle(
-            color: IconColors.lime,
+          style: TextStyle(
+            color: context.colors.markOn(context.colors.actionPrimary),
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
           ),
@@ -310,11 +319,11 @@ class CircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final btn = Material(
-      color: dark ? IconColors.inkSoft : LegacyColors.white,
+      color: dark ? context.colors.blockWell : context.colors.surface,
       shape: CircleBorder(
         side: dark
             ? BorderSide.none
-            : const BorderSide(color: IconColors.border),
+            : BorderSide(color: context.colors.borderHairline),
       ),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -330,7 +339,7 @@ class CircleIconButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 20,
-            color: dark ? LegacyColors.white : IconPalette.primary,
+            color: dark ? context.colors.textOnInverse : context.colors.mainInk,
           ),
         ),
       ),
@@ -361,14 +370,14 @@ class CircleIconButton extends StatelessWidget {
                 height: 18,
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(
-                  color: IconPalette.primary,
+                  color: context.colors.actionPrimary,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   '$badge',
-                  style: const TextStyle(
-                    color: IconColors.lime,
+                  style: TextStyle(
+                    color: context.colors.markOn(context.colors.actionPrimary),
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -384,9 +393,9 @@ class CircleIconButton extends StatelessWidget {
               width: 8,
               height: 8,
               decoration: BoxDecoration(
-                color: IconPalette.error,
+                color: context.colors.danger,
                 shape: BoxShape.circle,
-                border: Border.all(color: LegacyColors.white, width: 2),
+                border: Border.all(color: context.colors.surface, width: 2),
               ),
             ),
           ),
@@ -530,7 +539,7 @@ class PageHeader extends StatelessWidget {
     return Container(
       decoration: ruled
           ? BoxDecoration(
-              color: colors.surface,
+              color: colors.pageGround,
               border: Border(
                 bottom: BorderSide(
                   color: colors.borderHairline,
@@ -628,7 +637,7 @@ class Pill extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: LegacyColors.transparent,
+      color: AppPalette.transparent,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -657,10 +666,14 @@ class Pill extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: selected ? IconPalette.primary : LegacyColors.white,
+                  color: selected
+                      ? context.colors.actionPrimary
+                      : context.colors.surface,
                   shape: StadiumBorder(
                     side: BorderSide(
-                      color: selected ? IconPalette.primary : IconColors.border,
+                      color: selected
+                          ? context.colors.mainInk
+                          : context.colors.borderHairline,
                     ),
                   ),
                 ),
@@ -669,7 +682,9 @@ class Pill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: selected ? LegacyColors.white : IconColors.ink,
+                    color: selected
+                        ? context.colors.onActionPrimary
+                        : context.colors.textPrimary,
                   ),
                 ),
               ),
@@ -743,20 +758,20 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: LegacyColors.white,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: IconColors.border),
+                      border: Border.all(color: context.colors.borderHairline),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.cloud_off_outlined,
-                      color: IconColors.muted,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
                     '${snap.error}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: IconColors.body),
+                    style: TextStyle(color: context.colors.textSecondary),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
@@ -858,17 +873,17 @@ class SectionTitle extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Expanded(child: Text(title, style: IconType.section)),
+        Expanded(child: Text(title, style: context.iconType.section)),
         if (action != null)
           GestureDetector(
             onTap: onAction,
             child: Text(
               action!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 decoration: TextDecoration.underline,
-                decorationColor: IconColors.ink,
+                decorationColor: context.colors.textPrimary,
               ),
             ),
           ),
@@ -887,7 +902,7 @@ class GroupLabel extends StatelessWidget {
     padding: const EdgeInsets.only(left: IconSpace.xs, bottom: IconSpace.sm),
     child: Text(
       text,
-      style: IconType.label.copyWith(
+      style: context.iconType.label.copyWith(
         fontSize: 13,
         color: IconDesign.of(context).textSecondary,
       ),
@@ -956,10 +971,10 @@ class GroupTile extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: IconColors.surface,
+              color: context.colors.surfaceMuted,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 18, color: color ?? IconPalette.primary),
+            child: Icon(icon, size: 18, color: color ?? context.colors.mainInk),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -979,16 +994,20 @@ class GroupTile extends StatelessWidget {
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: IconColors.muted,
+                      color: context.colors.textSecondary,
                     ),
                   ),
               ],
             ),
           ),
           if (chevron)
-            const Icon(Icons.chevron_right, size: 20, color: IconColors.muted),
+            Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: context.colors.textSecondary,
+            ),
         ],
       ),
     ),
@@ -1006,16 +1025,16 @@ class StatusChip extends StatelessWidget {
       'paid' ||
       'done' ||
       'ready' ||
-      'sale' => (IconPalette.successSoft, IconColors.success),
-      'cancel' => (IconPalette.errorSoft, IconPalette.error),
-      'scheduled' ||
-      'inspected' ||
-      'in_progress' ||
-      'awaiting_payment' => (IconPalette.warningSoft, IconPalette.warning),
+      'sale' => (context.colors.successWash, context.colors.success),
+      'cancel' => (context.colors.dangerWash, context.colors.danger),
+      'scheduled' || 'inspected' || 'in_progress' || 'awaiting_payment' => (
+        context.colors.warningWash,
+        context.colors.warning,
+      ),
       // Anything unmatched is an early, neutral state — draft, new, quoted.
       // It used to be a near-black pill with lime text, which made the least
       // important status the loudest thing in a list of records.
-      _ => (IconPalette.primarySoft, IconPalette.primary),
+      _ => (context.colors.surfaceSelected, context.colors.mainInk),
     };
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -1063,17 +1082,19 @@ class SelectTile extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
       decoration: ShapeDecoration(
-        color: LegacyColors.white,
+        color: context.colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: selected ? IconPalette.primary : IconColors.border,
+            color: selected
+                ? context.colors.mainInk
+                : context.colors.borderHairline,
             width: selected ? 2 : 1,
           ),
         ),
       ),
       child: Material(
-        color: LegacyColors.transparent,
+        color: AppPalette.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -1095,14 +1116,16 @@ class SelectTile extends StatelessWidget {
                     height: 36,
                     decoration: BoxDecoration(
                       color: selected
-                          ? IconPalette.primary
-                          : IconColors.surface,
+                          ? context.colors.actionPrimary
+                          : context.colors.surfaceMuted,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       icon,
                       size: 18,
-                      color: selected ? IconColors.lime : IconPalette.primary,
+                      color: selected
+                          ? context.colors.markOn(context.colors.actionPrimary)
+                          : context.colors.mainInk,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1123,8 +1146,8 @@ class SelectTile extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 3),
                           child: Text(
                             subtitle!,
-                            style: const TextStyle(
-                              color: IconColors.muted,
+                            style: TextStyle(
+                              color: context.colors.textSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -1157,22 +1180,22 @@ class CheckBoxMark extends StatelessWidget {
       width: 24,
       height: 24,
       decoration: BoxDecoration(
-        color: checked ? IconPalette.primary : LegacyColors.white,
+        color: checked ? context.colors.actionPrimary : context.colors.surface,
         borderRadius: BorderRadius.circular(8),
         border: checked
             ? null
-            : Border.all(color: IconPalette.border, width: 1.5),
+            : Border.all(color: context.colors.borderHairline, width: 1.5),
       ),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 140),
         transitionBuilder: (child, anim) =>
             ScaleTransition(scale: anim, child: child),
         child: checked
-            ? const Icon(
+            ? Icon(
                 Icons.check,
-                key: ValueKey(true),
+                key: const ValueKey(true),
                 size: 16,
-                color: IconColors.lime,
+                color: context.colors.markOn(context.colors.actionPrimary),
               )
             : const SizedBox.shrink(key: ValueKey(false)),
       ),
@@ -1196,11 +1219,12 @@ class PriceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = IconDesign.of(context);
-    final style = (bold ? IconType.price : IconType.body).copyWith(
-      fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
-      fontSize: bold ? 17 : 14,
-      color: color ?? (bold ? d.textPrimary : d.textSecondary),
-    );
+    final style = (bold ? context.iconType.price : context.iconType.body)
+        .copyWith(
+          fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+          fontSize: bold ? 17 : 14,
+          color: color ?? (bold ? d.textPrimary : d.textSecondary),
+        );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -1318,7 +1342,7 @@ class TotalBar extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(
+                    style: context.iconType.caption.copyWith(
                       fontSize: 12,
                       color: labelColor ?? d.textSecondary,
                     ),
@@ -1327,7 +1351,7 @@ class TotalBar extends StatelessWidget {
                   amount,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: IconType.price.copyWith(
+                  style: context.iconType.price.copyWith(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.4,
@@ -1339,7 +1363,7 @@ class TotalBar extends StatelessWidget {
                     note!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(
+                    style: context.iconType.caption.copyWith(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: noteColor ?? d.success,
@@ -1416,7 +1440,7 @@ class SectionSwitcher extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: IconColors.headerTrack,
+        color: context.colors.surfaceMuted,
         borderRadius: BorderRadius.circular(18),
       ),
       child: LayoutBuilder(
@@ -1451,7 +1475,7 @@ class SectionSwitcher extends StatelessWidget {
                   width: widths[activeIndex.clamp(0, widths.length - 1)],
                   child: Container(
                     decoration: BoxDecoration(
-                      color: IconColors.headerGreen,
+                      color: context.colors.actionPrimary,
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
@@ -1499,7 +1523,7 @@ class _SectionSwitchTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: LegacyColors.transparent,
+      color: AppPalette.transparent,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1508,7 +1532,7 @@ class _SectionSwitchTab extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           // The pill behind the row paints the selection; this stays clear.
-          color: LegacyColors.transparent,
+          color: AppPalette.transparent,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1519,7 +1543,9 @@ class _SectionSwitchTab extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 17,
-                  color: selected ? IconColors.lime : IconColors.headerGreen,
+                  color: selected
+                      ? context.colors.markOn(context.colors.actionPrimary)
+                      : context.colors.mainInk,
                 ),
               ),
               const SizedBox(width: 5),
@@ -1534,8 +1560,8 @@ class _SectionSwitchTab extends StatelessWidget {
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                       letterSpacing: -0.2,
                       color: selected
-                          ? LegacyColors.white
-                          : IconColors.headerInk,
+                          ? context.colors.onActionPrimary
+                          : context.colors.textPrimary,
                     ),
                     child: Text(label, maxLines: 1),
                   ),

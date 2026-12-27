@@ -3,12 +3,11 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/location_field.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../state/market_state.dart';
+import '../../theme/theme.dart';
 import 'location_picker_view_model.dart';
 import 'widgets/centre_target.dart';
 import 'widgets/location_hint.dart';
-import '../../theme/app_spacing.dart';
 
 export '../../common/widgets/location_field.dart'
     show LocationChoice, LocationField;
@@ -136,7 +135,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: LegacyColors.white,
+      backgroundColor: context.colors.pageGround,
       body: SafeArea(
         child: Consumer<LocationPickerViewModel>(
           builder: (context, vm, _) => Column(
@@ -197,7 +196,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
         hintText: 'Search for a city or area',
         prefixIcon: const Icon(Icons.search, size: 20),
         filled: true,
-        fillColor: LegacyColors.imageBackground,
+        fillColor: context.colors.surfaceMuted,
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(99),
@@ -205,15 +204,15 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(99),
-          borderSide: const BorderSide(color: LegacyColors.primary),
+          borderSide: BorderSide(color: context.colors.mainInk),
         ),
         suffixIcon: vm.searchController.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.cancel,
                   size: 18,
-                  color: LegacyColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
                 tooltip: 'Clear search',
                 onPressed: vm.clearSearch,
@@ -227,32 +226,34 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: LegacyColors.warningSoft,
+        color: context.colors.warningWash,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LegacyColors.warning.withValues(alpha: 0.22)),
+        border: Border.all(
+          color: context.colors.warning.withValues(alpha: 0.22),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
             size: 17,
-            color: LegacyColors.warning,
+            color: context.colors.warning,
           ),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
               vm.error!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
-                color: LegacyColors.warning,
+                color: context.colors.warning,
               ),
             ),
           ),
           TextButton(
             onPressed: vm.openSettings,
             style: TextButton.styleFrom(
-              foregroundColor: LegacyColors.warning,
+              foregroundColor: context.colors.warning,
               visualDensity: VisualDensity.compact,
             ),
             child: const Text('Settings', style: TextStyle(fontSize: 12.5)),
@@ -264,21 +265,21 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
 
   Widget _suggestionList(LocationPickerViewModel vm) {
     return Material(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
           if (vm.searching)
-            const LinearProgressIndicator(
+            LinearProgressIndicator(
               minHeight: 2,
-              color: LegacyColors.primary,
+              color: context.colors.mainInk,
             ),
           _currentLocationTile(vm),
           for (final s in vm.suggestions)
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.place_outlined,
-                color: LegacyColors.textPrimary,
+                color: context.colors.textPrimary,
               ),
               title: Text(
                 '${s['name']}',
@@ -290,26 +291,26 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                       '${s['detail']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: LegacyColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
-              shape: const Border(
-                bottom: BorderSide(color: LegacyColors.divider),
+              shape: Border(
+                bottom: BorderSide(color: context.colors.borderHairline),
               ),
               onTap: () => vm.choosePlace('${s['place_id']}'),
             ),
           if (!vm.searching &&
               vm.suggestions.isEmpty &&
               vm.searchController.text.trim().length >= 2)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 28, 20, 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
               child: Text(
                 'No places match that. Try a nearby town or district.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: LegacyColors.textSecondary,
+                  color: context.colors.textSecondary,
                   fontSize: 13.5,
                 ),
               ),
@@ -321,24 +322,24 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
 
   Widget _currentLocationTile(LocationPickerViewModel vm) => ListTile(
     leading: vm.resolving
-        ? const SizedBox(
+        ? SizedBox(
             width: 22,
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: LegacyColors.primary,
+              color: context.colors.mainInk,
             ),
           )
-        : const Icon(Icons.my_location_rounded, color: LegacyColors.primary),
-    title: const Text(
+        : Icon(Icons.my_location_rounded, color: context.colors.mainInk),
+    title: Text(
       'Use my current location',
       style: TextStyle(
         fontSize: 15.5,
         fontWeight: FontWeight.w600,
-        color: LegacyColors.primary,
+        color: context.colors.mainInk,
       ),
     ),
-    shape: const Border(bottom: BorderSide(color: LegacyColors.divider)),
+    shape: Border(bottom: BorderSide(color: context.colors.borderHairline)),
     onTap: vm.resolving ? null : () => vm.useCurrentLocation(),
   );
 
@@ -392,8 +393,8 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
           top: 14,
           child: FloatingActionButton.small(
             heroTag: 'picker-locate',
-            backgroundColor: LegacyColors.white,
-            foregroundColor: LegacyColors.primary,
+            backgroundColor: context.colors.surface,
+            foregroundColor: context.colors.mainInk,
             onPressed: vm.resolving ? null : () => vm.useCurrentLocation(),
             tooltip: 'Use my current location',
             child: const Icon(Icons.my_location_rounded, size: 18),
@@ -425,9 +426,9 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
         16,
         12 + MediaQuery.of(context).padding.bottom,
       ),
-      decoration: const BoxDecoration(
-        color: LegacyColors.white,
-        border: Border(top: BorderSide(color: LegacyColors.border)),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(top: BorderSide(color: context.colors.borderHairline)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -436,7 +437,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
           if (picked != null) ...[
             Row(
               children: [
-                const Icon(Icons.place, size: 17, color: LegacyColors.primary),
+                Icon(Icons.place, size: 17, color: context.colors.mainInk),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(
@@ -456,9 +457,9 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                           picked.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: LegacyColors.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                         ),
                     ],
@@ -471,21 +472,21 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
           if (widget.withRadius) ...[
             Row(
               children: [
-                const Text(
+                Text(
                   'Search within',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: LegacyColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
                 const Spacer(),
                 Text(
                   MarketState.radiusText(vm.radiusKm),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: LegacyColors.primary,
+                    color: context.colors.mainInk,
                   ),
                 ),
               ],
@@ -498,7 +499,7 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
               min: 0,
               max: (MarketState.radiusChoices.length - 1).toDouble(),
               divisions: MarketState.radiusChoices.length - 1,
-              activeColor: LegacyColors.primary,
+              activeColor: context.colors.actionPrimary,
               onChanged: (v) =>
                   vm.setRadius(MarketState.radiusChoices[v.round()]),
             ),
@@ -523,8 +524,8 @@ class _LocationPickerViewState extends State<_LocationPickerView> {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(50),
-                    backgroundColor: LegacyColors.primary,
-                    foregroundColor: LegacyColors.white,
+                    backgroundColor: context.colors.actionPrimary,
+                    foregroundColor: context.colors.onActionPrimary,
                   ),
                   onPressed: picked == null
                       ? null

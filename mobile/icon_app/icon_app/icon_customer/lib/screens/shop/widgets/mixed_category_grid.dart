@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/common.dart' show NetImage;
 import '../../../common/widgets/design/icon_merchandising.dart';
 import '../../../common/widgets/design/icon_primitives.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../theme/theme.dart';
 import '../models/home_layout_model.dart';
@@ -30,13 +29,14 @@ class MixedCategoryGridSection extends StatelessWidget {
     this.tall = false,
   });
 
-  static const _fallbackPastels = [
-    LegacyColors.pastelLilac,
-    LegacyColors.pastelBlue,
-    LegacyColors.pastelMint,
-    LegacyColors.pastelPeach,
-    LegacyColors.accentSoft,
-    LegacyColors.pastelSlate,
+  /// Behind the tiles the shop gave no colour, in turn.
+  static List<Color> _fallbackPastels(AppColors colors) => [
+    colors.surfaceMuted,
+    colors.surfaceSelected,
+    colors.surfaceMuted,
+    colors.surfaceSelected,
+    colors.accentWash,
+    colors.surfaceSelected,
   ];
 
   List<List<Map<String, dynamic>>> _buildRows() {
@@ -93,6 +93,7 @@ class MixedCategoryGridSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pastels = _fallbackPastels(context.colors);
     final rows = _buildRows();
     if (rows.isEmpty) return const SizedBox.shrink();
 
@@ -158,9 +159,7 @@ class MixedCategoryGridSection extends StatelessWidget {
                           isLarge:
                               rows[r].length <= 2 ||
                               rows[r][c]['tile_size'] == 'large',
-                          fallbackColor:
-                              _fallbackPastels[(colorIdx++) %
-                                  _fallbackPastels.length],
+                          fallbackColor: pastels[(colorIdx++) % pastels.length],
                           onTap: () => onAction(
                             NavActionModel.fromJson(rows[r][c]['action']),
                           ),
@@ -222,7 +221,7 @@ class _CategoryTile extends StatelessWidget {
                           title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: IconType.title.copyWith(
+                          style: context.iconType.title.copyWith(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             height: 1.2,
@@ -246,7 +245,7 @@ class _CategoryTile extends StatelessWidget {
                                 subtitle,
                                 maxLines: 1,
                                 softWrap: false,
-                                style: IconType.captionSm.copyWith(
+                                style: context.iconType.captionSm.copyWith(
                                   color: fg.withValues(alpha: 0.68),
                                 ),
                               ),
@@ -265,7 +264,7 @@ class _CategoryTile extends StatelessWidget {
                         : Icon(
                             Icons.smartphone_outlined,
                             size: 32,
-                            color: d.primary,
+                            color: context.colors.mainInk,
                           ),
                   ),
                 ],
@@ -280,7 +279,7 @@ class _CategoryTile extends StatelessWidget {
                           : Icon(
                               Icons.smartphone_outlined,
                               size: 28,
-                              color: d.primary,
+                              color: context.colors.mainInk,
                             ),
                     ),
                   ),

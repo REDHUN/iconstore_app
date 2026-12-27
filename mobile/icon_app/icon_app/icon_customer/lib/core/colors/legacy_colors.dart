@@ -13,10 +13,9 @@ import '../../theme/app_tokens.dart';
 /// edited.
 ///
 /// Because they are `static const` they cannot follow a palette switch — they
-/// are frozen to Midnight navy. A screen still reading them is a screen that will not
-/// re-theme, which is the whole point of retiring them: as each screen moves to
-/// `context.colors` it drops its import here, and this file goes with the last
-/// one. `tool/check_theme_tokens.sh --report` counts what is left.
+/// are frozen to Midnight navy. No screen reads them any more: they all ask
+/// `context.colors`, which follows the theme the shop chooses in Odoo. What is
+/// left here is what `test/theme/themed_parts_test.dart` holds the roles against.
 ///
 /// Nothing new may reference this class.
 /// ─────────────────────────────────────────────────────────────────────────────

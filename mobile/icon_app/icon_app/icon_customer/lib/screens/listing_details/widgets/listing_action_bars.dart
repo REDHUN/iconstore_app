@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Bottom action bar for prospective buyers (Call, optional WhatsApp, Chat with seller).
 class ListingBuyerBar extends StatelessWidget {
@@ -18,44 +18,53 @@ class ListingBuyerBar extends StatelessWidget {
     required this.onChat,
   });
 
-  Widget _squareAction(IconData icon, String tooltip, VoidCallback onTap) =>
-      Tooltip(
-        message: tooltip,
-        child: Material(
-          color: LegacyColors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: LegacyColors.border),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: SizedBox(
-              width: 54,
-              height: 54,
-              child: Icon(icon, size: 20, color: LegacyColors.primary),
-            ),
-          ),
+  Widget _squareAction(
+    BuildContext context,
+    IconData icon,
+    String tooltip,
+    VoidCallback onTap,
+  ) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: context.colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: context.colors.borderHairline),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: SizedBox(
+          width: 54,
+          height: 54,
+          child: Icon(icon, size: 20, color: context.colors.mainInk),
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     return BottomAction(
       child: Row(
         children: [
-          _squareAction(Icons.call_outlined, 'Call the seller', onCall),
+          _squareAction(
+            context,
+            Icons.call_outlined,
+            'Call the seller',
+            onCall,
+          ),
           if (allowWhatsApp) ...[
             const SizedBox(width: 8),
-            _squareAction(Icons.chat_outlined, 'WhatsApp', onWhatsApp),
+            _squareAction(context, Icons.chat_outlined, 'WhatsApp', onWhatsApp),
           ],
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
-                backgroundColor: LegacyColors.primary,
-                foregroundColor: LegacyColors.white,
+                backgroundColor: context.colors.actionPrimary,
+                foregroundColor: context.colors.onActionPrimary,
               ),
               onPressed: onChat,
               icon: const Icon(Icons.forum_outlined, size: 20),
@@ -94,7 +103,7 @@ class ListingOwnerBar extends StatelessWidget {
           IconButton(
             tooltip: 'Remove ad',
             onPressed: busy ? null : onRemove,
-            icon: const Icon(Icons.delete_outline, color: LegacyColors.error),
+            icon: Icon(Icons.delete_outline, color: context.colors.danger),
           ),
           const SizedBox(width: 6),
           Expanded(

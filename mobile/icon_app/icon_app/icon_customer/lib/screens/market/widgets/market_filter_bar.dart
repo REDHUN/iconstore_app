@@ -90,7 +90,7 @@ class MarketSearchInput extends StatelessWidget {
         onSubmitted: (_) => onSubmitted(),
         textInputAction: TextInputAction.search,
         style: style,
-        cursorColor: AppMarket.mark,
+        cursorColor: context.market.mark,
         decoration: InputDecoration(
           hintText: MarketSearch.hint,
           hintMaxLines: 1,
@@ -163,9 +163,12 @@ class MarketSearchPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: AppMarket.white,
+      color: context.colors.surface,
       borderRadius: AppRadius.chipR,
-      border: Border.all(color: AppMarket.fieldEdge, width: AppSize.hairline),
+      border: Border.all(
+        color: context.market.fieldEdge,
+        width: AppSize.hairline,
+      ),
     ),
     child: SizedBox(
       height: MarketSearch.heightOf(context),
@@ -178,26 +181,26 @@ class MarketSearchPill extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onIcon,
-                child: const Padding(
-                  padding: EdgeInsets.only(
+                child: Padding(
+                  padding: const EdgeInsets.only(
                     left: AppSpacing.s16,
                     right: AppSpacing.s12,
                   ),
                   child: AppIcon(
                     AppGlyph.search,
                     size: AppSize.icon,
-                    color: AppMarket.mark,
+                    color: context.market.mark,
                   ),
                 ),
               ),
             ),
             Expanded(child: Center(child: child)),
             const SizedBox(width: AppSpacing.s8),
-            const Center(
+            Center(
               child: SizedBox(
                 height: AppSize.icon,
                 width: AppSize.hairline,
-                child: ColoredBox(color: AppMarket.fieldRule),
+                child: ColoredBox(color: context.market.fieldRule),
               ),
             ),
             AppPressable(
@@ -210,10 +213,10 @@ class MarketSearchPill extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const AppIcon(
+                    AppIcon(
                       AppGlyph.filters,
                       size: AppSize.icon,
-                      color: AppMarket.mark,
+                      color: context.market.mark,
                     ),
                     if (filterCount > 0)
                       Transform.translate(
@@ -225,14 +228,17 @@ class MarketSearchPill extends StatelessWidget {
                           width: AppMarket.filterBadge,
                           height: AppMarket.filterBadge,
                           alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: AppMarket.orange,
+                          decoration: BoxDecoration(
+                            color: context.market.orange,
                             shape: BoxShape.circle,
                           ),
                           child: Text(
                             '$filterCount',
                             textScaler: TextScaler.noScaling,
-                            style: AppMarket.filterNumber(context.text),
+                            style: AppMarket.filterNumber(
+                              context.text,
+                              context.market.onOrange,
+                            ),
                           ),
                         ),
                       ),
@@ -277,7 +283,7 @@ class MarketChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = chosen ? AppMarket.white : AppMarket.ink;
+    final ink = chosen ? context.market.onFill : AppMarket.ink(context.text);
     final after = chosen
         ? (opens ? null : AppGlyph.close)
         : (opens ? AppGlyph.chevronDown : null);
@@ -298,15 +304,15 @@ class MarketChip extends StatelessWidget {
               padding: AppMarket.chipPad,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: chosen ? AppMarket.mark : AppMarket.white,
+                color: chosen ? context.market.fill : context.colors.surface,
                 borderRadius: AppRadius.chipR,
                 border: lined && !chosen
                     ? Border.all(
-                        color: AppMarket.fieldEdge,
+                        color: context.market.fieldEdge,
                         width: AppSize.hairline,
                       )
                     : null,
-                boxShadow: lined ? null : AppMarket.chipShadow,
+                boxShadow: lined ? null : context.market.chipShadow,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -492,7 +498,7 @@ Future<int?> showMarketChoices(
   required int? chosen,
 }) => showModalBottomSheet<int>(
   context: context,
-  backgroundColor: AppMarket.white,
+  backgroundColor: context.colors.surface,
   isScrollControlled: true,
   showDragHandle: false,
   useSafeArea: true,
@@ -531,8 +537,8 @@ class _Choices extends StatelessWidget {
                 margin: const EdgeInsets.only(top: AppSpacing.s12),
                 width: AppMarket.handleSize.width,
                 height: AppMarket.handleSize.height,
-                decoration: const BoxDecoration(
-                  color: AppMarket.handle,
+                decoration: BoxDecoration(
+                  color: context.market.handle,
                   borderRadius: AppRadius.chipR,
                 ),
               ),
@@ -568,10 +574,10 @@ class _Choices extends StatelessWidget {
           semanticLabel: choices[i],
           enforceMinTap: false,
           child: DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: AppMarket.rule,
+                  color: context.market.rule,
                   width: AppSize.hairline,
                 ),
               ),
@@ -587,10 +593,10 @@ class _Choices extends StatelessWidget {
                     ),
                   ),
                   if (on)
-                    const AppIcon(
+                    AppIcon(
                       AppGlyph.check,
                       size: AppSize.icon,
-                      color: AppMarket.orange,
+                      color: context.market.orange,
                     ),
                 ],
               ),

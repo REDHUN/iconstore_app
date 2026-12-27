@@ -1,27 +1,31 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Dark green hero banner introducing iCON doorstep & in-store phone repair.
 class RepairHero extends StatelessWidget {
   const RepairHero({super.key});
 
-  Widget _usp(IconData icon, String text) => Expanded(
+  Widget _usp(BuildContext context, IconData icon, String text) => Expanded(
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: LegacyColors.primaryDeep,
+        color: context.colors.actionPrimaryPressed,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: LegacyColors.accent),
+          Icon(
+            icon,
+            size: 18,
+            color: context.colors.markOn(context.colors.mainBlock),
+          ),
           const SizedBox(height: 8),
           Text(
             text,
-            style: const TextStyle(
-              color: LegacyColors.white,
+            style: TextStyle(
+              color: context.colors.textOnInverse,
               fontSize: 11.5,
               height: 1.3,
               fontWeight: FontWeight.w500,
@@ -36,7 +40,7 @@ class RepairHero extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
     decoration: BoxDecoration(
-      color: LegacyColors.primary,
+      color: context.colors.mainBlock,
       borderRadius: BorderRadius.circular(26),
     ),
     child: Column(
@@ -55,13 +59,13 @@ class RepairHero extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: LegacyColors.accent.withValues(alpha: 0.18),
+                      color: context.colors.accent.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text(
+                    child: Text(
                       'ICON REPAIR',
                       style: TextStyle(
-                        color: LegacyColors.accent,
+                        color: context.colors.markOn(context.colors.mainBlock),
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.1,
@@ -69,10 +73,10 @@ class RepairHero extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Phone repair at\nyour doorstep',
                     style: TextStyle(
-                      color: LegacyColors.white,
+                      color: context.colors.textOnInverse,
                       fontSize: 28,
                       height: 1.15,
                       fontWeight: FontWeight.w700,
@@ -80,10 +84,10 @@ class RepairHero extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'Most repairs are done in 40–60 minutes,\nright in front of you.',
                     style: TextStyle(
-                      color: LegacyColors.mutedOnDark,
+                      color: context.colors.textOnInverseMuted,
                       fontSize: 13.5,
                       height: 1.4,
                     ),
@@ -96,12 +100,12 @@ class RepairHero extends StatelessWidget {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: LegacyColors.accent,
+                color: context.colors.accent,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.build_outlined,
-                color: LegacyColors.primary,
+                color: context.colors.mainOn(context.colors.accent),
                 size: 28,
               ),
             ),
@@ -112,11 +116,23 @@ class RepairHero extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _usp(Icons.verified_user_outlined, 'Original\n(OEM) parts'),
+              _usp(
+                context,
+                Icons.verified_user_outlined,
+                'Original\n(OEM) parts',
+              ),
               const SizedBox(width: 8),
-              _usp(Icons.event_available_outlined, 'Up to 6-\nmonth warranty'),
+              _usp(
+                context,
+                Icons.event_available_outlined,
+                'Up to 6-\nmonth warranty',
+              ),
               const SizedBox(width: 8),
-              _usp(Icons.credit_card_outlined, 'Pay after\nthe repair'),
+              _usp(
+                context,
+                Icons.credit_card_outlined,
+                'Pay after\nthe repair',
+              ),
             ],
           ),
         ),

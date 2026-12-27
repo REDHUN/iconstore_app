@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
+import '../../theme/theme.dart';
 import '../chat_list/chat_list_screen.dart';
 import '../my_listings/my_listings_screen.dart';
 import '../my_listings/my_listings_view_model.dart';
@@ -128,7 +128,7 @@ class _MarketView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!classicBar) {
       return Scaffold(
-        backgroundColor: LegacyColors.background,
+        backgroundColor: context.colors.pageGround,
         body: BrowseTab(
           tabs: tabs,
           onOpenChats: () => Navigator.push(
@@ -142,7 +142,7 @@ class _MarketView extends StatelessWidget {
 
     final tab = context.select<MarketTabViewModel, int>((m) => m.tab);
     return Scaffold(
-      backgroundColor: LegacyColors.background,
+      backgroundColor: context.colors.pageGround,
       body: IndexedStack(
         index: tab,
         children: [

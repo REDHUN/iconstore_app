@@ -82,7 +82,7 @@ class _SellVariantViewState extends State<_SellVariantView> {
             : variants[_chosen.clamp(0, variants.length - 1)];
 
         return Scaffold(
-          backgroundColor: colors.surface,
+          backgroundColor: colors.pageGround,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -5,10 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/marketplace_widgets.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../core/format.dart';
 import '../../state/auth_state.dart';
 import '../../state/market_state.dart';
+import '../../theme/theme.dart';
 import '../chat_thread/chat_thread_screen.dart';
 import '../login/login_screen.dart';
 import '../post_listing/post_listing_screen.dart';
@@ -118,9 +118,9 @@ class _ListingView extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text(
+            child: Text(
               'Remove',
-              style: TextStyle(color: LegacyColors.error),
+              style: TextStyle(color: context.colors.danger),
             ),
           ),
         ],
@@ -139,7 +139,7 @@ class _ListingView extends StatelessWidget {
     ];
     final reason = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: LegacyColors.white,
+      backgroundColor: context.colors.surface,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -156,9 +156,9 @@ class _ListingView extends StatelessWidget {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'iCON reviews every report.',
-                style: TextStyle(color: LegacyColors.textSecondary),
+                style: TextStyle(color: context.colors.textSecondary),
               ),
               const SizedBox(height: 14),
               for (final r in reasons)
@@ -187,35 +187,32 @@ class _ListingView extends StatelessWidget {
     }
   }
 
-  Widget _chip(IconData icon, String text) => Container(
+  Widget _chip(BuildContext context, IconData icon, String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: LegacyColors.border),
+      border: Border.all(color: context.colors.borderHairline),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: LegacyColors.textSecondary),
+        Icon(icon, size: 14, color: context.colors.textSecondary),
         const SizedBox(width: 5),
         Text(
           text,
-          style: const TextStyle(
-            fontSize: 12.5,
-            color: LegacyColors.textSecondary,
-          ),
+          style: TextStyle(fontSize: 12.5, color: context.colors.textSecondary),
         ),
       ],
     ),
   );
 
-  Widget _stateBanner(Map<String, dynamic> l) {
+  Widget _stateBanner(BuildContext context, Map<String, dynamic> l) {
     final sold = l['state'] == 'sold';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: sold ? LegacyColors.primary : LegacyColors.errorSoft,
+        color: sold ? context.colors.actionPrimary : context.colors.dangerWash,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
@@ -224,7 +221,9 @@ class _ListingView extends StatelessWidget {
             : 'This ad is hidden by iCON. Contact support if you think this is a mistake.',
         style: TextStyle(
           fontSize: 13,
-          color: sold ? LegacyColors.accent : LegacyColors.error,
+          color: sold
+              ? context.colors.markOn(context.colors.actionPrimary)
+              : context.colors.danger,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -286,7 +285,7 @@ class _ListingView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (l['state'] != 'active') ...[
-                              _stateBanner(l),
+                              _stateBanner(context, l),
                               const SizedBox(height: 14),
                             ],
                             if (l['is_inspected'] == true) ...[
@@ -316,15 +315,18 @@ class _ListingView extends StatelessWidget {
                               runSpacing: 8,
                               children: [
                                 _chip(
+                                  context,
                                   Icons.auto_awesome_outlined,
                                   '${l['condition_label']}',
                                 ),
                                 if (l['storage'] != null)
                                   _chip(
+                                    context,
                                     Icons.sd_storage_outlined,
                                     '${l['storage']}',
                                   ),
                                 _chip(
+                                  context,
                                   Icons.place_outlined,
                                   '${l['city']}${(marketplaceDistanceText(l['distance_km']) ?? '').replaceFirst(' · ', ' · ')}',
                                 ),
@@ -334,18 +336,18 @@ class _ListingView extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text(
                                 '${l['place_label']}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: LegacyColors.textSecondary,
+                                  color: context.colors.textSecondary,
                                 ),
                               ),
                             ],
                             const SizedBox(height: 8),
                             Text(
                               'Posted ${timeAgo(l['published_at'] as String?).toLowerCase()}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: LegacyColors.textSecondary,
+                                color: context.colors.textSecondary,
                               ),
                             ),
                             if (l['is_mine'] == true) ...[
@@ -366,10 +368,10 @@ class _ListingView extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text(
                                 l['description'] as String,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   height: 1.5,
-                                  color: LegacyColors.textSecondary,
+                                  color: context.colors.textSecondary,
                                 ),
                               ),
                             ],
@@ -391,7 +393,8 @@ class _ListingView extends StatelessWidget {
                                     style: TextStyle(fontSize: 13),
                                   ),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: LegacyColors.textSecondary,
+                                    foregroundColor:
+                                        context.colors.textSecondary,
                                   ),
                                 ),
                               ),

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'app_colors.dart';
 import 'app_palette.dart';
+import 'app_theme_colors.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// The measurements of the product page, from the photo stage down to the bar.
@@ -31,11 +32,29 @@ class AppProduct {
   static const stageFoot = 84.0;
 
   /// The stage itself, and the light on it behind the phone.
-  static const sky = LinearGradient(
+  static LinearGradient sky(AppColors colors) => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [AppPalette.stageTop, AppPalette.stageFoot],
+    colors: [
+      skyTop(colors),
+      _ownMain(colors)
+          ? AppPalette.stageFoot
+          : Color.lerp(AppPalette.white, colors.mainInk, 0.05)!,
+    ],
   );
+
+  /// The blue it starts with, or as pale a tint of the shop's own main colour.
+  static Color skyTop(AppColors colors) => _ownMain(colors)
+      ? AppPalette.stageTop
+      : Color.lerp(AppPalette.white, colors.mainInk, 0.20)!;
+
+  /// The name of the chosen colour, beside the word "Colour".
+  static Color mark(AppColors colors) =>
+      _ownMain(colors) ? AppPalette.stageMark : colors.mainInk;
+
+  static bool _ownMain(AppColors colors) =>
+      colors.actionPrimary == AppThemeColors.own.actionPrimary;
+
   static final light = RadialGradient(
     radius: 0.62,
     colors: [
@@ -123,8 +142,15 @@ class AppProduct {
       Color.lerp(colour, AppPalette.night, 0.16)!;
 
   static const exchange = 152.0;
-  static const exchangeGround = LinearGradient(
-    colors: [AppPalette.exchangeFrom, AppPalette.exchangeTo],
+
+  /// Peach, or as pale a tint of the shop's own accent.
+  static LinearGradient exchangeGround(AppColors colors) => LinearGradient(
+    colors: colors.accent == AppThemeColors.own.accent
+        ? const [AppPalette.exchangeFrom, AppPalette.exchangeTo]
+        : [
+            Color.lerp(AppPalette.white, colors.accent, 0.08)!,
+            Color.lerp(AppPalette.white, colors.accent, 0.24)!,
+          ],
   );
 
   /// The phone's share of the exchange card.

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/shimmer.dart';
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// 4x2 grid of top brands with brand logo images, names, and "View more >" action (iCON styled).
 class RepairTopBrandsGrid extends StatelessWidget {
@@ -47,17 +47,17 @@ class RepairTopBrandsGrid extends StatelessWidget {
     if (error != null && brands.isEmpty) {
       return Container(
         decoration: BoxDecoration(
-          color: LegacyColors.white,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: LegacyColors.border),
+          border: Border.all(color: context.colors.borderHairline),
         ),
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Text(
+            Text(
               'Could not load brands.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: LegacyColors.textSecondary),
+              style: TextStyle(color: context.colors.textSecondary),
             ),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
@@ -67,9 +67,9 @@ class RepairTopBrandsGrid extends StatelessWidget {
     }
 
     if (brands.isEmpty) {
-      return const Text(
+      return Text(
         'No brands available yet.',
-        style: TextStyle(color: LegacyColors.textSecondary),
+        style: TextStyle(color: context.colors.textSecondary),
       );
     }
 
@@ -94,10 +94,10 @@ class RepairTopBrandsGrid extends StatelessWidget {
             final hasLogo = logo != null && logo.isNotEmpty;
             final name = '${b['name']}';
             return Material(
-              color: LegacyColors.white,
+              color: context.colors.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: LegacyColors.border),
+                side: BorderSide(color: context.colors.borderHairline),
               ),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -118,10 +118,10 @@ class RepairTopBrandsGrid extends StatelessWidget {
                                   name.isNotEmpty
                                       ? name.substring(0, 1).toUpperCase()
                                       : '?',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w700,
-                                    color: LegacyColors.primary,
+                                    color: context.colors.mainInk,
                                   ),
                                 ),
                         ),
@@ -132,10 +132,10 @@ class RepairTopBrandsGrid extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: LegacyColors.textPrimary,
+                          color: context.colors.textPrimary,
                         ),
                       ),
                     ],
@@ -159,7 +159,7 @@ class RepairTopBrandsGrid extends StatelessWidget {
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
             style: TextButton.styleFrom(
-              foregroundColor: LegacyColors.primary,
+              foregroundColor: context.colors.mainInk,
               visualDensity: VisualDensity.compact,
             ),
           ),

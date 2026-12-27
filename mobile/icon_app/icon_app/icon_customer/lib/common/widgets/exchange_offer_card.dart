@@ -5,6 +5,7 @@ import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../screens/sell_start/sell_start_screen.dart';
 import '../../state/cart_state.dart';
+import '../../theme/theme.dart';
 import 'design/icon_primitives.dart';
 
 /// Card allowing customers to attach or manage an old-phone trade-in credit.
@@ -44,18 +45,24 @@ class ExchangeOfferCard extends StatelessWidget {
                     color: d.accent,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.swap_horiz_rounded, color: d.primary),
+                  child: Icon(
+                    Icons.swap_horiz_rounded,
+                    color: context.colors.mainOn(d.accent),
+                  ),
                 ),
                 const SizedBox(width: IconSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Exchange your old phone', style: IconType.product),
+                      Text(
+                        'Exchange your old phone',
+                        style: context.iconType.product,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         'Get instant credit towards this order',
-                        style: IconType.caption,
+                        style: context.iconType.caption,
                       ),
                     ],
                   ),
@@ -77,7 +84,10 @@ class ExchangeOfferCard extends StatelessWidget {
                   color: d.accent,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.swap_horiz_rounded, color: d.primary),
+                child: Icon(
+                  Icons.swap_horiz_rounded,
+                  color: context.colors.mainOn(d.accent),
+                ),
               ),
               const SizedBox(width: IconSpace.md),
               Expanded(
@@ -88,12 +98,12 @@ class ExchangeOfferCard extends StatelessWidget {
                       'Exchange: ${exchange.deviceName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: IconType.product,
+                      style: context.iconType.product,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Up to ${inr(exchange.quotedPrice)} credit applied',
-                      style: IconType.caption,
+                      style: context.iconType.caption,
                     ),
                   ],
                 ),

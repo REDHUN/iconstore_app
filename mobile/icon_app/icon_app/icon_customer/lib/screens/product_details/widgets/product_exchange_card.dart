@@ -94,7 +94,9 @@ class _Card extends StatelessWidget {
     return ClipRRect(
       borderRadius: AppRadius.panelR,
       child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppProduct.exchangeGround),
+        decoration: BoxDecoration(
+          gradient: AppProduct.exchangeGround(context.colors),
+        ),
         child: LayoutBuilder(
           builder: (context, box) {
             final phone = box.maxWidth * AppProduct.exchangePhone;

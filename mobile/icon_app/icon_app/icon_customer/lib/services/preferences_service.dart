@@ -29,6 +29,9 @@ class PreferencesService {
       AppPrefs.saveHomeLayoutCache(jsonStr);
   Future<void> clearHomeLayoutCache() => AppPrefs.clearHomeLayoutCache();
 
+  Future<String?> appTheme() => AppPrefs.appTheme();
+  Future<void> setAppTheme(String? jsonStr) => AppPrefs.setAppTheme(jsonStr);
+
   Future<String> authRole() async {
     try {
       final prefs = await SharedPreferences.getInstance();

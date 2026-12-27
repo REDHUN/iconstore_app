@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
 /// Dark green seller identity card and buyer safety reminder box.
 class ListingSellerCard extends StatelessWidget {
@@ -17,7 +17,7 @@ class ListingSellerCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LegacyColors.primary,
+        color: context.colors.mainBlock,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -26,14 +26,14 @@ class ListingSellerCard extends StatelessWidget {
             width: 48,
             height: 48,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: LegacyColors.primarySoftDark,
+            decoration: BoxDecoration(
+              color: context.colors.blockWell,
               shape: BoxShape.circle,
             ),
             child: Text(
               name.isEmpty ? '?' : name[0].toUpperCase(),
-              style: const TextStyle(
-                color: LegacyColors.accent,
+              style: TextStyle(
+                color: context.colors.markOn(context.colors.blockWell),
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
               ),
@@ -46,8 +46,8 @@ class ListingSellerCard extends StatelessWidget {
               children: [
                 Text(
                   listing['is_mine'] == true ? 'You' : name,
-                  style: const TextStyle(
-                    color: LegacyColors.white,
+                  style: TextStyle(
+                    color: context.colors.textOnInverse,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -55,8 +55,8 @@ class ListingSellerCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'On iCON since ${monthYear(s['member_since'] as String?)} · $active active ${active == 1 ? 'ad' : 'ads'}',
-                  style: const TextStyle(
-                    color: LegacyColors.mutedOnDark,
+                  style: TextStyle(
+                    color: context.colors.textOnInverseMuted,
                     fontSize: 12.5,
                   ),
                 ),
@@ -76,18 +76,18 @@ class ListingSafetyBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: LegacyColors.surfaceDeep,
+      color: context.colors.surfaceSelected,
       borderRadius: BorderRadius.circular(16),
     ),
-    child: const Row(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(
           Icons.verified_user_outlined,
           size: 18,
-          color: LegacyColors.success,
+          color: context.colors.success,
         ),
-        SizedBox(width: 10),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             'Meet in a public place and check the phone before paying. Never pay in advance. '
@@ -95,7 +95,7 @@ class ListingSafetyBox extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               height: 1.45,
-              color: LegacyColors.textSecondary,
+              color: context.colors.textSecondary,
             ),
           ),
         ),

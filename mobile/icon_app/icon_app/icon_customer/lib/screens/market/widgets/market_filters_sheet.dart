@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 import '../market_view_model.dart';
 
 /// Result returned when applying the Marketplace filters bottom sheet.
@@ -75,7 +75,7 @@ Future<MarketFilterSelection?> showMarketFiltersSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: LegacyColors.white,
+    backgroundColor: context.colors.surface,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -270,9 +270,9 @@ Future<MarketFilterSelection?> showMarketFiltersSheet(
                   const SizedBox(height: 10),
                   Text(
                     'Showing ${scopeLabel.toLowerCase()}. Change the area from the header.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: LegacyColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 20),

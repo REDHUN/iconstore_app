@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/design/icon_navigation.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../core/di/service_locator.dart';
 import '../../services/push_notification_service.dart';
 import '../../state/market_state.dart';
+import '../../theme/theme.dart';
 import '../account/account_screen.dart';
 import '../market/market_screen.dart';
 import '../repair_landing/repair_landing_screen.dart';
@@ -136,7 +136,7 @@ class _OneBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: LegacyColors.background,
+    backgroundColor: context.colors.pageGround,
     body: FadeIndexedStack(
       index: state.tabIndex,
       children: [
@@ -228,7 +228,7 @@ class _Classic extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: LegacyColors.background,
+      backgroundColor: context.colors.pageGround,
       body: FadeIndexedStack(
         index: state.classicTabIndex,
         children: [

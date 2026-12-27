@@ -61,7 +61,7 @@ class _SellQuoteScreenState extends State<SellQuoteScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.pageGround,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

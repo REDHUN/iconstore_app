@@ -61,7 +61,7 @@ class _BrowseMapViewState extends State<BrowseMapView> {
 
   late MapPinIcons _icons;
   bool _begun = false;
-  (double, TextStyle, double)? _drawnFor;
+  (double, TextStyle, double, Color)? _drawnFor;
 
   List<MapPhone> _phones = const [];
   List<MapPin> _pins = const [];
@@ -96,12 +96,14 @@ class _BrowseMapViewState extends State<BrowseMapView> {
       1.0,
       AppMarket.pinMostScale,
     );
-    final drawnFor = (pixels, words, scale);
+    final market = context.market;
+    final drawnFor = (pixels, words, scale, market.fill);
     if (_drawnFor != drawnFor) {
       if (_drawnFor != null) _icons.dispose();
       _drawnFor = drawnFor;
       _icons = MapPinIcons(
         words: words,
+        colors: market,
         pixels: pixels,
         scale: scale,
         onReady: () {
@@ -373,8 +375,8 @@ class _BrowseMapViewState extends State<BrowseMapView> {
         circleId: const CircleId('browse_scope'),
         center: LatLng(place.lat, place.lng),
         radius: _radius * 1000,
-        fillColor: AppMarket.scopeFill,
-        strokeColor: AppMarket.scopeLine,
+        fillColor: context.market.scopeFill,
+        strokeColor: context.market.scopeLine,
         strokeWidth: AppMarket.scopeWidth,
       ),
   };
@@ -535,16 +537,17 @@ class _MapPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = context.text;
-    final ink = dark ? AppMarket.white : AppMarket.mark;
+    final market = context.market;
+    final ink = dark ? market.onFill : market.mark;
     final body = Container(
       constraints: BoxConstraints(
         minHeight: dark ? AppMarket.mapSearch : AppMarket.mapPill,
       ),
       padding: AppMarket.mapPillPad,
       decoration: BoxDecoration(
-        color: dark ? AppMarket.mark : AppMarket.white,
+        color: dark ? market.fill : context.colors.surface,
         borderRadius: AppRadius.chipR,
-        boxShadow: AppMarket.cardShadow,
+        boxShadow: context.market.cardShadow,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -575,7 +578,9 @@ class _MapPill extends StatelessWidget {
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: dark ? AppMarket.button(text) : AppMarket.mapCount(text),
+              style: dark
+                  ? AppMarket.button(text, market.onFill)
+                  : AppMarket.mapCount(text),
             ),
           ),
         ],
@@ -613,47 +618,51 @@ class _MapButtons extends StatelessWidget {
     required this.onAll,
   });
 
-  static final _ground = BoxDecoration(
-    color: AppMarket.white,
-    borderRadius: AppRadius.chipR,
-    boxShadow: AppMarket.cardShadow,
-  );
-
   @override
   Widget build(BuildContext context) {
+    final ground = BoxDecoration(
+      color: context.colors.surface,
+      borderRadius: AppRadius.chipR,
+      boxShadow: context.market.cardShadow,
+    );
     final way = beside ? Axis.horizontal : Axis.vertical;
     return Flex(
       direction: way,
       mainAxisSize: MainAxisSize.min,
       children: [
         DecoratedBox(
-          decoration: _ground,
+          decoration: ground,
           child: Flex(
             direction: way,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _button(AppGlyph.plus, 'Zoom in', onNearer),
+              _button(context, AppGlyph.plus, 'Zoom in', onNearer),
               SizedBox(
                 width: beside ? AppSize.hairline : AppMarket.mapButtonRule,
                 height: beside ? AppMarket.mapButtonRule : AppSize.hairline,
-                child: const ColoredBox(color: AppMarket.fieldRule),
+                child: ColoredBox(color: context.market.fieldRule),
               ),
-              _button(AppGlyph.minus, 'Zoom out', onFurther),
+              _button(context, AppGlyph.minus, 'Zoom out', onFurther),
             ],
           ),
         ),
         if (onAll != null) ...[
           const SizedBox.square(dimension: AppMarket.mapButtonGap),
           DecoratedBox(
-            decoration: _ground,
-            child: _button(AppGlyph.focus, 'Show all phones', onAll!),
+            decoration: ground,
+            child: _button(context, AppGlyph.focus, 'Show all phones', onAll!),
           ),
         ],
       ],
     );
   }
 
-  Widget _button(AppGlyph glyph, String name, VoidCallback onTap) => Tooltip(
+  Widget _button(
+    BuildContext context,
+    AppGlyph glyph,
+    String name,
+    VoidCallback onTap,
+  ) => Tooltip(
     message: name,
     excludeFromSemantics: true,
     child: AppPressable(
@@ -666,7 +675,7 @@ class _MapButtons extends StatelessWidget {
           child: AppIcon(
             glyph,
             size: AppMarket.mapButtonIcon,
-            color: AppMarket.mark,
+            color: context.market.mark,
           ),
         ),
       ),

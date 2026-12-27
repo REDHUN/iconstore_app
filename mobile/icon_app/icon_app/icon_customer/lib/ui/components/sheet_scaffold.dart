@@ -88,13 +88,13 @@ class _SheetScaffoldState extends State<SheetScaffold> {
       slivers: [
         SliverToBoxAdapter(child: _stage(context)),
         DecoratedSliver(
-          decoration: BoxDecoration(color: colors.surface),
+          decoration: BoxDecoration(color: colors.pageGround),
           sliver: SliverMainAxisGroup(slivers: widget.slivers),
         ),
         // A short page: the sheet still reaches the bottom of the screen.
         SliverFillRemaining(
           hasScrollBody: false,
-          child: ColoredBox(color: colors.surface),
+          child: ColoredBox(color: colors.pageGround),
         ),
       ],
     );
@@ -109,7 +109,7 @@ class _SheetScaffoldState extends State<SheetScaffold> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: colors.surface,
+        backgroundColor: colors.pageGround,
         bottomNavigationBar: widget.bottomBar,
         body: Stack(
           children: [
@@ -118,8 +118,8 @@ class _SheetScaffoldState extends State<SheetScaffold> {
             Positioned.fill(
               child: Column(
                 children: [
-                  const Expanded(child: ColoredBox(color: AppPalette.stageTop)),
-                  Expanded(child: ColoredBox(color: colors.surface)),
+                  Expanded(child: ColoredBox(color: AppProduct.skyTop(colors))),
+                  Expanded(child: ColoredBox(color: colors.pageGround)),
                 ],
               ),
             ),
@@ -141,7 +141,7 @@ class _SheetScaffoldState extends State<SheetScaffold> {
 
     return DecoratedBox(
       key: _headerKey,
-      decoration: const BoxDecoration(gradient: AppProduct.sky),
+      decoration: BoxDecoration(gradient: AppProduct.sky(context.colors)),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -175,7 +175,7 @@ class _SheetScaffoldState extends State<SheetScaffold> {
           curve: AppMotion.curve,
           padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
           decoration: BoxDecoration(
-            color: colors.surface.withValues(alpha: solid ? 1 : 0),
+            color: colors.pageGround.withValues(alpha: solid ? 1 : 0),
             border: Border(
               bottom: BorderSide(
                 color: colors.border.withValues(

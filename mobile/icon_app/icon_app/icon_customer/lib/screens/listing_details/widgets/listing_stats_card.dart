@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Performance metrics card (views, saves, contacts) shown only to the ad owner.
 class ListingStatsCard extends StatelessWidget {
@@ -20,9 +20,9 @@ class ListingStatsCard extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
-              color: LegacyColors.textSecondary,
+              color: context.colors.textSecondary,
             ),
           ),
         ],
@@ -32,16 +32,16 @@ class ListingStatsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-        color: LegacyColors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LegacyColors.border),
+        border: Border.all(color: context.colors.borderHairline),
       ),
       child: Row(
         children: [
           stat('${listing['view_count'] ?? 0}', 'Views'),
-          Container(width: 1, height: 32, color: LegacyColors.divider),
+          Container(width: 1, height: 32, color: context.colors.borderHairline),
           stat('${listing['favourite_count'] ?? 0}', 'Saves'),
-          Container(width: 1, height: 32, color: LegacyColors.divider),
+          Container(width: 1, height: 32, color: context.colors.borderHairline),
           stat('${listing['contact_count'] ?? 0}', 'Contacted'),
         ],
       ),

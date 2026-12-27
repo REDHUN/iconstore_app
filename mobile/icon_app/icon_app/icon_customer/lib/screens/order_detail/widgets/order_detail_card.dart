@@ -34,7 +34,7 @@ class OrderDetailCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${order['name'] ?? ''}',
-                  style: IconType.title.copyWith(fontSize: 16),
+                  style: context.iconType.title.copyWith(fontSize: 16),
                 ),
               ),
               const SizedBox(width: IconSpace.sm),
@@ -73,12 +73,12 @@ class OrderDetailCard extends StatelessWidget {
                           '${line['name']}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: IconType.product,
+                          style: context.iconType.product,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Qty ${(line['qty'] as num).toInt()}',
-                          style: IconType.caption.copyWith(
+                          style: context.iconType.caption.copyWith(
                             color: d.textSecondary,
                           ),
                         ),
@@ -88,7 +88,9 @@ class OrderDetailCard extends StatelessWidget {
                   const SizedBox(width: IconSpace.sm),
                   Text(
                     inr((line['subtotal'] as num?) ?? 0),
-                    style: IconType.body.copyWith(fontWeight: FontWeight.w600),
+                    style: context.iconType.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),

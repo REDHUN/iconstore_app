@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Step 3 place cards (Doorstep vs Store), How it works explainer, and sticky summary CTA bar.
 class RepairPlaceSelector extends StatelessWidget {
@@ -14,7 +14,8 @@ class RepairPlaceSelector extends StatelessWidget {
     required this.onSelectMode,
   });
 
-  Widget _placeCard({
+  Widget _placeCard(
+    BuildContext context, {
     required String value,
     required IconData icon,
     required String title,
@@ -30,10 +31,10 @@ class RepairPlaceSelector extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: on ? LegacyColors.primarySoft : LegacyColors.white,
+          color: on ? context.colors.surfaceSelected : context.colors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: on ? LegacyColors.primary : LegacyColors.border,
+            color: on ? context.colors.mainInk : context.colors.borderHairline,
             width: on ? 1.8 : 1,
           ),
         ),
@@ -56,15 +57,19 @@ class RepairPlaceSelector extends StatelessWidget {
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: on ? LegacyColors.primary : LegacyColors.fill,
+                          color: on
+                              ? context.colors.actionPrimary
+                              : context.colors.surfaceMuted,
                           borderRadius: BorderRadius.circular(11),
                         ),
                         child: Icon(
                           icon,
                           size: 19,
                           color: on
-                              ? LegacyColors.accent
-                              : LegacyColors.textPrimary,
+                              ? context.colors.markOn(
+                                  context.colors.actionPrimary,
+                                )
+                              : context.colors.textPrimary,
                         ),
                       ),
                       const Spacer(),
@@ -74,19 +79,23 @@ class RepairPlaceSelector extends StatelessWidget {
                         height: 20,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: on ? LegacyColors.primary : LegacyColors.white,
+                          color: on
+                              ? context.colors.actionPrimary
+                              : context.colors.surface,
                           border: Border.all(
                             color: on
-                                ? LegacyColors.primary
-                                : LegacyColors.border,
+                                ? context.colors.mainInk
+                                : context.colors.borderHairline,
                             width: 1.5,
                           ),
                         ),
                         child: on
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_rounded,
                                 size: 13,
-                                color: LegacyColors.accent,
+                                color: context.colors.markOn(
+                                  context.colors.actionPrimary,
+                                ),
                               )
                             : null,
                       ),
@@ -95,20 +104,20 @@ class RepairPlaceSelector extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       height: 1.2,
-                      color: LegacyColors.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       height: 1.35,
-                      color: LegacyColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -118,7 +127,9 @@ class RepairPlaceSelector extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: on ? LegacyColors.white : LegacyColors.fill,
+                      color: on
+                          ? context.colors.surface
+                          : context.colors.surfaceMuted,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -129,8 +140,8 @@ class RepairPlaceSelector extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: on
-                            ? LegacyColors.primary
-                            : LegacyColors.textSecondary,
+                            ? context.colors.mainInk
+                            : context.colors.textSecondary,
                       ),
                     ),
                   ),
@@ -150,6 +161,7 @@ class RepairPlaceSelector extends StatelessWidget {
       children: [
         Expanded(
           child: _placeCard(
+            context,
             value: 'doorstep',
             icon: Icons.home_outlined,
             title: 'At my doorstep',
@@ -160,6 +172,7 @@ class RepairPlaceSelector extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _placeCard(
+            context,
             value: 'store',
             icon: Icons.storefront_outlined,
             title: 'At an iCON store',
@@ -185,9 +198,9 @@ class HowRepairWorksCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: LegacyColors.border),
+      border: Border.all(color: context.colors.borderHairline),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,16 +223,16 @@ class HowRepairWorksCard extends StatelessWidget {
                 width: 24,
                 height: 24,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: LegacyColors.accentSoft,
+                decoration: BoxDecoration(
+                  color: context.colors.accentWash,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
                   '${i + 1}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: LegacyColors.primary,
+                    color: context.colors.mainInk,
                   ),
                 ),
               ),
@@ -230,19 +243,19 @@ class HowRepairWorksCard extends StatelessWidget {
                   children: [
                     Text(
                       _steps[i].$1,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: LegacyColors.textPrimary,
+                        color: context.colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _steps[i].$2,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         height: 1.35,
-                        color: LegacyColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                   ],
@@ -283,8 +296,8 @@ class RepairSummaryBar extends StatelessWidget {
     final place = mode == 'store' ? 'At an iCON store' : 'At your doorstep';
 
     return BottomAction(
-      background: LegacyColors.white,
-      borderColor: LegacyColors.border,
+      background: context.colors.surface,
+      borderColor: context.colors.borderHairline,
       child: Row(
         children: [
           Expanded(
@@ -296,10 +309,10 @@ class RepairSummaryBar extends StatelessWidget {
                   chosen.isEmpty ? 'No repairs picked yet' : chosen,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: LegacyColors.textPrimary,
+                    color: context.colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -311,8 +324,8 @@ class RepairSummaryBar extends StatelessWidget {
                     fontSize: 11.5,
                     fontWeight: ready ? FontWeight.w400 : FontWeight.w600,
                     color: ready
-                        ? LegacyColors.textSecondary
-                        : LegacyColors.primary,
+                        ? context.colors.textSecondary
+                        : context.colors.mainInk,
                   ),
                 ),
               ],
@@ -323,11 +336,11 @@ class RepairSummaryBar extends StatelessWidget {
             onPressed: onPressed,
             style: FilledButton.styleFrom(
               backgroundColor: ready
-                  ? LegacyColors.primary
-                  : LegacyColors.accentSoft,
+                  ? context.colors.actionPrimary
+                  : context.colors.accentWash,
               foregroundColor: ready
-                  ? LegacyColors.white
-                  : LegacyColors.primary,
+                  ? context.colors.onActionPrimary
+                  : context.colors.mainInk,
               elevation: 0,
               minimumSize: const Size(0, 52),
               padding: const EdgeInsets.symmetric(horizontal: 20),

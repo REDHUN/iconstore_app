@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme_colors.dart';
+
 /// Whether a palette is a light or a dark one. Drives the status-bar icon
 /// brightness and the few places that must flip rather than re-colour.
 enum AppBrightness { light, dark }
@@ -145,10 +147,8 @@ class AppColors extends ThemeExtension<AppColors> {
   ///
   /// Derived rather than stored: every palette's accent is a saturated mark
   /// colour, so the only question is whether it is dark enough to take white.
-  /// A palette that one day ships a pale accent gets its own ink back without
-  /// a new field to fill in.
-  Color get onAccent =>
-      accent.computeLuminance() > 0.5 ? textPrimary : const Color(0xFFFFFFFF);
+  /// A pale accent, which the shop can choose in Odoo, gets the text colour.
+  Color get onAccent => AppThemeColors.wordsOn(accent, textPrimary);
 
   const AppColors({
     required this.brightness,

@@ -640,6 +640,7 @@ class HomeLayoutResponse {
   /// Null for the app's own look.
   final AppHeaderModel? header;
   final String layoutKey;
+
   /// The phone conditions this layout may show, empty when it is not scoped.
   final List<String> phoneTypes;
   final String platform;
@@ -691,10 +692,11 @@ class HomeLayoutResponse {
         for (final t in rawTypes)
           if (_asStr(t) != null) '$t'.trim().toLowerCase(),
     ];
-    final scope = (phoneTypes.isNotEmpty
-            ? phoneTypes
-            : (kLayoutPhoneTypes[layoutKey] ?? const <String>[]))
-        .toSet();
+    final scope =
+        (phoneTypes.isNotEmpty
+                ? phoneTypes
+                : (kLayoutPhoneTypes[layoutKey] ?? const <String>[]))
+            .toSet();
 
     final rawSections = _asMapList(map['sections']);
     final sections = <HomeSectionModel>[];

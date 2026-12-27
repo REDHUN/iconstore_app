@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
 /// Row card displaying one of the user's own marketplace listings with status badge.
 class MyListingRow extends StatelessWidget {
@@ -25,16 +25,19 @@ class MyListingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = '${listing['state']}';
     final (bg, fg) = switch (state) {
-      'active' => (LegacyColors.successSoft, LegacyColors.success),
-      'sold' => (LegacyColors.textPrimary, LegacyColors.accent),
-      _ => (LegacyColors.errorSoft, LegacyColors.error),
+      'active' => (context.colors.successWash, context.colors.success),
+      'sold' => (
+        context.colors.textPrimary,
+        context.colors.markOn(context.colors.textPrimary),
+      ),
+      _ => (context.colors.dangerWash, context.colors.danger),
     };
 
     return Material(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: LegacyColors.border),
+        side: BorderSide(color: context.colors.borderHairline),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -104,9 +107,9 @@ class MyListingRow extends StatelessWidget {
                           child: Text(
                             timeAgo(listing['published_at'] as String?),
                             maxLines: 1,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: LegacyColors.textSecondary,
+                              color: context.colors.textSecondary,
                             ),
                           ),
                         ),
@@ -128,24 +131,24 @@ class MyListingRow extends StatelessWidget {
                             _QuickActionPill(
                               label: 'Renew',
                               icon: Icons.autorenew_rounded,
-                              bg: LegacyColors.pastelPeach,
-                              fg: LegacyColors.warning,
+                              bg: context.colors.surfaceSelected,
+                              fg: context.colors.warning,
                               onTap: onRenew!,
                             ),
                           if (state == 'active' && onMarkSold != null)
                             _QuickActionPill(
                               label: 'Mark sold',
                               icon: Icons.check_circle_outline_rounded,
-                              bg: LegacyColors.primarySoft,
-                              fg: LegacyColors.primary,
+                              bg: context.colors.surfaceSelected,
+                              fg: context.colors.mainInk,
                               onTap: onMarkSold!,
                             ),
                           if (state == 'sold' && onRelist != null)
                             _QuickActionPill(
                               label: 'Relist',
                               icon: Icons.refresh_rounded,
-                              bg: LegacyColors.primarySoft,
-                              fg: LegacyColors.primary,
+                              bg: context.colors.surfaceSelected,
+                              fg: context.colors.mainInk,
                               onTap: onRelist!,
                             ),
                         ],
@@ -154,10 +157,7 @@ class MyListingRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: LegacyColors.textSecondary,
-              ),
+              Icon(Icons.chevron_right, color: context.colors.textSecondary),
             ],
           ),
         ),

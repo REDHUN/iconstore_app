@@ -3,15 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../core/format.dart';
+import '../../theme/theme.dart';
 import '../login/login_screen.dart';
 import '../repair_booking/repair_booking_screen.dart';
 import '../repair_landing/widgets/repair_step_progress.dart';
 import 'repair_issues_view_model.dart';
 import 'widgets/repair_device_banner.dart';
 import 'widgets/repair_price_tile.dart';
-import '../../theme/app_spacing.dart';
 
 class RepairIssuesScreen extends StatelessWidget {
   final int modelId;
@@ -59,57 +58,65 @@ class _RepairIssuesView extends StatelessWidget {
     required this.storeId,
   });
 
-  Widget _guaranteeCard(IconData icon, String title, String subtitle) =>
-      Container(
-        width: 224,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: LegacyColors.primary,
-          borderRadius: BorderRadius.circular(14),
+  Widget _guaranteeCard(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String subtitle,
+  ) => Container(
+    width: 224,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+    decoration: BoxDecoration(
+      color: context.colors.mainBlock,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: context.colors.blockWell,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: context.colors.markOn(context.colors.blockWell),
+          ),
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: LegacyColors.primarySoftDark,
-                borderRadius: BorderRadius.circular(10),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: context.colors.textOnInverse,
+                ),
               ),
-              child: Icon(icon, size: 18, color: LegacyColors.accent),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: LegacyColors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: LegacyColors.mutedOnDark,
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: context.colors.textOnInverseMuted,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +127,7 @@ class _RepairIssuesView extends StatelessWidget {
         final totalLabel = vm.total > 0 ? inr(vm.total) : 'Quote on visit';
 
         return Scaffold(
-          backgroundColor: LegacyColors.background,
+          backgroundColor: context.colors.pageGround,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -159,12 +166,14 @@ class _RepairIssuesView extends StatelessWidget {
                           scrollDirection: Axis.horizontal,
                           children: [
                             _guaranteeCard(
+                              context,
                               Icons.verified_user_outlined,
                               'Up to 6 Months Warranty',
                               'On every repair, every part tier',
                             ),
                             const SizedBox(width: 10),
                             _guaranteeCard(
+                              context,
                               Icons.workspace_premium_outlined,
                               '100% Certified Parts',
                               'Pay only after the repair',
@@ -173,13 +182,13 @@ class _RepairIssuesView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      const Text(
+                      Text(
                         "What's the issue?",
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.4,
-                          color: LegacyColors.textPrimary,
+                          color: context.colors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -193,12 +202,14 @@ class _RepairIssuesView extends StatelessWidget {
                       ],
                       const SizedBox(height: 16),
                       if (prices.isEmpty && unpricedIssues.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 32),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
                           child: Text(
                             'No repair services available yet.\nCall your nearest iCON store.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: LegacyColors.textSecondary),
+                            style: TextStyle(
+                              color: context.colors.textSecondary,
+                            ),
                           ),
                         ),
                       for (final raw in prices)
@@ -209,14 +220,14 @@ class _RepairIssuesView extends StatelessWidget {
                         ),
                       if (unpricedIssues.isNotEmpty) ...[
                         if (prices.isNotEmpty)
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(4, 10, 4, 10),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
                             child: Text(
                               'More repair services (Quote after inspection)',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: LegacyColors.textSecondary,
+                                color: context.colors.textSecondary,
                               ),
                             ),
                           ),

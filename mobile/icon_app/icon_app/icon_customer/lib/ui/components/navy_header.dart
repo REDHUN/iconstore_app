@@ -57,7 +57,7 @@ class SheetTop extends StatelessWidget {
     height: AppMasthead.sheetOverlap + AppSize.hairline,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: context.colors.surface,
+        color: context.colors.pageGround,
         borderRadius: AppMasthead.sheetR,
       ),
     ),

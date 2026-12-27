@@ -354,11 +354,7 @@ class TrustChip extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Center(
-                  child: Icon(
-                    icon,
-                    size: AppSize.icon,
-                    color: colors.actionPrimary,
-                  ),
+                  child: Icon(icon, size: AppSize.icon, color: colors.mainInk),
                 ),
               ),
               const SizedBox(height: AppSpacing.s8),

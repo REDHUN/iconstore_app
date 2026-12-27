@@ -2,43 +2,41 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'app_colors.dart';
 import 'app_masthead.dart';
 import 'app_motion.dart';
 import 'app_palette.dart';
 import 'app_radius.dart';
 import 'app_spacing.dart';
+import 'app_theme.dart';
+import 'app_theme_colors.dart';
 import 'app_typography.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// The Marketplace: its colours, its measurements and its movement, for the list
 /// and for the map.
 ///
-/// Drawn for a screen 412 wide. The words are dark on white or on a light sky in
-/// every palette, so these colours are its own and not roles.
+/// Drawn for a screen 412 wide. The words are dark on white or on a light sky, in
+/// a navy of the Marketplace's own; under a theme from Odoo they take the theme's
+/// text colour. The colours that are not words are in [MarketColors].
 /// ─────────────────────────────────────────────────────────────────────────────
 class AppMarket {
   const AppMarket._();
 
   // ── Colour ─────────────────────────────────────────────────────────────────
-  static const ink = AppPalette.headerInk;
-  static const quiet = AppPalette.headerText;
-  static const faint = AppPalette.headerFieldText;
-  static const mark = AppPalette.headerMark;
-  static const orange = AppPalette.headerOpen;
-  static const alert = AppPalette.tangerine;
-  static const white = AppPalette.white;
-
-  /// The page under a light sky. Under a dark header, and with none, the page
-  /// stays the app's own white.
-  static const ground = AppPalette.splashGround;
-
-  static const fieldEdge = AppPalette.headerFieldEdge;
-  static const fieldRule = AppPalette.headerFieldRule;
-  static const rule = AppPalette.marketRule;
-  static const switchGround = AppPalette.welcomeFoot;
-  static const handle = AppPalette.welcomeDot;
   static const papers = AppPalette.marketPapers;
-  static const saved = AppPalette.splashMark;
+
+  static const _own = AppThemeColors.own;
+
+  /// The words, and an icon that belongs to them.
+  static Color ink(AppTextStyles t) =>
+      t.label.color == _own.textPrimary ? AppPalette.headerInk : t.label.color!;
+  static Color quiet(AppTextStyles t) => t.body.color == _own.textSecondary
+      ? AppPalette.headerText
+      : t.body.color!;
+  static Color _faint(AppTextStyles t) => t.caption.color == _own.textTertiary
+      ? AppPalette.headerFieldText
+      : t.caption.color!;
 
   /// The dot of a condition. Null for one this app does not know, which is then
   /// shown by its word alone.
@@ -50,20 +48,6 @@ class AppMarket {
     _ => null,
   };
 
-  /// Behind a phone's photo.
-  static const photoGround = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [AppPalette.white, AppPalette.marketPhoto],
-  );
-
-  static const sellGround = LinearGradient(
-    colors: [AppPalette.marketSellFrom, AppPalette.marketSellTo],
-  );
-
-  /// The pale round shape behind the two people on the sell card.
-  static final sellLight = AppPalette.white.withValues(alpha: 0.5);
-
   /// The foot of the sky, going over into the page.
   static LinearGradient skyFade(Color ground) => LinearGradient(
     begin: Alignment.topCenter,
@@ -71,84 +55,74 @@ class AppMarket {
     colors: [ground.withValues(alpha: 0), ground],
   );
 
-  // ── Shadow ─────────────────────────────────────────────────────────────────
-  static final cardShadow = [
-    BoxShadow(
-      color: AppPalette.marketShadow.withValues(alpha: 0.13),
-      blurRadius: 26,
-      offset: const Offset(0, 10),
-    ),
-  ];
-  static final chipShadow = [
-    BoxShadow(
-      color: AppPalette.marketShadow.withValues(alpha: 0.10),
-      blurRadius: 10,
-      offset: const Offset(0, 3),
-    ),
-  ];
-
   // ── Type ───────────────────────────────────────────────────────────────────
   static TextStyle title(AppTextStyles t) => t.title.copyWith(
     fontSize: 30,
     height: 36 / 30,
     letterSpacing: -0.6,
-    color: ink,
+    color: ink(t),
   );
   static TextStyle place(AppTextStyles t) =>
-      t.label.copyWith(fontSize: 13, height: 18 / 13, color: ink);
+      t.label.copyWith(fontSize: 13, height: 18 / 13, color: ink(t));
   static TextStyle distance(AppTextStyles t) =>
-      place(t).copyWith(fontWeight: FontWeight.w400, color: quiet);
-  static TextStyle hint(AppTextStyles t) => t.bodySmall.copyWith(color: faint);
-  static TextStyle typed(AppTextStyles t) => t.bodySmall.copyWith(color: ink);
-  static TextStyle filterNumber(AppTextStyles t) =>
-      t.caption.copyWith(fontWeight: FontWeight.w700, color: white);
+      place(t).copyWith(fontWeight: FontWeight.w400, color: quiet(t));
+  static TextStyle hint(AppTextStyles t) =>
+      t.bodySmall.copyWith(color: _faint(t));
+  static TextStyle typed(AppTextStyles t) =>
+      t.bodySmall.copyWith(color: ink(t));
+  static TextStyle filterNumber(AppTextStyles t, Color on) =>
+      t.caption.copyWith(fontWeight: FontWeight.w700, color: on);
   static TextStyle chip(AppTextStyles t) => t.label.copyWith(
     fontWeight: FontWeight.w500,
     letterSpacing: 0,
-    color: ink,
+    color: ink(t),
   );
-  static TextStyle count(AppTextStyles t) =>
-      t.body.copyWith(height: 20 / 15, fontWeight: FontWeight.w600, color: ink);
+  static TextStyle count(AppTextStyles t) => t.body.copyWith(
+    height: 20 / 15,
+    fontWeight: FontWeight.w600,
+    color: ink(t),
+  );
   static TextStyle countPlace(AppTextStyles t) =>
-      count(t).copyWith(fontWeight: FontWeight.w400, color: quiet);
-  static TextStyle sort(AppTextStyles t) => t.label.copyWith(color: ink);
-  static TextStyle alertWords(AppTextStyles t) =>
-      t.label.copyWith(color: alert);
+      count(t).copyWith(fontWeight: FontWeight.w400, color: quiet(t));
+  static TextStyle sort(AppTextStyles t) => t.label.copyWith(color: ink(t));
+  static TextStyle alertWords(AppTextStyles t, Color accent) =>
+      t.label.copyWith(color: accent);
   static TextStyle clear(AppTextStyles t) =>
-      t.label.copyWith(fontWeight: FontWeight.w500, color: quiet);
+      t.label.copyWith(fontWeight: FontWeight.w500, color: quiet(t));
 
   static TextStyle price(AppTextStyles t) =>
-      t.price.copyWith(fontWeight: FontWeight.w600, color: ink);
+      t.price.copyWith(fontWeight: FontWeight.w600, color: ink(t));
   static TextStyle name(AppTextStyles t) => t.label.copyWith(
     fontWeight: FontWeight.w500,
     letterSpacing: 0,
-    color: ink,
+    color: ink(t),
   );
   static TextStyle papersWords(AppTextStyles t) =>
       t.caption.copyWith(fontSize: 13, height: 18 / 13, color: papers);
   static TextStyle spec(AppTextStyles t) =>
-      papersWords(t).copyWith(fontWeight: FontWeight.w400, color: faint);
+      papersWords(t).copyWith(fontWeight: FontWeight.w400, color: _faint(t));
   static TextStyle foot(AppTextStyles t) =>
-      t.caption.copyWith(fontWeight: FontWeight.w400, color: faint);
+      t.caption.copyWith(fontWeight: FontWeight.w400, color: _faint(t));
   static TextStyle condition(AppTextStyles t) =>
-      t.caption.copyWith(fontWeight: FontWeight.w600, color: ink);
+      t.caption.copyWith(fontWeight: FontWeight.w600, color: ink(t));
 
   static TextStyle sellTitle(AppTextStyles t) =>
-      t.sectionSmall.copyWith(fontSize: 21, height: 26 / 21, color: ink);
+      t.sectionSmall.copyWith(fontSize: 21, height: 26 / 21, color: ink(t));
   static TextStyle sellText(AppTextStyles t) =>
-      t.bodySmall.copyWith(color: quiet);
-  static TextStyle button(AppTextStyles t) => t.label.copyWith(color: white);
+      t.bodySmall.copyWith(color: quiet(t));
+  static TextStyle button(AppTextStyles t, Color on) =>
+      t.label.copyWith(color: on);
   static TextStyle safeTitle(AppTextStyles t) =>
-      t.sectionSmall.copyWith(fontSize: 19, color: ink);
+      t.sectionSmall.copyWith(fontSize: 19, color: ink(t));
   static TextStyle safeText(AppTextStyles t) =>
-      t.bodySmall.copyWith(color: quiet);
+      t.bodySmall.copyWith(color: quiet(t));
 
   static TextStyle sheetTitle(AppTextStyles t) =>
-      t.section.copyWith(color: ink);
+      t.section.copyWith(color: ink(t));
   static TextStyle choice(AppTextStyles t, {required bool chosen}) =>
       t.body.copyWith(
         fontWeight: chosen ? FontWeight.w600 : FontWeight.w400,
-        color: ink,
+        color: ink(t),
       );
 
   /// How high one line of [style] is at this text size.
@@ -342,8 +316,6 @@ class AppMarket {
   /// Further out than this one phone's town cannot be told from the next.
   static const mapTownZoom = 8.0;
 
-  static final scopeFill = AppPalette.conditionGood.withValues(alpha: 0.05);
-  static final scopeLine = AppPalette.conditionGood.withValues(alpha: 0.45);
   static const scopeWidth = 2;
 
   /// The words under the panel, and the button that takes their place.
@@ -374,8 +346,6 @@ class AppMarket {
   static const pinPhone = 27.0;
   static const pinChosen = 1.1;
   static const pinShadow = 10.0;
-  static const pinPhotoGround = AppPalette.marketPinPhoto;
-  static final pinShade = AppPalette.marketShadow.withValues(alpha: 0.28);
   static const pinMostScale = 1.4;
 
   /// Between two pins, at the least.
@@ -390,7 +360,7 @@ class AppMarket {
   static const pinZoomMost = 17.0;
 
   static TextStyle pinWords(AppTextStyles t) =>
-      t.label.copyWith(letterSpacing: 0, color: ink);
+      t.label.copyWith(letterSpacing: 0, color: ink(t));
 
   static const mapCard = Size(324, 144);
   static const mapCardR = AppRadius.heroR;
@@ -410,7 +380,6 @@ class AppMarket {
   static const mapCardIcon = AppSize.iconSm;
   static const mapCardIconGap = 6.0;
   static const mapCardButtonGap = AppSpacing.s8;
-  static const mapCardView = AppPalette.welcomeTop;
   static const mapCardDirections = 112;
   static const mapCardViewShare = 64;
 
@@ -427,11 +396,11 @@ class AppMarket {
   static TextStyle mapCount(AppTextStyles t) => t.label.copyWith(
     fontWeight: FontWeight.w400,
     letterSpacing: 0,
-    color: ink,
+    color: ink(t),
   );
   static TextStyle mapCountNumber(AppTextStyles t) =>
       mapCount(t).copyWith(fontWeight: FontWeight.w600);
-  static TextStyle mapView(AppTextStyles t) => button(t).copyWith(color: ink);
+  static TextStyle mapView(AppTextStyles t) => button(t, ink(t));
 
   /// The Google name stands this far above the cards.
   static const googleRoom = AppSpacing.s4;
@@ -448,4 +417,145 @@ class AppMarket {
 
   // ── Movement ───────────────────────────────────────────────────────────────
   static const heartPop = AppMotion.micro;
+}
+
+/// The Marketplace's colours that are not words: its sky blues, its navy buttons
+/// and its orange marks.
+///
+/// They are the page's own for as long as the app wears its own colours. A theme
+/// from Odoo moves them with it, each with the colour it belongs to: a theme that
+/// only brings another accent keeps the blues.
+@immutable
+class MarketColors {
+  /// A filled button or a chosen chip, and the words on it.
+  final Color fill;
+  final Color onFill;
+
+  /// The drawings on white, and the quieter ones.
+  final Color mark;
+  final Color quiet;
+
+  /// What the eye should find: the pin, the open half of the switch, a tick.
+  final Color orange;
+  final Color onOrange;
+  final Color alert;
+  final Color saved;
+
+  /// The page under a light sky. Under a dark header, and with none, it is the
+  /// app's own page.
+  final Color ground;
+
+  final Color fieldEdge;
+  final Color fieldRule;
+  final Color rule;
+  final Color switchGround;
+  final Color handle;
+
+  /// The quiet button on a card of the map, and behind the photo on a pin.
+  final Color mapCardView;
+  final Color pinPhotoGround;
+
+  /// The foot of the ground behind a phone's photo, which starts white.
+  final Color photoFoot;
+  final Color sellFrom;
+  final Color sellTo;
+  final Color shade;
+
+  /// How far the buyer looks, drawn on the map.
+  final Color scope;
+
+  const MarketColors._({
+    required this.fill,
+    required this.onFill,
+    required this.mark,
+    required this.quiet,
+    required this.orange,
+    required this.onOrange,
+    required this.alert,
+    required this.saved,
+    required this.ground,
+    required this.fieldEdge,
+    required this.fieldRule,
+    required this.rule,
+    required this.switchGround,
+    required this.handle,
+    required this.mapCardView,
+    required this.pinPhotoGround,
+    required this.photoFoot,
+    required this.sellFrom,
+    required this.sellTo,
+    required this.shade,
+    required this.scope,
+  });
+
+  factory MarketColors.of(AppColors c) {
+    const own = AppThemeColors.own;
+    final main = c.actionPrimary == own.actionPrimary;
+    final accent = c.accent == own.accent;
+    final page = c.pageGround == own.pageGround;
+    final tints = main && page;
+    Color tint(double t) => Color.lerp(c.surface, c.mainInk, t)!;
+
+    return MarketColors._(
+      fill: main ? AppPalette.headerMark : c.actionPrimary,
+      onFill: main ? AppPalette.white : c.onActionPrimary,
+      mark: main ? AppPalette.headerMark : c.mainInk,
+      quiet: c.textSecondary == own.textSecondary
+          ? AppPalette.headerText
+          : c.textSecondary,
+      orange: accent ? AppPalette.headerOpen : c.accent,
+      onOrange: accent ? AppPalette.white : c.onAccent,
+      alert: c.accent,
+      saved: accent ? AppPalette.splashMark : c.accent,
+      ground: tints ? AppPalette.splashGround : c.pageGround,
+      fieldEdge: tints ? AppPalette.headerFieldEdge : c.border,
+      fieldRule: tints ? AppPalette.headerFieldRule : c.border,
+      rule: tints ? AppPalette.marketRule : c.borderHairline,
+      switchGround: tints ? AppPalette.welcomeFoot : c.border,
+      handle: tints ? AppPalette.welcomeDot : c.borderStrong,
+      mapCardView: tints ? AppPalette.welcomeTop : c.surfaceSelected,
+      pinPhotoGround: tints ? AppPalette.marketPinPhoto : c.surfaceSelected,
+      photoFoot: main ? AppPalette.marketPhoto : tint(0.08),
+      sellFrom: main ? AppPalette.marketSellFrom : tint(0.22),
+      sellTo: main ? AppPalette.marketSellTo : tint(0.09),
+      shade: main ? AppPalette.marketShadow : c.surfaceInverse,
+      scope: main ? AppPalette.conditionGood : c.mainInk,
+    );
+  }
+
+  /// Behind a phone's photo.
+  LinearGradient get photoGround => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppPalette.white, photoFoot],
+  );
+
+  LinearGradient get sellGround => LinearGradient(colors: [sellFrom, sellTo]);
+
+  /// The pale round shape behind the two people on the sell card.
+  Color get sellLight => AppPalette.white.withValues(alpha: 0.5);
+
+  Color get scopeFill => scope.withValues(alpha: 0.05);
+  Color get scopeLine => scope.withValues(alpha: 0.45);
+  Color get pinShade => shade.withValues(alpha: 0.28);
+
+  List<BoxShadow> get cardShadow => [
+    BoxShadow(
+      color: shade.withValues(alpha: 0.13),
+      blurRadius: 26,
+      offset: const Offset(0, 10),
+    ),
+  ];
+  List<BoxShadow> get chipShadow => [
+    BoxShadow(
+      color: shade.withValues(alpha: 0.10),
+      blurRadius: 10,
+      offset: const Offset(0, 3),
+    ),
+  ];
+}
+
+extension MarketColorsContext on BuildContext {
+  /// `context.market.orange`: the Marketplace's own colours, in the theme.
+  MarketColors get market => MarketColors.of(colors);
 }

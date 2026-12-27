@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Numbered step section title with animated check badge when satisfied.
 class RepairStepHeader extends StatelessWidget {
@@ -34,15 +34,23 @@ class RepairStepHeader extends StatelessWidget {
             height: 26,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: done ? LegacyColors.accent : LegacyColors.primary,
+              color: done
+                  ? context.colors.accent
+                  : context.colors.actionPrimary,
               shape: BoxShape.circle,
             ),
             child: done
-                ? const Icon(Icons.check, size: 15, color: LegacyColors.primary)
+                ? Icon(
+                    Icons.check,
+                    size: 15,
+                    color: context.colors.mainOn(context.colors.accent),
+                  )
                 : Text(
                     '$number',
-                    style: const TextStyle(
-                      color: LegacyColors.accent,
+                    style: TextStyle(
+                      color: context.colors.markOn(
+                        context.colors.actionPrimary,
+                      ),
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -54,11 +62,11 @@ class RepairStepHeader extends StatelessWidget {
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
-                color: LegacyColors.textPrimary,
+                color: context.colors.textPrimary,
               ),
             ),
           ),
@@ -70,10 +78,7 @@ class RepairStepHeader extends StatelessWidget {
           padding: const EdgeInsets.only(top: 6, left: 36),
           child: Text(
             hint!,
-            style: const TextStyle(
-              fontSize: 13,
-              color: LegacyColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
           ),
         ),
     ],

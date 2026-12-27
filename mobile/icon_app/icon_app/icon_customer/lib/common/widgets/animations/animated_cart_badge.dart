@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/motion.dart';
-import '../../../core/theme.dart';
+import '../../../theme/theme.dart';
 
 /// The count bubble on a cart button.
 ///
@@ -9,14 +9,16 @@ import '../../../core/theme.dart';
 /// "Add to bag" worked — and simply disappears when the bag empties.
 class AnimatedCartBadge extends StatefulWidget {
   final int count;
-  final Color background;
-  final Color foreground;
+
+  /// The accent and the words that stand on it, unless given.
+  final Color? background;
+  final Color? foreground;
 
   const AnimatedCartBadge({
     super.key,
     required this.count,
-    this.background = IconBrand.warm,
-    this.foreground = LegacyColors.white,
+    this.background,
+    this.foreground,
   });
 
   @override
@@ -52,6 +54,8 @@ class _AnimatedCartBadgeState extends State<AnimatedCartBadge>
     // An empty bag needs no bubble at all: nothing is rendered, so the button
     // keeps a clean silhouette and screen readers have nothing to announce.
     if (widget.count <= 0) return const SizedBox.shrink();
+    final colors = context.colors;
+    final background = widget.background ?? colors.accent;
     return AnimatedScale(
       scale: 1,
       duration: motionOf(context, Motion.micro),
@@ -71,14 +75,14 @@ class _AnimatedCartBadgeState extends State<AnimatedCartBadge>
           padding: const EdgeInsets.symmetric(horizontal: 5),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: widget.background,
+            color: background,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: LegacyColors.white, width: 1.5),
+            border: Border.all(color: colors.surface, width: 1.5),
           ),
           child: Text(
             widget.count > 99 ? '99+' : '${widget.count}',
             style: TextStyle(
-              color: widget.foreground,
+              color: widget.foreground ?? colors.wordsOn(background),
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
               height: 1,

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../screens/shop/models/home_layout_model.dart';
 import '../services/preferences_service.dart';
 import '../services/shop_service.dart';
@@ -28,8 +30,9 @@ class ShopRepository {
   Future<int> getNavStyle() => _prefs.navStyle();
   Future<void> setNavStyle(int style) => _prefs.setNavStyle(style);
 
-  Future<Map<String, dynamic>> fetchHome({List<String> phoneTypes = const []}) =>
-      _service.fetchHome(phoneTypes: phoneTypes);
+  Future<Map<String, dynamic>> fetchHome({
+    List<String> phoneTypes = const [],
+  }) => _service.fetchHome(phoneTypes: phoneTypes);
 
   Future<HomeLayoutResponse?> getCachedDynamicHome() async {
     final raw = await _prefs.homeLayoutCache();
@@ -68,6 +71,21 @@ class ShopRepository {
     String? platform,
     String layoutKey = 'store_home',
   }) => _service.fetchHomeVersion(platform: platform, layoutKey: layoutKey);
+
+  Future<Map<String, dynamic>> fetchAppTheme() => _service.fetchAppTheme();
+
+  /// The theme the app wore last, for the next start.
+  Future<Map<String, dynamic>?> keptAppTheme() async {
+    try {
+      final kept = jsonDecode(await _prefs.appTheme() ?? 'null');
+      return kept is Map ? Map<String, dynamic>.from(kept) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> keepAppTheme(Map<String, dynamic>? theme) =>
+      _prefs.setAppTheme(theme == null ? null : jsonEncode(theme));
 
   Future<Map<String, dynamic>> fetchSectionProducts(
     int sectionId, {

@@ -10,9 +10,8 @@ import 'app_palette.dart';
 /// 101 files changing at once.
 ///
 /// These are `static const`, which means they cannot follow a palette switch —
-/// they are frozen to Midnight navy. That is exactly why they are deprecated: a screen
-/// still reading them is a screen that will not re-theme. Each one goes as its
-/// screens move to `context.colors`, and this file goes with the last of them.
+/// they are frozen to Midnight navy. That is exactly why they are deprecated. No
+/// screen reads them any more; only the older alias classes do.
 ///
 /// Nothing new may reference this class. Ask for a role on `context.colors`.
 /// ─────────────────────────────────────────────────────────────────────────────

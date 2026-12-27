@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/colors/legacy_colors.dart';
 import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../screens/login/login_screen.dart';
@@ -101,7 +100,7 @@ class ListingPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = Container(
-      color: LegacyColors.imageBackground,
+      color: context.colors.surfaceMuted,
       alignment: Alignment.center,
       child: LayoutBuilder(
         builder: (_, c) =>
@@ -143,7 +142,7 @@ class InspectedBadge extends StatelessWidget {
       vertical: compact ? 4 : 6,
     ),
     decoration: BoxDecoration(
-      color: LegacyColors.primary,
+      color: context.colors.actionPrimary,
       borderRadius: BorderRadius.circular(IconRadius.sm),
     ),
     child: Row(
@@ -152,13 +151,13 @@ class InspectedBadge extends StatelessWidget {
         Icon(
           Icons.verified_rounded,
           size: compact ? 11 : 14,
-          color: LegacyColors.accent,
+          color: context.colors.markOn(context.colors.actionPrimary),
         ),
         SizedBox(width: compact ? 4 : 6),
         Text(
           'iCON inspected',
           style: IconType.badge.copyWith(
-            color: LegacyColors.white,
+            color: context.colors.onActionPrimary,
             fontSize: compact ? 9.5 : 12,
             letterSpacing: -0.1,
           ),
@@ -200,9 +199,9 @@ class _ConditionPill extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppMarket.pill),
       padding: const EdgeInsets.symmetric(horizontal: AppMarket.pillPad),
       decoration: BoxDecoration(
-        color: AppMarket.white,
+        color: context.colors.surface,
         borderRadius: AppRadius.chipR,
-        boxShadow: AppMarket.chipShadow,
+        boxShadow: context.market.chipShadow,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -255,9 +254,9 @@ class SaveHeart extends StatelessWidget {
               decoration: bare
                   ? null
                   : BoxDecoration(
-                      color: AppMarket.white,
+                      color: context.colors.surface,
                       shape: BoxShape.circle,
-                      boxShadow: AppMarket.chipShadow,
+                      boxShadow: context.market.chipShadow,
                     ),
               child: AnimatedSwitcher(
                 duration: AppMotion.of(context, AppMarket.heartPop),
@@ -267,7 +266,7 @@ class SaveHeart extends StatelessWidget {
                   AppGlyph.heart,
                   key: ValueKey(saved),
                   size: bare ? AppMarket.heartBare : AppMarket.heartIcon,
-                  color: saved ? AppMarket.saved : AppMarket.mark,
+                  color: saved ? context.market.saved : context.market.mark,
                   tint: saved ? 1 : null,
                 ),
               ),
@@ -446,9 +445,9 @@ class ListingCard extends StatelessWidget {
               semanticLabel: marketplaceWords(l),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppMarket.white,
+                  color: context.colors.surface,
                   borderRadius: AppMarket.cardR,
-                  boxShadow: AppMarket.cardShadow,
+                  boxShadow: context.market.cardShadow,
                 ),
                 child: ClipRRect(
                   borderRadius: AppMarket.cardR,
@@ -607,10 +606,10 @@ class ListingCard extends StatelessWidget {
                 ),
         ),
         const SizedBox(height: AppMarket.ruleTop),
-        const SizedBox(
+        SizedBox(
           height: AppSize.hairline,
           width: double.infinity,
-          child: ColoredBox(color: AppMarket.rule),
+          child: ColoredBox(color: context.market.rule),
         ),
         const SizedBox(height: AppMarket.footTop),
         SizedBox(
@@ -707,23 +706,23 @@ class _PhotoCount extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(
-      color: LegacyColors.scrimDark,
+      color: AppPalette.navyWash54,
       borderRadius: BorderRadius.circular(IconRadius.sm),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
+        Icon(
           Icons.photo_library_outlined,
           size: 11,
-          color: LegacyColors.white,
+          color: context.colors.textOnInverse,
         ),
         const SizedBox(width: 4),
         Text(
           '$count',
           style: IconType.badge.copyWith(
             fontSize: 10.5,
-            color: LegacyColors.white,
+            color: context.colors.textOnInverse,
           ),
         ),
       ],
@@ -764,11 +763,11 @@ class ListingCardsLoading extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: listingGrid(context, box.maxWidth),
             itemCount: count,
-            itemBuilder: (_, _) => const ClipRRect(
+            itemBuilder: (_, _) => ClipRRect(
               borderRadius: AppMarket.cardR,
               child: ColoredBox(
-                color: AppMarket.white,
-                child: Column(
+                color: context.colors.surface,
+                child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ShimmerBox(

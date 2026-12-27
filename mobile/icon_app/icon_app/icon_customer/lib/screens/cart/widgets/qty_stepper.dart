@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../state/cart_state.dart';
+import '../../../theme/theme.dart';
 
 /// Minus / quantity / plus stepper for a cart item line.
 class QtyStepper extends StatelessWidget {
@@ -22,7 +22,7 @@ class QtyStepper extends StatelessWidget {
           enabled: enabled,
           label: label,
           child: Material(
-            color: LegacyColors.transparent,
+            color: AppPalette.transparent,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -39,7 +39,7 @@ class QtyStepper extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: IconSize.icon,
-                  color: enabled ? d.primary : d.border,
+                  color: enabled ? context.colors.mainInk : d.border,
                 ),
               ),
             ),
@@ -55,7 +55,9 @@ class QtyStepper extends StatelessWidget {
           child: Text(
             '$qty',
             textAlign: TextAlign.center,
-            style: IconType.product.copyWith(fontWeight: FontWeight.w600),
+            style: context.iconType.product.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         step(

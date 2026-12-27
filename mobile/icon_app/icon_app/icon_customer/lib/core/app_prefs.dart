@@ -16,6 +16,7 @@ class AppPrefs {
   static const _navStyleKey = 'nav_style_v1';
   static const _recentSearchesKey = 'recent_searches_v1';
   static const _homeCacheKey = 'home_layout_cache_v1';
+  static const _themeKey = 'app_theme_v1';
 
   /// How much history is worth keeping. Past this the list is longer than
   /// anyone scrolls and the stored blob stops being small.
@@ -156,6 +157,30 @@ class AppPrefs {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_homeCacheKey);
+    } catch (_) {}
+  }
+
+  // ── The shop's colours ─────────────────────────────────────────────────────
+
+  /// The theme the shop had switched on when the app last heard, as it was
+  /// sent. Null for none.
+  static Future<String?> appTheme() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_themeKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> setAppTheme(String? jsonStr) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (jsonStr == null) {
+        await prefs.remove(_themeKey);
+      } else {
+        await prefs.setString(_themeKey, jsonStr);
+      }
     } catch (_) {}
   }
 }

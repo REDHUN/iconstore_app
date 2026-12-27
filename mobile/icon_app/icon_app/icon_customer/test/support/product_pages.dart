@@ -83,6 +83,12 @@ class FakeShop implements ShopRepository {
   }
 
   @override
+  Future<Map<String, dynamic>?> keptAppTheme() async => null;
+
+  @override
+  Future<Map<String, dynamic>> fetchAppTheme() async => {'theme': null};
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

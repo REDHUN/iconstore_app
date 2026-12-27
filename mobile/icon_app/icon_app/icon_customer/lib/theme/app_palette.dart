@@ -41,6 +41,7 @@ class AppPalette {
   static const onyxSoft = Color(0xFF111112);
   static const onyxPressed = Color(0xFF26262A);
   static const white = Color(0xFFFFFFFF);
+  static const black = Color(0xFF000000);
   static const silver05 = Color(0xFFF5F5F7);
   static const silver10 = Color(0xFFF2F2F5);
   static const silver20 = Color(0xFFECECF0);

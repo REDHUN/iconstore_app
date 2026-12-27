@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
+import '../../../theme/theme.dart';
 
 /// Single benefit line displayed inside the login value proposition card.
 class LoginBenefitRow extends StatelessWidget {
@@ -11,15 +11,12 @@ class LoginBenefitRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const Icon(Icons.check, size: 18, color: LegacyColors.success),
+      Icon(Icons.check, size: 18, color: context.colors.success),
       const SizedBox(width: 10),
       Expanded(
         child: Text(
           text,
-          style: const TextStyle(
-            fontSize: 14,
-            color: LegacyColors.textSecondary,
-          ),
+          style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
         ),
       ),
     ],

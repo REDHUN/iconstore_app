@@ -131,20 +131,35 @@ class AppMasthead {
   /// whose chrome is white, which has no navy to be made of and keeps the glass.
   static LinearGradient? panel(AppColors c) => c.headerGround == c.surface
       ? null
-      : const LinearGradient(
+      : LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          stops: [0, 0.45, 1],
-          colors: [
-            AppPalette.panelLight,
-            AppPalette.panelMid,
-            AppPalette.panelFoot,
-          ],
+          stops: const [0, 0.45, 1],
+          colors: _isNavy(c)
+              ? const [
+                  AppPalette.panelLight,
+                  AppPalette.panelMid,
+                  AppPalette.panelFoot,
+                ]
+              : [
+                  Color.lerp(c.headerGround, AppPalette.white, 0.10)!,
+                  c.headerGround,
+                  Color.lerp(c.headerGround, AppPalette.night, 0.45)!,
+                ],
         );
 
   /// What the tabs stand on: the near-black the panel stands out from.
   static Color behindTabs(AppColors c) =>
-      c.headerGround == c.surface ? c.surfaceInverse : AppPalette.night;
+      c.headerGround == c.surface ? c.surfaceInverse : _behind(c);
+
+  /// The panel and what is behind it were drawn for the app's navy, and are its
+  /// own blues. In a theme from Odoo they are the same steps of the shop's
+  /// colour.
+  static bool _isNavy(AppColors c) => c.headerGround == AppPalette.navyDeep;
+
+  static Color _behind(AppColors c) => _isNavy(c)
+      ? AppPalette.night
+      : Color.lerp(c.headerGround, AppPalette.black, 0.68)!;
 
   /// The icon of the open tab. The accent alone is too close in strength to the
   /// blue under it, so it is lifted towards the white of the word beside it.

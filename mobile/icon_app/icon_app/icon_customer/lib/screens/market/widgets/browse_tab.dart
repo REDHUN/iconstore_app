@@ -570,8 +570,8 @@ class _BrowseTabState extends State<BrowseTab> {
     child: RepaintBoundary(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppMarket.white,
-          boxShadow: AppMarket.cardShadow,
+          color: context.colors.surface,
+          boxShadow: context.market.cardShadow,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

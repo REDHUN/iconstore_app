@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
-import '../../../theme/app_spacing.dart';
+import '../../../theme/theme.dart';
 
 /// Compact listing strip pinned above messages in a chat thread.
 class ChatListingStrip extends StatelessWidget {
@@ -17,9 +16,9 @@ class ChatListingStrip extends StatelessWidget {
     margin: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 10),
     padding: const EdgeInsets.all(8),
     decoration: BoxDecoration(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: LegacyColors.border),
+      border: Border.all(color: context.colors.borderHairline),
     ),
     child: Row(
       children: [

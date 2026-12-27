@@ -47,7 +47,7 @@ class MarketSky extends StatelessWidget {
 
   /// What the page is made of under the sky.
   static Color ground(BuildContext context, HeaderLook? look) =>
-      isLight(look) ? AppMarket.ground : context.colors.surface;
+      isLight(look) ? context.market.ground : context.colors.pageGround;
 
   /// Where the open tab ends and the page begins.
   static double tabsFoot(BuildContext context) =>
@@ -104,7 +104,7 @@ class MarketSky extends StatelessWidget {
               child: FolderShape(
                 selectedIndex: tabs.open,
                 count: IconService.values.length,
-                page: glass ? null : context.colors.surface,
+                page: glass ? null : context.colors.pageGround,
               ),
             ),
           ],
@@ -167,7 +167,7 @@ class MarketTabRow extends StatelessWidget {
           onSelect: tabs.onSelect,
           bare: true,
           // The open tab is a piece of the page under it, whatever is behind it.
-          page: context.colors.surface,
+          page: context.colors.pageGround,
           // The page under the tabs has the page's own colours again.
           child: Theme(data: Theme.of(context), child: child),
         ),
@@ -204,7 +204,7 @@ class MarketMapPanel extends StatelessWidget {
     decoration: BoxDecoration(
       color: context.colors.surface,
       borderRadius: AppMarket.mapPanelR,
-      boxShadow: AppMarket.cardShadow,
+      boxShadow: context.market.cardShadow,
     ),
     child: SizedBox(
       height: footOf(context, tabs),
@@ -301,15 +301,22 @@ class MarketTitle extends StatelessWidget {
                   height: AppMarket.action,
                   child: Stack(
                     children: [
-                      _action(0, AppGlyph.bell, 'Saved alerts', onAlerts),
                       _action(
+                        context,
+                        0,
+                        AppGlyph.bell,
+                        'Saved alerts',
+                        onAlerts,
+                      ),
+                      _action(
+                        context,
                         1,
                         AppGlyph.chat,
                         'Chats',
                         onChats,
                         count: market.unread,
                       ),
-                      _action(2, last.glyph, last.name, last.onTap),
+                      _action(context, 2, last.glyph, last.name, last.onTap),
                     ],
                   ),
                 ),
@@ -322,6 +329,7 @@ class MarketTitle extends StatelessWidget {
   }
 
   Widget _action(
+    BuildContext context,
     int index,
     AppGlyph glyph,
     String name,
@@ -338,7 +346,7 @@ class MarketTitle extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            AppIcon(glyph, color: AppMarket.mark),
+            AppIcon(glyph, color: context.market.mark),
             if (count > 0)
               Positioned(top: 4, right: 2, child: CountBadge(count: count)),
           ],
@@ -365,6 +373,7 @@ class MarketTitle extends StatelessWidget {
       );
       final size = style.fontSize!;
       return _placeRow(
+        context,
         text,
         name,
         far,
@@ -374,6 +383,7 @@ class MarketTitle extends StatelessWidget {
   );
 
   Widget _placeRow(
+    BuildContext context,
     AppTextStyles text,
     String name,
     String far,
@@ -393,19 +403,19 @@ class MarketTitle extends StatelessWidget {
             SizedBox.square(
               dimension: AppMarket.placeIcon,
               child: market.locating
-                  ? const Padding(
-                      padding: EdgeInsets.all(
+                  ? Padding(
+                      padding: const EdgeInsets.all(
                         (AppMarket.placeIcon - AppMarket.placeBusy) / 2,
                       ),
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppMarket.orange,
+                        color: context.market.orange,
                       ),
                     )
-                  : const AppIcon(
+                  : AppIcon(
                       AppGlyph.pin,
                       size: AppMarket.placeIcon,
-                      color: AppMarket.orange,
+                      color: context.market.orange,
                     ),
             ),
             const SizedBox(width: AppSpacing.s4),
@@ -421,10 +431,10 @@ class MarketTitle extends StatelessWidget {
             if (far.isNotEmpty)
               Text(far, textScaler: scaler, style: AppMarket.distance(text)),
             const SizedBox(width: AppSpacing.s4),
-            const AppIcon(
+            AppIcon(
               AppGlyph.chevronDown,
               size: AppMarket.placeArrow,
-              color: AppMarket.quiet,
+              color: context.market.quiet,
             ),
           ],
         ),

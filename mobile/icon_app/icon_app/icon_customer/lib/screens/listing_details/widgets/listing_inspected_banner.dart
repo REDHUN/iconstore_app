@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
 /// Green callout banner explaining that iCON staff inspected the device.
 class ListingInspectedBanner extends StatelessWidget {
@@ -16,26 +16,26 @@ class ListingInspectedBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: LegacyColors.primary,
+        color: context.colors.mainBlock,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.verified_rounded,
             size: 20,
-            color: LegacyColors.accent,
+            color: context.colors.markOn(context.colors.mainBlock),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'iCON inspected',
                   style: TextStyle(
-                    color: LegacyColors.white,
+                    color: context.colors.textOnInverse,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -45,8 +45,8 @@ class ListingInspectedBanner extends StatelessWidget {
                   note?.isNotEmpty == true
                       ? note!
                       : 'A member of iCON staff has seen this phone and confirmed it matches the ad.',
-                  style: const TextStyle(
-                    color: LegacyColors.mutedOnDark,
+                  style: TextStyle(
+                    color: context.colors.textOnInverseMuted,
                     fontSize: 12.5,
                     height: 1.45,
                   ),
@@ -56,8 +56,8 @@ class ListingInspectedBanner extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       'Checked on ${niceDate(on)}',
-                      style: const TextStyle(
-                        color: LegacyColors.mutedOnDark,
+                      style: TextStyle(
+                        color: context.colors.textOnInverseMuted,
                         fontSize: 11,
                       ),
                     ),

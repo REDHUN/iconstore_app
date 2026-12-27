@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/common.dart';
 import '../../core/design.dart';
 import '../../state/auth_state.dart';
+import '../../theme/theme.dart';
 import '../login/login_screen.dart';
 import '../my_listings/my_listings_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -50,7 +51,7 @@ class _AccountView extends StatelessWidget {
                 IconSpace.screen,
                 IconSpace.sm,
               ),
-              child: Text('Navigation', style: IconType.section),
+              child: Text('Navigation', style: context.iconType.section),
             ),
             for (final (style, title, subtitle) in const [
               (
@@ -73,11 +74,11 @@ class _AccountView extends StatelessWidget {
                       ? Icons.radio_button_checked
                       : Icons.radio_button_unchecked,
                   color: style == vm.navStyle
-                      ? IconPalette.primary
-                      : IconPalette.textSecondary,
+                      ? context.colors.mainInk
+                      : context.colors.textSecondary,
                 ),
-                title: Text(title, style: IconType.body),
-                subtitle: Text(subtitle, style: IconType.caption),
+                title: Text(title, style: context.iconType.body),
+                subtitle: Text(subtitle, style: context.iconType.caption),
               ),
             const SizedBox(height: IconSpace.sm),
           ],
@@ -241,7 +242,7 @@ class _AccountView extends StatelessWidget {
                       GroupTile(
                         Icons.logout,
                         'Log out',
-                        color: IconPalette.error,
+                        color: context.colors.danger,
                         chevron: false,
                         onTap: () => context.read<AuthState>().logout(),
                       ),
@@ -251,7 +252,7 @@ class _AccountView extends StatelessWidget {
                 Text(
                   'iCON · Sell · Buy refurbished · Repair',
                   textAlign: TextAlign.center,
-                  style: IconType.caption.copyWith(
+                  style: context.iconType.caption.copyWith(
                     fontSize: 12,
                     color: d.textSecondary,
                   ),

@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../state/auth_state.dart';
+import '../../theme/theme.dart';
 import '../chat_list/chat_list_screen.dart';
 import '../listing_details/listing_details_screen.dart';
 import '../login/login_screen.dart';
@@ -15,7 +15,6 @@ import '../sell_start/sell_start_screen.dart';
 import 'my_listings_view_model.dart';
 import 'widgets/market_profile_dashboard.dart';
 import 'widgets/my_listing_row.dart';
-import '../../theme/app_spacing.dart';
 
 /// [embedded] when shown as a tab in [MarketScreen]: hides back arrow & FAB.
 class MyListingsScreen extends StatelessWidget {
@@ -153,19 +152,20 @@ class _MyListingsView extends StatelessWidget {
                                       ),
                                       selected: vm.filter == entry.$1,
                                       onSelected: (_) => vm.setFilter(entry.$1),
-                                      selectedColor: LegacyColors.primary,
-                                      backgroundColor: LegacyColors.white,
+                                      selectedColor:
+                                          context.colors.actionPrimary,
+                                      backgroundColor: context.colors.surface,
                                       labelStyle: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w600,
                                         color: vm.filter == entry.$1
-                                            ? LegacyColors.white
-                                            : LegacyColors.textPrimary,
+                                            ? context.colors.onActionPrimary
+                                            : context.colors.textPrimary,
                                       ),
                                       side: BorderSide(
                                         color: vm.filter == entry.$1
-                                            ? LegacyColors.primary
-                                            : LegacyColors.border,
+                                            ? context.colors.mainInk
+                                            : context.colors.borderHairline,
                                       ),
                                       showCheckmark: false,
                                       visualDensity: VisualDensity.compact,
@@ -180,9 +180,11 @@ class _MyListingsView extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: LegacyColors.white,
+                                color: context.colors.surface,
                                 borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: LegacyColors.border),
+                                border: Border.all(
+                                  color: context.colors.borderHairline,
+                                ),
                               ),
                               child: Row(
                                 children: [
@@ -190,17 +192,17 @@ class _MyListingsView extends StatelessWidget {
                                     width: 52,
                                     height: 52,
                                     decoration: BoxDecoration(
-                                      color: LegacyColors.fill,
+                                      color: context.colors.surfaceMuted,
                                       borderRadius: BorderRadius.circular(14),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.smartphone_rounded,
-                                      color: LegacyColors.textSecondary,
+                                      color: context.colors.textSecondary,
                                       size: 26,
                                     ),
                                   ),
                                   const SizedBox(width: 14),
-                                  const Expanded(
+                                  Expanded(
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -210,14 +212,14 @@ class _MyListingsView extends StatelessWidget {
                                           style: TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700,
-                                            color: LegacyColors.textPrimary,
+                                            color: context.colors.textPrimary,
                                           ),
                                         ),
-                                        SizedBox(height: 3),
+                                        const SizedBox(height: 3),
                                         Text(
                                           'Post your first phone above. Views and chats show up on each ad.',
                                           style: TextStyle(
-                                            color: LegacyColors.textSecondary,
+                                            color: context.colors.textSecondary,
                                             fontSize: 12.5,
                                             height: 1.35,
                                           ),
@@ -232,17 +234,19 @@ class _MyListingsView extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
-                                color: LegacyColors.white,
+                                color: context.colors.surface,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: LegacyColors.border),
+                                border: Border.all(
+                                  color: context.colors.borderHairline,
+                                ),
                               ),
                               child: Text(
                                 vm.filter == 'renew'
                                     ? 'No listings need renewal right now.'
                                     : 'No listings in this category.',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: LegacyColors.textSecondary,
+                                style: TextStyle(
+                                  color: context.colors.textSecondary,
                                   fontSize: 13.5,
                                 ),
                               ),
@@ -315,7 +319,7 @@ class _MyListingsView extends StatelessWidget {
               );
 
         if (embedded) return body;
-        return Scaffold(backgroundColor: LegacyColors.background, body: body);
+        return Scaffold(backgroundColor: context.colors.pageGround, body: body);
       },
     );
   }
@@ -339,14 +343,17 @@ class _SellerHubTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: LegacyColors.divider)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: context.colors.borderHairline),
+        ),
       ),
       child: Row(
         children: [
-          _tab(label: 'Listings', count: listingsCount, active: true),
+          _tab(context, label: 'Listings', count: listingsCount, active: true),
           const SizedBox(width: 20),
           _tab(
+            context,
             label: 'Chats',
             count: chatsCount,
             active: false,
@@ -354,6 +361,7 @@ class _SellerHubTabs extends StatelessWidget {
           ),
           const SizedBox(width: 20),
           _tab(
+            context,
             label: 'Saved',
             count: savedCount,
             active: false,
@@ -364,7 +372,8 @@ class _SellerHubTabs extends StatelessWidget {
     );
   }
 
-  Widget _tab({
+  Widget _tab(
+    BuildContext context, {
     required String label,
     required int count,
     required bool active,
@@ -378,7 +387,7 @@ class _SellerHubTabs extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? LegacyColors.primary : LegacyColors.transparent,
+              color: active ? context.colors.mainInk : AppPalette.transparent,
               width: 2.2,
             ),
           ),
@@ -392,15 +401,17 @@ class _SellerHubTabs extends StatelessWidget {
                 fontSize: 14.5,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 color: active
-                    ? LegacyColors.textPrimary
-                    : LegacyColors.textSecondary,
+                    ? context.colors.textPrimary
+                    : context.colors.textSecondary,
               ),
             ),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: active ? LegacyColors.primary : LegacyColors.fill,
+                color: active
+                    ? context.colors.actionPrimary
+                    : context.colors.surfaceMuted,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -409,8 +420,8 @@ class _SellerHubTabs extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: active
-                      ? LegacyColors.white
-                      : LegacyColors.textSecondary,
+                      ? context.colors.onActionPrimary
+                      : context.colors.textSecondary,
                 ),
               ),
             ),

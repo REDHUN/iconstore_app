@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -328,7 +329,8 @@ ThemeData buildAppTheme([
 /// This exists to prove the token layer: if switching to Cobalt leaves one
 /// screen looking wrong, that screen is still reading a value it should be
 /// reading as a role. It is a debug affordance only — release builds never
-/// reach [cycle], they run on [AppPalette.midnightNavyTangerineLight].
+/// reach [cycle], they run on the first: the colours the shop has chosen in
+/// Odoo, or [AppPalette.midnightNavyTangerineLight] when it has chosen none.
 /// ─────────────────────────────────────────────────────────────────────────────
 /// What [AppThemeScope.of] hands back: the live palette, and a way to move to
 /// the next one.
@@ -344,7 +346,10 @@ abstract interface class AppPaletteSwitch {
 class AppThemeScope extends StatefulWidget {
   final Widget Function(BuildContext context, ThemeData theme) builder;
 
-  const AppThemeScope({super.key, required this.builder});
+  /// The shop's own colours. Null, or null in it, is the app's.
+  final ValueListenable<AppColors?>? chosen;
+
+  const AppThemeScope({super.key, required this.builder, this.chosen});
 
   static AppPaletteSwitch of(BuildContext context) {
     final s = context.findAncestorStateOfType<_AppThemeScopeState>();
@@ -361,7 +366,34 @@ class _AppThemeScopeState extends State<AppThemeScope>
   int _index = 0;
 
   @override
-  AppPaletteOption get palette => AppPalette.all[_index];
+  void initState() {
+    super.initState();
+    widget.chosen?.addListener(_rebuild);
+  }
+
+  @override
+  void didUpdateWidget(AppThemeScope old) {
+    super.didUpdateWidget(old);
+    if (old.chosen == widget.chosen) return;
+    old.chosen?.removeListener(_rebuild);
+    widget.chosen?.addListener(_rebuild);
+  }
+
+  @override
+  void dispose() {
+    widget.chosen?.removeListener(_rebuild);
+    super.dispose();
+  }
+
+  void _rebuild() => setState(() {});
+
+  @override
+  AppPaletteOption get palette {
+    final chosen = widget.chosen?.value;
+    return _index == 0 && chosen != null
+        ? AppPaletteOption('App Theme', chosen)
+        : AppPalette.all[_index];
+  }
 
   @override
   void cycle() {

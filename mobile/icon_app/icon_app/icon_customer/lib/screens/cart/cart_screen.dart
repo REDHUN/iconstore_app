@@ -110,19 +110,18 @@ class _CartView extends StatelessWidget {
                                           item.name,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: IconType.product,
+                                          style: context.iconType.product,
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
                                           inr(item.price),
-                                          style: IconType.caption,
+                                          style: context.iconType.caption,
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
                                           inr(item.price * item.qty),
-                                          style: IconType.price.copyWith(
-                                            fontSize: 16,
-                                          ),
+                                          style: context.iconType.price
+                                              .copyWith(fontSize: 16),
                                         ),
                                         const SizedBox(height: IconSpace.sm),
                                         QtyStepper(

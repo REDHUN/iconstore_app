@@ -147,7 +147,7 @@ class _ListingPictureState extends State<ListingPicture> {
   Widget build(BuildContext context) {
     final shape = _shape;
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppMarket.photoGround),
+      decoration: BoxDecoration(gradient: context.market.photoGround),
       child: _url.isEmpty
           ? const _NoPhoto()
           : shape == null

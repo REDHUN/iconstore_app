@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
-
 import '../../../core/design.dart';
+import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
 import '../../../core/motion.dart';
 import '../common.dart' show AppHaptics, NetImage;
@@ -18,7 +17,7 @@ import 'icon_primitives.dart';
 
 /// Parses a `#RRGGBB` or `#AARRGGBB` value from the backend.
 Color iconHexColor(Object? value, Color fallback) =>
-    LegacyColors.fromHex(value, fallback);
+    AppPalette.fromHex(value, fallback);
 
 /// The promotional carousel.
 ///
@@ -212,7 +211,7 @@ class _BannerCard extends StatelessWidget {
 
     final start = iconHexColor(banner['bg_color'], d.primary);
     final end = iconHexColor(banner['bg_color_end'], start);
-    final fg = iconHexColor(banner['text_color'], LegacyColors.white);
+    final fg = iconHexColor(banner['text_color'], context.colors.surface);
     final badge = '${banner['badge'] ?? ''}';
     final cta = '${banner['cta_label'] ?? 'Shop now'}';
 
@@ -272,7 +271,7 @@ class _BannerCard extends StatelessWidget {
                                 '${banner['headline'] ?? ''}',
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: IconType.page.copyWith(
+                                style: context.iconType.page.copyWith(
                                   color: fg,
                                   fontSize: 21,
                                   height: 1.18,
@@ -286,7 +285,7 @@ class _BannerCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.fromLTRB(14, 7, 11, 7),
                         decoration: BoxDecoration(
-                          color: IconPalette.accent,
+                          color: context.colors.accent,
                           borderRadius: BorderRadius.circular(IconRadius.pill),
                         ),
                         child: Row(
@@ -299,15 +298,15 @@ class _BannerCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: IconType.button.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: IconPalette.onAccent,
+                                  color: context.colors.onAccent,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 5),
-                            const Icon(
+                            Icon(
                               Icons.arrow_forward_rounded,
                               size: 14,
-                              color: IconPalette.onAccent,
+                              color: context.colors.onAccent,
                             ),
                           ],
                         ),
@@ -352,7 +351,10 @@ class IconTrustIndicator extends StatelessWidget {
     ].where((e) => e.label.isNotEmpty).toList();
 
     if (rows.isEmpty) return const SizedBox.shrink();
-    return Padding(padding: IconSpace.screenH, child: TrustRow(items: rows));
+    return Padding(
+      padding: IconSpace.screenH,
+      child: TrustRow(items: rows),
+    );
   }
 }
 
@@ -402,7 +404,11 @@ class IconCategoryItem extends StatelessWidget {
               child: hasImage
                   ? NetImage(image, height: tileSize - 14)
                   : Center(
-                      child: Icon(fallbackIcon, size: 26, color: d.primary),
+                      child: Icon(
+                        fallbackIcon,
+                        size: 26,
+                        color: context.colors.mainInk,
+                      ),
                     ),
             ),
             const SizedBox(height: 6),
@@ -486,7 +492,7 @@ class IconBrandChip extends StatelessWidget {
         ),
       ),
       child: Material(
-        color: LegacyColors.transparent,
+        color: AppPalette.transparent,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -509,8 +515,10 @@ class IconBrandChip extends StatelessWidget {
                 ],
                 AnimatedDefaultTextStyle(
                   duration: motionOf(context, Motion.micro),
-                  style: IconType.label.copyWith(
-                    color: selected ? LegacyColors.white : d.textPrimary,
+                  style: context.iconType.label.copyWith(
+                    color: selected
+                        ? context.colors.onActionPrimary
+                        : d.textPrimary,
                   ),
                   child: Text(label, maxLines: 1),
                 ),

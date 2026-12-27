@@ -41,6 +41,10 @@ class ShopService {
         as Map,
   );
 
+  /// The colours switched on under App Theme: `{'theme': {…}}`, or null in it.
+  Future<Map<String, dynamic>> fetchAppTheme() async =>
+      Map<String, dynamic>.from(await _api.get('/app/theme') as Map);
+
   Future<Map<String, dynamic>> fetchCollectionProducts(
     int collectionId, {
     int page = 1,
@@ -79,6 +83,7 @@ class ShopService {
     int page = 1,
     String? query,
     String? phoneType,
+
     /// The Store tab's conditions. Sent as one comma-separated value, which is
     /// what a GET query can carry and what the API parses.
     List<String> phoneTypes = const [],

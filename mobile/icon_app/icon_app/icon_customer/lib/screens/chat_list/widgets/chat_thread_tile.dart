@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/marketplace_widgets.dart';
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/format.dart';
+import '../../../theme/theme.dart';
 
 /// Conversation summary row in the chat inbox showing listing photo, peer, snippet, and unread count.
 class ChatThreadTile extends StatelessWidget {
@@ -18,10 +18,10 @@ class ChatThreadTile extends StatelessWidget {
     final seller = thread['role'] == 'seller';
 
     return Material(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: LegacyColors.border),
+        side: BorderSide(color: context.colors.borderHairline),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -57,9 +57,9 @@ class ChatThreadTile extends StatelessWidget {
                         ),
                         Text(
                           timeAgo(thread['last_message_at'] as String?),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: LegacyColors.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                         ),
                       ],
@@ -69,9 +69,9 @@ class ChatThreadTile extends StatelessWidget {
                       '${seller ? 'Asking about' : 'Your message about'} ${listing['title']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: LegacyColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -85,8 +85,8 @@ class ChatThreadTile extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 13,
                               color: unread > 0
-                                  ? LegacyColors.textPrimary
-                                  : LegacyColors.textSecondary,
+                                  ? context.colors.textPrimary
+                                  : context.colors.textSecondary,
                               fontWeight: unread > 0
                                   ? FontWeight.w600
                                   : FontWeight.w400,
@@ -101,13 +101,15 @@ class ChatThreadTile extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: LegacyColors.primary,
+                              color: context.colors.actionPrimary,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               '$unread',
-                              style: const TextStyle(
-                                color: LegacyColors.accent,
+                              style: TextStyle(
+                                color: context.colors.markOn(
+                                  context.colors.actionPrimary,
+                                ),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),

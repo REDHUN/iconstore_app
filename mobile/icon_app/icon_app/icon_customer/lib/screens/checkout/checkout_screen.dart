@@ -201,7 +201,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
                   PriceRow('Order total', netTotal, bold: true),
                   Text(
                     'Taxes and delivery are calculated on the order.',
-                    style: IconType.caption.copyWith(
+                    style: context.iconType.caption.copyWith(
                       fontSize: 12,
                       color: d.textSecondary,
                     ),

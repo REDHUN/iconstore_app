@@ -31,7 +31,7 @@ extension ConditionInk on ProductCondition {
   /// states is the *check*, not the programme.
   Color chipInk(AppColors colors) => switch (this) {
     ProductCondition.renewed => colors.success,
-    ProductCondition.brandNew => colors.actionPrimary,
+    ProductCondition.brandNew => colors.mainInk,
     ProductCondition.preOwned => colors.textSecondary,
   };
 

@@ -90,7 +90,9 @@ class ProductAttributeSelector extends StatelessWidget {
               heading,
               Text(
                 colours[chosen].name,
-                style: context.text.label.copyWith(color: AppPalette.stageMark),
+                style: context.text.label.copyWith(
+                  color: AppProduct.mark(context.colors),
+                ),
               ),
             ],
           )

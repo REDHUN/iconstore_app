@@ -11,6 +11,7 @@ import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../common/widgets/store_product_widgets.dart';
 import '../../core/design.dart';
+import '../../theme/theme.dart';
 import '../product_details/product_details_screen.dart';
 import 'product_list_view_model.dart';
 import 'widgets/sort_bottom_sheet.dart';
@@ -146,7 +147,7 @@ class _ProductListView extends StatelessWidget {
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => vm.load(reset: true),
-                color: d.primary,
+                color: context.colors.mainInk,
                 backgroundColor: d.card,
                 child: Consumer<ProductListViewModel>(
                   builder: (context, state, _) => CustomScrollView(
@@ -222,7 +223,7 @@ class _ProductListView extends StatelessWidget {
                               ),
                               label: Text(
                                 state.sortLabel,
-                                style: IconType.caption,
+                                style: context.iconType.caption,
                               ),
                             ),
                           ),

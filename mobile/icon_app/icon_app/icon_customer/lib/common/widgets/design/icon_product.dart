@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/colors/legacy_colors.dart';
 import '../../../core/design.dart';
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
 import '../../../core/product_condition.dart';
+import '../../../theme/theme.dart';
 import '../common.dart' show AppHaptics, NetImage;
 import 'icon_primitives.dart';
 
@@ -267,7 +267,7 @@ class IconProductCard extends StatelessWidget {
           Expanded(
             child: IconImagePanel(
               radius: IconRadius.lg,
-              color: LegacyColors.transparent,
+              color: AppPalette.transparent,
               padding: EdgeInsets.all(isVideo ? 0 : _kPanelInset),
               child: Stack(
                 clipBehavior: Clip.none,
@@ -305,14 +305,14 @@ class IconProductCard extends StatelessWidget {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: LegacyColors.primary.withValues(
+                              color: context.colors.actionPrimary.withValues(
                                 alpha: 0.88,
                               ),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.play_arrow_rounded,
-                              color: LegacyColors.white,
+                              color: context.colors.onActionPrimary,
                               size: 24,
                             ),
                           ),
@@ -347,13 +347,13 @@ class IconProductCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: LegacyColors.errorSoft,
+                          color: context.colors.dangerWash,
                           borderRadius: BorderRadius.circular(IconRadius.sm),
                         ),
                         child: Text(
                           'Out of stock',
                           style: IconType.badge.copyWith(
-                            color: LegacyColors.error,
+                            color: context.colors.danger,
                           ),
                         ),
                       ),
@@ -368,7 +368,7 @@ class IconProductCard extends StatelessWidget {
             displayName(p['name']),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: IconType.title.copyWith(
+            style: context.iconType.title.copyWith(
               fontSize: style == IconProductCardStyle.compact ? 13.5 : 15,
             ),
           ),
@@ -395,7 +395,11 @@ class IconProductCard extends StatelessWidget {
             const SizedBox(height: 3),
             Row(
               children: [
-                Icon(Icons.star_rounded, size: 13, color: LegacyColors.warning),
+                Icon(
+                  Icons.star_rounded,
+                  size: 13,
+                  color: context.colors.warning,
+                ),
                 const SizedBox(width: 2),
                 // Flexible, because "4.6 (1,248)" at a large text setting is
                 // wider than a card in a two-up grid. Without it the row
@@ -407,7 +411,7 @@ class IconProductCard extends StatelessWidget {
                         : rating.toStringAsFixed(1),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: IconType.caption.copyWith(
+                    style: context.iconType.caption.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: d.textPrimary,
@@ -424,7 +428,7 @@ class IconProductCard extends StatelessWidget {
               footnote!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: IconType.caption.copyWith(
+              style: context.iconType.caption.copyWith(
                 fontSize: 11.5,
                 color: d.textSecondary,
               ),
@@ -453,7 +457,7 @@ class IconProductCard extends StatelessWidget {
                           inr(price),
                           maxLines: 1,
                           softWrap: false,
-                          style: IconType.price.copyWith(
+                          style: context.iconType.price.copyWith(
                             fontSize: style == IconProductCardStyle.compact
                                 ? 16.5
                                 : 18,
@@ -466,7 +470,7 @@ class IconProductCard extends StatelessWidget {
                         inr(was),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: IconType.priceWas.copyWith(
+                        style: context.iconType.priceWas.copyWith(
                           fontSize: 12,
                           color: d.textSecondary,
                           decorationColor: d.textSecondary,
@@ -500,7 +504,7 @@ class IconProductCard extends StatelessWidget {
       onTap: onTap,
       borderColor: isFeatured ? d.primary.withValues(alpha: 0.28) : d.border,
       color: isFeatured
-          ? LegacyColors.primarySoft.withValues(alpha: 0.45)
+          ? context.colors.surfaceSelected.withValues(alpha: 0.45)
           : d.card,
       padding: const EdgeInsets.all(IconSpace.md),
       child: Row(
@@ -510,7 +514,7 @@ class IconProductCard extends StatelessWidget {
             width: isFeatured ? 116 : 98,
             height: isFeatured ? 116 : 98,
             child: IconImagePanel(
-              color: LegacyColors.transparent,
+              color: AppPalette.transparent,
               padding: const EdgeInsets.all(_kPanelInset),
               child: Stack(
                 clipBehavior: Clip.none,
@@ -553,7 +557,7 @@ class IconProductCard extends StatelessWidget {
                   displayName(p['name']),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: IconType.product.copyWith(fontSize: 15),
+                  style: context.iconType.product.copyWith(fontSize: 15),
                 ),
                 if (tag != null) ...[
                   const SizedBox(height: 4),
@@ -570,10 +574,12 @@ class IconProductCard extends StatelessWidget {
                         children: [
                           Text(
                             inr(price),
-                            style: IconType.price.copyWith(fontSize: 18),
+                            style: context.iconType.price.copyWith(
+                              fontSize: 18,
+                            ),
                           ),
                           if (was > price)
-                            Text(inr(was), style: IconType.priceWas),
+                            Text(inr(was), style: context.iconType.priceWas),
                         ],
                       ),
                     ),
@@ -684,7 +690,7 @@ class _ColourSwatches extends StatelessWidget {
           if (extra > 0)
             Text(
               '+$extra',
-              style: IconType.caption.copyWith(
+              style: context.iconType.caption.copyWith(
                 fontSize: 11.5,
                 color: d.textSecondary,
               ),
@@ -718,7 +724,7 @@ class IconAddToCartButton extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: inCart ? IconPalette.accent : d.primary,
+        color: inCart ? context.colors.accent : d.primary,
         borderRadius: BorderRadius.circular(IconRadius.md),
       ),
       child: AnimatedSwitcher(
@@ -729,7 +735,7 @@ class IconAddToCartButton extends StatelessWidget {
           inCart ? Icons.check_rounded : Icons.shopping_cart_outlined,
           key: ValueKey(inCart),
           size: inCart ? 19 : 17,
-          color: inCart ? IconPalette.onAccent : d.onPrimary,
+          color: inCart ? context.colors.onAccent : d.onPrimary,
         ),
       ),
     );

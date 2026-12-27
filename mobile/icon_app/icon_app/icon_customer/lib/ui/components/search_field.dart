@@ -137,7 +137,7 @@ class SearchField extends StatelessWidget {
                     onSubmitted: onSubmitted,
                     textInputAction: TextInputAction.search,
                     style: text.body.copyWith(color: colors.textPrimary),
-                    cursorColor: colors.actionPrimary,
+                    cursorColor: colors.mainInk,
                     decoration: InputDecoration(
                       hintText: hint,
                       hintStyle: text.body.copyWith(color: colors.textTertiary),

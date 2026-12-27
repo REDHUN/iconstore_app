@@ -3,16 +3,15 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../core/format.dart';
 import '../../state/market_state.dart';
+import '../../theme/theme.dart';
 import '../login/login_screen.dart';
 import 'chat_thread_view_model.dart';
 import 'widgets/chat_composer.dart';
 import 'widgets/chat_listing_strip.dart';
 import 'widgets/chat_message_bubble.dart';
 import 'widgets/chat_safety_note.dart';
-import '../../theme/app_spacing.dart';
 
 /// Opens the chat with the seller of [listing], asking to log in first.
 Future<void> openChatForListing(
@@ -91,7 +90,7 @@ class _ChatThreadView extends StatelessWidget {
         final listing = vm.listing;
         final messages = vm.messages;
         return Scaffold(
-          backgroundColor: LegacyColors.background,
+          backgroundColor: context.colors.pageGround,
           body: Column(
             children: [
               PageHeader(
@@ -120,10 +119,10 @@ class _ChatThreadView extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.chat_bubble_outline,
                                 size: 34,
-                                color: LegacyColors.textSecondary,
+                                color: context.colors.textSecondary,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -131,8 +130,8 @@ class _ChatThreadView extends StatelessWidget {
                                     ? 'Say hello and answer the buyer’s questions.'
                                     : 'Ask whether the phone is still available, or request more photos.',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: LegacyColors.textSecondary,
+                                style: TextStyle(
+                                  color: context.colors.textSecondary,
                                   fontSize: 13.5,
                                   height: 1.5,
                                 ),
@@ -164,12 +163,12 @@ class _ChatThreadView extends StatelessWidget {
               ),
               if (vm.thread != null)
                 vm.isClosed
-                    ? const BottomAction(
+                    ? BottomAction(
                         child: Text(
                           'iCON closed this chat.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: LegacyColors.textSecondary,
+                            color: context.colors.textSecondary,
                             fontSize: 13,
                           ),
                         ),
@@ -226,9 +225,9 @@ class _QuickOfferBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      decoration: const BoxDecoration(
-        color: LegacyColors.background,
-        border: Border(top: BorderSide(color: LegacyColors.divider)),
+      decoration: BoxDecoration(
+        color: context.colors.pageGround,
+        border: Border(top: BorderSide(color: context.colors.borderHairline)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -284,13 +283,15 @@ class _OfferChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: highlight ? LegacyColors.primarySoft : LegacyColors.white,
+      color: highlight
+          ? context.colors.surfaceSelected
+          : context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(99),
         side: BorderSide(
           color: highlight
-              ? LegacyColors.primary.withValues(alpha: 0.25)
-              : LegacyColors.border,
+              ? context.colors.mainInk.withValues(alpha: 0.25)
+              : context.colors.borderHairline,
         ),
       ),
       child: InkWell(
@@ -304,8 +305,8 @@ class _OfferChip extends StatelessWidget {
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: highlight
-                  ? LegacyColors.primary
-                  : LegacyColors.textPrimary,
+                  ? context.colors.mainInk
+                  : context.colors.textPrimary,
             ),
           ),
         ),

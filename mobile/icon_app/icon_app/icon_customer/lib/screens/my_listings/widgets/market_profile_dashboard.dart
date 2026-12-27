@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
-import '../../../core/colors/legacy_colors.dart';
-import '../../../theme/app_spacing.dart';
+import '../../../theme/theme.dart';
 
 /// Seller hub header + overlapping quick-sell card shown at the top of
 /// [MyListingsScreen], with optional overview/performance strip when the
@@ -68,9 +67,9 @@ class MarketProfileDashboard extends StatelessWidget {
                 AppSpacing.page,
                 62,
               ),
-              decoration: const BoxDecoration(
-                color: LegacyColors.accent,
-                borderRadius: BorderRadius.vertical(
+              decoration: BoxDecoration(
+                color: context.colors.accent,
+                borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(28),
                 ),
               ),
@@ -87,14 +86,14 @@ class MarketProfileDashboard extends StatelessWidget {
                         )
                       else
                         const SizedBox(width: 40, height: 40),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Seller hub',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            color: LegacyColors.onAccent,
+                            color: context.colors.onAccent,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -113,23 +112,27 @@ class MarketProfileDashboard extends StatelessWidget {
                       Container(
                         width: 56,
                         height: 56,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: LegacyColors.primary,
+                          color: context.colors.actionPrimary,
                         ),
                         alignment: Alignment.center,
                         child: initial != null
                             ? Text(
                                 initial,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
-                                  color: LegacyColors.accent,
+                                  color: context.colors.markOn(
+                                    context.colors.actionPrimary,
+                                  ),
                                 ),
                               )
-                            : const Icon(
+                            : Icon(
                                 Icons.person_outline_rounded,
-                                color: LegacyColors.accent,
+                                color: context.colors.markOn(
+                                  context.colors.actionPrimary,
+                                ),
                                 size: 26,
                               ),
                       ),
@@ -142,10 +145,10 @@ class MarketProfileDashboard extends StatelessWidget {
                               displayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
-                                color: LegacyColors.onAccent,
+                                color: context.colors.onAccent,
                                 letterSpacing: -0.4,
                               ),
                             ),
@@ -161,24 +164,25 @@ class MarketProfileDashboard extends StatelessWidget {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: LegacyColors.primary,
+                                      color: context.colors.actionPrimary,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
                                           Icons.check_rounded,
                                           size: 12,
-                                          color: LegacyColors.white,
+                                          color: context.colors.onActionPrimary,
                                         ),
-                                        SizedBox(width: 4),
+                                        const SizedBox(width: 4),
                                         Text(
                                           'Phone verified',
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
-                                            color: LegacyColors.white,
+                                            color:
+                                                context.colors.onActionPrimary,
                                           ),
                                         ),
                                       ],
@@ -190,7 +194,7 @@ class MarketProfileDashboard extends StatelessWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: LegacyColors.white.withValues(
+                                    color: context.colors.surface.withValues(
                                       alpha: 0.48,
                                     ),
                                     borderRadius: BorderRadius.circular(999),
@@ -199,10 +203,10 @@ class MarketProfileDashboard extends StatelessWidget {
                                     activeCount == 0
                                         ? 'New seller'
                                         : '$activeCount active',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: LegacyColors.onAccent,
+                                      color: context.colors.onAccent,
                                     ),
                                   ),
                                 ),
@@ -243,8 +247,8 @@ class MarketProfileDashboard extends StatelessWidget {
                         value: chatsCount,
                         label: 'Chats to\nanswer',
                         icon: Icons.chat_bubble_outline_rounded,
-                        iconBg: LegacyColors.pastelMint,
-                        iconColor: LegacyColors.primary,
+                        iconBg: context.colors.surfaceMuted,
+                        iconColor: context.colors.mainInk,
                         highlightDot: chatsCount > 0,
                         onTap: onOpenChats,
                       ),
@@ -255,8 +259,8 @@ class MarketProfileDashboard extends StatelessWidget {
                         value: activeCount,
                         label: 'Active\nlistings',
                         icon: Icons.local_offer_outlined,
-                        iconBg: LegacyColors.pastelBlue,
-                        iconColor: LegacyColors.primary,
+                        iconBg: context.colors.surfaceSelected,
+                        iconColor: context.colors.mainInk,
                         onTap: onTapActiveListings,
                       ),
                     ),
@@ -266,8 +270,8 @@ class MarketProfileDashboard extends StatelessWidget {
                         value: renewCount,
                         label: 'Listings\nto renew',
                         icon: Icons.autorenew_rounded,
-                        iconBg: LegacyColors.pastelPeach,
-                        iconColor: LegacyColors.warning,
+                        iconBg: context.colors.surfaceSelected,
+                        iconColor: context.colors.warning,
                         highlightDot: renewCount > 0,
                         onTap: onTapRenew,
                       ),
@@ -307,7 +311,7 @@ class _HeaderCircleButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: LegacyColors.white.withValues(alpha: 0.42),
+        color: context.colors.surface.withValues(alpha: 0.42),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -318,7 +322,7 @@ class _HeaderCircleButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Icon(icon, size: 20, color: LegacyColors.onAccent),
+                Icon(icon, size: 20, color: context.colors.onAccent),
                 if (badge > 0)
                   Positioned(
                     top: 6,
@@ -329,15 +333,15 @@ class _HeaderCircleButton extends StatelessWidget {
                         vertical: 1,
                       ),
                       decoration: BoxDecoration(
-                        color: LegacyColors.primary,
+                        color: context.colors.actionPrimary,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         '$badge',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
-                          color: LegacyColors.white,
+                          color: context.colors.onActionPrimary,
                         ),
                       ),
                     ),
@@ -365,12 +369,12 @@ class _QuickSellCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: LegacyColors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: LegacyColors.border),
+        border: Border.all(color: context.colors.borderHairline),
         boxShadow: const [
           BoxShadow(
-            color: LegacyColors.shadowSubtle,
+            color: AppPalette.navyWash12,
             blurRadius: 18,
             offset: Offset(0, 8),
           ),
@@ -379,23 +383,26 @@ class _QuickSellCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'What are you selling?',
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w800,
-              color: LegacyColors.textPrimary,
+              color: context.colors.textPrimary,
               letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 3),
-          const Text(
+          Text(
             'Free to post. Buyers near you can chat with you.',
-            style: TextStyle(fontSize: 12.5, color: LegacyColors.textSecondary),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: context.colors.textSecondary,
+            ),
           ),
           const SizedBox(height: 14),
           Material(
-            color: LegacyColors.fill,
+            color: context.colors.surfaceMuted,
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -403,22 +410,25 @@ class _QuickSellCard extends StatelessWidget {
                 AppHaptics.tap();
                 onCreateListing();
               },
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.smartphone_rounded,
                       size: 18,
-                      color: LegacyColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Your phone model, e.g. iPhone 13',
                         style: TextStyle(
                           fontSize: 13.5,
-                          color: LegacyColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ),
@@ -440,24 +450,28 @@ class _QuickSellCard extends StatelessWidget {
                   child: Container(
                     height: 68,
                     decoration: BoxDecoration(
-                      color: LegacyColors.primary,
+                      color: context.colors.actionPrimary,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Column(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.photo_camera_outlined,
                           size: 20,
-                          color: LegacyColors.accent,
+                          color: context.colors.markOn(
+                            context.colors.actionPrimary,
+                          ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           'Photos',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: LegacyColors.accent,
+                            color: context.colors.markOn(
+                              context.colors.actionPrimary,
+                            ),
                           ),
                         ),
                       ],
@@ -477,20 +491,20 @@ class _QuickSellCard extends StatelessWidget {
                     child: Container(
                       height: 68,
                       decoration: BoxDecoration(
-                        color: LegacyColors.white,
+                        color: context.colors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: LegacyColors.border,
+                          color: context.colors.borderHairline,
                           width: 1.2,
                         ),
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         slot,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: LegacyColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ),
@@ -506,8 +520,8 @@ class _QuickSellCard extends StatelessWidget {
               onCreateListing();
             },
             style: FilledButton.styleFrom(
-              backgroundColor: LegacyColors.primary,
-              foregroundColor: LegacyColors.white,
+              backgroundColor: context.colors.actionPrimary,
+              foregroundColor: context.colors.onActionPrimary,
               minimumSize: const Size.fromHeight(48),
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -528,7 +542,7 @@ class _QuickSellCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Material(
-            color: LegacyColors.fill,
+            color: context.colors.surfaceMuted,
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -547,17 +561,17 @@ class _QuickSellCard extends StatelessWidget {
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: LegacyColors.accent,
+                        color: context.colors.accent,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.bolt_rounded,
                         size: 20,
-                        color: LegacyColors.onAccent,
+                        color: context.colors.onAccent,
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -566,24 +580,24 @@ class _QuickSellCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: LegacyColors.textPrimary,
+                              color: context.colors.textPrimary,
                             ),
                           ),
-                          SizedBox(height: 1),
+                          const SizedBox(height: 1),
                           Text(
                             'Sell to iCON with free pickup',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: LegacyColors.textSecondary,
+                              color: context.colors.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: LegacyColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ],
                 ),
@@ -618,7 +632,7 @@ class _OverviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: LegacyColors.white,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -627,7 +641,7 @@ class _OverviewTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: LegacyColors.border),
+            border: Border.all(color: context.colors.borderHairline),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -658,20 +672,20 @@ class _OverviewTile extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 '$value',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: LegacyColors.textPrimary,
+                  color: context.colors.textPrimary,
                   letterSpacing: -0.4,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   height: 1.2,
-                  color: LegacyColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ],
@@ -698,47 +712,44 @@ class _PerformanceStrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: LegacyColors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: LegacyColors.border),
+        border: Border.all(color: context.colors.borderHairline),
       ),
       child: Row(
         children: [
-          _metric('Views', clicks),
-          _divider(),
-          _metric('Leads', contactTaps),
-          _divider(),
-          _metric('Saved', savedCount),
+          _metric(context, 'Views', clicks),
+          _divider(context),
+          _metric(context, 'Leads', contactTaps),
+          _divider(context),
+          _metric(context, 'Saved', savedCount),
         ],
       ),
     );
   }
 
-  Widget _divider() => Container(
+  Widget _divider(BuildContext context) => Container(
     width: 1,
     height: 26,
     margin: const EdgeInsets.symmetric(horizontal: 10),
-    color: LegacyColors.divider,
+    color: context.colors.borderHairline,
   );
 
-  Widget _metric(String label, int value) => Expanded(
+  Widget _metric(BuildContext context, String label, int value) => Expanded(
     child: Column(
       children: [
         Text(
           '$value',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: LegacyColors.textPrimary,
+            color: context.colors.textPrimary,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 11.5,
-            color: LegacyColors.textSecondary,
-          ),
+          style: TextStyle(fontSize: 11.5, color: context.colors.textSecondary),
         ),
       ],
     ),

@@ -11,7 +11,6 @@ import '../../common/widgets/design/icon_primitives.dart';
 import '../../common/widgets/design/icon_product.dart';
 import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/store_product_widgets.dart';
-import '../../core/colors/legacy_colors.dart';
 import '../../core/design.dart';
 import '../../state/cart_state.dart';
 import '../../theme/theme.dart';
@@ -57,11 +56,7 @@ class ShopScreen extends StatelessWidget {
   final int activeSection;
   final ValueChanged<int>? onSelectSection;
 
-  const ShopScreen({
-    super.key,
-    this.activeSection = 0,
-    this.onSelectSection,
-  });
+  const ShopScreen({super.key, this.activeSection = 0, this.onSelectSection});
 
   @override
   Widget build(BuildContext context) {
@@ -79,10 +74,7 @@ class _ShopView extends StatefulWidget {
   final int activeSection;
   final ValueChanged<int>? onSelectSection;
 
-  const _ShopView({
-    required this.activeSection,
-    required this.onSelectSection,
-  });
+  const _ShopView({required this.activeSection, required this.onSelectSection});
 
   @override
   State<_ShopView> createState() => _ShopViewState();
@@ -209,7 +201,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
 
         final page = RefreshIndicator(
           onRefresh: () => vm.load(forceRefresh: true),
-          color: colors.actionPrimary,
+          color: colors.mainInk,
           backgroundColor: colors.surface,
           child: CustomScrollView(
             slivers: [
@@ -233,18 +225,13 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                 )
               else if (state.hasDynamicLayout) ...[
                 if (hero.isNotEmpty) _hero(context, state, hero),
-                ..._dynamicSections(
-                  context,
-                  state,
-                  skip: hero.isEmpty ? 0 : 1,
-                ),
+                ..._dynamicSections(context, state, skip: hero.isEmpty ? 0 : 1),
               ] else
                 ..._legacySections(context, state),
               SliverToBoxAdapter(
                 child: SizedBox(
                   height:
-                      IconSpace.section +
-                      MediaQuery.of(context).padding.bottom,
+                      IconSpace.section + MediaQuery.of(context).padding.bottom,
                 ),
               ),
             ],
@@ -443,11 +430,11 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
     final sections = state.layout!.sections.skip(skip).toList();
     return [
       if (state.fromCache && state.loading)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: LinearProgressIndicator(
             minHeight: 2,
-            color: LegacyColors.primary,
-            backgroundColor: LegacyColors.primarySoft,
+            color: context.colors.mainInk,
+            backgroundColor: context.colors.surfaceSelected,
           ),
         ),
       SliverList(
@@ -459,11 +446,8 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
               child: HomeSectionRenderer(
                 section: sec,
                 serverClockOffset: state.serverClockOffset,
-                onProductTap: (p, scope) => _openProduct(
-                  context,
-                  p['id'],
-                  heroScope: scope,
-                ),
+                onProductTap: (p, scope) =>
+                    _openProduct(context, p['id'], heroScope: scope),
                 onAction: (action) => _handleNavAction(context, action),
                 onOpenSearch: () => _openSearch(context),
                 onOpenFilter: () => _openList(context, title: 'All phones'),
@@ -517,8 +501,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
             return StoreProductCard(
               product: p,
               heroScope: scope,
-              onTap: () =>
-                  _openProduct(context, pid, heroScope: scope),
+              onTap: () => _openProduct(context, pid, heroScope: scope),
             );
           },
         ),
@@ -568,7 +551,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   image: c['image'] as String?,
                   tileColor: c['color'] == null
                       ? null
-                      : iconHexColor(c['color'], LegacyColors.imageBackground),
+                      : iconHexColor(c['color'], context.colors.surfaceMuted),
                   onTap: () {
                     final catType = c['phone_type'] as String?;
                     _openList(
@@ -663,11 +646,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                   child: StoreProductCard(
                     product: p,
                     heroScope: 'deals',
-                    onTap: () => _openProduct(
-                      context,
-                      pid,
-                      heroScope: 'deals',
-                    ),
+                    onTap: () => _openProduct(context, pid, heroScope: 'deals'),
                   ),
                 );
               },
@@ -694,11 +673,7 @@ class _ShopViewState extends State<_ShopView> with WidgetsBindingObserver {
                 return StoreProductCard(
                   product: p,
                   heroScope: 'new',
-                  onTap: () => _openProduct(
-                    context,
-                    pid,
-                    heroScope: 'new',
-                  ),
+                  onTap: () => _openProduct(context, pid, heroScope: 'new'),
                 );
               },
             ),

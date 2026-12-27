@@ -6,6 +6,7 @@ import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/request_widgets.dart';
 import '../../core/design.dart';
 import '../../repositories/payment_repository.dart';
+import '../../theme/theme.dart';
 import 'order_detail_view_model.dart';
 import 'widgets/order_detail_card.dart';
 
@@ -81,7 +82,7 @@ class _OrderDetailView extends StatelessWidget {
                 final o = vm.order!;
                 return RefreshIndicator(
                   onRefresh: vm.load,
-                  color: d.primary,
+                  color: context.colors.mainInk,
                   backgroundColor: d.card,
                   child: ListView(
                     padding: IconSpace.listPad,
@@ -115,7 +116,7 @@ class _OrderDetailView extends StatelessWidget {
                         Text(
                           'UPI, cards, net banking and EMI, through Razorpay.',
                           textAlign: TextAlign.center,
-                          style: IconType.caption.copyWith(
+                          style: context.iconType.caption.copyWith(
                             fontSize: 12,
                             color: d.textSecondary,
                           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/common.dart';
 import '../../../core/theme.dart';
+import '../../../theme/theme.dart';
 
 /// Dark green account summary banner showing greeting, avatar initial, and login/edit CTA.
 class AccountProfileCard extends StatelessWidget {
@@ -22,7 +23,7 @@ class AccountProfileCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: LegacyColors.primary,
+        color: context.colors.mainBlock,
         borderRadius: BorderRadius.circular(IconRadius.xxl),
       ),
       child: Column(
@@ -34,19 +35,21 @@ class AccountProfileCard extends StatelessWidget {
                 width: 52,
                 height: 52,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: LegacyColors.primarySoftDark,
+                decoration: BoxDecoration(
+                  color: context.colors.blockWell,
                   shape: BoxShape.circle,
                 ),
                 child: user == null || name.isEmpty
-                    ? const Icon(
+                    ? Icon(
                         Icons.person_outline,
-                        color: LegacyColors.accent,
+                        color: context.colors.markOn(context.colors.blockWell),
                       )
                     : Text(
                         name.substring(0, 1).toUpperCase(),
-                        style: const TextStyle(
-                          color: LegacyColors.accent,
+                        style: TextStyle(
+                          color: context.colors.markOn(
+                            context.colors.blockWell,
+                          ),
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
                         ),
@@ -61,8 +64,8 @@ class AccountProfileCard extends StatelessWidget {
                       user == null
                           ? 'Welcome to iCON'
                           : (name.isEmpty ? 'iCON customer' : name),
-                      style: const TextStyle(
-                        color: LegacyColors.white,
+                      style: TextStyle(
+                        color: context.colors.textOnInverse,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -72,8 +75,8 @@ class AccountProfileCard extends StatelessWidget {
                       user == null
                           ? 'Log in to track orders, pickups and repairs.'
                           : '+91 ${user?['phone'] ?? ''}',
-                      style: const TextStyle(
-                        color: LegacyColors.mutedOnDark,
+                      style: TextStyle(
+                        color: context.colors.textOnInverseMuted,
                         fontSize: 13,
                       ),
                     ),
@@ -93,8 +96,8 @@ class AccountProfileCard extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: LegacyColors.accent,
-                foregroundColor: LegacyColors.onAccent,
+                backgroundColor: context.colors.accent,
+                foregroundColor: context.colors.onAccent,
                 minimumSize: const Size.fromHeight(50),
               ),
               onPressed: onLogin,
