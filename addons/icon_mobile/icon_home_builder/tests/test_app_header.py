@@ -493,7 +493,7 @@ class TestBuildAppHeaders(HeaderCase, TransactionCase):
 
     def test_it_prints_then_saves_then_rests(self):
         before = self.Header.search([])
-        names = ['Plain light', 'New Year', 'Winter']
+        names = ['Plain light', 'New Year', 'Winter', 'Day sky']
         self.assertEqual(self.tool.run(self.env, echo=_quiet)['added'], names)
         self.assertEqual(self.Header.search([]), before)
         self.assertEqual(self.tool.run(self.env, apply=True, echo=_quiet)['added'], names)
@@ -503,7 +503,8 @@ class TestBuildAppHeaders(HeaderCase, TransactionCase):
             bool(header.animation), header.date_start, header.date_end, header.warnings) for header in made}, {
                 'Plain light': ('off', 'light', '#D3DFF4', '#F6F9FE', False, False, False, False, False),
                 'New Year': ('off', 'light', '#86ACF0', '#F0F5FD', True, True, False, False, False),
-                'Winter': ('off', 'light', '#3D8FEA', '#EDF5FE', True, False, False, False, False)})
+                'Winter': ('off', 'light', '#3D8FEA', '#EDF5FE', True, False, False, False, False),
+                'Day sky': ('off', 'light', '#86ACF0', '#F0F5FD', True, False, False, False, False)})
         changed = made.filtered(lambda header: header.name == 'Winter')
         changed.write({'top_color': '#123456', 'is_on': True})
         self.assertEqual(self.tool.run(self.env, apply=True, echo=_quiet)['added'], [])

@@ -250,8 +250,8 @@ class TestAuditBackOffice(AuditCommon, TransactionCase):
         self.assertEqual(order.picking_ids.state, 'done')
 
 
-@tagged('post_install', '-at_install')
-class TestAuditApi(AuditCommon, HttpCase):
+class AuditApiCase(AuditCommon, HttpCase):
+    """The app's own calls, with somebody else playing Razorpay."""
 
     @classmethod
     def setUpClass(cls):
@@ -307,6 +307,10 @@ class TestAuditApi(AuditCommon, HttpCase):
     @property
     def exchange(self):
         return {'variant_id': self.variant.id, 'option_ids': self.options.ids}
+
+
+@tagged('post_install', '-at_install')
+class TestAuditApi(AuditApiCase):
 
     # -------------------------------------------------------------- exchange
     def test_cancelling_the_trade_in_takes_the_credit_back(self):

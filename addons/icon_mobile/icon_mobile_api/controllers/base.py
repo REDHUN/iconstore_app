@@ -559,26 +559,16 @@ def ser_product_card(template, free=None, per_variant=None):
     }
 
 
+# The four states the app has always known. Released apps draw their colours from
+# these, so a new step changes the label and comes on its own in ``stage``.
+ORDER_STATES = {
+    'awaiting_payment': 'awaiting_payment', 'paid': 'sale', 'confirmed': 'sale', 'packed': 'sale',
+    'shipped': 'sale', 'out_for_delivery': 'sale', 'delivered': 'done', 'returned': 'done', 'cancelled': 'cancel',
+}
+
+
 def ser_sale_order(order, full=False):
-    paid = bool(order.amount_total) and order._icon_is_fully_paid()
-    outgoing = order.picking_ids.filtered(
-        lambda p: p.picking_type_code == 'outgoing' and p.state != 'cancel'
-    )
-    delivered = order.state in ('sale', 'done') and bool(outgoing) and all(
-        p.state == 'done' for p in outgoing
-    )
-    # Online orders stay quotations until the payment provider confirms payment; then Odoo confirms them.
-    awaiting_payment = order.state in ('draft', 'sent') and not paid
-    if order.state == 'cancel':
-        state, label = 'cancel', 'Cancelled'
-    elif awaiting_payment:
-        state, label = 'awaiting_payment', 'Awaiting payment'
-    elif delivered:
-        state, label = 'done', 'Delivered'
-    elif order.state in ('sale', 'done'):
-        state, label = 'sale', 'Confirmed'
-    else:
-        state, label = order.state, selection_label(order, 'state')
+    stage = order._icon_status()
     product_lines = order.order_line.filtered(
         lambda l: not l.display_type
         and not getattr(l, 'is_delivery', False)
@@ -596,8 +586,10 @@ def ser_sale_order(order, full=False):
     exchange_buyback = getattr(order, 'exchange_buyback_id', False)
     exchange_credit = money(getattr(order, 'exchange_credit', 0.0))
     data = {
-        'id': order.id, 'name': order.name, 'state': state, 'state_label': label,
-        'awaiting_payment': awaiting_payment,
+        'id': order.id, 'name': order.name, 'state': ORDER_STATES[stage],
+        'state_label': selection_label(order, 'icon_app_status'), 'stage': stage,
+        'awaiting_payment': stage == 'awaiting_payment', 'can_pay': order._icon_can_pay(),
+        'refund_due': money(order._icon_refund_due()) if stage == 'cancelled' else 0.0,
         'amount_total': money(order.amount_total), 'amount_tax': money(order.amount_tax),
         'amount_untaxed': subtotal, 'delivery_fee': delivery_fee,
         'exchange_credit': exchange_credit,
@@ -611,7 +603,7 @@ def ser_sale_order(order, full=False):
             'state_label': selection_label(exchange_buyback, 'state'),
         } if exchange_buyback else None,
         'date': datetime_str(order.date_order),
-        'payment_status': 'paid' if paid else ('cod' if order.state in ('sale', 'done') else 'pending'),
+        'payment_status': order._icon_payment_status(),
         'item_count': int(sum(product_lines.mapped('product_uom_qty'))),
         'image': image_url(product_lines[:1].product_id.product_tmpl_id) if product_lines else None,
     }
@@ -621,6 +613,12 @@ def ser_sale_order(order, full=False):
             'price_unit': money(line.price_unit), 'subtotal': money(line.price_subtotal),
             'image': image_url(line.product_id.product_tmpl_id),
         } for line in product_lines]
+        names = dict(order._fields['icon_app_status']._description_selection(order.env))
+        names['confirmed'] = order.env._('Order confirmed')  # the first step also says what is confirmed
+        data['steps'] = [{'key': key, 'label': names[key]} for key in order._icon_way()]
+        data['shipments'] = [{
+            'courier': parcel.icon_courier, 'tracking_number': parcel.carrier_tracking_ref or None,
+        } for parcel in order._icon_shipments()]
         data['delivery_address'] = ser_address(order.partner_shipping_id)
         data['pay_url'] = (base_url() + order.get_portal_url()) if order.state in ('draft', 'sent') else None
     return data

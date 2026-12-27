@@ -799,7 +799,7 @@ class IconMobileCustomerApi(http.Controller):
     def shop_orders(self, payload, session):
         orders = request.env['sale.order'].sudo().search(
             [('partner_id', 'child_of', self._partner(session).commercial_partner_id.id),
-             ('state', '!=', 'cancel'), ('order_line', '!=', False)], limit=100)
+             ('order_line', '!=', False)], limit=100)
         return [ser_sale_order(o) for o in orders]
 
     @api_route('/shop/orders/<int:order_id>', login=True, app='customer')
@@ -831,16 +831,17 @@ class IconMobileCustomerApi(http.Controller):
     @api_route('/shop/orders/<int:order_id>/razorpay', methods=('POST',), login=True, app='customer')
     def shop_order_razorpay(self, payload, session, order_id):
         order = self._my_sale_order(session, order_id)
-        if order.state not in ('draft', 'sent'):
+        # The staff can confirm an order before it is paid. It can still be paid then.
+        if order.state not in ('draft', 'sent') and not order._icon_can_pay():
             raise ApiError(_('This order has already been confirmed.'), 'validation_error')
         if order.amount_total <= 0:
             raise ApiError(_('This order has nothing left to pay.'), 'validation_error')
         if order._icon_paid_amount():
             raise ApiError(_('A payment for this order is already being processed.'), 'validation_error')
         # Nothing is reserved while an order waits for payment, so look again
-        # before taking the money.
+        # before taking the money. A confirmed order has its phone already.
         for product, qty in order._icon_wanted_quantities().items():
-            if product.free_qty < qty:
+            if order.state in ('draft', 'sent') and product.free_qty < qty:
                 raise ApiError(_('%s is out of stock.', product.display_name), 'out_of_stock')
         return request.env['icon.razorpay'].sudo().create_order(order)
 

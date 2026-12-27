@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Mobile API',
-    'version': '19.0.1.8.1',
+    'version': '19.0.1.10.0',
     'summary': 'JSON REST API for the iCON customer and staff mobile apps (Flutter)',
     'description': """
 REST API used by the iCON Flutter apps
@@ -26,7 +26,7 @@ Authentication: "Authorization: Bearer <token>".
     'author': 'iCON',
     'category': 'iCON Store',
     'license': 'LGPL-3',
-    'depends': ['icon_buyback', 'icon_repair', 'icon_refurb', 'website_sale', 'portal', 'payment_razorpay'],
+    'depends': ['icon_buyback', 'icon_repair', 'icon_refurb', 'website_sale', 'stock_delivery', 'portal', 'payment_razorpay'],
     'external_dependencies': {'python': ['requests', 'cryptography']},
     'data': [
         'security/ir.model.access.csv',

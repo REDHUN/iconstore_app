@@ -6,3 +6,4 @@ access_icon_mobile_token_admin,icon.mobile.token business administrator,icon_mob
 access_icon_refurb_check_admin,icon.refurb.check business administrator,icon_refurb.model_icon_refurb_check,group_icon_admin,1,1,1,1
 access_res_users_icon_admin,res.users business administrator manages staff accounts,base.model_res_users,group_icon_admin,1,1,1,0
 access_stock_move_icon_staff,stock.move staff reads stock figures of store phones,stock.model_stock_move,icon_base.group_icon_user,1,0,0,0
+access_icon_order_ship,icon.order.ship staff who send orders,model_icon_order_ship,stock.group_stock_user,1,1,1,0

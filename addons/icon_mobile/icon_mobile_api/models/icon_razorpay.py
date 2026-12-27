@@ -170,6 +170,13 @@ class IconRazorpay(models.AbstractModel):
             vals['payment_method_id'] = method.id
         if 'sale_order_ids' in Tx._fields:
             vals['sale_order_ids'] = [(6, 0, sale_order.ids)]
+        # The staff may have invoiced the order already. Odoo looks for the payment
+        # when an invoice is made, not for the invoice when a payment comes in.
+        open_invoices = sale_order.invoice_ids.filtered(
+            lambda m: m.move_type == 'out_invoice' and m.state == 'posted' and m.payment_state == 'not_paid')
+        if open_invoices and not sale_order.currency_id.compare_amounts(
+                sum(open_invoices.mapped('amount_residual')), sale_order.amount_total):
+            vals['invoice_ids'] = [(6, 0, open_invoices.ids)]
         tx = Tx.create(vals)
         tx._set_pending()
         return tx

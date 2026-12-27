@@ -733,7 +733,8 @@ class IconAdminDashboard(models.AbstractModel):
             {
                 'key': 'orders_attention',
                 'label': 'Paid orders that need a decision',
-                'hint': 'Paid but out of stock, paid twice, or short after a trade-in: restock, refund or collect',
+                'hint': 'Paid but out of stock, cancelled or paid twice, or short after a trade-in: '
+                        'restock, refund or collect',
                 'icon': 'fa-exclamation-circle',
                 'action': 'icon_admin.action_icon_admin_customer_order',
                 'domain': [('website_id', '!=', False), ('icon_needs_attention', '!=', False)],

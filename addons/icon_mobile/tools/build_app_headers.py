@@ -1,6 +1,6 @@
-r"""Add the first three app headers: Plain light, New Year and Winter.
+r"""Add the first four app headers: Plain light, New Year, Winter and Day sky.
 
-All three are saved switched off. Look at one under App Header, set its dates if
+All four are saved switched off. Look at one under App Header, set its dates if
 it needs them, and press "Use in the app" yourself.
 
 Print what would change (nothing is saved):
@@ -31,6 +31,7 @@ HEADERS = [
     {'name': 'New Year', 'top_color': '#86ACF0', 'bottom_color': '#F0F5FD',
      'image': 'header_blue_sky.webp', 'animation': 'header_fireworks.json'},
     {'name': 'Winter', 'top_color': '#3D8FEA', 'bottom_color': '#EDF5FE', 'image': 'header_winter.webp'},
+    {'name': 'Day sky', 'top_color': '#86ACF0', 'bottom_color': '#F0F5FD', 'image': 'header_day_sky.webp'},
 ]
 
 

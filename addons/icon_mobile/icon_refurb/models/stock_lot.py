@@ -98,7 +98,7 @@ class StockLot(models.Model):
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
-    def _action_done(self):
+    def _icon_check_units_passed(self):
         """Refurbished phones are shipped after they pass, not before."""
         for picking in self.filtered(lambda p: p.picking_type_code == 'outgoing'):
             unchecked = picking.move_line_ids.lot_id.sudo().filtered(
@@ -106,6 +106,9 @@ class StockPicking(models.Model):
             if unchecked:
                 raise UserError(_('These units have not passed their quality check: %s',
                                   ', '.join(unchecked.mapped('name'))))
+
+    def _action_done(self):
+        self._icon_check_units_passed()
         return super()._action_done()
 
 
