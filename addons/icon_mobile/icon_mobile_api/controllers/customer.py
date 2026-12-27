@@ -15,7 +15,7 @@ from .base import (ApiError, api_route, ids_list, money, prefetch_free_to_sell, 
                    ser_issue, ser_model,
                    ser_staff_user, ser_product_card, ser_question, ser_repair, ser_repair_price, ser_sale_order,
                    ser_store, ser_store_category, datetime_str, to_date, to_int, to_limit,
-                   to_phone_types, image_url, selection_label)
+                   to_phone_types, has_image, image_url, selection_label)
 from ..models.icon_mobile_otp import normalize_phone
 from odoo.addons.icon_refurb.models.product_template import STOREFRONT_PHONE_TYPE_LABELS
 from .market import ser_listing
@@ -548,17 +548,21 @@ class IconMobileCustomerApi(http.Controller):
         images = []
         # ``gallery`` is ``images`` with what the app needs to place each one:
         # a cutout floats on the navy stage, anything else gets a white card.
-        # ``images`` stays exactly as it was for the apps that read it.
+        # ``images`` stays exactly as it was for the apps that read it. ``large``
+        # is the same photo with twice the detail, for the page's one big picture:
+        # 512 pixels are fewer than a phone's screen is wide.
         gallery = []
         if data.get('image'):
             images.append(data['image'])
-            gallery.append({'url': data['image'], 'cutout': template.image_is_cutout})
+            gallery.append({'url': data['image'], 'large': image_url(template, 'image_1024'),
+                            'cutout': template.image_is_cutout})
         if 'product_template_image_ids' in template._fields:
             for extra in template.product_template_image_ids.sorted('sequence'):
                 extra_url = image_url(extra)
                 if extra_url and extra_url not in images:
                     images.append(extra_url)
-                    gallery.append({'url': extra_url, 'cutout': extra.image_is_cutout})
+                    gallery.append({'url': extra_url, 'large': image_url(extra, 'image_1024'),
+                                    'cutout': extra.image_is_cutout})
         color_value_ids = set()
         for line in template.attribute_line_ids:
             attr_name = (line.attribute_id.name or '').strip().lower()
@@ -605,16 +609,18 @@ class IconMobileCustomerApi(http.Controller):
     def _serialize_variant(self, variant):
         v_images = []
         v_gallery = []
-        v_img = image_url(variant) if variant.image_variant_128 else None
+        v_img = image_url(variant) if has_image(variant, 'image_variant_128') else None
         if v_img:
             v_images.append(v_img)
-            v_gallery.append({'url': v_img, 'cutout': variant.image_variant_is_cutout})
+            v_gallery.append({'url': v_img, 'large': image_url(variant, 'image_1024'),
+                              'cutout': variant.image_variant_is_cutout})
         if 'product_variant_image_ids' in variant._fields:
             for extra in variant.product_variant_image_ids.sorted('sequence'):
                 u = image_url(extra)
                 if u and u not in v_images:
                     v_images.append(u)
-                    v_gallery.append({'url': u, 'cutout': extra.image_is_cutout})
+                    v_gallery.append({'url': u, 'large': image_url(extra, 'image_1024'),
+                                      'cutout': extra.image_is_cutout})
         return {
             'product_id': variant.id,
             'value_ids': variant.product_template_attribute_value_ids.ids,

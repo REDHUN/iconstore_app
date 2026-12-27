@@ -247,9 +247,25 @@ def base_url():
     return request.httprequest.host_url.rstrip('/')
 
 
+def has_image(record, field):
+    """Whether there is a photo, without reading the photo itself.
+
+    ``bin_size`` answers from the attachment's row, but only for a stored field.
+    A variant's ``image_*`` are worked out from its own photo or the phone's,
+    and Odoo reads the whole file to do so. With the photos in Cloudflare that
+    is a download for every variant, and a phone with 60 of them took 11 seconds
+    to open. The two stored fields behind it give the same answer.
+    """
+    record = record.with_context(bin_size=True)
+    own = field.replace('image_', 'image_variant_')
+    if record._name == 'product.product' and own in record._fields:
+        return bool(record[own] or record.product_tmpl_id[field])
+    return bool(record[field])
+
+
 def image_url(record, field='image_512'):
     check_field = field.replace('512', '128') if '512' in field else field
-    if not record or not record.with_context(bin_size=True)[check_field]:
+    if not record or not has_image(record, check_field):
         return None
     unique = fields.Datetime.to_string(record.write_date).replace(' ', '').replace(':', '').replace('-', '')
     return f'{base_url()}/web/image/{record._name}/{record.id}/{field}?unique={unique}'

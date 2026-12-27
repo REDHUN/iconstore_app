@@ -76,6 +76,19 @@ $st-phone-from: 1040px;
         border-bottom: 1px solid $st-line;
     }
 
+    // Which header the app wears. One quiet line: it is not part of the page.
+    .o_studio_header_line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+        padding: 4px 24px;
+        border-bottom: 1px solid $st-line-soft;
+        background-color: $st-raised;
+        color: $st-muted;
+        font-size: 0.8125rem;
+    }
+
     // The title block takes the room that is left; the actions keep theirs.
     // Without this the block below claims the full line and pushes the
     // buttons onto one of their own, which is how one band became four.

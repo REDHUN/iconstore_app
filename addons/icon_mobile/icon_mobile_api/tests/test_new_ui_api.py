@@ -105,7 +105,26 @@ class TestCardLook(NewUiCase):
         page = self._page()
         self.assertEqual([photo['url'] for photo in page['gallery']], page['images'])
         self.assertEqual([photo['cutout'] for photo in page['gallery']], [True, False])
+        self.assertEqual([photo['large'] for photo in page['gallery']],
+                         [url.replace('image_512', 'image_1024') for url in page['images']])
         self.assertIn('gallery', page['variants'][0])
+
+    def test_the_page_opens_without_reading_a_photo(self):
+        """In the bucket every photo read is a download, one after the other."""
+        self.phone.image_1920 = picture()
+        colour = self.env['product.attribute'].create({'name': 'NUA Colour', 'value_ids': [
+            (0, 0, {'name': 'NUA Red'}), (0, 0, {'name': 'NUA Blue'})]})
+        self.phone.attribute_line_ids = [(0, 0, {
+            'attribute_id': colour.id, 'value_ids': [(6, 0, colour.value_ids.ids)]})]
+        first, second = self.phone.product_variant_ids
+        first.image_variant_1920 = picture(corner_alpha=255)
+        self.env.flush_all()
+        with patch.object(type(self.env['ir.attachment']), '_compute_raw', autospec=True,
+                          side_effect=AssertionError('a photo was read')):
+            page = self._page()
+            self.assertIn('/product.product/%s/' % second.id, base.image_url(second), "it shows the phone's photo")
+        photos = {variant['product_id']: variant['image'] for variant in page['variants']}
+        self.assertIn('/product.product/%s/' % first.id, photos[first.id])
 
     def test_a_variant_has_a_gallery_of_its_own(self):
         colour = self.env['product.attribute'].create({
@@ -119,6 +138,7 @@ class TestCardLook(NewUiCase):
             self.assertEqual([photo['url'] for photo in variant['gallery']], variant['images'])
             if variant['product_id'] == black.id:
                 self.assertEqual([photo['cutout'] for photo in variant['gallery']], [True])
+                self.assertIn('image_1024', variant['gallery'][0]['large'])
 
 
 @tagged('post_install', '-at_install')

@@ -5,16 +5,19 @@ import json
 
 from odoo import _, fields, http
 from odoo.fields import Domain
-from odoo.http import request
+from odoo.http import Stream, request
 
 from odoo.addons.icon_mobile_api.controllers.base import (
+    API_PREFIX,
     ApiError,
     api_route,
+    base_url,
     ser_brand,
     to_int,
     to_phone_types,
 )
 from odoo.addons.icon_mobile_api.controllers.customer import IconMobileCustomerApi, PAGE_SIZE
+from ..models import header_files
 from ..models.home_constants import phone_types_for_layout
 from ..models.home_serializer import serialize_products
 
@@ -178,7 +181,7 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
                 card for card in legacy.get('deals') or []
                 if card.get('phone_type') in phone_types
             ]
-        return {**legacy, **data}
+        return {**legacy, **data, **request.env['icon.home.header']._for_app(layout_key, base_url())}
 
     @api_route('/home/version')
     def home_version(self, payload, session):
@@ -189,7 +192,36 @@ class IconHomeBuilderApi(IconMobileCustomerApi):
         _validate_version_snapshot(data.pop('snapshot_json'))
         data['published_date'] = fields.Datetime.to_string(data['published_date']) if data['published_date'] else None
         data['server_time'] = fields.Datetime.to_string(fields.Datetime.now())
+        # A header is changed without publishing the page, so the page's own
+        # version cannot tell a phone about it.
+        data['header_revision'] = request.env['icon.home.header']._for_app(layout_key)['header_revision']
         return data
+
+    @http.route(f'{API_PREFIX}/home/header/<int:header_id>/<string:key>/<any(picture,animation):part>',
+                type='http', auth='public', methods=['GET'], cors='*', save_session=False, sitemap=False)
+    def home_header_file(self, header_id, key, part, **_kwargs):
+        """The picture or animation of a header that is switched on, without a login.
+
+        Only for one that is on: next month's surprise must not be found by
+        counting through the numbers. ``key`` is made from the file itself, so
+        an address never shows anything else and a phone may keep it for a year.
+        """
+        header = request.env['icon.home.header'].sudo().browse(header_id).exists()
+        field = 'image' if part == 'picture' else 'animation'
+        if not header or not header.is_on or not header[field + '_key'] or header[field + '_key'] != key:
+            raise request.not_found()
+        if part == 'picture':
+            # Through the attachment, which may live in Cloudflare.
+            stream = request.env['ir.binary']._get_stream_from(header, field)
+        else:
+            # Read here, because a redirect to the store would send the file
+            # under the type it was guessed to be when it was uploaded.
+            raw = header_files.decode(header.with_context(bin_size=False)[field])
+            if not raw:
+                raise request.not_found()
+            stream = Stream(type='data', data=raw, size=len(raw), mimetype='application/json', etag=key)
+        stream.public = True
+        return stream.get_response(immutable=True)
 
     @api_route('/collections')
     def collections_list(self, payload, session):

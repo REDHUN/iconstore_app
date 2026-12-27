@@ -518,3 +518,75 @@ class TestNewHomeDrafts(LocalAttachmentsMixin, TransactionCase):
                 layout = self.layouts.filtered(lambda row, k=key: row.layout_key == k)
                 designed = sorted(self.tool.ORDER, key=lambda name: self.tool.ORDER[name][place])
                 self.assertEqual(self._names(layout), [self.tool.PREFIX + name for name in designed])
+
+
+@unittest.skipUnless((TOOLS / 'build_renewed_page.py').exists(), "the tools folder is not installed here")
+@tagged('post_install', '-at_install')
+class TestRenewedPage(LocalAttachmentsMixin, TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._keep_attachments_off_the_network()
+        cls.tool = _tool('build_renewed_page')
+        if not _tool('build_new_home_drafts').ASSETS.is_dir():
+            raise unittest.SkipTest("the design's pictures are not here")
+        cls.layout = cls.env['icon.home.layout'].search([('layout_key', '=', 'store_home_renewed')], limit=1)
+        cls.layout.with_context(active_test=False).section_ids.unlink()
+        cls.env['icon.product.collection'].with_context(active_test=False).search(
+            [('code', 'in', list(cls.tool.COLLECTIONS))]).unlink()
+        cls.env['product.template'].search([('phone_type', '!=', False)]).is_published = False
+        cls.grid = cls.env['icon.home.section'].create({
+            'name': 'NUIT Phones', 'layout_id': cls.layout.id, 'section_type': 'product_grid', 'sequence': 10,
+            'subtitle': cls.tool.OLD_CLAIM,
+            'collection_id': cls.env['icon.product.collection'].create({
+                'name': 'NUIT', 'code': 'nuit', 'phone_type': 'refurbished'}).id})
+        for name in ('Apple', 'Samsung'):
+            brand = cls.env['icon.device.brand'].search([('name', '=ilike', name)], limit=1) \
+                or cls.env['icon.device.brand'].create({'name': name})
+            model = cls.env['icon.device.model'].create({'name': f'NUIT {name}', 'brand_id': brand.id})
+            cls.env['product.template'].create([{
+                'name': f'NUIT {name} {kind} {price}', 'phone_type': kind, 'device_model_id': model.id,
+                'list_price': price, 'sale_ok': True, 'is_published': True, 'refurb_warranty_months': 6,
+            } for kind in ('new', 'refurbished') for price in (20000, 40000)])
+
+    def _page(self):
+        self.env.invalidate_all()
+        return self.layout.with_context(active_test=False).section_ids.sorted(lambda s: (s.sequence, s.id))
+
+    def test_it_prints_and_changes_nothing(self):
+        self.assertTrue(self.tool.run(self.env, echo=_quiet))
+        self.assertEqual(self._page(), self.grid)
+        self.assertFalse(self.env['icon.product.collection'].search_count([('code', 'in', list(self.tool.COLLECTIONS))]))
+
+    def test_it_adds_round_what_is_there_and_publishes_nothing(self):
+        live = self.layout.version, self.layout.active_version_id
+        added = self.tool.run(self.env, apply=True, echo=_quiet)
+        page = self._page()
+        self.assertEqual((page[0].section_type, page[3]), ('banner_carousel', self.grid))
+        self.assertEqual((len(page), self.grid.sequence, self.grid.active), (len(added) + 1, 10, True))
+        self.assertEqual((self.layout.version, self.layout.active_version_id), live)
+        self.layout._validate_for_publish()
+        self.assertEqual(len(self.layout.get_preview_payload()['sections']), len(page), "every section draws something")
+
+    def test_every_tile_opens_renewed_phones_only(self):
+        self.tool.run(self.env, apply=True, echo=_quiet)
+        tiles = self._page().filtered(lambda s: s.section_type in ('mixed_category_grid', 'budget_grid')).item_ids
+        self.assertEqual(tiles.mapped('action_type'), ['collection'] * 4, "no tile for a price without a phone")
+        for tile in tiles:
+            phones = tile.action_collection_id.resolve_products()[0]
+            self.assertEqual(set(phones.mapped('phone_type')), {'refurbished'}, tile.title)
+
+    def test_the_warranty_is_the_one_the_phones_have(self):
+        self.tool.run(self.env, apply=True, echo=_quiet)
+        trust = self._page().filtered(lambda s: s.section_type == 'trust_benefits').item_ids
+        self.assertEqual(trust[0].title, '6-month warranty')
+        self.assertEqual(self.grid.subtitle, 'Quality tested & certified with 6-month warranty')
+
+    def test_a_second_run_puts_back_only_what_is_missing_in_its_place(self):
+        self.tool.run(self.env, apply=True, echo=_quiet)
+        names = self._page().mapped('name')
+        self.assertEqual(self.tool.run(self.env, apply=True, echo=_quiet), [])
+        self._page().filtered(lambda s: s.section_type in ('mixed_category_grid', 'budget_grid')).unlink()
+        self.assertEqual(len(self.tool.run(self.env, apply=True, echo=_quiet)), 2)
+        self.assertEqual(self._page().mapped('name'), names)

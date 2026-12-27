@@ -24,7 +24,7 @@ export class IconHomePreview extends Component {
         this.action = useService("action");
         this.layoutId = this.props.action?.params?.layout_id || this.props.action?.context?.active_id;
 
-        this.state = useState({ loading: true, error: null, payload: null });
+        this.state = useState({ loading: true, error: null, payload: null, header: null });
 
         onWillStart(() => this.loadPreview());
     }
@@ -53,6 +53,8 @@ export class IconHomePreview extends Component {
                 "get_preview_payload",
                 [[this.layoutId]]
             );
+            this.state.header = (await this.orm.call(
+                "icon.home.layout", "get_app_header", [[this.layoutId]])).look;
         } catch (err) {
             this.state.error = err.data?.message || err.message || String(err);
         } finally {

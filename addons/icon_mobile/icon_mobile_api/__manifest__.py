@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Mobile API',
-    'version': '19.0.1.8.0',
+    'version': '19.0.1.8.1',
     'summary': 'JSON REST API for the iCON customer and staff mobile apps (Flutter)',
     'description': """
 REST API used by the iCON Flutter apps

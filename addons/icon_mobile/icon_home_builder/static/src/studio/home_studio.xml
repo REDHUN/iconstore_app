@@ -63,6 +63,16 @@
                 </div>
             </div>
 
+            <!-- The top of the app is chosen elsewhere, and is live without publishing. -->
+            <div class="o_studio_header_line" t-if="state.layoutId and state.header">
+                <i class="fa fa-picture-o" role="img" aria-hidden="true"/>
+                <span t-esc="state.header.line"/>
+                <span t-if="state.header.also_on">· also on <t t-esc="state.header.also_on"/></span>
+                <button class="o_studio_act o_studio_act_quiet"
+                        title="Choose the look of the top of the app on this page"
+                        t-on-click="() => this.openHeaders()">Change</button>
+            </div>
+
             <!-- ======================= States ======================= -->
             <div class="o_studio_state" t-if="state.loading and !state.sections.length">
                 <i class="fa fa-circle-o-notch fa-spin fa-2x" role="img" aria-hidden="true"/>
@@ -313,6 +323,7 @@
                         <div class="o_studio_stage" t-att-class="{ o_studio_stage_busy: state.loading }">
                             <IconPhone t-if="state.payload" sections="liveSections" selectedId="state.selectedId"
                                        renewed="isRenewed" notes="phoneNotes" size="'small'"
+                                       header="state.header ? state.header.look : null"
                                        onSelect="(id) => this.selectById(id)"/>
                         </div>
                         <p class="o_studio_stage_note" t-esc="phoneGap || 'Click a section to edit it.'"/>

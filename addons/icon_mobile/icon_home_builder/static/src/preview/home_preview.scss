@@ -16,6 +16,11 @@ $app-navy:       #1A3263;
 $app-navy-deep:  #16284C;
 $app-ink:        #111C36;
 $app-night:      #0B1430;
+// The masthead: AppMasthead in lib/theme/app_masthead.dart.
+$app-behind-tabs: #070C1C;
+$app-panel-top:  #2B4683;
+$app-panel-mid:  #172953;
+$app-panel-foot: #10162E;
 $app-tint-05:    #F5F7FC;
 $app-tint-10:    #EDF1F9;
 $app-line:       #E4E9F3;
@@ -75,6 +80,7 @@ $app-page: 20px;
     box-shadow: 0 18px 44px rgba(11, 20, 48, 0.22);
 
     &.o_phone_small { --phone-zoom: 0.84; padding: 8px; width: calc(390px * var(--phone-zoom) + 16px); border-radius: 36px; }
+    &.o_phone_form { --phone-zoom: 0.718; padding: 8px; width: calc(390px * var(--phone-zoom) + 16px); border-radius: 30px; }
 }
 
 .o_phone_screen {
@@ -88,6 +94,7 @@ $app-page: 20px;
     &::-webkit-scrollbar { display: none; }
 
     .o_phone_small & { border-radius: 28px; }
+    .o_phone_form & { border-radius: 23px; }
 }
 
 .o_phone_page { width: 390px; padding-bottom: 32px; zoom: var(--phone-zoom); }
@@ -164,8 +171,9 @@ $app-page: 20px;
 }
 
 .o_app_masthead {
+    position: relative;
     padding-top: 18px;
-    background-color: $app-night;
+    background-color: $app-behind-tabs;
     border-radius: 0 0 $app-r-sheet $app-r-sheet;
     overflow: hidden;
     user-select: none;
@@ -185,12 +193,12 @@ $app-page: 20px;
 
     &.o_app_tab_on {
         border-radius: 18px 18px 0 0;
-        background-color: #313C56;
+        background-color: $app-panel-top;
         color: #FFFFFF;
         .fa { color: $app-orange-2; }
     }
 }
-.o_app_panel { padding: 0 $app-page 18px; background: linear-gradient(#313C56, $app-navy-deep); }
+.o_app_panel { padding: 0 $app-page 18px; background: linear-gradient($app-panel-top, $app-panel-mid 45%, $app-panel-foot); }
 .o_app_brandbar {
     display: flex;
     align-items: center;
@@ -227,6 +235,95 @@ $app-page: 20px;
     background-color: rgba(11, 20, 48, 0.55);
     color: $app-on-navy;
     span { flex: 1 1 auto; }
+}
+
+// ------------------------------------------------------------------
+// The header chosen in Odoo
+//
+// From back to front: the two colours, the picture, then the tab and panel.
+// In the dark style that is all there is to it. The light one also turns the
+// words, the lines and the hero below it round.
+// ------------------------------------------------------------------
+.o_app_header .o_app_masthead {
+    background: linear-gradient(var(--header-top), var(--header-bottom));
+    > .o_app_tabs, > .o_app_panel { position: relative; }
+}
+// The words and icons, when the header has colours of its own for them.
+.o_app_header {
+    .o_app_tab {
+        color: var(--header-text-rest, #{$app-on-navy});
+        .fa { color: var(--header-icon-rest, #{$app-on-navy}); }
+        &.o_app_tab_on { color: var(--header-text-selected, #FFFFFF); .fa { color: var(--header-highlight, #{$app-orange-2}); } }
+    }
+    .o_app_brandbar { color: var(--header-icon, #FFFFFF); }
+    .o_app_pages {
+        span { color: var(--header-text-rest, #{$app-on-navy}); }
+        .o_app_page_on {
+            color: var(--header-text-selected, #FFFFFF);
+            box-shadow: inset 0 -2px 0 var(--header-highlight, #{$app-orange-2});
+        }
+    }
+    .o_app_search .fa { color: var(--header-icon, #{$app-on-navy}); }
+}
+// Drawn for a screen 412 wide whose tabs start 44 from the top. Here the page
+// is 390 wide and the tabs start at 18: 18 - 44 * 390 / 412.
+.o_app .o_app_header_picture {
+    position: absolute;
+    top: -24px;
+    left: 0;
+    width: 390px;
+    max-width: none;
+    height: 258px;
+    object-fit: cover;
+    object-position: top;
+    mask-image: linear-gradient(#000 75%, transparent);
+}
+.o_app_header_note {
+    position: absolute;
+    top: 2px;
+    right: 12px;
+    z-index: 2;
+    padding: 0 8px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.88);
+    color: $app-ink;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 15px;
+    .fa { margin-right: 4px; font-size: 8px; }
+}
+
+$light-ink:   #0E1730;
+$light-icon:  #17294D;
+.o_app_light {
+    .o_app_tab {
+        color: var(--header-text, #{$light-ink});
+        .fa { color: var(--header-icon, #{$light-icon}); }
+        &.o_app_tab_on {
+            background-color: #FFFFFF;
+            color: var(--header-text-selected, #{$light-ink});
+            .fa { color: var(--header-highlight, #E8540F); }
+        }
+    }
+    .o_app_panel {
+        background: linear-gradient(#FFFFFF, rgba(255, 255, 255, 0.92) 5%, rgba(255, 255, 255, 0.66) 35%,
+                                    rgba(255, 255, 255, 0.3) 70%, rgba(255, 255, 255, 0));
+    }
+    .o_app_brandbar { color: var(--header-icon, #{$light-icon}); }
+    .o_app_pages {
+        border-bottom-color: rgba($light-icon, 0.14);
+        span { color: var(--header-text-rest, #3A4663); }
+        .o_app_page_on { color: var(--header-text-selected, #{$light-ink}); }
+    }
+    .o_app_search {
+        border-color: #C3D4F2;
+        background-color: #FFFFFF;
+        color: #56617A;
+        .fa { color: var(--header-icon, #{$light-icon}); }
+    }
+    .o_app_hero { background: linear-gradient(var(--header-bottom), #E6EEFA); color: $light-ink; }
+    .o_app_hero_sub { color: #465069; }
+    .o_app_hero_cta { background-color: $light-icon; color: #FFFFFF; }
 }
 
 // ------------------------------------------------------------------
@@ -282,7 +379,7 @@ $app-page: 20px;
 .o_app_hero {
     margin: -14px (-$app-page) 0;
     padding: 8px 0 22px;
-    background: linear-gradient($app-navy-deep, $app-night);
+    background: linear-gradient($app-panel-foot, $app-night);
     border-radius: 0 0 $app-r-sheet $app-r-sheet;
     color: #FFFFFF;
 }
@@ -421,10 +518,6 @@ $app-page: 20px;
 .o_app_off { background-color: $app-orange-bg; color: $app-orange; }
 .o_app_soldout { background-color: $app-tint-10; color: $app-grey; }
 .o_app_renewed { display: inline-block; margin-top: 6px; background-color: $app-green-bg; color: $app-green; }
-.o_app_heart {
-    position: absolute; top: -2px; right: -2px; display: flex; align-items: center; justify-content: center;
-    width: 30px; height: 30px; border: 1px solid $app-line; border-radius: 999px; background-color: #FFFFFF; color: $app-grey;
-}
 .o_app_name { display: -webkit-box; min-height: 38px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .o_app_prices { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; white-space: nowrap; overflow: hidden; }
 .o_app_price { font-size: 17px; font-weight: 700; }

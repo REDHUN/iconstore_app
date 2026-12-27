@@ -1,0 +1,700 @@
+[
+  {
+    "brand": "Apple",
+    "model": "iPhone 16",
+    "source": "https://www.apple.com/in/shop/buy-iphone/",
+    "ram": null,
+    "storage": {
+      "128 GB": 89900.0
+    },
+    "colours": [
+      {
+        "name": "White",
+        "hex": "#f5f5f3",
+        "pictures": [
+          "iphone-16-white-1.webp"
+        ]
+      },
+      {
+        "name": "Black",
+        "hex": "#3f4041",
+        "pictures": [
+          "iphone-16-black-1.webp"
+        ]
+      },
+      {
+        "name": "Pink",
+        "hex": "#eda2d2",
+        "pictures": [
+          "iphone-16-pink-1.webp"
+        ]
+      },
+      {
+        "name": "Teal",
+        "hex": "#a1cac9",
+        "pictures": [
+          "iphone-16-teal-1.webp"
+        ]
+      },
+      {
+        "name": "Ultramarine",
+        "hex": "#889be5",
+        "pictures": [
+          "iphone-16-ultramarine-1.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 17",
+    "source": "https://www.apple.com/in/shop/buy-iphone/",
+    "ram": null,
+    "storage": {
+      "256 GB": 99900.0,
+      "512 GB": 124900.0
+    },
+    "colours": [
+      {
+        "name": "Mist Blue",
+        "hex": "#a7b7cd",
+        "pictures": [
+          "iphone-17-mist-blue-1.webp"
+        ]
+      },
+      {
+        "name": "Lavender",
+        "hex": "#e8dbeb",
+        "pictures": [
+          "iphone-17-lavender-1.webp"
+        ]
+      },
+      {
+        "name": "Black",
+        "hex": "#595a5a",
+        "pictures": [
+          "iphone-17-black-1.webp"
+        ]
+      },
+      {
+        "name": "White",
+        "hex": "#f3f2f1",
+        "pictures": [
+          "iphone-17-white-1.webp"
+        ]
+      },
+      {
+        "name": "Sage",
+        "hex": "#b4bf96",
+        "pictures": [
+          "iphone-17-sage-1.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 17e",
+    "source": "https://www.apple.com/in/shop/buy-iphone/",
+    "ram": null,
+    "storage": {
+      "256 GB": 79900.0,
+      "512 GB": 104900.0
+    },
+    "colours": [
+      {
+        "name": "Black",
+        "hex": "#3c3d3e",
+        "pictures": [
+          "iphone-17e-black-1.webp"
+        ]
+      },
+      {
+        "name": "White",
+        "hex": "#f5f5f3",
+        "pictures": [
+          "iphone-17e-white-1.webp"
+        ]
+      },
+      {
+        "name": "Soft Pink",
+        "hex": "#fdebea",
+        "pictures": [
+          "iphone-17e-soft-pink-1.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone Air",
+    "source": "https://www.apple.com/in/shop/buy-iphone/",
+    "ram": null,
+    "storage": {
+      "256 GB": 149900.0,
+      "512 GB": 174900.0,
+      "1 TB": 224900.0
+    },
+    "colours": [
+      {
+        "name": "Light Gold",
+        "hex": "#efece4",
+        "pictures": [
+          "iphone-air-light-gold-1.webp"
+        ]
+      },
+      {
+        "name": "Sky Blue",
+        "hex": "#e0e9ef",
+        "pictures": [
+          "iphone-air-sky-blue-1.webp"
+        ]
+      },
+      {
+        "name": "Cloud White",
+        "hex": "#f1f2f2",
+        "pictures": [
+          "iphone-air-cloud-white-1.webp"
+        ]
+      },
+      {
+        "name": "Space Black",
+        "hex": "#303030",
+        "pictures": [
+          "iphone-air-space-black-1.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 18 Pro",
+    "source": "https://www.apple.com/in/shop/buy-iphone/",
+    "ram": null,
+    "storage": {
+      "256 GB": 164900.0,
+      "512 GB": 189900.0,
+      "1 TB": 239900.0
+    },
+    "colours": [
+      {
+        "name": "Black",
+        "hex": "#1d1d20",
+        "pictures": [
+          "iphone-18-pro-black-1.webp"
+        ]
+      },
+      {
+        "name": "Glacier",
+        "hex": "#a6b2c5",
+        "pictures": [
+          "iphone-18-pro-glacier-1.webp"
+        ]
+      },
+      {
+        "name": "Silver",
+        "hex": "#d8d8d8",
+        "pictures": [
+          "iphone-18-pro-silver-1.webp"
+        ]
+      },
+      {
+        "name": "Burgundy",
+        "hex": "#47282f",
+        "pictures": [
+          "iphone-18-pro-burgundy-1.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S26 Ultra",
+    "source": "https://www.samsung.com/in/smartphones/",
+    "ram": null,
+    "storage": {
+      "256 GB": 141999.0,
+      "512 GB": 161999.0
+    },
+    "colours": [
+      {
+        "name": "Cobalt Violet",
+        "hex": "#686884",
+        "pictures": [
+          "galaxy-s26-ultra-cobalt-violet-1.webp",
+          "galaxy-s26-ultra-cobalt-violet-2.webp"
+        ]
+      },
+      {
+        "name": "Black",
+        "hex": "#494d53",
+        "pictures": [
+          "galaxy-s26-ultra-black-1.webp",
+          "galaxy-s26-ultra-black-2.webp"
+        ]
+      },
+      {
+        "name": "Sky Blue",
+        "hex": "#b3cbd9",
+        "pictures": [
+          "galaxy-s26-ultra-sky-blue-1.webp",
+          "galaxy-s26-ultra-sky-blue-2.webp"
+        ]
+      },
+      {
+        "name": "White",
+        "hex": "#f3f4f5",
+        "pictures": [
+          "galaxy-s26-ultra-white-1.webp",
+          "galaxy-s26-ultra-white-2.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S26",
+    "source": "https://www.samsung.com/in/smartphones/",
+    "ram": null,
+    "storage": {
+      "256 GB": 97999.0
+    },
+    "colours": [
+      {
+        "name": "Cobalt Violet",
+        "hex": "#686884",
+        "pictures": [
+          "galaxy-s26-cobalt-violet-1.webp",
+          "galaxy-s26-cobalt-violet-2.webp"
+        ]
+      },
+      {
+        "name": "Black",
+        "hex": "#494d53",
+        "pictures": [
+          "galaxy-s26-black-1.webp",
+          "galaxy-s26-black-2.webp"
+        ]
+      },
+      {
+        "name": "Sky Blue",
+        "hex": "#b3cbd9",
+        "pictures": [
+          "galaxy-s26-sky-blue-1.webp",
+          "galaxy-s26-sky-blue-2.webp"
+        ]
+      },
+      {
+        "name": "White",
+        "hex": "#f3f4f5",
+        "pictures": [
+          "galaxy-s26-white-1.webp",
+          "galaxy-s26-white-2.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy Z Flip7",
+    "source": "https://www.samsung.com/in/smartphones/",
+    "ram": null,
+    "storage": {
+      "256 GB": 109999.0,
+      "512 GB": 121999.0
+    },
+    "colours": [
+      {
+        "name": "Blue Shadow",
+        "hex": "#3c5b8a",
+        "pictures": [
+          "galaxy-z-flip7-blue-shadow-1.webp",
+          "galaxy-z-flip7-blue-shadow-2.webp"
+        ]
+      },
+      {
+        "name": "Jetblack",
+        "hex": "#494a4d",
+        "pictures": [
+          "galaxy-z-flip7-jetblack-1.webp",
+          "galaxy-z-flip7-jetblack-2.webp"
+        ]
+      },
+      {
+        "name": "Coralred",
+        "hex": "#ee6779",
+        "pictures": [
+          "galaxy-z-flip7-coralred-1.webp",
+          "galaxy-z-flip7-coralred-2.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy A57",
+    "source": "https://www.samsung.com/in/smartphones/",
+    "ram": 8,
+    "storage": {
+      "256 GB": 63999.0
+    },
+    "colours": [
+      {
+        "name": "Icyblue",
+        "hex": "#c8d8eb",
+        "pictures": [
+          "galaxy-a57-icyblue-1.webp",
+          "galaxy-a57-icyblue-2.webp",
+          "galaxy-a57-icyblue-3.webp",
+          "galaxy-a57-icyblue-4.webp"
+        ]
+      },
+      {
+        "name": "Navy",
+        "hex": "#383e4e",
+        "pictures": [
+          "galaxy-a57-navy-1.webp",
+          "galaxy-a57-navy-2.webp",
+          "galaxy-a57-navy-3.webp",
+          "galaxy-a57-navy-4.webp"
+        ]
+      },
+      {
+        "name": "Lilac",
+        "hex": "#a7b2e7",
+        "pictures": [
+          "galaxy-a57-lilac-1.webp",
+          "galaxy-a57-lilac-2.webp",
+          "galaxy-a57-lilac-3.webp",
+          "galaxy-a57-lilac-4.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy A37",
+    "source": "https://www.samsung.com/in/smartphones/",
+    "ram": 8,
+    "storage": {
+      "128 GB": 48999.0,
+      "256 GB": 56499.0
+    },
+    "colours": [
+      {
+        "name": "Charcoal",
+        "hex": "#525257",
+        "pictures": [
+          "galaxy-a37-charcoal-1.webp",
+          "galaxy-a37-charcoal-2.webp",
+          "galaxy-a37-charcoal-3.webp",
+          "galaxy-a37-charcoal-4.webp"
+        ]
+      },
+      {
+        "name": "Graygreen",
+        "hex": "#5c707e",
+        "pictures": [
+          "galaxy-a37-graygreen-1.webp",
+          "galaxy-a37-graygreen-2.webp",
+          "galaxy-a37-graygreen-3.webp",
+          "galaxy-a37-graygreen-4.webp"
+        ]
+      },
+      {
+        "name": "Lavender",
+        "hex": "#bcbde2",
+        "pictures": [
+          "galaxy-a37-lavender-1.webp",
+          "galaxy-a37-lavender-2.webp",
+          "galaxy-a37-lavender-3.webp",
+          "galaxy-a37-lavender-4.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy M47",
+    "source": "https://www.samsung.com/in/smartphones/",
+    "ram": 8,
+    "storage": {
+      "128 GB": 43999.0,
+      "256 GB": 48999.0
+    },
+    "colours": [
+      {
+        "name": "Blaze Blue",
+        "hex": "#1f9eaf",
+        "pictures": [
+          "galaxy-m47-blaze-blue-1.webp",
+          "galaxy-m47-blaze-blue-2.webp",
+          "galaxy-m47-blaze-blue-3.webp",
+          "galaxy-m47-blaze-blue-4.webp"
+        ]
+      },
+      {
+        "name": "Rogue Red",
+        "hex": "#b81b36",
+        "pictures": [
+          "galaxy-m47-rogue-red-1.webp",
+          "galaxy-m47-rogue-red-2.webp",
+          "galaxy-m47-rogue-red-3.webp",
+          "galaxy-m47-rogue-red-4.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Motorola",
+    "model": "Edge 70 Pro",
+    "source": "https://www.motorola.in/smartphones-motorola-edge-70-pro/p",
+    "ram": 8,
+    "storage": {
+      "256 GB": 44999.0
+    },
+    "colours": [
+      {
+        "name": "Lily White",
+        "hex": "#dcdbd8",
+        "pictures": [
+          "edge-70-pro-lily-white-1.webp",
+          "edge-70-pro-lily-white-2.webp",
+          "edge-70-pro-lily-white-3.webp",
+          "edge-70-pro-lily-white-4.webp"
+        ]
+      },
+      {
+        "name": "Titan",
+        "hex": "#1c3046",
+        "pictures": [
+          "edge-70-pro-titan-1.webp",
+          "edge-70-pro-titan-2.webp",
+          "edge-70-pro-titan-3.webp",
+          "edge-70-pro-titan-4.webp"
+        ]
+      },
+      {
+        "name": "Tea",
+        "hex": "#7e846b",
+        "pictures": [
+          "edge-70-pro-tea-1.webp",
+          "edge-70-pro-tea-2.webp",
+          "edge-70-pro-tea-3.webp",
+          "edge-70-pro-tea-4.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Motorola",
+    "model": "Edge 70 Fusion",
+    "source": "https://www.motorola.in/smartphones-motorola-edge-70-fusion/p",
+    "ram": 8,
+    "storage": {
+      "128 GB": 37999.0,
+      "256 GB": 38999.0
+    },
+    "colours": [
+      {
+        "name": "Silhouette",
+        "hex": "#3c414f",
+        "pictures": [
+          "edge-70-fusion-silhouette-1.webp",
+          "edge-70-fusion-silhouette-2.webp",
+          "edge-70-fusion-silhouette-3.webp",
+          "edge-70-fusion-silhouette-4.webp"
+        ]
+      },
+      {
+        "name": "Country Air",
+        "hex": "#c8d6e1",
+        "pictures": [
+          "edge-70-fusion-country-air-1.webp",
+          "edge-70-fusion-country-air-2.webp",
+          "edge-70-fusion-country-air-3.webp",
+          "edge-70-fusion-country-air-4.webp"
+        ]
+      },
+      {
+        "name": "Blue Surf",
+        "hex": "#8da9a5",
+        "pictures": [
+          "edge-70-fusion-blue-surf-1.webp",
+          "edge-70-fusion-blue-surf-2.webp",
+          "edge-70-fusion-blue-surf-3.webp",
+          "edge-70-fusion-blue-surf-4.webp"
+        ]
+      },
+      {
+        "name": "Orient Blue",
+        "hex": "#454192",
+        "pictures": [
+          "edge-70-fusion-orient-blue-1.webp",
+          "edge-70-fusion-orient-blue-2.webp",
+          "edge-70-fusion-orient-blue-3.webp",
+          "edge-70-fusion-orient-blue-4.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Motorola",
+    "model": "Moto G37 Power",
+    "source": "https://www.motorola.in/smartphones-moto-g37-power/p",
+    "ram": 4,
+    "storage": {
+      "64 GB": 19999.0,
+      "128 GB": 21999.0
+    },
+    "colours": [
+      {
+        "name": "Impenetrable",
+        "hex": "#434145",
+        "pictures": [
+          "moto-g37-power-impenetrable-1.webp",
+          "moto-g37-power-impenetrable-2.webp",
+          "moto-g37-power-impenetrable-3.webp",
+          "moto-g37-power-impenetrable-4.webp"
+        ]
+      },
+      {
+        "name": "Capri",
+        "hex": "#38a1af",
+        "pictures": [
+          "moto-g37-power-capri-1.webp",
+          "moto-g37-power-capri-2.webp",
+          "moto-g37-power-capri-3.webp",
+          "moto-g37-power-capri-4.webp"
+        ]
+      },
+      {
+        "name": "Nautical Blue",
+        "hex": "#1d4391",
+        "pictures": [
+          "moto-g37-power-nautical-blue-1.webp",
+          "moto-g37-power-nautical-blue-2.webp",
+          "moto-g37-power-nautical-blue-3.webp",
+          "moto-g37-power-nautical-blue-4.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Google",
+    "model": "Pixel 10",
+    "source": "https://store.google.com/in/config/",
+    "ram": null,
+    "storage": {
+      "256 GB": 74999.0
+    },
+    "colours": [
+      {
+        "name": "Indigo",
+        "hex": "#4285f4",
+        "pictures": [
+          "pixel-10-indigo-1.webp"
+        ]
+      },
+      {
+        "name": "Frost",
+        "hex": "#ebf0ff",
+        "pictures": [
+          "pixel-10-frost-1.webp"
+        ]
+      },
+      {
+        "name": "Lemongrass",
+        "hex": "#ecfaaa",
+        "pictures": [
+          "pixel-10-lemongrass-1.webp"
+        ]
+      },
+      {
+        "name": "Obsidian",
+        "hex": "#343434",
+        "pictures": [
+          "pixel-10-obsidian-1.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Google",
+    "model": "Pixel 10a",
+    "source": "https://store.google.com/in/config/",
+    "ram": null,
+    "storage": {
+      "256 GB": 55999.0
+    },
+    "colours": [
+      {
+        "name": "Obsidian",
+        "hex": "#2b2b2b",
+        "pictures": [
+          "pixel-10a-obsidian-1.webp"
+        ]
+      },
+      {
+        "name": "Fog",
+        "hex": "#e7efee",
+        "pictures": [
+          "pixel-10a-fog-1.webp"
+        ]
+      },
+      {
+        "name": "Lavender",
+        "hex": "#c9d1f8",
+        "pictures": [
+          "pixel-10a-lavender-1.webp"
+        ]
+      },
+      {
+        "name": "Berry",
+        "hex": "#f34656",
+        "pictures": [
+          "pixel-10a-berry-1.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Google",
+    "model": "Pixel 10 Pro",
+    "source": "https://store.google.com/in/config/",
+    "ram": null,
+    "storage": {
+      "256 GB": 109999.0
+    },
+    "colours": [
+      {
+        "name": "Moonstone",
+        "hex": "#7d8291",
+        "pictures": [
+          "pixel-10-pro-moonstone-1.webp"
+        ]
+      },
+      {
+        "name": "Jade",
+        "hex": "#d9e9ca",
+        "pictures": [
+          "pixel-10-pro-jade-1.webp"
+        ]
+      },
+      {
+        "name": "Porcelain",
+        "hex": "#f1ebe4",
+        "pictures": [
+          "pixel-10-pro-porcelain-1.webp"
+        ]
+      },
+      {
+        "name": "Obsidian",
+        "hex": "#434643",
+        "pictures": [
+          "pixel-10-pro-obsidian-1.webp"
+        ]
+      }
+    ]
+  }
+]

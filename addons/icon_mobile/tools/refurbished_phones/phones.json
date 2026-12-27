@@ -1,0 +1,656 @@
+[
+  {
+    "brand": "Apple",
+    "model": "iPhone 12",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-12",
+    "ram": null,
+    "prices": {
+      "64 GB": {
+        "Fair": 22399,
+        "Good": 23299,
+        "Excellent": 24199
+      },
+      "128 GB": {
+        "Fair": 23599,
+        "Good": 24499,
+        "Excellent": 25499
+      },
+      "256 GB": {
+        "Fair": 24799,
+        "Good": 25799,
+        "Excellent": 26799
+      }
+    },
+    "colours": [
+      {
+        "name": "Black",
+        "hex": "#1c1b20",
+        "pictures": [
+          "iphone-12-black.webp"
+        ]
+      },
+      {
+        "name": "White",
+        "hex": "#f8f4f2",
+        "pictures": [
+          "iphone-12-white.webp"
+        ]
+      },
+      {
+        "name": "Blue",
+        "hex": "#033356",
+        "pictures": [
+          "iphone-12-blue.webp"
+        ]
+      },
+      {
+        "name": "Green",
+        "hex": "#dcf1d7",
+        "pictures": [
+          "iphone-12-green.webp"
+        ]
+      },
+      {
+        "name": "Purple",
+        "hex": "#b4ace3",
+        "pictures": [
+          "iphone-12-purple.webp"
+        ]
+      },
+      {
+        "name": "Red",
+        "hex": "#e03636",
+        "pictures": [
+          "iphone-12-red.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 13",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-13",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 30499,
+        "Good": 31699,
+        "Excellent": 32999
+      },
+      "256 GB": {
+        "Fair": 33299,
+        "Good": 34599,
+        "Excellent": 35999
+      },
+      "512 GB": {
+        "Fair": 36899,
+        "Good": 38399,
+        "Excellent": 39799
+      }
+    },
+    "colours": [
+      {
+        "name": "Midnight",
+        "hex": "#151c23",
+        "pictures": [
+          "iphone-13-midnight.webp"
+        ]
+      },
+      {
+        "name": "Starlight",
+        "hex": "#f8f3ef",
+        "pictures": [
+          "iphone-13-starlight.webp"
+        ]
+      },
+      {
+        "name": "Blue",
+        "hex": "#1e5c79",
+        "pictures": [
+          "iphone-13-blue.webp"
+        ]
+      },
+      {
+        "name": "Pink",
+        "hex": "#f7dbd5",
+        "pictures": [
+          "iphone-13-pink.webp"
+        ]
+      },
+      {
+        "name": "Green",
+        "hex": "#344534",
+        "pictures": [
+          "iphone-13-green.webp"
+        ]
+      },
+      {
+        "name": "Red",
+        "hex": "#950110",
+        "pictures": [
+          "iphone-13-red.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 13 Pro",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-13-pro",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 44799,
+        "Good": 46599,
+        "Excellent": 48499
+      },
+      "256 GB": {
+        "Fair": 47399,
+        "Good": 49299,
+        "Excellent": 51199
+      },
+      "512 GB": {
+        "Fair": 49799,
+        "Good": 51799,
+        "Excellent": 53899
+      },
+      "1 TB": {
+        "Fair": 52499,
+        "Good": 54599,
+        "Excellent": 56799
+      }
+    },
+    "colours": [
+      {
+        "name": "Graphite",
+        "hex": "#4d4c49",
+        "pictures": [
+          "iphone-13-pro-graphite.webp"
+        ]
+      },
+      {
+        "name": "Silver",
+        "hex": "#ebece6",
+        "pictures": [
+          "iphone-13-pro-silver.webp"
+        ]
+      },
+      {
+        "name": "Gold",
+        "hex": "#eeddc5",
+        "pictures": [
+          "iphone-13-pro-gold.webp"
+        ]
+      },
+      {
+        "name": "Sierra Blue",
+        "hex": "#92a8c0",
+        "pictures": [
+          "iphone-13-pro-sierra-blue.webp"
+        ]
+      },
+      {
+        "name": "Alpine Green",
+        "hex": "#445242",
+        "pictures": [
+          "iphone-13-pro-alpine-green.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 14",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-14",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 35599,
+        "Good": 36999,
+        "Excellent": 38499
+      },
+      "256 GB": {
+        "Fair": 39199,
+        "Good": 40499,
+        "Excellent": 41899
+      },
+      "512 GB": {
+        "Fair": 41899,
+        "Good": 43599,
+        "Excellent": 45399
+      }
+    },
+    "colours": [
+      {
+        "name": "Midnight",
+        "hex": "#1a2128",
+        "pictures": [
+          "iphone-14-midnight.webp"
+        ]
+      },
+      {
+        "name": "Starlight",
+        "hex": "#f8f3ef",
+        "pictures": [
+          "iphone-14-starlight.webp"
+        ]
+      },
+      {
+        "name": "Blue",
+        "hex": "#9db1c3",
+        "pictures": [
+          "iphone-14-blue.webp"
+        ]
+      },
+      {
+        "name": "Purple",
+        "hex": "#e5dcea",
+        "pictures": [
+          "iphone-14-purple.webp"
+        ]
+      },
+      {
+        "name": "Yellow",
+        "hex": "#fde367",
+        "pictures": [
+          "iphone-14-yellow.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 14 Pro",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-14-pro",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 54499,
+        "Good": 56699,
+        "Excellent": 58999
+      },
+      "256 GB": {
+        "Fair": 57199,
+        "Good": 59299,
+        "Excellent": 61799
+      },
+      "512 GB": {
+        "Fair": 61099,
+        "Good": 63599,
+        "Excellent": 66199
+      },
+      "1 TB": {
+        "Fair": 63699,
+        "Good": 66299,
+        "Excellent": 68999
+      }
+    },
+    "colours": [
+      {
+        "name": "Space Black",
+        "hex": "#363432",
+        "pictures": [
+          "iphone-14-pro-space-black.webp"
+        ]
+      },
+      {
+        "name": "Silver",
+        "hex": "#eff1f1",
+        "pictures": [
+          "iphone-14-pro-silver.webp"
+        ]
+      },
+      {
+        "name": "Gold",
+        "hex": "#f2e5ca",
+        "pictures": [
+          "iphone-14-pro-gold.webp"
+        ]
+      },
+      {
+        "name": "Deep Purple",
+        "hex": "#463d4d",
+        "pictures": [
+          "iphone-14-pro-deep-purple.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 15",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-15",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 44699,
+        "Good": 46399,
+        "Excellent": 48099
+      },
+      "256 GB": {
+        "Fair": 49199,
+        "Good": 51299,
+        "Excellent": 53299
+      },
+      "512 GB": {
+        "Fair": 55799,
+        "Good": 57599,
+        "Excellent": 59899
+      }
+    },
+    "colours": [
+      {
+        "name": "Black",
+        "hex": "#4c4d4e",
+        "pictures": [
+          "iphone-15-black.webp"
+        ]
+      },
+      {
+        "name": "Blue",
+        "hex": "#f4f8f9",
+        "pictures": [
+          "iphone-15-blue.webp"
+        ]
+      },
+      {
+        "name": "Green",
+        "hex": "#f3f7e8",
+        "pictures": [
+          "iphone-15-green.webp"
+        ]
+      },
+      {
+        "name": "Yellow",
+        "hex": "#fdf9e2",
+        "pictures": [
+          "iphone-15-yellow.webp"
+        ]
+      },
+      {
+        "name": "Pink",
+        "hex": "#ffe6e6",
+        "pictures": [
+          "iphone-15-pink.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 15 Pro",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-15-pro",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 63199,
+        "Good": 65699,
+        "Excellent": 68499
+      },
+      "256 GB": {
+        "Fair": 66499,
+        "Good": 69199,
+        "Excellent": 71999
+      },
+      "512 GB": {
+        "Fair": 69599,
+        "Good": 72499,
+        "Excellent": 75499
+      },
+      "1 TB": {
+        "Fair": 74399,
+        "Good": 77499,
+        "Excellent": 80599
+      }
+    },
+    "colours": [
+      {
+        "name": "Natural Titanium",
+        "hex": "#9e9a94",
+        "pictures": [
+          "iphone-15-pro-natural-titanium.webp"
+        ]
+      },
+      {
+        "name": "Blue Titanium",
+        "hex": "#494d55",
+        "pictures": [
+          "iphone-15-pro-blue-titanium.webp"
+        ]
+      },
+      {
+        "name": "White Titanium",
+        "hex": "#e8e6df",
+        "pictures": [
+          "iphone-15-pro-white-titanium.webp"
+        ]
+      },
+      {
+        "name": "Black Titanium",
+        "hex": "#444442",
+        "pictures": [
+          "iphone-15-pro-black-titanium.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 16",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-16",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 56899,
+        "Good": 59099,
+        "Excellent": 61299
+      },
+      "256 GB": {
+        "Fair": 63099,
+        "Good": 65699,
+        "Excellent": 68399
+      },
+      "512 GB": {
+        "Fair": 72199,
+        "Good": 75199,
+        "Excellent": 78299
+      }
+    },
+    "colours": [
+      {
+        "name": "Ultramarine",
+        "hex": "#889be5",
+        "pictures": [
+          "iphone-16-ultramarine.webp"
+        ]
+      },
+      {
+        "name": "Teal",
+        "hex": "#a1cac9",
+        "pictures": [
+          "iphone-16-teal.webp"
+        ]
+      },
+      {
+        "name": "Pink",
+        "hex": "#eda2d2",
+        "pictures": [
+          "iphone-16-pink.webp"
+        ]
+      },
+      {
+        "name": "White",
+        "hex": "#f5f5f3",
+        "pictures": [
+          "iphone-16-white.webp"
+        ]
+      },
+      {
+        "name": "Black",
+        "hex": "#3f4041",
+        "pictures": [
+          "iphone-16-black.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Apple",
+    "model": "iPhone 16 Pro",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-apple-iphone-16-pro",
+    "ram": null,
+    "prices": {
+      "128 GB": {
+        "Fair": 71999,
+        "Good": 74999,
+        "Excellent": 78099
+      },
+      "256 GB": {
+        "Fair": 75999,
+        "Good": 79099,
+        "Excellent": 82299
+      },
+      "512 GB": {
+        "Fair": 81699,
+        "Good": 84999,
+        "Excellent": 88399
+      },
+      "1 TB": {
+        "Fair": 90399,
+        "Good": 94099,
+        "Excellent": 97999
+      }
+    },
+    "colours": [
+      {
+        "name": "Desert Titanium",
+        "hex": "#e3d7cd",
+        "pictures": [
+          "iphone-16-pro-desert-titanium.webp"
+        ]
+      },
+      {
+        "name": "Natural Titanium",
+        "hex": "#cbc9c5",
+        "pictures": [
+          "iphone-16-pro-natural-titanium.webp"
+        ]
+      },
+      {
+        "name": "White Titanium",
+        "hex": "#f0f0ee",
+        "pictures": [
+          "iphone-16-pro-white-titanium.webp"
+        ]
+      },
+      {
+        "name": "Black Titanium",
+        "hex": "#565758",
+        "pictures": [
+          "iphone-16-pro-black-titanium.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S23",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-samsung-galaxy-s23-5g",
+    "ram": 8,
+    "prices": {
+      "128 GB": {
+        "Fair": 32499,
+        "Good": 33799,
+        "Excellent": 35099
+      },
+      "256 GB": {
+        "Fair": 34399,
+        "Good": 35699,
+        "Excellent": 37099
+      }
+    },
+    "colours": [
+      {
+        "name": "Cream",
+        "hex": "#f4efe5",
+        "pictures": [
+          "galaxy-s23-cream.webp"
+        ]
+      },
+      {
+        "name": "Green",
+        "hex": "#494f47",
+        "pictures": [
+          "galaxy-s23-green.webp"
+        ]
+      },
+      {
+        "name": "Lavender",
+        "hex": "#e4d8e2",
+        "pictures": [
+          "galaxy-s23-lavender.webp"
+        ]
+      },
+      {
+        "name": "Phantom Black",
+        "hex": "#1e1f20",
+        "pictures": [
+          "galaxy-s23-phantom-black.webp"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Samsung",
+    "model": "Galaxy S23 Ultra",
+    "source": "https://www.cashify.in/buy-refurbished-mobile-phones/renewed-samsung-galaxy-s23-ultra-5g",
+    "ram": 12,
+    "prices": {
+      "256 GB": {
+        "Fair": 52999,
+        "Good": 55099,
+        "Excellent": 57299
+      },
+      "512 GB": {
+        "Fair": 56299,
+        "Good": 58599,
+        "Excellent": 60899
+      },
+      "1 TB": {
+        "Fair": 63599,
+        "Good": 66199,
+        "Excellent": 68899
+      }
+    },
+    "colours": [
+      {
+        "name": "Green",
+        "hex": "#4e534b",
+        "pictures": [
+          "galaxy-s23-ultra-green.webp"
+        ]
+      },
+      {
+        "name": "Phantom Black",
+        "hex": "#212223",
+        "pictures": [
+          "galaxy-s23-ultra-phantom-black.webp"
+        ]
+      },
+      {
+        "name": "Cream",
+        "hex": "#f5efe5",
+        "pictures": [
+          "galaxy-s23-ultra-cream.webp"
+        ]
+      },
+      {
+        "name": "Lime",
+        "hex": "#dbe2b5",
+        "pictures": [
+          "galaxy-s23-ultra-lime.webp"
+        ]
+      }
+    ]
+  }
+]

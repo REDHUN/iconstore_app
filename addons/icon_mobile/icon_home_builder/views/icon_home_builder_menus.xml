@@ -19,6 +19,14 @@
               sequence="0"
               groups="icon_base.group_icon_manager"/>
 
+    <!-- The same number as the studio and made after it, so it comes directly below. -->
+    <menuitem id="menu_icon_home_header"
+              name="App Header"
+              parent="icon_admin.menu_icon_admin_app"
+              action="action_icon_home_header"
+              sequence="0"
+              groups="icon_base.group_icon_manager"/>
+
     <menuitem id="menu_icon_home_builder"
               name="Layouts &amp; history"
               parent="icon_admin.menu_icon_admin_app"

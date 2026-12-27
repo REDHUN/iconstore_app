@@ -20,6 +20,7 @@ from unittest.mock import patch
 
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import convert_file
 
 from odoo.addons.icon_mobile_api.controllers import base as api_base, customer as api_customer
 from odoo.addons.icon_mobile_api.controllers.base import ApiError
@@ -129,6 +130,16 @@ class TestHomeBuilderRegressions(LocalAttachmentsMixin, TransactionCase):
         snapshot = json.loads(layout.active_version_id.snapshot_json)
         return self.env['icon.home.builder.serializer'].resolve_snapshot(
             snapshot, is_preview=False)
+
+    def test_an_update_does_not_bring_back_what_staff_deleted(self):
+        """The file of starter records is read again at every update of the module."""
+        starters = self.env['ir.model.data'].search([
+            ('module', '=', 'icon_home_builder'), ('model', '=', 'icon.home.section')])
+        self.assertTrue(starters)
+        self.env['icon.home.section'].browse(starters.mapped('res_id')).exists().unlink()
+        before = self.env['icon.home.section'].with_context(active_test=False).search([])
+        convert_file(self.env, 'icon_home_builder', 'data/icon_home_builder_data.xml', {}, mode='update', noupdate=False)
+        self.assertEqual(self.env['icon.home.section'].with_context(active_test=False).search([]), before)
 
     def test_store_tabs_only_show_the_phones_they_are_named_for(self):
         """Brand New and iCON Renewed are two layouts, and neither leaks.

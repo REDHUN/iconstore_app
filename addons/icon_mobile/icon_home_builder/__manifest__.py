@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Dynamic Home Page Builder',
-    'version': '19.0.1.7.0',
+    'version': '19.0.1.11.0',
     'summary': 'Server-driven home page builder, dynamic product collections, campaigns, media library, versioning & mobile API',
     'description': """
 iCON Store Dynamic Home Page Builder
@@ -24,6 +24,7 @@ the customer mobile app home page directly from Odoo without releasing a new app
         'views/icon_home_media_views.xml',
         'views/icon_home_banner_views.xml',
         'views/icon_home_campaign_views.xml',
+        'views/icon_home_header_views.xml',
         'views/icon_home_collection_views.xml',
         'views/icon_home_section_type_views.xml',
         'views/icon_home_section_views.xml',
@@ -39,6 +40,11 @@ the customer mobile app home page directly from Odoo without releasing a new app
             'icon_home_builder/static/src/preview/phone.js',
             'icon_home_builder/static/src/preview/home_preview.js',
             'icon_home_builder/static/src/preview/home_preview.xml',
+            'icon_home_builder/static/src/header_preview/header_preview.scss',
+            'icon_home_builder/static/src/header_preview/header_preview.js',
+            'icon_home_builder/static/src/header_preview/header_preview.xml',
+            'icon_home_builder/static/src/header_preview/own_color_field.js',
+            'icon_home_builder/static/src/header_preview/own_color_field.xml',
             'icon_home_builder/static/src/section_preview/section_sketch.scss',
             'icon_home_builder/static/src/section_preview/section_preview.scss',
             'icon_home_builder/static/src/section_preview/section_rules.js',

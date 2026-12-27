@@ -495,6 +495,12 @@ class IconHomeLayout(models.Model):
             'domain': [('layout_id', '=', self.id)],
         }
 
+    def get_app_header(self):
+        """The header the app shows on this page now. It is not part of the page:
+        it is changed under App Header, and never waits for a publish."""
+        self.ensure_one()
+        return self.env['icon.home.header']._studio_header(self.layout_key)
+
     def get_preview_payload(self):
         """Return resolved draft payload for the Odoo mobile preview widget."""
         self.ensure_one()

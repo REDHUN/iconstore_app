@@ -1,0 +1,22 @@
+// ---------------------------------------------------------------------------
+// The App Header form. Its two columns are those of the section form
+// (section_preview.scss); only what a header adds is here.
+// ---------------------------------------------------------------------------
+.o_ihp_preview { position: sticky; top: 0; padding: 4px 0 16px; }
+.o_ihp_stage { display: flex; justify-content: center; height: 560px; }
+.o_ihp_foot { margin: 10px 0 0; color: #6B6862; font-size: 0.75rem; line-height: 1.45; text-align: center; }
+
+.o_ihp_help { margin: -4px 0 10px; color: #6B6862; font-size: 0.8125rem; line-height: 1.45; }
+// A colour that may be left to the app: the box shows whichever is used.
+.o_ihp_own_color {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    .o_ihp_swatch { flex: 0 0 auto; width: 28px; height: 28px; border: 1px solid #C9D2E3; border-radius: 6px; overflow: hidden; }
+    input { display: block; width: 100%; height: 100%; opacity: 0; cursor: pointer; &:disabled { cursor: default; } }
+    .o_ihp_swatch:focus-within { outline: 2px solid #2B4683; outline-offset: 2px; }
+    .btn-link { padding: 0; }
+}
+.o_ihp_which { padding: 12px 14px; border-radius: 10px; background-color: #F5F7FC; color: #4A5670; font-size: 0.8125rem; line-height: 1.5; }
+// One warning on a line of its own.
+.o_ihp_warnings { padding: 10px 14px; .o_field_text { white-space: pre-line; margin: 0; } }

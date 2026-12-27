@@ -199,7 +199,8 @@
                 <filter name="icon_new_units" string="New Units" domain="[('phone_type', '=', 'new')]"/>
                 <filter name="icon_refurbished" string="Refurbished Units" domain="[('phone_type', '=', 'refurbished')]"/>
                 <separator/>
-                <filter name="icon_qc_pending" string="QC Pending" domain="[('qc_state', '=', 'pending')]"/>
+                <filter name="icon_qc_pending" string="QC Pending"
+                        domain="[('phone_type', '=', 'refurbished'), ('qc_state', '=', 'pending')]"/>
                 <filter name="icon_qc_passed" string="QC Passed" domain="[('qc_state', '=', 'passed')]"/>
                 <filter name="icon_qc_failed" string="QC Failed" domain="[('qc_state', '=', 'failed')]"/>
                 <separator/>

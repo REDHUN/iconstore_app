@@ -47,7 +47,10 @@
             <xpath expr="//field[@name='product_id']" position="after">
                 <field name="refurb_grade" optional="show"/>
                 <field name="battery_health" optional="hide"/>
+                <!-- Only refurbished phones are checked, so "Pending" on a new one is a
+                     job nobody has. A failed unit is on hold whatever its type, and says so. -->
                 <field name="qc_state" optional="show" widget="badge"
+                       invisible="phone_type != 'refurbished' and qc_state != 'failed'"
                        decoration-success="qc_state == 'passed'" decoration-danger="qc_state == 'failed'"/>
             </xpath>
         </field>

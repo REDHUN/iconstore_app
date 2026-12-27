@@ -14,7 +14,7 @@
             <p class="o_studio_dlg_hint">Click a section to edit it. Customers do not see this until you publish.</p>
             <div class="o_studio_dlg_stage">
                 <IconPhone sections="props.sections" selectedId="props.selectedId"
-                           renewed="props.renewed" notes="props.notes"
+                           renewed="props.renewed" notes="props.notes" header="props.header"
                            onSelect="(id) => this.pick(id)"/>
             </div>
         </Dialog>

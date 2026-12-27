@@ -30,16 +30,21 @@
                 <strong>The preview could not be opened.</strong> <t t-esc="state.error"/>
             </div>
             <div t-elif="state.payload" class="o_icon_preview_stage">
-                <IconPhone sections="state.payload.sections" renewed="isRenewed"/>
+                <IconPhone sections="state.payload.sections" renewed="isRenewed" header="state.header"/>
             </div>
         </div>
     </t>
 
     <!-- ============================ The phone ============================ -->
     <t t-name="icon_home_builder.Phone">
-        <div class="o_phone" t-att-class="{ o_phone_small: props.size === 'small' }">
+        <div class="o_phone" t-att-class="{ o_phone_small: props.size === 'small', o_phone_form: props.size === 'form' }">
             <div class="o_phone_screen" t-ref="scroller">
-                <div class="o_phone_page o_app" t-att-class="{ o_app_on_sheet: onSheet }">
+                <div class="o_phone_page o_app" t-att-style="headerColors"
+                     t-att-class="{
+                         o_app_on_sheet: onSheet,
+                         o_app_header: props.header,
+                         o_app_light: props.header and props.header.style === 'light',
+                     }">
 
                     <!--
                         The app's own top: tabs, logo, the two home pages and
@@ -47,6 +52,12 @@
                         sections get the whole screen once you move down.
                     -->
                     <div class="o_app_masthead" aria-hidden="true">
+                        <!-- Only said, not played: playing it would take a library of its own. -->
+                        <span class="o_app_header_note" t-if="props.header and props.header.animation">
+                            <i class="fa fa-play"/>Animation on
+                        </span>
+                        <img class="o_app_header_picture" t-if="props.header and props.header.image"
+                             t-att-src="props.header.image" alt=""/>
                         <div class="o_app_tabs">
                             <span class="o_app_tab o_app_tab_on"><i class="fa fa-shopping-bag"/>Store</span>
                             <span class="o_app_tab"><i class="fa fa-tag"/>Marketplace</span>
@@ -110,7 +121,6 @@
                 <i t-else="" class="fa fa-mobile o_app_nopic" role="img" aria-hidden="true"/>
                 <span class="o_app_soldout" t-if="prod.in_stock === false">Sold out</span>
                 <span class="o_app_off" t-elif="off(prod)"><t t-esc="off(prod)"/>% Off</span>
-                <i class="fa fa-heart-o o_app_heart" role="img" aria-hidden="true"/>
             </div>
             <div class="o_app_name" t-esc="prod.name"/>
             <span class="o_app_renewed" t-if="prod.phone_type === 'refurbished'">iCON Renewed</span>

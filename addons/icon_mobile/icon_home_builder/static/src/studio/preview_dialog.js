@@ -26,6 +26,8 @@ export class IconStudioPreviewDialog extends Component {
         selectedId: { type: [Number, { value: null }], optional: true },
         renewed: { type: Boolean, optional: true },
         notes: { type: Object, optional: true },
+        /** The app header that is on for this page, or null. */
+        header: { type: [Object, { value: null }], optional: true },
         /** Called with a section id when one is clicked. */
         onSelect: { type: Function, optional: true },
         /** Injected by the dialog service. */

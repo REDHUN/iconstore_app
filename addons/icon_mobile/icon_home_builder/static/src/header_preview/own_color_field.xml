@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="icon_home_builder.OwnColorField">
+        <div class="o_ihp_own_color">
+            <div class="o_ihp_swatch" t-attf-style="background-color: {{ shown }}">
+                <input type="color" t-att-id="props.id" t-att-value="shown.toLowerCase()"
+                       t-att-disabled="props.readonly"
+                       t-on-change="(ev) => this.choose(ev.target.value.toUpperCase())"/>
+            </div>
+            <t t-if="chosen">
+                <span t-esc="chosen"/>
+                <button type="button" class="btn btn-link" t-if="!props.readonly"
+                        t-on-click="() => this.choose(false)"><t t-if="followed">Use the text colour</t><t t-else="">Use the app's own colour</t></button>
+            </t>
+            <span t-elif="followed" class="text-muted">Same as the text colour. Click the box to choose another.</span>
+            <span t-else="" class="text-muted">The app's own colour. Click the box to choose another.</span>
+        </div>
+    </t>
+
+</templates>

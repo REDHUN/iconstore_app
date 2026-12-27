@@ -105,6 +105,8 @@ export class IconHomeStudio extends Component {
              * sections are in it, because that is all the app ever gets.
              */
             payload: null,
+            /** The app header on this page: `{ line, look, page, also_on }`. Not part of the draft. */
+            header: null,
             previewError: null,
             previewSectionId: null,
             selectedId: null,
@@ -195,7 +197,7 @@ export class IconHomeStudio extends Component {
             );
             // The same call the full-screen preview makes, so the studio and
             // that screen can never show different things.
-            await this.loadPreview();
+            await Promise.all([this.loadPreview(), this.loadHeader()]);
             const stillThere = this.state.sections.some((s) => s.id === this.state.selectedId);
             if (!keepSelection || !stillThere) {
                 this.state.selectedId = this.state.sections.length ? this.state.sections[0].id : null;
@@ -766,6 +768,22 @@ export class IconHomeStudio extends Component {
         }
     }
 
+    async loadHeader() {
+        try {
+            this.state.header = await this.orm.call(
+                "icon.home.layout", "get_app_header", [[this.state.layoutId]]);
+        } catch {
+            // It is not what the studio is for: the page can be built without it.
+            this.state.header = null;
+        }
+    }
+
+    /** The headers of the open page only: the other page has its own. */
+    openHeaders() {
+        const { page } = this.state.header;
+        this.action.doAction(`icon_home_builder.action_icon_home_header${page ? `_${page}` : ""}`);
+    }
+
     /** The phone beside the form where it fits, and in a dialog where it does not. */
     togglePhone() {
         if (this.root.el.clientWidth < PHONE_COLUMN_FROM) {
@@ -791,6 +809,7 @@ export class IconHomeStudio extends Component {
             selectedId: this.state.selectedId,
             renewed: this.isRenewed,
             notes: this.phoneNotes,
+            header: this.state.header?.look || null,
             onSelect: (id) => this.selectById(id),
         });
     }
