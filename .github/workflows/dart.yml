@@ -1,4 +1,3 @@
-
 name: iOS-ipa-build
 
 on:
@@ -37,6 +36,16 @@ jobs:
           ls -la ios
           test -f pubspec.yaml
           test -d ios/Runner.xcodeproj
+
+      - name: Configure iOS Maps API key
+        env:
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+        run: |
+          if [ -z "$MAPS_API_KEY" ]; then
+            echo "Error: MAPS_API_KEY secret is not set."
+            exit 1
+          fi
+          echo "MAPS_API_KEY=$MAPS_API_KEY" > ios/Flutter/Secrets.xcconfig
 
       - name: Install Flutter dependencies
         run: flutter pub get
