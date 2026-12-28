@@ -42,7 +42,13 @@ $env:PGPASSWORD = (Get-Content -Raw .local-native\db-password).Trim()
 & "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -h 127.0.0.1 -p 55440 -U icon_local -Fc -f icon_native_dev.dump icon_native_dev
 tar -C .local-native\odoo-data\filestore\icon_native_dev -czf filestore.tar.gz .
 ```
+> **Is the source shop on Cloudflare R2?** Then `filestore.tar.gz` lacks the photos
+> that exist only in the bucket. Run a migration *Cloudflare R2 → local filestore*
+> first (`docs/STORAGE_BACKENDS.md`, section 7) if the target gets its own photos.
+
 Copy `icon_native_dev.dump` and `filestore.tar.gz` (plus `.env`) to the target computer's project folder.
+
+The dump holds passwords and keys. Carry it on a USB stick and never put it in git.
 
 ### Step 2: On the target computer (restore DB + filestore into Compose volumes)
 ```powershell
@@ -69,6 +75,61 @@ curl.exe -I http://localhost:8099/web/image/icon.repair.issue/1/image_512
 With Local filestore selected, image endpoints return `200` with `Content-Type: image/...`.
 With R2 signed or public delivery, they return `302` with an R2 `Location` header.
 Neither mode should return `404`.
+
+### Replace the shop on a computer that already runs one
+Use this instead of Step 2 when the target already has a shop in Docker. It deletes
+that shop, so it saves it first. Put `icon_native_dev.dump` and `filestore.tar.gz` in
+the project folder and run everything from there, in PowerShell. If you start the
+server with `docker-compose.prod.yml` too, add `-f docker-compose.yml -f docker-compose.prod.yml`
+after every `docker compose`. If `DB_USER` in `.env` is not `icon_local`, use that name.
+
+**1. Stop Odoo and save the old shop.** Check that both new files are there and are not 0 KB.
+```powershell
+docker compose stop odoo
+docker compose up -d --wait db
+cmd /c "docker compose exec -T db pg_dump -U icon_local -Fc icon_native_dev > old_shop.dump"
+docker compose run --rm --no-deps --user root -T -v "${PWD}:/backup" --entrypoint sh odoo -c "tar -czf /backup/filestore_old.tar.gz -C /var/lib/odoo/filestore/icon_native_dev ."
+```
+
+**2. Get the code that belongs to the new database.** `git reset --hard` deletes changes
+that are not committed: go on only when `git status --short` shows no line with `M` or `D`.
+```powershell
+git status --short
+git fetch origin
+git switch Redhun
+git reset --hard origin/Redhun
+```
+
+**3. Set this in `.env`**, so that the two shops do not share their photos:
+```
+STORAGE_BACKEND=file
+```
+With one shared R2 bucket and prefix, a photo that is deleted in one shop disappears
+from the other a day later. To use R2 on both, leave `STORAGE_BACKEND=` empty and give this
+computer a folder of its own, such as `R2_PREFIX=pc2/`.
+
+For testing only, `ICON_OTP_TEST_MODE=1` shows the login codes in the app. Keep it at `0` when
+the shop can be reached from the internet, also through frp: with `1` anybody can log in as anybody.
+
+**4. Build Odoo, then replace the database and the filestore.** This deletes the old shop.
+```powershell
+docker compose build --pull odoo
+docker compose exec -T db dropdb -U icon_local --if-exists --force icon_native_dev
+docker compose exec -T db createdb -U icon_local icon_native_dev
+cmd /c "docker compose exec -T db pg_restore -U icon_local -d icon_native_dev --no-owner < icon_native_dev.dump"
+docker compose run --rm --no-deps --user root -T -v "${PWD}:/backup:ro" --entrypoint sh odoo -c "rm -rf /var/lib/odoo/filestore/icon_native_dev && mkdir -p /var/lib/odoo/filestore/icon_native_dev && tar -xzf /backup/filestore.tar.gz -C /var/lib/odoo/filestore/icon_native_dev && chown -R odoo:odoo /var/lib/odoo/filestore"
+```
+
+**5. Start it**, wait a minute, open `http://localhost:8099/web/login`, and look at a few products and their photos.
+```powershell
+docker compose up -d --force-recreate --renew-anon-volumes odoo
+```
+`--renew-anon-volumes` is needed after every build. The Odoo image keeps `/mnt/extra-addons`
+in an unnamed volume, and without this option the new container gets the **old** code back.
+The database and the filestore are in named volumes and are not touched.
+
+**To go back to the old shop**, stop Odoo and run step 4 again without the build, with
+`old_shop.dump` and `filestore_old.tar.gz` in place of the two files.
 
 ## 4. Flutter App Connection
 - Android emulator on the same host uses `http://10.0.2.2:8099` (`kDefaultApiUrl`).
@@ -109,7 +170,7 @@ For Python code or `docker/odoo.conf` changes that need no module upgrade, rebui
 and recreate Odoo:
 
 ```powershell
-docker compose up -d --build --force-recreate odoo
+docker compose up -d --build --force-recreate --renew-anon-volumes odoo
 docker compose logs -f --tail=100 odoo
 ```
 
@@ -121,7 +182,7 @@ before serving requests. Replace `icon_storage` with its module name:
 docker compose stop odoo
 docker compose build odoo
 docker compose run --rm odoo -d icon_native_dev -u icon_storage --stop-after-init --no-http
-docker compose up -d odoo
+docker compose up -d --force-recreate --renew-anon-volumes odoo
 ```
 
 For an `.env` change only, no image build is needed:
