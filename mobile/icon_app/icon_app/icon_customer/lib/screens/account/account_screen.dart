@@ -230,15 +230,15 @@ class _AccountView extends StatelessWidget {
               value: navStyle == NavStyle.classic ? 'Classic' : 'One bar',
               onTap: () => _pickNavStyle(context),
             ),
-            if (showServer)
-              (
-                glyph: AppGlyph.hardDrive,
-                name: 'Server',
-                value: context.select<AccountViewModel, String>(
-                  (m) => m.serverBaseUrl,
-                ),
-                onTap: () => _editServer(context),
+            //  if (showServer)
+            (
+              glyph: AppGlyph.hardDrive,
+              name: 'Server',
+              value: context.select<AccountViewModel, String>(
+                (m) => m.serverBaseUrl,
               ),
+              onTap: () => _editServer(context),
+            ),
           ],
         ),
         if (user != null) ...[
