@@ -182,6 +182,24 @@ void main() {
       expect(find.text('Pay now (UPI / card)'), findsOneWidget);
     });
 
+    for (final (due, shown) in [(250, true), (1000, false), (0, false)]) {
+      testWidgets('of $due out of 1000 is ${shown ? '' : 'not '}named', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          _order({
+            'stage': 'confirmed',
+            'can_pay': due > 0,
+            'payment_status': due > 0 ? 'pending' : 'paid',
+            'amount_total': 1000,
+            'amount_due': due,
+          }),
+        );
+        expect(find.text('Left to pay'), shown ? findsOneWidget : findsNothing);
+      });
+    }
+
     testWidgets('is not asked for when it is made', (tester) async {
       await _open(tester, _order({'stage': 'packed', 'can_pay': false}));
       expect(find.text('Pay now (UPI / card)'), findsNothing);
