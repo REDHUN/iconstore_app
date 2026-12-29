@@ -66,6 +66,7 @@ class BrowseListingsViewModel extends ChangeNotifier {
   bool _loading = false;
   bool _refreshing = false;
   Object? _error;
+  bool _failed = false;
   String? _loadedScope;
   bool _disposed = false;
 
@@ -114,6 +115,10 @@ class BrowseListingsViewModel extends ChangeNotifier {
   int? get maxPrice => _maxPrice;
   bool get loading => _loading;
   Object? get error => _error;
+
+  /// Whether the phones could not be read and there are none to show. Also while
+  /// they are asked for again.
+  bool get failed => _failed && _items.isEmpty;
 
   /// Whether the server has more phones than are in the list so far.
   bool get hasMore => _hasMore;
@@ -211,10 +216,12 @@ class BrowseListingsViewModel extends ChangeNotifier {
       if (data['brands'] != null) _brands = data['brands'] as List;
       _hasMore = data['has_more'] == true;
       if (data['sort'] is String) _sort = data['sort'] as String;
+      _failed = false;
       _page += 1;
     } catch (e) {
       if (_disposed || asked != _asked) return;
       _error = e;
+      _failed = _items.isEmpty;
     } finally {
       if (!_disposed && asked == _asked) {
         _loading = false;

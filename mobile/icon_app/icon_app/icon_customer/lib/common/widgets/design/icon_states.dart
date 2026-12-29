@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/api.dart';
@@ -13,7 +14,7 @@ import '../../widgets/shimmer.dart';
 ///   * a screen that is *filling* shows a skeleton in the shape of its content,
 ///     never a spinner in the middle of a blank page;
 ///   * a screen that is *empty* says why and offers one way forward;
-///   * a screen that *failed* distinguishes "you are offline" from "we broke",
+///   * a screen that *failed* distinguishes "no connection" from "we broke",
 ///     because the user can only act on the first.
 /// ─────────────────────────────────────────────────────────────────────────────
 
@@ -60,16 +61,16 @@ class IconSkeletonLoader extends StatelessWidget {
   };
 }
 
-/// An empty state: illustration, heading, explanation, one action.
+/// An empty state: picture, heading, explanation, one action.
 ///
 /// A thin alias over [AnimatedEmptyState] so the design system has one name
-/// for the thing; the illustration and motion live there.
+/// for the thing; the look lives there.
 class IconEmptyState extends StatelessWidget {
   final EmptyStateKind kind;
   final String? title;
   final String? message;
   final String? actionLabel;
-  final VoidCallback? onAction;
+  final StateAction? onAction;
   final bool compact;
 
   const IconEmptyState({
@@ -101,7 +102,7 @@ class IconEmptyState extends StatelessWidget {
 /// is blaming the user for its own outage.
 class IconErrorState extends StatelessWidget {
   final Object? error;
-  final VoidCallback? onRetry;
+  final StateAction? onRetry;
   final bool compact;
 
   const IconErrorState({
@@ -111,19 +112,22 @@ class IconErrorState extends StatelessWidget {
     this.compact = false,
   });
 
-  /// Whether [error] is a connectivity failure rather than a server failure.
-  static bool isOffline(Object? error) =>
-      error is ApiException && (error.code == 'network' || error.status == 0);
-
   @override
   Widget build(BuildContext context) {
-    final offline = isOffline(error);
-    return AnimatedEmptyState(
-      kind: offline ? EmptyStateKind.noInternet : EmptyStateKind.serverError,
-      // The server's own words when it bothered to send any; our copy when the
-      // failure was the transport, where the exception text is not news.
-      message: offline || error == null ? null : '$error',
-      onAction: onRetry,
+    final offline = ApiException.isOffline(error);
+    // The server's own words where it sent any. A fault of the app itself, an
+    // answer it could not read, has none that a customer can use.
+    final words = switch (error) {
+      ApiException(:final message) when !offline => message,
+      _ => null,
+    };
+    if (kDebugMode && error != null && error is! ApiException) {
+      debugPrint('$error');
+    }
+    return AnimatedErrorView(
+      offline: offline,
+      message: words,
+      onRetry: onRetry,
       compact: compact,
     );
   }
@@ -170,7 +174,7 @@ class IconInlineError extends StatelessWidget {
                 minimumSize: const Size(0, IconSize.minTap),
                 padding: const EdgeInsets.symmetric(horizontal: IconSpace.sm),
               ),
-              child: const Text('Retry'),
+              child: const Text('Try again'),
             ),
         ],
       ),

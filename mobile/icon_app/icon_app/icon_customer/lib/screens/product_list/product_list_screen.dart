@@ -128,7 +128,7 @@ class _ProductListView extends StatelessWidget {
     PhonesHeading heading(SkyInk? ink) => PhonesHeading(
       title: vm.titleFor(title),
       count: vm.countText,
-      sort: vm.sortLabel,
+      sort: vm.failed ? null : vm.sortLabel,
       onSort: () => _pickSort(context),
       ink: ink,
     );

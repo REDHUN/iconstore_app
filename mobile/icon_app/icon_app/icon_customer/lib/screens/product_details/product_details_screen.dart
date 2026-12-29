@@ -173,13 +173,17 @@ class _ProductViewState extends State<_ProductView> {
                   heroTag: widget.heroTag,
                 ),
           slivers: [
-            SliverToBoxAdapter(
-              child: failed
-                  ? IconErrorState(error: vm.error, onRetry: vm.load)
-                  : p == null
-                  ? const ShimmerDetail(showHero: false)
-                  : _sheet(context, vm, p),
-            ),
+            if (failed)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: IconErrorState(error: vm.error, onRetry: vm.load),
+              )
+            else
+              SliverToBoxAdapter(
+                child: p == null
+                    ? const ShimmerDetail(showHero: false)
+                    : _sheet(context, vm, p),
+              ),
           ],
           bottomBar: p == null ? null : _buyBar(context, vm),
         );

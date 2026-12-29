@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:icon_customer/core/api.dart';
 import 'package:icon_customer/screens/chat_list/chat_list_screen.dart';
 import 'package:icon_customer/screens/login/login_screen.dart';
 import 'package:icon_customer/screens/market/widgets/market_filter_bar.dart';
@@ -78,7 +79,8 @@ void main() {
     testWidgets('it does not say "New seller" before the server has', (
       tester,
     ) async {
-      final shop = newSeller()..fails = 'The shop is closed.';
+      final shop = newSeller()
+        ..fails = ApiException('The shop is closed.', status: 503);
       await pumpSeller(tester, shop);
       expect(words('Phone verified'), findsOneWidget);
       expect(find.text('The shop is closed.'), findsOneWidget);

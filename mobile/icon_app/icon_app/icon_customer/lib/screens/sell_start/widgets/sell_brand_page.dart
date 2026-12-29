@@ -44,20 +44,50 @@ class SellBrandPage extends StatelessWidget {
         final inset = MediaQuery.paddingOf(context);
         final sides = SkySheetPage.sides(context);
         Widget sided(Widget child) => Padding(padding: sides, child: child);
-        return ListView(
+        final nothing = _nothing(vm);
+        return CustomScrollView(
           controller: scroll,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.only(
-            top: inset.top,
-            bottom: AppSell.pageFoot + inset.bottom,
-          ),
-          children: [
-            sided(top(ink)),
-            sided(search),
-            ..._body(context, vm, sided),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.only(top: inset.top),
+              sliver: SliverList.list(
+                children: [sided(top(ink)), sided(search)],
+              ),
+            ),
+            if (nothing != null)
+              SliverFillRemaining(hasScrollBody: false, child: nothing)
+            else
+              SliverPadding(
+                padding: EdgeInsets.only(
+                  bottom: AppSell.pageFoot + inset.bottom,
+                ),
+                sliver: SliverList.list(children: _body(context, vm, sided)),
+              ),
           ],
         );
       },
+    );
+  }
+
+  /// The page has no phones to offer.
+  Widget? _nothing(DevicePickerViewModel vm) {
+    if (vm.brandsError case final error?) {
+      return ErrorView(error, onRetry: vm.init);
+    }
+    if (vm.brandsLoading) return null;
+    // The shop lists a brand here only once one of its phones has a price. With
+    // none at all, the page would be a gap over promises it cannot keep.
+    if (vm.brands.isNotEmpty || vm.popular.isNotEmpty) return null;
+    return IconEmptyState(
+      kind: EmptyStateKind.search,
+      title: 'Not available right now',
+      message:
+          'We cannot give a price for old phones yet. '
+          'Please check again soon.',
+      actionLabel: 'Try again',
+      onAction: vm.init,
+      compact: true,
     );
   }
 
@@ -66,9 +96,6 @@ class SellBrandPage extends StatelessWidget {
     DevicePickerViewModel vm,
     Widget Function(Widget child) sided,
   ) {
-    if (vm.brandsError != null) {
-      return [ErrorView(vm.brandsError!, onRetry: vm.init)];
-    }
     if (vm.brandsLoading) {
       return [
         const SizedBox(height: AppSell.sectionTop),
@@ -82,22 +109,6 @@ class SellBrandPage extends StatelessWidget {
         ),
         const SizedBox(height: AppSell.sectionGap),
         sided(const _Brands(brands: null)),
-      ];
-    }
-    // The shop lists a brand here only once one of its phones has a price. With
-    // none at all, the page would be a gap over promises it cannot keep.
-    if (vm.brands.isEmpty && vm.popular.isEmpty) {
-      return [
-        IconEmptyState(
-          kind: EmptyStateKind.search,
-          title: 'Not available right now',
-          message:
-              'We cannot give a price for old phones yet. '
-              'Please check again soon.',
-          actionLabel: 'Try again',
-          onAction: vm.init,
-          compact: true,
-        ),
       ];
     }
     return [

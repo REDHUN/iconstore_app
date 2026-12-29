@@ -64,6 +64,7 @@ class ProductListViewModel extends ChangeNotifier {
   bool _answered = false;
   int? _total;
   Object? _error;
+  bool _failed = false;
   int _requestId = 0;
   bool _disposed = false;
 
@@ -101,6 +102,11 @@ class ProductListViewModel extends ChangeNotifier {
   bool get hasMore => _hasMore;
   bool get loading => _loading;
   Object? get error => _error;
+
+  /// Whether the phones could not be read and there are none to show. Also while
+  /// they are asked for again.
+  bool get failed => _failed && _items.isEmpty;
+
   String get query => searchController.text.trim();
 
   /// Whether the shopper has narrowed the list, by search or by a filter. What
@@ -202,10 +208,12 @@ class ProductListViewModel extends ChangeNotifier {
       _hasMore = data['has_more'] == true;
       _total = (data['total'] as num?)?.toInt();
       _answered = true;
+      _failed = false;
       _page += 1;
     } catch (e) {
       if (_disposed || req != _requestId) return;
       _error = e;
+      _failed = _items.isEmpty;
     } finally {
       if (!_disposed && req == _requestId) {
         _loading = false;

@@ -1,17 +1,29 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
 import 'network_client.dart';
 
 class ApiException implements Exception {
+  /// For an answer that has no words of its own. What it was is of no use to a
+  /// customer.
+  static const ourFault =
+      'Our end had a problem. Give it another try in a moment.';
+
   final String message;
   final String code;
   final int status;
   ApiException(this.message, {this.code = 'error', this.status = 0});
   bool get isUnauthorized => status == 401;
+
+  /// Whether [error] is a server that could not be reached, and not one that
+  /// answered with an error.
+  static bool isOffline(Object? error) =>
+      error is ApiException && error.code == 'network';
+
   @override
   String toString() => message;
 }
@@ -97,15 +109,17 @@ class Api {
     try {
       body = jsonDecode(utf8.decode(resp.data!)) as Map<String, dynamic>;
     } catch (_) {
-      throw ApiException(
-        'Unexpected server response (${resp.statusCode}).',
-        status: resp.statusCode ?? 0,
-      );
+      if (kDebugMode) {
+        debugPrint('Unexpected server response (${resp.statusCode}).');
+      }
+      throw ApiException(ApiException.ourFault, status: resp.statusCode ?? 0);
     }
     if (body['ok'] == true) return body['data'];
-    final err = (body['error'] ?? {}) as Map<String, dynamic>;
+    final error = body['error'];
+    final err = error is Map ? error : const {};
+    final message = err['message']?.toString() ?? '';
     final ex = ApiException(
-      err['message']?.toString() ?? 'Something went wrong',
+      message.isEmpty ? ApiException.ourFault : message,
       code: err['code']?.toString() ?? 'error',
       status: resp.statusCode ?? 0,
     );

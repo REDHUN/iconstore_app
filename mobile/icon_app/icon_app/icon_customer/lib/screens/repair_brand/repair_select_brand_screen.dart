@@ -250,14 +250,20 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
               padding: sides.copyWith(top: AppRepair.pagePadTop),
               sliver: SliverToBoxAdapter(child: _head(context)),
             ),
-            SliverPadding(
-              padding: sides.copyWith(
-                top: AppRepair.gridTop,
-                bottom:
-                    AppRepair.pageFoot + MediaQuery.paddingOf(context).bottom,
+            if (!_loading && _error != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(_error!, onRetry: _loadBrands),
+              )
+            else
+              SliverPadding(
+                padding: sides.copyWith(
+                  top: AppRepair.gridTop,
+                  bottom:
+                      AppRepair.pageFoot + MediaQuery.paddingOf(context).bottom,
+                ),
+                sliver: _list(context, box.maxWidth - sides.horizontal),
               ),
-              sliver: _list(context, box.maxWidth - sides.horizontal),
-            ),
           ],
         );
       },
@@ -294,11 +300,6 @@ class _RepairSelectBrandScreenState extends State<RepairSelectBrandScreen> {
 
   Widget _list(BuildContext context, double width) {
     final visible = _filteredBrands;
-    if (!_loading && _error != null) {
-      return SliverToBoxAdapter(
-        child: ErrorView(_error!, onRetry: _loadBrands),
-      );
-    }
     if (!_loading && visible.isEmpty) {
       return SliverToBoxAdapter(
         child: Padding(

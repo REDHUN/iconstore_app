@@ -304,7 +304,7 @@ class RequestRecordTile extends StatelessWidget {
 ///
 /// Carries the design system's three states: a skeleton in the shape of the
 /// rows while it fills, an illustrated empty state that says what will appear
-/// here, and an error state that tells "you are offline" apart from "we broke".
+/// here, and an error state that tells "no connection" apart from "we broke".
 class RequestRecordListView extends StatelessWidget {
   final bool loading;
   final Object? error;
