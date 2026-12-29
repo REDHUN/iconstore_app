@@ -5,7 +5,7 @@ from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
 from odoo.tools import mute_logger
 
-from .test_production_audit import AuditApiCase
+from .test_production_audit import SECRET, AuditApiCase
 
 
 @tagged('post_install', '-at_install')
@@ -236,6 +236,55 @@ class TestOrderSteps(AuditApiCase):
         self.assertEqual(order.amount_total, 0)
         self.assertEqual(self.seen(order), ('confirmed', 'sale', 'Confirmed', 'paid'))
         self.assertFalse(self.api(f'/shop/orders/{order.id}')['can_pay'])
+
+    # ------------------------------------------- an old phone that was refused
+    def refused_exchange(self):
+        """An order that was part phone, part money, whose phone was refused."""
+        self.template.list_price = 10000
+        order = self.checkout(exchange=self.exchange)
+        credit = order.exchange_credit
+        self.assertTrue(0 < credit < 10000)
+        self.verify(order, self.sheet(order))
+        self.assertEqual((order.state, self.seen(order)[3]), ('sale', 'paid'))
+        self.as_manager(order).action_icon_packed()
+        order.exchange_buyback_id.action_cancel()
+        self.assertEqual((order.state, order.amount_total, order.exchange_credit), ('sale', 10000.0, 0.0))
+        return order, credit
+
+    def test_the_difference_of_a_refused_phone_can_be_paid_in_the_app(self):
+        order, credit = self.refused_exchange()
+        self.assertEqual(self.seen(order)[3], 'pending')
+        self.assertTrue(order.icon_needs_attention)
+        with self.assertRaisesRegex(UserError, order.exchange_buyback_id.name):   # it says why
+            self.ship(order)
+        answer = self.api(f'/shop/orders/{order.id}')
+        self.assertEqual((answer['can_pay'], answer['amount_due']), (True, credit))
+        sheet = self.api(f'/shop/orders/{order.id}/razorpay', {})
+        self.assertEqual(sheet['amount'], round(credit * 100))   # the difference, not the whole phone again
+        self.verify(order, sheet['razorpay_order_id'], payment='pay_2')
+        self.assertEqual(order.amount_paid, 10000)
+        answer = self.api(f'/shop/orders/{order.id}')
+        self.assertEqual((answer['payment_status'], answer['can_pay'], answer['amount_due']), ('paid', False, 0))
+        self.assertFalse(order.icon_needs_attention)
+        self.assertFalse(order.activity_ids)
+        self.assertEqual(self.api(f'/shop/orders/{order.id}/razorpay', {}, ok=False)[0], 400)
+        self.ship(order)
+        self.assertEqual(order.icon_app_status, 'shipped')
+
+    def test_the_difference_is_counted_once_without_a_payment_provider(self):
+        self.provider.state = 'disabled'
+        params = self.env['ir.config_parameter']
+        params.set_param('icon_mobile_api.razorpay_key_id', 'rzp_test_audit')
+        params.set_param('icon_mobile_api.razorpay_key_secret', SECRET)
+        order, credit = self.refused_exchange()
+        self.assertFalse(order.transaction_ids)
+        self.assertEqual(order.icon_app_paid_amount, 10000 - credit)
+        rzp_order = self.sheet(order)
+        for _again in range(2):   # the app asks again when the answer got lost
+            self.verify(order, rzp_order, payment='pay_2')
+            self.assertEqual(order.icon_app_paid_amount, 10000)
+        self.assertFalse(order.icon_needs_attention)
+        self.ship(order)
 
     # ------------------------------------------------------ cancelled, returned
     def test_cancelling_a_paid_order_reminds_of_the_refund(self):

@@ -97,7 +97,7 @@ class SaleOrder(models.Model):
     def _icon_can_pay(self):
         """Whether the customer can still pay for this order in the app."""
         self.ensure_one()
-        if self.amount_total <= 0 or self._icon_paid_amount():
+        if self._icon_amount_due() <= 0:
             return False
         if self.state in ('draft', 'sent'):
             return True

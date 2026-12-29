@@ -836,7 +836,7 @@ class IconMobileCustomerApi(http.Controller):
             raise ApiError(_('This order has already been confirmed.'), 'validation_error')
         if order.amount_total <= 0:
             raise ApiError(_('This order has nothing left to pay.'), 'validation_error')
-        if order._icon_paid_amount():
+        if order._icon_amount_due() <= 0:
             raise ApiError(_('A payment for this order is already being processed.'), 'validation_error')
         # Nothing is reserved while an order waits for payment, so look again
         # before taking the money. A confirmed order has its phone already.
@@ -879,7 +879,10 @@ class IconMobileCustomerApi(http.Controller):
             tx.write({'provider_reference': payment_id})
             tx._set_done(extra_allowed_states=('cancel',))
         elif not tx:
-            order.icon_app_paid_amount = amount
+            # Added to what was paid before. The sheet is then worth nothing more,
+            # so an app that reports the same payment again does not pay twice.
+            order.write({'icon_app_paid_amount': order.icon_app_paid_amount + amount, 'icon_razorpay_amount': 0.0})
+            order._icon_difference_collected()
         # Everything after the money is a side effect: reconciliation, the
         # confirmation mail and its PDF, delivery orders. Each runs in its own
         # savepoint, because a server without wkhtmltopdf, or a mail server

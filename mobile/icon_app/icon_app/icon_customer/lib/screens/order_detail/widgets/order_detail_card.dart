@@ -17,6 +17,8 @@ class OrderDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = (order['lines'] as List?) ?? const [];
+    final total = (order['amount_total'] as num?) ?? 0;
+    final due = (order['amount_due'] as num?) ?? 0;
     final paymentLabel = switch (order['payment_status']) {
       'paid' => 'Paid',
       'cod' => 'Cash on delivery',
@@ -109,7 +111,10 @@ class OrderDetailCard extends StatelessWidget {
               -(order['exchange_credit'] as num),
             ),
           PriceRow('Taxes', (order['amount_tax'] as num?) ?? 0),
-          PriceRow('Total', (order['amount_total'] as num?) ?? 0, bold: true),
+          PriceRow('Total', total, bold: true),
+          // Part is paid already, and the old phone was not taken for the rest.
+          if (order['can_pay'] == true && due > 0 && due < total)
+            PriceRow('Left to pay', due, bold: true),
           const SizedBox(height: IconSpace.sm),
           DetailInfoRow('Payment', paymentLabel),
           DetailInfoRow(
