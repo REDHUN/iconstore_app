@@ -90,6 +90,11 @@ class SaleOrder(models.Model):
         invoiced = sum(invoices.mapped('amount_total_signed'))
         return max(self.amount_paid, self.icon_app_paid_amount, invoiced)
 
+    def _icon_amount_due(self):
+        """What is left to pay: all of it, or what a refused trade-in left open."""
+        self.ensure_one()
+        return self.currency_id.round(max(self.amount_total - self._icon_paid_amount(), 0.0))
+
     def _icon_wanted_quantities(self):
         """``{product: quantity}`` of the storable products on the order."""
         wanted = {}
@@ -115,6 +120,17 @@ class SaleOrder(models.Model):
 
     def action_icon_attention_done(self):
         self.write({'icon_needs_attention': False})
+
+    def _icon_difference_reason(self):
+        return _('The exchange credit was reduced: collect the difference before delivery.')
+
+    def _icon_difference_collected(self):
+        """The customer paid the difference: nobody has to ask for it any more."""
+        reason = self._icon_difference_reason()
+        for order in self.sudo():
+            if order.icon_needs_attention == reason and order._icon_is_fully_paid():
+                order.action_icon_attention_done()
+                order.activity_ids.filtered(lambda a: a.summary == reason).unlink()
 
     # ------------------------------------------------------------------
     # confirmation
@@ -204,7 +220,7 @@ class SaleOrder(models.Model):
                     order.with_context(icon_keep_trade_in=True)._action_cancel()
                     order.action_draft()
                 else:
-                    order._icon_flag_for_staff(_('The exchange credit was reduced: collect the difference before delivery.'))
+                    order._icon_flag_for_staff(order._icon_difference_reason())
             self.env['icon.mobile.notification'].notify(
                 order.partner_id, _('Exchange credit updated'),
                 _('%(order)s: your exchange credit is now %(credit)s. Amount due: %(due)s.', order=order.name,
@@ -220,10 +236,17 @@ class SaleOrder(models.Model):
                     'and collected yet. Use "Buy Device" on the trade-in first.',
                     order=order.name, trade_in=trade_in.name))
             if order.require_payment and not order._icon_is_fully_paid():
+                due = order.currency_id.format(order._icon_amount_due())
+                if trade_in.state == 'cancel':
+                    raise UserError(_(
+                        'The trade-in %(trade_in)s of order %(order)s was cancelled, so the customer still has to pay '
+                        '%(due)s. They can do that in the app, with "Pay now" on the order. If it was paid another '
+                        'way, register the payment on its invoice, or turn off online payment on the order.',
+                        trade_in=trade_in.name, order=order.name, due=due))
                 raise UserError(_(
                     'Order %(order)s is to be paid online and %(due)s is still due. If it was paid another way, '
                     'register the payment on its invoice, or turn off online payment on the order.',
-                    order=order.name, due=order.currency_id.format(order.amount_total - order._icon_paid_amount())))
+                    order=order.name, due=due))
 
     def _get_exchange_credit_product(self):
         Product = self.env['product.product'].sudo()

@@ -590,7 +590,9 @@ def ser_sale_order(order, full=False):
         'state_label': selection_label(order, 'icon_app_status'), 'stage': stage,
         'awaiting_payment': stage == 'awaiting_payment', 'can_pay': order._icon_can_pay(),
         'refund_due': money(order._icon_refund_due()) if stage == 'cancelled' else 0.0,
-        'amount_total': money(order.amount_total), 'amount_tax': money(order.amount_tax),
+        'amount_total': money(order.amount_total),
+        'amount_due': 0.0 if stage == 'cancelled' else money(order._icon_amount_due()),
+        'amount_tax': money(order.amount_tax),
         'amount_untaxed': subtotal, 'delivery_fee': delivery_fee,
         'exchange_credit': exchange_credit,
         'exchange': {

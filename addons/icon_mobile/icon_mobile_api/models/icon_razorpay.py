@@ -98,11 +98,13 @@ class IconRazorpay(models.AbstractModel):
         leaves a trail and a paid one can be matched back on verification.
         """
         provider, key_id, key_secret = self._credentials()
-        if sale_order.amount_total <= 0:
+        # Less than the total when part is paid already and a trade-in was refused.
+        amount = sale_order._icon_amount_due()
+        if amount <= 0:
             raise UserError(_('This order has nothing left to pay.'))
         currency = sale_order.currency_id.name or 'INR'
         # Razorpay counts in the currency's smallest unit: paise, not rupees.
-        amount_minor = int(round(sale_order.amount_total * 100))
+        amount_minor = int(round(amount * 100))
         partner = sale_order.partner_id
         body = self._call('POST', '/orders', key_id, key_secret, json={
             'amount': amount_minor,
@@ -123,14 +125,14 @@ class IconRazorpay(models.AbstractModel):
         # that was made against it, for this amount.
         sale_order.sudo().write({
             'icon_razorpay_order_id': rzp_order_id,
-            'icon_razorpay_amount': sale_order.amount_total,
+            'icon_razorpay_amount': amount,
         })
-        tx = self._open_transaction(sale_order, provider, rzp_order_id)
+        tx = self._open_transaction(sale_order, provider, rzp_order_id, amount)
         return {
             'key_id': key_id,
             'razorpay_order_id': rzp_order_id,
             'amount': amount_minor,
-            'amount_display': sale_order.amount_total,
+            'amount_display': amount,
             'currency': currency,
             'name': sale_order.company_id.name or 'iCON Store',
             'description': sale_order.name or '',
@@ -146,7 +148,7 @@ class IconRazorpay(models.AbstractModel):
         }
 
     @api.model
-    def _open_transaction(self, sale_order, provider, rzp_order_id):
+    def _open_transaction(self, sale_order, provider, rzp_order_id, amount):
         """A pending payment.transaction carrying the Razorpay order id.
 
         Without a provider record there is nothing valid to write, so the
@@ -160,7 +162,7 @@ class IconRazorpay(models.AbstractModel):
         vals = {
             'provider_id': provider.id,
             'reference': Tx._compute_reference(provider.code, prefix=sale_order.name or 'ICON'),
-            'amount': sale_order.amount_total,
+            'amount': amount,
             'currency_id': sale_order.currency_id.id,
             'partner_id': sale_order.partner_id.id,
             'icon_razorpay_order_id': rzp_order_id,
@@ -173,9 +175,9 @@ class IconRazorpay(models.AbstractModel):
         # The staff may have invoiced the order already. Odoo looks for the payment
         # when an invoice is made, not for the invoice when a payment comes in.
         open_invoices = sale_order.invoice_ids.filtered(
-            lambda m: m.move_type == 'out_invoice' and m.state == 'posted' and m.payment_state == 'not_paid')
+            lambda m: m.move_type == 'out_invoice' and m.state == 'posted' and m.payment_state in ('not_paid', 'partial'))
         if open_invoices and not sale_order.currency_id.compare_amounts(
-                sum(open_invoices.mapped('amount_residual')), sale_order.amount_total):
+                sum(open_invoices.mapped('amount_residual')), amount):
             vals['invoice_ids'] = [(6, 0, open_invoices.ids)]
         tx = Tx.create(vals)
         tx._set_pending()

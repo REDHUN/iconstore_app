@@ -77,6 +77,7 @@ class PaymentTransaction(models.Model):
         for order in confirmed_before.sudo():
             order._icon_notify(_('Payment received'), _('We have received your payment for order %s.', order.name))
         for order in self.filtered(lambda tx: tx.state == 'done' and tx.icon_razorpay_order_id).sale_order_ids:
+            order._icon_difference_collected()
             if order.currency_id.compare_amounts(order.amount_paid, order.amount_total) > 0:
                 order._icon_flag_for_staff(_('Paid more than the order total: check for a double payment and refund it.'))
         return result
