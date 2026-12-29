@@ -372,7 +372,7 @@ void main() {
         expectNoOverflow(tester);
         await tester.dragUntilVisible(
           find.bySemanticsLabel('Samsung'),
-          find.byType(ListView).last,
+          find.byType(CustomScrollView).last,
           const Offset(0, -80),
         );
         await tester.pump();

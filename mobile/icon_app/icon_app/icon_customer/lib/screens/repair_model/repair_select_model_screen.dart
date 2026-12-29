@@ -221,14 +221,20 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
               padding: const EdgeInsets.only(top: AppRepair.pagePadTop),
               sliver: SliverToBoxAdapter(child: _head(context, sides)),
             ),
-            SliverPadding(
-              padding: sides.copyWith(
-                top: AppRepair.modelsTop,
-                bottom:
-                    AppRepair.pageFoot + MediaQuery.paddingOf(context).bottom,
+            if (!_waiting && _modelsError != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(_modelsError!, onRetry: _loadModels),
+              )
+            else
+              SliverPadding(
+                padding: sides.copyWith(
+                  top: AppRepair.modelsTop,
+                  bottom:
+                      AppRepair.pageFoot + MediaQuery.paddingOf(context).bottom,
+                ),
+                sliver: _list(context, box.maxWidth - sides.horizontal),
               ),
-              sliver: _list(context, box.maxWidth - sides.horizontal),
-            ),
           ],
         );
       },
@@ -354,11 +360,6 @@ class _RepairSelectModelScreenState extends State<RepairSelectModelScreen> {
   );
 
   Widget _list(BuildContext context, double width) {
-    if (!_waiting && _modelsError != null) {
-      return SliverToBoxAdapter(
-        child: ErrorView(_modelsError!, onRetry: _loadModels),
-      );
-    }
     if (!_waiting && _models.isEmpty) {
       return SliverToBoxAdapter(child: _nothing(context));
     }

@@ -210,9 +210,12 @@ void main() {
   testWidgets('says that the phones could not be read, and asks again', (
     tester,
   ) async {
-    final shop = FakeMarket(far)..fails = Exception('no internet');
-    await pumpMarket(tester, shop);
+    final shop = FakeMarket(far);
+    final (:page, market: _) = await pumpMarket(tester, shop);
     await tester.tap(find.bySemanticsLabel('Map'));
+    await settle(tester);
+    shop.fails = Exception('no internet');
+    await page.load(reset: true);
     await settle(tester);
     expect(find.text('No phones in this area'), findsNothing);
     shop.fails = null;

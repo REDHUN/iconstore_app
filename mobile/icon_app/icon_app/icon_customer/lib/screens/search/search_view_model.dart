@@ -144,9 +144,9 @@ class SearchViewModel extends ChangeNotifier {
     await _loadRecent();
   }
 
-  void retry() {
+  Future<void> retry() async {
     final q = query;
-    if (q.isNotEmpty) _search(q);
+    if (q.isNotEmpty) await _search(q);
   }
 
   void clearSearch() {

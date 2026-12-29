@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-29 — The new error and empty pages
+
+### Changed (customer app)
+
+* The pages that say "no connection", "something went wrong" and "nothing here yet" have the look of the empty cart, with
+  new pictures that stand still. On a small phone the picture gets smaller, and the words and the button stay whole.
+* "You are offline" is "No connection" now, because the phone may have internet when the shop does not answer. The button
+  says "Try again" everywhere.
+* Without phones to show because of an error, the list of phones has no sorting, and the Marketplace has no filters, number
+  of phones, sorting or map switch. They come back with the phones.
+* Two quick taps on "Try again" send one request. Where the error stays in view, the button says "Trying...".
+
+### Fixed (customer app)
+
+* The Marketplace and the chats said "Something went wrong" when there was no connection.
+* An error without a status was shown as being offline.
+* "Unexpected server response (502)." is not shown to customers any more, on any page. A debug build prints it.
+* An error answer without any details could not be read by the app.
+
+### Removed (customer app)
+
+* The green pictures of these pages, and the kinds `cart`, `noLocation` and `outOfStock`, which no page used.
+
 ## 2026-12-27 — The new list of phones
 
 ### Changed (customer app)

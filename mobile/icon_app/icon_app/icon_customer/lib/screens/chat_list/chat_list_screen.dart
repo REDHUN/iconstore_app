@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
+import '../../common/widgets/design/icon_states.dart';
 import '../../core/design.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../state/auth_state.dart';
@@ -66,11 +67,7 @@ class _ChatListView extends StatelessWidget {
                       },
                     )
                   : vm.error != null && items == null
-                  ? AnimatedEmptyState(
-                      kind: EmptyStateKind.serverError,
-                      message: '${vm.error}',
-                      onAction: vm.load,
-                    )
+                  ? IconErrorState(error: vm.error, onRetry: vm.load)
                   : items == null
                   ? const ShimmerList()
                   : items.isEmpty

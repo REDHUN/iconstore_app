@@ -56,16 +56,22 @@ class SellModelPage extends StatelessWidget {
                     child: _Series(series: series, sides: sides),
                   ),
                 ),
-              SliverPadding(
-                padding: sides.copyWith(
-                  top: series.isEmpty
-                      ? AppSell.phonesTopAlone
-                      : AppSell.phonesTop,
-                  bottom:
-                      AppSell.pageFoot + MediaQuery.paddingOf(context).bottom,
+              if (!vm.modelsLoading && vm.modelsError != null)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: ErrorView(vm.modelsError!, onRetry: vm.loadModels),
+                )
+              else
+                SliverPadding(
+                  padding: sides.copyWith(
+                    top: series.isEmpty
+                        ? AppSell.phonesTopAlone
+                        : AppSell.phonesTop,
+                    bottom:
+                        AppSell.pageFoot + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  sliver: _phones(context, vm, box.maxWidth - sides.horizontal),
                 ),
-                sliver: _phones(context, vm, box.maxWidth - sides.horizontal),
-              ),
             ],
           );
         },
@@ -74,11 +80,6 @@ class SellModelPage extends StatelessWidget {
   }
 
   Widget _phones(BuildContext context, DevicePickerViewModel vm, double width) {
-    if (!vm.modelsLoading && vm.modelsError != null) {
-      return SliverToBoxAdapter(
-        child: ErrorView(vm.modelsError!, onRetry: vm.loadModels),
-      );
-    }
     final models = vm.modelsLoading ? const [] : vm.visibleModels;
     if (!vm.modelsLoading && models.isEmpty) {
       return SliverToBoxAdapter(

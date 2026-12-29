@@ -299,13 +299,13 @@ def char_repair():
     write("onboarding/char_repair.svg", svg(NL.join(g), 320, 300))
 
 
-# ── Empty states, errors, success ────────────────────────────────────────────
+# ── Success ──────────────────────────────────────────────────────────────────
 def scene(path, body, w=260, h=240):
     write(path, svg(body, w, h))
 
 
 def small_figure(cx, base, shirt=GREEN, cap=None):
-    """A compact standing figure used across the empty states."""
+    """A compact standing figure used across the success scenes."""
     return NL.join([
         limb("M%d %d L%d %d" % (cx - 9, base - 48, cx - 13, base), DARK, 15),
         limb("M%d %d L%d %d" % (cx + 9, base - 48, cx + 13, base), DARK, 15),
@@ -314,122 +314,6 @@ def small_figure(cx, base, shirt=GREEN, cap=None):
         torso(cx, base - 104, shirt, 28, 58),
         head(cx, base - 124, 20, cap=cap),
     ])
-
-
-def empty_states():
-    blob = ('<ellipse cx="130" cy="206" rx="96" ry="16" fill="%s"/>' % MIST)
-
-    scene("empty_states/empty_cart.svg", NL.join([
-        blob,
-        small_figure(104, 200),
-        '<path d="M160 118 h62 l-7 62 a9 9 0 0 1 -9 8 h-30 a9 9 0 0 1 -9 -8 Z" '
-        'fill="%s"/>' % CREAM,
-        '<path d="M176 120 v-9 a15 15 0 0 1 30 0 v9" stroke="%s" '
-        'stroke-width="6" stroke-linecap="round"/>' % DARK,
-        limb("M124 112 L158 134", GREEN, 14),
-    ]))
-
-    scene("empty_states/empty_favourites.svg", NL.join([
-        blob,
-        small_figure(120, 200),
-        limb("M136 110 L166 86", GREEN, 14),
-        '<path d="M186 108 C162 92 158 76 168 67 C177 59 187 66 187 73 '
-        'C187 66 197 59 206 67 C216 76 212 92 186 108 Z" fill="%s"/>' % ORANGE,
-        spark(216, 62, 10, LIME),
-    ]))
-
-    scene("empty_states/empty_search.svg", NL.join([
-        blob,
-        small_figure(112, 200),
-        limb("M128 112 L162 118", GREEN, 14),
-        '<circle cx="186" cy="110" r="26" stroke="%s" stroke-width="9" '
-        'fill="%s" fill-opacity="0.4"/>' % (DARK, LIME),
-        '<path d="M205 129 L224 148" stroke="%s" stroke-width="11" '
-        'stroke-linecap="round"/>' % DARK,
-    ]))
-
-    scene("empty_states/empty_messages.svg", NL.join([
-        blob,
-        small_figure(130, 200),
-        '<path d="M26 54 a10 10 0 0 1 10 -10 h44 a10 10 0 0 1 10 10 v20 '
-        'a10 10 0 0 1 -10 10 H48 L36 94 V84 H36 a10 10 0 0 1 -10 -10 Z" '
-        'fill="%s"/>' % CREAM,
-        '<path d="M170 86 a10 10 0 0 1 10 -10 h42 a10 10 0 0 1 10 10 v18 '
-        'a10 10 0 0 1 -10 10 h-30 l-12 12 v-12 a10 10 0 0 1 -10 -10 Z" '
-        'fill="%s"/>' % MIST,
-    ]))
-
-    scene("empty_states/empty_orders.svg", NL.join([
-        blob,
-        small_figure(94, 200),
-        '<path d="M150 134 L198 112 L246 134 L198 156 Z" fill="%s"/>' % MIST,
-        '<path d="M150 134 V178 L198 200 V156 Z" fill="%s"/>' % DARK,
-        '<path d="M246 134 V178 L198 200 V156 Z" fill="%s"/>' % GREEN,
-    ]))
-
-    scene("empty_states/empty_listings.svg", NL.join([
-        blob,
-        small_figure(110, 200),
-        limb("M126 112 L156 120", GREEN, 14),
-        phone(160, 86, 1.1, DARK, LIME, 6),
-        '<path d="M196 44 L214 26 H238 a5 5 0 0 1 5 5 v24 L225 73 Z" '
-        'fill="%s"/>' % ORANGE,
-        '<circle cx="229" cy="40" r="5" fill="%s"/>' % WHITE,
-    ]))
-
-    scene("empty_states/empty_notifications.svg", NL.join([
-        blob,
-        small_figure(104, 200),
-        '<path d="M190 72 a24 24 0 0 1 24 24 v17 l10 15 h-68 l10 -15 V96 '
-        'a24 24 0 0 1 24 -24 Z" fill="%s"/>' % DARK,
-        '<path d="M180 128 a10 10 0 0 0 20 0" stroke="%s" stroke-width="6" '
-        'stroke-linecap="round"/>' % DARK,
-        limb("M158 148 L172 136", MIST, 7),
-        limb("M222 136 L236 148", MIST, 7),
-    ]))
-
-
-def error_states():
-    blob = ('<ellipse cx="130" cy="206" rx="96" ry="16" fill="%s"/>' % MIST)
-
-    scene("error/no_internet.svg", NL.join([
-        blob,
-        small_figure(128, 200),
-        '<path d="M70 86 a24 24 0 0 1 3 -48 a31 31 0 0 1 57 10 a21 21 0 0 1 -5 38 Z" '
-        'fill="%s"/>' % MIST,
-        '<path d="M58 28 L150 98" stroke="%s" stroke-width="9" '
-        'stroke-linecap="round"/>' % ORANGE,
-    ]))
-
-    scene("error/server_error.svg", NL.join([
-        blob,
-        small_figure(96, 200, shirt=LIME, cap=DARK),
-        '<rect x="150" y="96" width="92" height="30" rx="10" fill="%s"/>' % DARK,
-        '<rect x="150" y="134" width="92" height="30" rx="10" fill="%s"/>' % GREEN,
-        '<circle cx="168" cy="111" r="5" fill="%s"/>' % LIME,
-        '<circle cx="168" cy="149" r="5" fill="%s"/>' % ORANGE,
-        limb("M112 112 L146 122", LIME, 14),
-    ]))
-
-    scene("error/no_location.svg", NL.join([
-        blob,
-        small_figure(110, 200),
-        '<rect x="152" y="82" width="92" height="74" rx="12" fill="%s"/>' % CREAM,
-        '<path d="M160 142 L186 104 L210 132 L228 112 L236 150 Z" fill="%s"/>' % MIST,
-        '<path d="M198 60 a18 18 0 0 1 18 18 c0 13 -18 30 -18 30 s-18 -17 -18 -30 '
-        'a18 18 0 0 1 18 -18 Z" fill="%s"/>' % DARK,
-        '<circle cx="198" cy="78" r="7" fill="%s"/>' % LIME,
-    ]))
-
-    scene("error/no_nearby.svg", NL.join([
-        blob,
-        small_figure(116, 200),
-        '<circle cx="190" cy="112" r="52" stroke="%s" stroke-width="5" '
-        'stroke-dasharray="12 11"/>' % MIST,
-        '<circle cx="190" cy="112" r="28" stroke="%s" stroke-width="5" '
-        'stroke-dasharray="10 9"/>' % SLATE,
-        '<circle cx="190" cy="112" r="8" fill="%s"/>' % DARK,
-    ]))
 
 
 def success_states():
@@ -494,8 +378,6 @@ def main():
     char_sell_a()
     char_sell_b()
     char_repair()
-    empty_states()
-    error_states()
     success_states()
     branding()
     total = sum(len(files) for _, _, files in os.walk("assets"))

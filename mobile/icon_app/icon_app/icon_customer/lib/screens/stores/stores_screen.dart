@@ -44,7 +44,7 @@ class _StoresView extends StatelessWidget {
                     message:
                         'There are no stores to show right now. Please check '
                         'back soon, or reach us from Account > Help.',
-                    actionLabel: 'Retry',
+                    actionLabel: 'Try again',
                     onAction: vm.load,
                   );
                 }

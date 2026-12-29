@@ -13,7 +13,8 @@ import '../../ui/components/components.dart';
 // library, where it is themed and golden-tested. It is re-exported so
 // the screens that import this file keep working unchanged.
 export '../../ui/components/search_field.dart' show SearchField;
-import 'animations/animated_empty_state.dart';
+import 'animations/animated_empty_state.dart' show StateAction;
+import 'design/icon_states.dart';
 import 'shimmer.dart';
 
 /// Tactile haptic feedback presets used across buttons, selections, and confirmations.
@@ -707,23 +708,15 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
   }
 }
 
-/// A full-screen failure, with the illustration and the offline/server split
-/// the design system defines.
-///
-/// This used to be a grey cloud glyph over the exception's `toString()`, which
-/// made a dropped connection and a 500 look identical and read like the user
-/// had done something wrong. It now forwards to [AnimatedErrorView], so the
-/// ~16 screens that already call `ErrorView` get the illustrated state, and a
-/// network failure gets copy the user can act on ("check your connection")
-/// instead of a stack-trace fragment.
+/// A full-screen failure: [IconErrorState] with a light tap in the hand.
 ///
 /// New code should prefer `IconErrorState` from the design system; this stays
 /// as the name the older screens already use.
 class ErrorView extends StatelessWidget {
   final Object error;
-  final VoidCallback onRetry;
+  final StateAction onRetry;
 
-  /// Shrinks the illustration for use inside a card, sheet or tab body.
+  /// Smaller, for use inside a card or a sheet.
   final bool compact;
 
   const ErrorView(
@@ -733,26 +726,15 @@ class ErrorView extends StatelessWidget {
     this.compact = false,
   });
 
-  /// Whether [error] is a connectivity failure rather than a server failure.
-  static bool isOffline(Object? error) =>
-      error is ApiException && (error.code == 'network' || error.status == 0);
-
   @override
-  Widget build(BuildContext context) {
-    final offline = isOffline(error);
-    return AnimatedErrorView(
-      offline: offline,
-      // The transport failing is not news to the user, so the exception text
-      // is dropped there in favour of the design system's own copy. A server
-      // error usually carries a message worth showing.
-      message: offline ? null : '$error',
-      compact: compact,
-      onRetry: () {
-        AppHaptics.light();
-        onRetry();
-      },
-    );
-  }
+  Widget build(BuildContext context) => IconErrorState(
+    error: error,
+    compact: compact,
+    onRetry: () {
+      AppHaptics.light();
+      return onRetry();
+    },
+  );
 }
 
 class SectionTitle extends StatelessWidget {

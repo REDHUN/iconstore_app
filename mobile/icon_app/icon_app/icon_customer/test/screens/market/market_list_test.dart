@@ -48,7 +48,9 @@ void main() {
     tester,
   ) async {
     await pumpMarket(tester, FakeMarket([])..fails = Exception('no internet'));
-    expect(find.text('Phones near you'), findsOneWidget);
+    expect(find.textContaining('No phones'), findsNothing);
+    expect(find.textContaining('0 phones'), findsNothing);
+    expect(find.text('Something went wrong'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
   });
 

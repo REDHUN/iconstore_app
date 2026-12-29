@@ -8,7 +8,8 @@ Written for Flutter developers working in `icon_customer`.
 > The redesign of December 2026 changed the app from green and lime to navy and
 > orange, and added the soft lights and three small icon animations as Lottie
 > files (`assets/lottie/`, drawn by `SoftGlow` and `MotionGlyphButton`). The
-> splash is one too: see §5. New code takes its durations from `AppMotion` in `lib/theme/`. The illustrations
+> splash is one too: see §5. New code takes its durations from `AppMotion` in `lib/theme/`. The empty and
+> error pages have new pictures that stand still: see §4. The other illustrations
 > described below have **not** been redrawn: they are still green and lime.
 
 ---
@@ -76,7 +77,7 @@ return their child directly.
 ### How they are built
 
 Illustrations are **generated**, not hand-edited. `tool/generate_illustrations.py`
-draws all 46 assets from shared primitives (`limb`, `head`, `torso`, `phone`,
+draws the SVG files from shared primitives (`limb`, `head`, `torso`, `phone`,
 `spark`), so every character has the same stroke weight, palette and
 proportions.
 
@@ -159,7 +160,7 @@ visible (they are driven through `TickerMode`). The whole stack sits in a
 | `AnimatedPressable` / `BrandButton` / `BrandTextButton` | spring press feedback + light haptic |
 | `AnimatedPageIndicator` / `SteppedPageIndicator` | dot that stretches into a pill |
 | `AnimatedEntrance` | fade-and-lift with a capped stagger |
-| `AnimatedEmptyState` / `AnimatedErrorView` | the 11 empty and error states |
+| `AnimatedEmptyState` / `AnimatedErrorView` | the 7 empty and 2 error pages; nothing in them moves |
 | `AnimatedSuccessView` / `SuccessCheck` / `Confetti` / `SuccessPulse` | confirmations |
 | `AnimatedFavouriteButton` | heart with an overshoot on favouriting only |
 | `AnimatedCartBadge` | count bubble that pops when the count rises |
@@ -167,10 +168,11 @@ visible (they are driven through `TickerMode`). The whole stack sits in a
 Loading skeletons already existed: use `Shimmer` / `ShimmerBox` in
 `lib/widgets/shimmer.dart` rather than adding a second shimmer.
 
-### Empty states
+### Empty and error pages
 
-Eleven kinds are defined in `EmptyStateKind`, each with an illustration and
-default copy. Override the copy when the screen knows more:
+`EmptyStateKind` names nine: seven with nothing to show, `noInternet` and
+`serverError`. Each has a picture and default words. Override the words when the
+screen knows more:
 
 ```dart
 AnimatedEmptyState(
@@ -181,20 +183,27 @@ AnimatedEmptyState(
 )
 ```
 
-Wired so far:
+**For an error, use `IconErrorState(error: ..., onRetry: ...)`** and never choose
+the kind yourself. It says "No connection" only when the server could not be
+reached (`ApiException.isOffline`), and "Something went wrong" for the rest, with
+the server's own words when it sent any.
 
-| Screen | Kind |
-|---|---|
-| Bag (`shop_screen.dart`) | `cart` |
-| Store home, load failure | `serverError` |
-| Marketplace browse, no matches | `search` (with *Clear filters*) |
-| Marketplace browse, nothing listed | `noNearby` |
-| Marketplace browse, load failure | `serverError` |
-| My ads | `listings` (with *Post a listing*) |
-| Notifications | `notifications` |
-
-`favourites`, `messages`, `orders`, `noInternet` and `noLocation` are built and
-unwired — see §9.
+- **The look** is that of the empty cart: `RoundLight` and `LightWords` in
+  `lib/screens/shell/widgets/light_empty.dart`. The measurements and the pictures
+  are in `lib/theme/app_states.dart`. A thing is in the middle of its light; the
+  boy of the two errors stands on the foot of his.
+- **The room.** `PictureOverWords` gives the words their room first. The picture
+  gets smaller, down to a light of 110, and then goes. Words that still do not fit
+  scroll. In a page that scrolls, put it in
+  `SliverFillRemaining(hasScrollBody: false)`, so that it is in the middle of what
+  is left.
+- **Trying again.** Return the future from `onRetry`, as `vm.load` does. Until it
+  ends a second tap does nothing, and where the error is still in view its button
+  says "Trying...".
+- **A screen reader** reads the title and the sentence as one, and an error by
+  itself when it appears.
+- **A new kind**: add its picture to `AppStates` and its words to `_specs`. Every
+  file has some clear room round the drawing, so its height is set there too.
 
 ### Confirmations
 
@@ -304,7 +313,7 @@ controllers — and that is what is implemented.
 
 If you later buy or author real Rive assets, the seam is clean:
 `AnimatedIllustration` is the only thing that knows how a scene is drawn.
-Swap its body for a `RiveAnimation` and every scene, empty state and
+Swap its body for a `RiveAnimation` and every scene and
 confirmation picks it up.
 
 ---
@@ -340,18 +349,13 @@ PY
 
 Honest list, so nobody goes looking:
 
-- Five empty states are built but not yet wired to a screen: `favourites`,
-  `messages`, `orders`, `noInternet` and `noLocation`. The first three need a
-  host screen that does not exist yet; `noInternet` needs connectivity
-  detection, which the app does not do today (it reports failures as
-  `serverError` instead).
 - Dark theme: `buildDarkTheme()` exists and `main.dart` passes it as
   `darkTheme`, but `themeMode` is pinned to `ThemeMode.light`. Screens written
   before the design system hard-code `Colors.white`, `IconColors.surface` and
   `IconColors.ink`, so switching to `ThemeMode.system` today gives a
   half-converted app. The switch is a per-screen colour audit, not a theme
   change.
-- The empty, error and success illustrations keep the old green and lime.
+- The success illustrations keep the old green and lime.
 - Success animations for the smaller events (account created, phone verified,
   profile updated, seller verified, listing marked sold) are not wired;
   `SuccessPulse` is there for them.

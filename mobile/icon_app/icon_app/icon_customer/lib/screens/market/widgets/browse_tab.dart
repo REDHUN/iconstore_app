@@ -8,6 +8,7 @@ import '../../../common/widgets/animations/animated_empty_state.dart';
 import '../../../common/widgets/common.dart';
 import '../../../common/widgets/design/header_art.dart';
 import '../../../common/widgets/design/icon_navigation.dart';
+import '../../../common/widgets/design/icon_states.dart';
 import '../../../common/widgets/marketplace_widgets.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../state/market_state.dart';
@@ -364,18 +365,19 @@ class _BrowseTabState extends State<BrowseTab> {
               slivers: [
                 SliverToBoxAdapter(child: _header(context, look, state)),
                 SliverToBoxAdapter(child: MyAdsRail(onChanged: state.refresh)),
-                SliverPadding(
-                  padding: side.copyWith(top: AppMarket.barRowTop),
-                  sliver: SliverToBoxAdapter(
-                    child: MarketCountLine(
-                      state: state,
-                      market: market,
-                      mapMode: false,
-                      onMode: (map) => setState(() => _mapMode = map),
+                if (!state.failed)
+                  SliverPadding(
+                    padding: side.copyWith(top: AppMarket.barRowTop),
+                    sliver: SliverToBoxAdapter(
+                      child: MarketCountLine(
+                        state: state,
+                        market: market,
+                        mapMode: false,
+                        onMode: (map) => setState(() => _mapMode = map),
+                      ),
                     ),
                   ),
-                ),
-                if (narrowed)
+                if (narrowed && !state.failed)
                   SliverPadding(
                     padding: side,
                     sliver: SliverToBoxAdapter(
@@ -391,16 +393,18 @@ class _BrowseTabState extends State<BrowseTab> {
                 if (failed)
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: AnimatedEmptyState(
-                      kind: EmptyStateKind.serverError,
-                      message: '${state.error}',
-                      onAction: () => state.load(reset: true),
+                    child: IconErrorState(
+                      error: state.error,
+                      onRetry: () => state.load(reset: true),
                     ),
                   )
                 else if (waiting)
                   const SliverToBoxAdapter(child: ListingCardsLoading())
                 else if (empty)
-                  SliverToBoxAdapter(child: _empty(context, state))
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _empty(context, state),
+                  )
                 else ...[
                   _cards(context, state, others.sublist(0, first), side),
                   if (first > 0)
@@ -513,14 +517,16 @@ class _BrowseTabState extends State<BrowseTab> {
           ),
           const SizedBox(height: AppMarket.searchTop),
           Padding(padding: side, child: _search(context, state, inBar: false)),
-          const SizedBox(height: AppMarket.chipsTop),
-          MarketFilterRow(
-            state: state,
-            scroll: _headerChips,
-            side: side,
-            onPrice: () => _pickPrice(context),
-            onBrand: () => _pickBrand(context),
-          ),
+          if (!state.failed) ...[
+            const SizedBox(height: AppMarket.chipsTop),
+            MarketFilterRow(
+              state: state,
+              scroll: _headerChips,
+              side: side,
+              onPrice: () => _pickPrice(context),
+              onBrand: () => _pickBrand(context),
+            ),
+          ],
         ],
       ),
     );
@@ -582,15 +588,17 @@ class _BrowseTabState extends State<BrowseTab> {
               height: MediaQuery.paddingOf(context).top + AppMarket.barTop,
             ),
             Padding(padding: side, child: _search(context, state, inBar: true)),
-            const SizedBox(height: AppMarket.barGap),
-            MarketFilterRow(
-              state: state,
-              scroll: _barChips,
-              side: side,
-              lined: true,
-              onPrice: () => _pickPrice(context),
-              onBrand: () => _pickBrand(context),
-            ),
+            if (!state.failed) ...[
+              const SizedBox(height: AppMarket.barGap),
+              MarketFilterRow(
+                state: state,
+                scroll: _barChips,
+                side: side,
+                lined: true,
+                onPrice: () => _pickPrice(context),
+                onBrand: () => _pickBrand(context),
+              ),
+            ],
             const SizedBox(height: AppMarket.barFoot),
           ],
         ),

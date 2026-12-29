@@ -177,7 +177,9 @@ class PhonesHeading extends StatelessWidget {
 
   /// Empty while it is not known.
   final String count;
-  final String sort;
+
+  /// Null while there is nothing to count and to sort.
+  final String? sort;
   final VoidCallback onSort;
 
   /// On the sky. Null on the page.
@@ -232,50 +234,53 @@ class PhonesHeading extends StatelessWidget {
                 ),
               ),
               // Its line is there before the number is.
-              SizedBox(
-                height: AppMarket.line(counted, scaler),
-                child: Text(count, maxLines: 1, style: counted),
-              ),
+              if (sort != null)
+                SizedBox(
+                  height: AppMarket.line(counted, scaler),
+                  child: Text(count, maxLines: 1, style: counted),
+                ),
             ],
           ),
         ),
         // Its touch area reaches from the foot of the title to the page.
-        Positioned(
-          left: labelWidth(context, count, counted, scaler) + AppPhones.sortGap,
-          right: 0,
-          bottom: 0,
-          height: AppPhones.sort,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: AppPressable(
-              onTap: () {
-                AppHaptics.tap();
-                onSort();
-              },
-              semanticLabel: 'Sort by, $sort',
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppPhones.sortIconGap,
-                  children: [
-                    AppIcon(
-                      AppGlyph.sort,
-                      size: AppPhones.sortIcon,
-                      color: ink?.marks ?? context.market.mark,
-                    ),
-                    Text(
-                      sort,
-                      maxLines: 1,
-                      style: AppPhones.sortWords(text, words),
-                    ),
-                  ],
+        if (sort case final sort?)
+          Positioned(
+            left:
+                labelWidth(context, count, counted, scaler) + AppPhones.sortGap,
+            right: 0,
+            bottom: 0,
+            height: AppPhones.sort,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: AppPressable(
+                onTap: () {
+                  AppHaptics.tap();
+                  onSort();
+                },
+                semanticLabel: 'Sort by, $sort',
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppPhones.sortIconGap,
+                    children: [
+                      AppIcon(
+                        AppGlyph.sort,
+                        size: AppPhones.sortIcon,
+                        color: ink?.marks ?? context.market.mark,
+                      ),
+                      Text(
+                        sort,
+                        maxLines: 1,
+                        style: AppPhones.sortWords(text, words),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
