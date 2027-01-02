@@ -41,7 +41,13 @@ flutter build apk --release --dart-define=API_URL=https://erp.iconstore.in
 
 ## Before publishing (Play Store / App Store)
 1. **HTTPS** for Odoo; remove `android:usesCleartextTraffic="true"` from `AndroidManifest.xml`.
-2. **SMS OTP**: System Parameters `icon_mobile_api.sms_provider = msg91`, `icon_mobile_api.msg91_auth_key`,
+2. **Google login** (Android): in the Firebase project `iconstore-118cc`, switch on Google under Authentication >
+   Sign-in method, add the SHA-1 and SHA-256 of every key the app is signed with (each developer's debug key, the
+   release key, and the Play App Signing key) under Project settings, and put the new `google-services.json` in
+   `android/app/`. Then set the System Parameter `icon_mobile_api.firebase_project_id = iconstore-118cc`: that
+   switches Google login on and codes by SMS off.
+   **SMS OTP**, if you want it as well: build with `--dart-define=SMS_LOGIN=true`, set
+   `icon_mobile_api.sms_login = 1`, and System Parameters `icon_mobile_api.sms_provider = msg91`, `icon_mobile_api.msg91_auth_key`,
    `icon_mobile_api.msg91_template_id` (DLT approved), then `icon_mobile_api.otp_test_mode = 0`.
 3. **Push notifications** (optional; in-app notifications already work): Firebase project + `firebase_messaging`,
    send the token to `POST /api/v1/devices`, service account JSON in `icon_mobile_api.fcm_service_account_json`.

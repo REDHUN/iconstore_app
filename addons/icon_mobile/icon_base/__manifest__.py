@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Base',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.2.1',
     'summary': 'Device catalog (brands, models, variants), stores and security for the iCON mobile store',
     'description': """
 iCON Store base module

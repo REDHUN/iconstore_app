@@ -28,9 +28,14 @@ def check(env):
     need(not env['icon.mobile.otp']._is_test_mode() and param('icon_mobile_api.otp_test_mode', '0') != '1',
          'Login codes are not shown in API answers',
          'Set icon_mobile_api.otp_test_mode to 0 and remove ICON_OTP_TEST_MODE from the environment.')
-    need(param('icon_mobile_api.sms_provider') == 'msg91' and param('icon_mobile_api.msg91_auth_key')
-         and param('icon_mobile_api.msg91_template_id'), 'Login codes are sent by SMS',
-         'Set icon_mobile_api.sms_provider = msg91, msg91_auth_key and msg91_template_id.')
+    google = env['icon.mobile.google']
+    need(google._project_id() or google._sms_login_is_on() and param('icon_mobile_api.sms_provider') == 'msg91',
+         'Customers can log in, with Google or a code by SMS',
+         'Set icon_mobile_api.firebase_project_id, or icon_mobile_api.sms_provider = msg91 and its keys.')
+    if google._sms_login_is_on():
+        need(param('icon_mobile_api.sms_provider') == 'msg91' and param('icon_mobile_api.msg91_auth_key')
+             and param('icon_mobile_api.msg91_template_id'), 'Login codes are sent by SMS',
+             'Set icon_mobile_api.sms_provider = msg91, msg91_auth_key and msg91_template_id.')
     env.cr.execute('SELECT login, password FROM res_users WHERE active AND password IS NOT NULL')
     weak = [login for login, hashed in env.cr.fetchall() if any(
         crypt.identify(hashed) and crypt.verify(guess, hashed) for guess in ('admin', 'demo', 'password', login))]

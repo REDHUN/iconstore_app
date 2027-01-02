@@ -15,8 +15,8 @@
                         </group>
                     </group>
                     <div class="text-muted">
-                        When <b>iCON App Staff</b> is ticked, logging in to the iCON mobile app with this mobile
-                        number (OTP) opens the staff screens: assigned pickups, device inspection, payouts and repair jobs.
+                        When <b>iCON App Staff</b> is ticked, this user opens the staff screens of the iCON mobile app
+                        with "Staff login" and their Odoo login, or with this mobile number while codes by SMS are on: assigned pickups, device inspection, payouts and repair jobs.
                         Everyone else sees the customer screens.
                     </div>
                 </page>

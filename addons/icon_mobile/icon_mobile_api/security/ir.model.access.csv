@@ -2,6 +2,7 @@ id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_icon_mobile_token_manager,icon.mobile.token manager,model_icon_mobile_token,icon_base.group_icon_manager,1,1,0,1
 access_icon_mobile_notification_manager,icon.mobile.notification manager,model_icon_mobile_notification,icon_base.group_icon_manager,1,1,1,1
 access_icon_mobile_otp_system,icon.mobile.otp system,model_icon_mobile_otp,base.group_system,1,0,0,1
+access_icon_mobile_google_system,icon.mobile.google system,model_icon_mobile_google,base.group_system,1,0,0,0
 access_icon_marketplace_listing_user,icon.marketplace.listing user,model_icon_marketplace_listing,icon_base.group_icon_user,1,1,0,0
 access_icon_marketplace_listing_manager,icon.marketplace.listing manager,model_icon_marketplace_listing,icon_base.group_icon_manager,1,1,1,1
 access_icon_marketplace_listing_event_user,icon.marketplace.listing.event user,model_icon_marketplace_listing_event,icon_base.group_icon_user,1,0,0,0

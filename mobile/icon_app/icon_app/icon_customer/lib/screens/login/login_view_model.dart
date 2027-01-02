@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import '../../state/auth_state.dart';
 import 'login_input.dart';
 
-/// ViewModel handling OTP request, OTP verification, and staff login flows.
+/// What the panel of the login page asks for.
+enum LoginStep { start, code, phone }
+
+/// ViewModel handling the Google, OTP and staff login flows, and the mobile
+/// number of a customer who came with Google.
 class LoginViewModel extends ChangeNotifier {
   final AuthState _auth;
 
@@ -11,8 +15,9 @@ class LoginViewModel extends ChangeNotifier {
   final TextEditingController codeController = TextEditingController();
   final TextEditingController nameController = TextEditingController();
 
-  bool _otpSent = false;
+  LoginStep _step = LoginStep.start;
   bool _busy = false;
+  bool _googleBusy = false;
   String? _devCode;
   Object? _error;
   bool _numberShort = false;
@@ -20,17 +25,24 @@ class LoginViewModel extends ChangeNotifier {
 
   LoginViewModel(this._auth) {
     phoneController.addListener(_numberChanged);
+    // Logged in before, and gone without giving a number.
+    if (_auth.needsPhone) _step = LoginStep.phone;
   }
 
-  bool get otpSent => _otpSent;
+  bool get googleOn => _auth.googleOn;
+  bool get smsOn => _auth.smsOn;
+  LoginStep get step => _step;
+
+  bool get otpSent => _step == LoginStep.code;
   bool get busy => _busy;
+  bool get googleBusy => _googleBusy;
   String? get devCode => _devCode;
   Object? get error => _error;
 
   /// The ten digits, without the space they are shown with.
   String get phone => mobileDigits(phoneController.text);
 
-  /// Whether a code was asked for with too few digits. It goes as soon as the
+  /// Whether the number was sent off with too few digits. It goes as soon as the
   /// number changes.
   bool get numberShort => _numberShort;
 
@@ -43,18 +55,69 @@ class LoginViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> sendOtp() async {
+  /// Says so when the number is too short to be sent.
+  bool _numberIsWhole() {
     _error = null;
-    if (!isWholeMobile(phone)) {
-      _numberShort = true;
-      notifyListeners();
+    if (isWholeMobile(phone)) return true;
+    _numberShort = true;
+    notifyListeners();
+    return false;
+  }
+
+  /// True when the customer is logged in. They may still have a number to give:
+  /// then [step] is [LoginStep.phone].
+  Future<bool> googleLogin() async {
+    _busy = _googleBusy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final done = await _auth.googleLogin();
+      if (_auth.needsPhone) _step = LoginStep.phone;
+      return done;
+    } catch (e) {
+      _error = e;
       return false;
+    } finally {
+      _busy = _googleBusy = false;
+      notifyListeners();
     }
+  }
+
+  Future<bool> savePhone() async {
+    if (!_numberIsWhole()) return false;
+    _busy = true;
+    notifyListeners();
+    try {
+      await _auth.updateProfile({'phone': phone});
+      return true;
+    } catch (e) {
+      _error = e;
+      return false;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Back to the start, for who picked the wrong Google account.
+  Future<void> leave() async {
+    _busy = true;
+    notifyListeners();
+    await _auth.logout();
+    phoneController.clear();
+    _step = LoginStep.start;
+    _error = null;
+    _busy = false;
+    notifyListeners();
+  }
+
+  Future<bool> sendOtp() async {
+    if (!_numberIsWhole()) return false;
     _busy = true;
     notifyListeners();
     try {
       final res = await _auth.requestOtp(phone);
-      _otpSent = true;
+      _step = LoginStep.code;
       _devCode = res['dev_code']?.toString();
       return true;
     } catch (e) {
@@ -104,7 +167,7 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   void changeNumber() {
-    _otpSent = false;
+    _step = LoginStep.start;
     _devCode = null;
     _error = null;
     codeController.clear();

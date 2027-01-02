@@ -17,7 +17,7 @@ import 'auth_service.dart';
 /// platform. `firebase_options.dart` carries both platforms' values, including
 /// the iOS bundle id, so passing them explicitly is what makes iOS work and
 /// keeps the two platforms reading one source.
-Future<void> _ensureFirebase() async {
+Future<void> ensureFirebase() async {
   if (Firebase.apps.isNotEmpty) return;
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
@@ -27,7 +27,7 @@ Future<void> _ensureFirebase() async {
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
-    await _ensureFirebase();
+    await ensureFirebase();
   } catch (e) {
     debugPrint('FCM background init skipped: $e');
   }
@@ -76,7 +76,7 @@ class PushNotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
     try {
-      await _ensureFirebase();
+      await ensureFirebase();
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       final messaging = FirebaseMessaging.instance;

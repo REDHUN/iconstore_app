@@ -1,4 +1,5 @@
 from . import icon_mobile_otp
+from . import icon_mobile_google
 from . import icon_mobile_token
 from . import icon_mobile_notification
 from . import push

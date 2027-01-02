@@ -143,7 +143,7 @@ def parse_payload(kwargs):
 # them with words, so anything but text is turned away before it gets there.
 TEXT_KEYS = {
     'action', 'age', 'body', 'booking_date', 'booking_slot', 'city', 'code', 'condition', 'description',
-    'device_name', 'email', 'imei', 'login', 'name', 'note', 'password', 'payment_method', 'payout_method',
+    'device_name', 'email', 'id_token', 'imei', 'login', 'name', 'note', 'password', 'payment_method', 'payout_method',
     'payout_reference', 'phone', 'phone_type', 'pickup_date', 'pickup_slot', 'place_city', 'place_id',
     'place_name', 'platform', 'push_token', 'q', 'reason', 'scope', 'series', 'service', 'service_mode',
     'sort', 'storage', 'street', 'street2', 'title', 'upi_id', 'zip',

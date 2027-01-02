@@ -358,6 +358,7 @@ class TestAuditApi(AuditApiCase):
     # ----------------------------------------------------------------- login
     def test_codes_are_not_shown_unless_the_server_is_a_test_server(self):
         self.env['ir.config_parameter'].set_param('icon_mobile_api.otp_test_mode', '1')
+        self.env['ir.config_parameter'].set_param('icon_mobile_api.sms_login', '1')
         self.env['ir.config_parameter'].set_param('icon_mobile_api.sms_provider', 'test')
         with patch.dict(os.environ, {'ICON_OTP_TEST_MODE': ''}), \
                 mute_logger('odoo.addons.icon_mobile_api.models.icon_mobile_otp'):
@@ -369,6 +370,7 @@ class TestAuditApi(AuditApiCase):
 
     def test_codes_are_limited_per_number_and_per_connection(self):
         self.env['ir.config_parameter'].set_param('icon_mobile_api.otp_test_mode', '1')
+        self.env['ir.config_parameter'].set_param('icon_mobile_api.sms_login', '1')
         self.env['ir.config_parameter'].set_param('icon_mobile_api.otp_ip_hourly_limit', '8')
         with patch.dict(os.environ, {'ICON_OTP_TEST_MODE': '1'}):
             results = []

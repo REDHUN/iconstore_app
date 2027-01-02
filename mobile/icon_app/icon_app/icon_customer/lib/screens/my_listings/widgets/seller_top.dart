@@ -59,9 +59,12 @@ class SellerProfile extends StatelessWidget {
     final active = this.active;
     final name = '${user?['name'] ?? ''}'.trim();
     final shown = name.isEmpty ? 'Marketplace seller' : name;
-    final verified =
-        user?['phone_verified'] == true ||
-        '${user?['phone'] ?? ''}'.trim().isNotEmpty;
+    // A number that was only typed in is not a verified one. An older server
+    // does not say, and there every number has had a code.
+    final verified = switch (user?['phone_verified']) {
+      final bool said => said,
+      _ => '${user?['phone'] ?? ''}'.trim().isNotEmpty,
+    };
     final ink = this.ink;
     final words = ink?.words ?? AppMarket.ink(text);
     final quiet =

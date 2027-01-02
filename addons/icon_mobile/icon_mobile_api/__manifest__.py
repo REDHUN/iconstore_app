@@ -5,7 +5,7 @@
     'description': """
 REST API used by the iCON Flutter apps
 ======================================
-Customer app: phone OTP login, catalog, sell-phone quote and pickup booking, repair booking,
+Customer app: login with Google (Firebase) or a code by SMS, catalog, sell-phone quote and pickup booking, repair booking,
 refurbished shop with cart / checkout (Razorpay paid inside the app, or cash on delivery),
 order / request tracking, in-app notifications, push tokens.
 

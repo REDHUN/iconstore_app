@@ -21,6 +21,15 @@ class FakeLogin implements AuthRepository {
   Completer<void>? wait;
   String role = 'customer';
 
+  /// The ways to log in of this build.
+  @override
+  bool googleOn = false;
+  @override
+  bool smsOn = true;
+
+  /// The customer that Google says it is. Null closes the list of accounts.
+  Map<String, dynamic>? googleUser;
+
   String? _token;
 
   @override
@@ -52,6 +61,20 @@ class FakeLogin implements AuthRepository {
   });
 
   @override
+  Future<Map<String, dynamic>?> googleLogin() async {
+    final answer = await _answer('google', {
+      'token': 'a',
+      'role': 'customer',
+      'user': googleUser,
+    });
+    return googleUser == null ? null : answer;
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> values) =>
+      _answer('profile $values', {...?googleUser, ...values});
+
+  @override
   Future<Map<String, dynamic>> staffLogin({
     required String login,
     required String password,
@@ -63,7 +86,10 @@ class FakeLogin implements AuthRepository {
   @override
   Future<void> saveToken(String? token) async => _token = token;
   @override
-  Future<void> logout() async => _token = null;
+  Future<void> logout() async {
+    asked.add('logout');
+    _token = null;
+  }
   @override
   Future<void> saveRole(String role) async {}
   @override

@@ -15,6 +15,7 @@ import '../../ui/components/fit_labels.dart';
 import '../splash/widgets/splash_sky.dart';
 import 'login_input.dart';
 import 'login_view_model.dart';
+import 'widgets/google_button.dart';
 import 'widgets/login_benefit_row.dart';
 import 'widgets/login_code_field.dart';
 import 'widgets/login_field.dart';
@@ -22,17 +23,19 @@ import 'widgets/login_link.dart';
 import 'widgets/login_top.dart';
 import 'widgets/staff_login_sheet.dart';
 
-/// Opens the login screen if needed. Returns true when the user is logged in.
+/// Opens the login screen if needed. Returns true when the user is logged in,
+/// and the shop has a number to reach them on.
 Future<bool> ensureLoggedIn(BuildContext context) async {
   final auth = context.read<AuthState>();
-  if (auth.loggedIn) return true;
+  bool ready() => auth.loggedIn && !auth.needsPhone;
+  if (ready()) return true;
   await Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => const LoginScreen(),
       fullscreenDialog: true,
     ),
   );
-  return auth.loggedIn;
+  return ready();
 }
 
 class LoginScreen extends StatelessWidget {
@@ -187,6 +190,33 @@ class _LoginViewState extends State<_LoginView>
     }
   }
 
+  Future<void> _google() async {
+    final vm = context.read<LoginViewModel>();
+    final done = await vm.googleLogin();
+    if (!mounted) return;
+    if (vm.error case final error?) return showMessage(context, error);
+    if (!done) return;
+    if (vm.step == LoginStep.phone) return _toTop();
+    Navigator.of(context).pop(true);
+  }
+
+  Future<void> _savePhone() async {
+    final vm = context.read<LoginViewModel>();
+    final ok = await vm.savePhone();
+    if (!mounted) return;
+    if (ok) return Navigator.of(context).pop(true);
+    if (vm.error case final error?) {
+      showMessage(context, error);
+    } else if (vm.numberShort) {
+      AppHaptics.error();
+    }
+  }
+
+  Future<void> _leave() async {
+    await context.read<LoginViewModel>().leave();
+    if (mounted) _toTop();
+  }
+
   void _changeNumber() {
     context.read<LoginViewModel>().changeNumber();
     _toTop();
@@ -338,12 +368,14 @@ class _LoginViewState extends State<_LoginView>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Column(
-                    // The two steps have nothing in common.
-                    key: ValueKey(vm.otpSent),
+                    // The steps have nothing in common.
+                    key: ValueKey(vm.step),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: vm.otpSent
-                        ? _codeStep(context, vm)
-                        : _numberStep(context, vm),
+                    children: switch (vm.step) {
+                      LoginStep.start => _startStep(context, vm),
+                      LoginStep.code => _codeStep(context, vm),
+                      LoginStep.phone => _phoneStep(context, vm),
+                    },
                   ),
                   _foot(context, vm, at.width - 2 * AppLogin.side),
                 ],
@@ -374,10 +406,13 @@ class _LoginViewState extends State<_LoginView>
     onPressed: onPressed,
   );
 
-  List<Widget> _numberStep(BuildContext context, LoginViewModel vm) => [
-    // The last two words stay together, so none is alone on a line.
-    _heading(context, 'Log in or create an account in\u00A0seconds.'),
-    const SizedBox(height: AppSpacing.s16),
+  /// The mobile number, and under it [help] or what is wrong with it.
+  List<Widget> _numberField(
+    BuildContext context,
+    LoginViewModel vm, {
+    required String help,
+    required VoidCallback onSubmitted,
+  }) => [
     LoginField(
       label: 'Mobile number',
       before: '+91',
@@ -387,7 +422,7 @@ class _LoginViewState extends State<_LoginView>
       keyboard: TextInputType.phone,
       autofill: const [AutofillHints.telephoneNumberNational],
       formatters: const [MobileNumberFormatter()],
-      onSubmitted: (_) => vm.busy ? null : _send(),
+      onSubmitted: (_) => vm.busy ? null : onSubmitted(),
       onOpen: _opened,
     ),
     const SizedBox(height: AppLogin.labelGap),
@@ -395,20 +430,44 @@ class _LoginViewState extends State<_LoginView>
       // Read out when it turns red.
       liveRegion: vm.numberShort,
       child: Text(
-        vm.numberShort
-            ? 'Enter your 10-digit mobile number.'
-            : 'We’ll text you a 6-digit code. New here? We’ll ask your name next.',
+        vm.numberShort ? 'Enter your 10-digit mobile number.' : help,
         style: vm.numberShort
             ? AppLogin.wrong(context.text, context.colors)
             : AppLogin.small(context.text),
       ),
     ),
     const SizedBox(height: AppLogin.fieldPad),
-    _mainButton(
-      context,
-      vm.busy ? 'Sending…' : 'Get OTP',
-      vm.busy ? null : _send,
-    ),
+  ];
+
+  List<Widget> _startStep(BuildContext context, LoginViewModel vm) => [
+    // The last two words stay together, so none is alone on a line.
+    _heading(context, 'Log in or create an account in\u00A0seconds.'),
+    const SizedBox(height: AppSpacing.s16),
+    if (vm.smsOn) ...[
+      ..._numberField(
+        context,
+        vm,
+        help:
+            'We’ll text you a 6-digit code. New here? We’ll ask your name next.',
+        onSubmitted: _send,
+      ),
+      _mainButton(
+        context,
+        vm.busy && !vm.googleBusy ? 'Sending…' : 'Get OTP',
+        vm.busy ? null : _send,
+      ),
+    ],
+    if (vm.googleOn) ...[
+      if (vm.smsOn) const SizedBox(height: AppSpacing.s12),
+      GoogleButton(busy: vm.googleBusy, onPressed: vm.busy ? null : _google),
+      if (!vm.smsOn) ...[
+        const SizedBox(height: AppLogin.testGap),
+        Text(
+          'New here? We’ll ask for your mobile number next.',
+          style: AppLogin.small(context.text),
+        ),
+      ],
+    ],
     const SizedBox(height: AppSpacing.s16),
     const LoginBenefitRow(
       AppGlyph.box,
@@ -477,6 +536,30 @@ class _LoginViewState extends State<_LoginView>
     ),
   ];
 
+  List<Widget> _phoneStep(BuildContext context, LoginViewModel vm) => [
+    _heading(context, 'Add your mobile\u00A0number'),
+    const SizedBox(height: AppSpacing.s16),
+    ..._numberField(
+      context,
+      vm,
+      help: 'We call this number about your orders, pickups and repairs.',
+      onSubmitted: _savePhone,
+    ),
+    _mainButton(
+      context,
+      vm.busy ? 'Saving…' : 'Save & continue',
+      vm.busy ? null : _savePhone,
+    ),
+    const SizedBox(height: AppSpacing.s4),
+    LoginLink(
+      'Use another account',
+      style: AppLogin.quietButton(
+        context.text,
+      ).copyWith(color: AppLogin.change(context.colors)),
+      onPressed: vm.busy ? null : _leave,
+    ),
+  ];
+
   static const _terms =
       'By continuing you agree to the iCON Terms and Privacy policy.';
 
@@ -495,12 +578,13 @@ class _LoginViewState extends State<_LoginView>
             ),
             child: Text(_terms, textAlign: TextAlign.center, style: style),
           ),
-          LoginLink(
-            'Staff login',
-            icon: AppGlyph.lock,
-            style: AppLogin.staff(context.text),
-            onPressed: vm.busy ? null : _staffLogin,
-          ),
+          if (vm.step != LoginStep.phone)
+            LoginLink(
+              'Staff login',
+              icon: AppGlyph.lock,
+              style: AppLogin.staff(context.text),
+              onPressed: vm.busy ? null : _staffLogin,
+            ),
         ],
       ),
     );
