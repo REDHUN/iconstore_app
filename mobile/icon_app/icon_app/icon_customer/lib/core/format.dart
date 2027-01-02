@@ -8,6 +8,13 @@ final _inr = NumberFormat.currency(
 
 String inr(num? value) => _inr.format(value ?? 0);
 
+/// "25,200", as [inr] writes it, for a field that has the ₹ in front of it.
+String amountText(num value) => inr(value).replaceAll(RegExp(r'[^0-9,]'), '');
+
+/// The amount in a field: 25200 for "25,200", and 0 for an empty one.
+int amountOf(String typed) =>
+    int.tryParse(typed.replaceAll(RegExp(r'\D'), '')) ?? 0;
+
 /// [name] without [brand] at the start: "iPhone 16e", where the brand stands beside
 /// it already.
 String withoutBrand(String name, Object? brand) {

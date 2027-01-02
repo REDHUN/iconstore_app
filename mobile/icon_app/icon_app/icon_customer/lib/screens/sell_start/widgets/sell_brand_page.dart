@@ -130,19 +130,52 @@ class SellBrandPage extends StatelessWidget {
 class SellHeading extends StatelessWidget {
   final String words;
 
-  const SellHeading(this.words, {super.key});
+  /// A line under it, and a few words at the other end of its row.
+  final String? hint;
+  final String? end;
+
+  /// The first on its page: the page has its own room over it.
+  final bool first;
+
+  const SellHeading(
+    this.words, {
+    super.key,
+    this.hint,
+    this.end,
+    this.first = false,
+  });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(
-      top: AppSell.sectionTop,
-      bottom: AppSell.sectionGap,
-    ),
-    child: Semantics(
+  Widget build(BuildContext context) {
+    final name = Semantics(
       header: true,
       child: Text(words, style: AppSell.section(context.text)),
-    ),
-  );
+    );
+    return Padding(
+      padding: EdgeInsets.only(
+        top: first ? 0 : AppSell.sectionTop,
+        bottom: AppSell.sectionGap,
+      ),
+      child: hint == null && end == null
+          ? name
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: name),
+                    if (end case final end?)
+                      Text(end, style: AppSell.sectionEnd(context.text)),
+                  ],
+                ),
+                if (hint case final hint?) ...[
+                  const SizedBox(height: AppSell.sectionHintTop),
+                  Text(hint, style: AppSell.sectionHint(context.text)),
+                ],
+              ],
+            ),
+    );
+  }
 }
 
 /// Shortcuts straight to a phone, in one row: a block of them that goes on for

@@ -5,6 +5,7 @@ import '../../common/widgets/booking_fields.dart';
 import '../../common/widgets/common.dart';
 import '../../core/design.dart';
 import '../../state/auth_state.dart';
+import '../login/login_input.dart';
 import 'profile_view_model.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -73,6 +74,25 @@ class _ProfileViewState extends State<_ProfileView> {
                           (v ?? '').trim().isEmpty ? 'Required' : null,
                     ),
                     const SizedBox(height: IconSpace.md),
+                    if (vm.canChangePhone) ...[
+                      TextFormField(
+                        controller: vm.phoneController,
+                        keyboardType: TextInputType.phone,
+                        autofillHints: const [
+                          AutofillHints.telephoneNumberNational,
+                        ],
+                        inputFormatters: const [MobileNumberFormatter()],
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Mobile number *',
+                          prefixText: '+91 ',
+                        ),
+                        validator: (v) => isWholeMobile(mobileDigits(v ?? ''))
+                            ? null
+                            : 'Enter your 10-digit mobile number.',
+                      ),
+                      const SizedBox(height: IconSpace.md),
+                    ],
                     TextFormField(
                       controller: vm.emailController,
                       keyboardType: TextInputType.emailAddress,

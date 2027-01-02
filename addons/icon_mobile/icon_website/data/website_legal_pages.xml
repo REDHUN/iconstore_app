@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app links to these addresses, and so do the app stores: do not rename them.
+     noupdate: the shop edits the text on the website, and an upgrade must not undo that. -->
+<odoo noupdate="1">
+    <record id="page_privacy_policy" model="website.page">
+        <field name="name">Privacy policy</field>
+        <field name="url">/privacy-policy</field>
+        <field name="type">qweb</field>
+        <field name="key">icon_website.page_privacy_policy</field>
+        <field name="is_published" eval="True"/>
+        <field name="arch" type="xml">
+            <t t-name="icon_website.page_privacy_policy">
+                <t t-call="website.layout">
+                    <div id="wrap" class="oe_structure">
+                        <t t-call="icon_base.page_hero">
+                            <t t-set="title">Privacy policy</t>
+                            <t t-set="subtitle">What the iCON app and website know about you, why, and how to have it deleted.</t>
+                        </t>
+                        <section class="container py-5">
+                            <p>Last updated: 1 January 2027</p>
+
+                            <h2 class="h4 mt-4">What we collect</h2>
+                            <ul>
+                                <li><strong>Your account:</strong> your name and mobile number. If you log in with Google, also your e-mail address and the number Google gives your account. We never see your Google password.</li>
+                                <li><strong>Your orders and bookings:</strong> what you buy, sell or have repaired, and the address where we deliver or collect.</li>
+                                <li><strong>A phone you sell or have repaired:</strong> its model, its condition, your answers about it, and its IMEI number.</li>
+                                <li><strong>How we pay you:</strong> your UPI ID or bank account, if you choose to be paid that way.</li>
+                                <li><strong>Your Marketplace ads:</strong> the photos, the text, the price and the place you enter.</li>
+                                <li><strong>Your chats and offers</strong> with other people in the Marketplace.</li>
+                                <li><strong>Your location:</strong> only when you allow it, to fill in an address or to show ads near you. You can type the place instead.</li>
+                                <li><strong>Your phone:</strong> an address for notifications, if you allow them.</li>
+                            </ul>
+
+                            <h2 class="h4 mt-4">What we use it for</h2>
+                            <p>To log you in, to deliver, collect, repair and pay, to show your ads, to send you messages about your orders and chats, to help you when you contact us, to stop misuse, and to keep the accounts the law asks for.</p>
+
+                            <h2 class="h4 mt-4">Who else gets it</h2>
+                            <ul>
+                                <li><strong>Other people in the Marketplace</strong> see your ad and your name. A person who is logged in and asks to contact you gets your phone number.</li>
+                                <li><strong>Razorpay</strong> takes online payments. Your card details go to Razorpay and not to us.</li>
+                                <li><strong>Google</strong> provides login with Google, maps, place search and notifications.</li>
+                                <li><strong>Cloudflare</strong> stores our pictures.</li>
+                                <li><strong>Delivery companies</strong> get the name, address and phone number they need.</li>
+                                <li><strong>An SMS company</strong> gets your mobile number, when we send you a login code.</li>
+                                <li><strong>Authorities</strong>, when the law obliges us.</li>
+                            </ul>
+
+                            <h2 class="h4 mt-4">How long we keep it</h2>
+                            <p>As long as you have an account. You can delete your account at any time: see <a href="/delete-account">Delete your account</a>, which also says what we have to keep after that.</p>
+
+                            <h2 class="h4 mt-4">Your rights</h2>
+                            <p>You can see and change your name, number and addresses in the app. You can also ask us what we hold about you, have it corrected or deleted, or complain about how we handle it.</p>
+
+                            <h2 class="h4 mt-4">How we protect it</h2>
+                            <p>In our shop, only staff who need your details for their work can open them.</p>
+
+                            <h2 class="h4 mt-4">Changes</h2>
+                            <p>When this policy changes, the new text and its date are shown on this page.</p>
+
+                            <h2 class="h4 mt-4">Contact</h2>
+                            <t t-call="icon_website.legal_contact"/>
+                        </section>
+                    </div>
+                </t>
+            </t>
+        </field>
+    </record>
+
+    <record id="page_terms_of_use" model="website.page">
+        <field name="name">Terms of use</field>
+        <field name="url">/terms-of-use</field>
+        <field name="type">qweb</field>
+        <field name="key">icon_website.page_terms_of_use</field>
+        <field name="is_published" eval="True"/>
+        <field name="arch" type="xml">
+            <t t-name="icon_website.page_terms_of_use">
+                <t t-call="website.layout">
+                    <div id="wrap" class="oe_structure">
+                        <t t-call="icon_base.page_hero">
+                            <t t-set="title">Terms of use</t>
+                            <t t-set="subtitle">The rules for using the iCON app and website.</t>
+                        </t>
+                        <section class="container py-5">
+                            <p>Last updated: 1 January 2027</p>
+
+                            <h2 class="h4 mt-4">Your account</h2>
+                            <p>Give your own name and number, and keep your login to yourself. You can <a href="/delete-account">delete your account</a> at any time.</p>
+
+                            <h2 class="h4 mt-4">Buying from iCON</h2>
+                            <p>The price, the condition and the warranty of a phone are shown on its page and on your order. The app shows the full amount before you place the order.</p>
+
+                            <h2 class="h4 mt-4">Selling your phone to iCON</h2>
+                            <p>The first price is an estimate from your answers. We check the phone, and the final price can be different if it is not as described. You only sell if you agree to the final price. The phone must be yours to sell. Remove your data and your accounts from it before you hand it over.</p>
+
+                            <h2 class="h4 mt-4">Repairs</h2>
+                            <p>The price shown when you book is for the repair you chose. Save your data first: a repair can erase the phone.</p>
+
+                            <h2 class="h4 mt-4">Marketplace</h2>
+                            <p>In the Marketplace people sell to each other. iCON is not the seller, does not check the phones in the ads and does not handle the money. Meet in a public place, and look at the phone before you pay.</p>
+                            <p>You may not:</p>
+                            <ul>
+                                <li>offer a phone that is stolen, blocked or not yours</li>
+                                <li>use false descriptions, or photos of another phone</li>
+                                <li>insult, threaten or deceive other people, or send them advertising</li>
+                                <li>post anything that is against the law</li>
+                            </ul>
+                            <p>We can remove an ad or close an account that breaks these rules. Use "Report" in the app when you see one.</p>
+
+                            <h2 class="h4 mt-4">Your privacy</h2>
+                            <p>The <a href="/privacy-policy">Privacy policy</a> says what we know about you and why.</p>
+
+                            <h2 class="h4 mt-4">The law</h2>
+                            <p>The law of India applies. Nothing here takes away a right that the law gives you as a consumer.</p>
+
+                            <h2 class="h4 mt-4">Contact</h2>
+                            <t t-call="icon_website.legal_contact"/>
+                        </section>
+                    </div>
+                </t>
+            </t>
+        </field>
+    </record>
+
+    <record id="page_delete_account" model="website.page">
+        <field name="name">Delete your account</field>
+        <field name="url">/delete-account</field>
+        <field name="type">qweb</field>
+        <field name="key">icon_website.page_delete_account</field>
+        <field name="is_published" eval="True"/>
+        <field name="arch" type="xml">
+            <t t-name="icon_website.page_delete_account">
+                <t t-call="website.layout">
+                    <div id="wrap" class="oe_structure">
+                        <t t-call="icon_base.page_hero">
+                            <t t-set="title">Delete your iCON account</t>
+                            <t t-set="subtitle">You can do it yourself in the iCON app. It happens at once and cannot be undone.</t>
+                        </t>
+                        <section class="container py-5">
+                            <h2 class="h4">In the app</h2>
+                            <ol>
+                                <li>Open the iCON app and log in.</li>
+                                <li>Go to <strong>Account</strong>.</li>
+                                <li>At the bottom, tap <strong>Delete my account</strong> and confirm.</li>
+                            </ol>
+
+                            <h2 class="h4 mt-4">Without the app</h2>
+                            <p>Ask us to delete it. Tell us the mobile number or the e-mail address of your account, so that we can find it. We will check that the account is yours first.</p>
+                            <t t-call="icon_website.legal_contact"/>
+
+                            <h2 class="h4 mt-4">What is deleted</h2>
+                            <p>Your login, the addresses, phone number and e-mail address in your account, your Marketplace ads with their photos, your chats and offers, your saved ads and searches, your alerts and your notifications.</p>
+
+                            <h2 class="h4 mt-4">What we keep</h2>
+                            <p>Finished orders, invoices, repairs and phones we bought from you, with the name, address, phone number, e-mail address and payment details that are written on them. Tax and accounting law, and the rules for buying used phones, oblige us to. We keep them as long as the law says, and use them for nothing else. If you never had any of these, we keep nothing that names you.</p>
+
+                            <h2 class="h4 mt-4">If something is still open</h2>
+                            <p>An order on its way, a repair, a phone we are buying from you or a refund has to be finished or cancelled first. The app tells you which one.</p>
+                        </section>
+                    </div>
+                </t>
+            </t>
+        </field>
+    </record>
+</odoo>

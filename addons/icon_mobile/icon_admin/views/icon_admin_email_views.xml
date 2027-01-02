@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_icon_admin_email_config_form" model="ir.ui.view">
+        <field name="name">icon.admin.email.config.form</field>
+        <field name="model">icon.admin.email.config</field>
+        <field name="arch" type="xml">
+            <form string="E-mail notifications">
+                <header>
+                    <button name="action_save" type="object" string="Save" class="btn-primary" data-hotkey="s"/>
+                    <button name="action_test" type="object" string="Send a test e-mail" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>E-mail notifications</h1>
+                        <div class="text-muted">
+                            Only the addresses under "Send to" get these e-mails. Customers get none of them.
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Brevo">
+                            <field name="api_key" password="True" placeholder="xkeysib-..."/>
+                            <field name="sender_email" placeholder="shop@example.com"/>
+                            <field name="sender_name"/>
+                            <field name="recipients" placeholder="admin@example.com"/>
+                        </group>
+                        <group string="Send an e-mail for">
+                            <field name="on_order"/>
+                            <field name="on_sell"/>
+                            <field name="on_repair"/>
+                            <field name="on_cancelled"/>
+                            <field name="on_attention"/>
+                            <field name="on_ad_reported"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Get the key in Brevo under SMTP &amp; API, on the tab "API keys". The From address must be
+                        verified there under Senders.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_email_config" model="ir.actions.act_window">
+        <field name="name">E-mail notifications</field>
+        <field name="res_model">icon.admin.email.config</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="view_icon_admin_email_list" model="ir.ui.view">
+        <field name="name">icon.admin.email.list</field>
+        <field name="model">icon.admin.email</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="state == 'failed'" decoration-muted="state == 'sent'">
+                <header>
+                    <button name="action_send_again" type="object" string="Send again"/>
+                </header>
+                <field name="create_date" string="Made on"/>
+                <field name="event"/>
+                <field name="subject"/>
+                <field name="state" widget="badge"/>
+                <field name="sent_date"/>
+                <field name="error"/>
+                <button name="action_open_record" type="object" string="Open" icon="fa-external-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_icon_admin_email" model="ir.actions.act_window">
+        <field name="name">Sent e-mails</field>
+        <field name="res_model">icon.admin.email</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Under Settings, for the system administrator only, like the storage keys. -->
+    <menuitem id="menu_icon_admin_email_root" name="E-mail Notifications"
+              parent="base.menu_administration" groups="base.group_system" sequence="91"/>
+    <menuitem id="menu_icon_admin_email_config" name="Notification settings" parent="menu_icon_admin_email_root"
+              action="action_icon_admin_email_config" groups="base.group_system" sequence="10"/>
+    <menuitem id="menu_icon_admin_email" name="Sent e-mails" parent="menu_icon_admin_email_root"
+              action="action_icon_admin_email" groups="base.group_system" sequence="20"/>
+
+</odoo>

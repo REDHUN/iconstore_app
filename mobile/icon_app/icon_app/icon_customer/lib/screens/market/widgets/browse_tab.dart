@@ -261,7 +261,7 @@ class _BrowseTabState extends State<BrowseTab> {
     try {
       final created = await state.saveCurrentSearch();
       if (!context.mounted) return;
-      showMessage(context, 'Alert saved: ${created['name']}');
+      showMessage(context, 'Alert saved: ${created['name']}', success: true);
     } catch (e) {
       if (!context.mounted) return;
       showMessage(context, e);

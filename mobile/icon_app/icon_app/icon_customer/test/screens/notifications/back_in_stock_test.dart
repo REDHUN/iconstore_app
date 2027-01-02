@@ -105,6 +105,8 @@ class _Push implements PushNotificationService {
   @override
   Stream<RemoteMessage> get onNotificationTap => taps.stream;
   @override
+  Stream<RemoteMessage> get onMessageArrived => const Stream.empty();
+  @override
   Stream<RemoteMessage> get onForegroundMessage => const Stream.empty();
   @override
   RemoteMessage? consumeInitialMessage() => null;

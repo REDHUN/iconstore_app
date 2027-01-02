@@ -1,4 +1,5 @@
 from . import icon_mobile_otp
+from . import icon_mobile_google
 from . import icon_mobile_token
 from . import icon_mobile_notification
 from . import push
@@ -16,3 +17,4 @@ from . import icon_razorpay
 from . import payment_transaction
 from . import product_cutout
 from . import icon_stock_alert
+from . import icon_account_deletion

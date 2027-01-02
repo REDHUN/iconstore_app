@@ -119,6 +119,14 @@ class FakeMarket implements MarketRepository {
   Future<Map<String, dynamic>> fetchThreads() async => {'items': const []};
 
   @override
+  Future<Map<String, dynamic>> createSavedSearch(
+    Map<String, dynamic> body,
+  ) async {
+    if (fails != null) throw fails!;
+    return {'id': 1, 'name': 'Apple near you'};
+  }
+
+  @override
   Future<void> saveScope(
     Map<String, dynamic>? placeJson,
     double radiusKm,
@@ -160,13 +168,12 @@ Future<({BrowseListingsViewModel page, MarketState market})> pumpMarket(
 
   final market = MarketState(shop)..place = place;
   final page = BrowseListingsViewModel(marketState: market, repository: shop);
-  final mine = MyListingsViewModel(
-    authState: AuthState(_FakeAuth(loggedIn)),
-    repository: shop,
-  );
+  final auth = AuthState(_FakeAuth(loggedIn));
+  final mine = MyListingsViewModel(authState: auth, repository: shop);
   await tester.pumpWidget(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => auth),
         ChangeNotifierProvider(create: (_) => market),
         ChangeNotifierProvider(create: (_) => page),
         ChangeNotifierProvider(create: (_) => mine),

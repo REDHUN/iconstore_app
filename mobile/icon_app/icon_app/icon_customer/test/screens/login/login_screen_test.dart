@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/core/api.dart';
 import 'package:icon_customer/screens/login/login_screen.dart';
+import 'package:icon_customer/screens/login/widgets/google_button.dart';
 import 'package:icon_customer/screens/login/widgets/login_code_field.dart';
 import 'package:icon_customer/screens/login/widgets/login_top.dart';
 import 'package:icon_customer/screens/onboarding/widgets/onboarding_picture.dart';
@@ -15,6 +16,27 @@ import '../../support/login.dart';
 
 void main() {
   setUpAll(loadAppFonts);
+
+  for (final (words, address) in const [
+    ('Terms', 'http://shop.test/terms-of-use'),
+    ('Privacy policy', 'http://shop.test/privacy-policy'),
+  ]) {
+    testWidgets('"$words" at the foot opens its page', (tester) async {
+      final opened = watchBrowser(tester);
+      await pumpLogin(tester, FakeLogin());
+      await settleLogin(tester);
+      final foot = find.textContaining('By continuing you agree');
+      await tester.ensureVisible(foot);
+      await tester.pump();
+      await tester.tapOnText(find.textRange.ofSubstring(words));
+      await settleLogin(tester);
+      expect(opened, [address]);
+      expect(
+        tester.widget<Text>(foot).textSpan!.toPlainText(),
+        'By continuing you agree to the iCON Terms and Privacy policy.',
+      );
+    });
+  }
 
   late FakeLogin server;
   setUp(() => server = FakeLogin());
@@ -273,6 +295,150 @@ void main() {
       expect(close, findsNothing);
       expect(find.byType(LoginBar), findsOneWidget);
     });
+  });
+
+  group('with Google', () {
+    final google = loginButton('Continue with Google');
+    final save = loginButton('Save & continue');
+    final another = loginButton('Use another account');
+    const asha = {'id': 1, 'name': 'Asha', 'phone_verified': false};
+
+    setUp(() {
+      server
+        ..googleOn = true
+        ..smsOn = false;
+    });
+
+    testWidgets('a new customer gives a number, and goes back', (tester) async {
+      server.googleUser = {...asha, 'phone': null};
+      final answer = await pumpLogin(tester, server);
+      expect(number, findsNothing);
+      expect(getCode, findsNothing);
+      await tap(tester, google);
+      expect(find.text('Add your mobile\u00A0number'), findsOneWidget);
+      expect(staff, findsNothing);
+
+      await tester.enterText(number, '98765 4');
+      await tap(tester, save);
+      expect(find.text(short), findsOneWidget);
+      expect(server.asked, ['google']);
+
+      await tester.enterText(number, '+91 98765 43210');
+      await tap(tester, save);
+      expect(server.asked, ['google', 'profile {phone: 9876543210}']);
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(answer.loggedIn, isTrue);
+    });
+
+    testWidgets('a known customer goes straight back', (tester) async {
+      server.googleUser = {...asha, 'phone': '9876543210'};
+      final answer = await pumpLogin(tester, server);
+      await tap(tester, google);
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(answer.loggedIn, isTrue);
+    });
+
+    testWidgets('who closes the page without a number is asked again', (
+      tester,
+    ) async {
+      server.googleUser = {...asha, 'phone': null};
+      final answer = await pumpLogin(tester, server);
+      await tap(tester, google);
+      await tap(tester, close);
+      expect(answer.loggedIn, isFalse);
+      await tester.tap(find.text('First page'));
+      await settleLogin(tester);
+      expect(save, findsOneWidget);
+      expect(google, findsNothing);
+      // What the server says about the number is shown.
+      server.error = ApiException('Enter a valid 10 digit mobile number.');
+      await tester.enterText(number, '1234567890');
+      await tap(tester, save);
+      expect(
+        find.text('Enter a valid 10 digit mobile number.'),
+        findsOneWidget,
+      );
+      expect(save, findsOneWidget);
+    });
+
+    testWidgets('another account can be picked', (tester) async {
+      server.googleUser = {...asha, 'phone': null};
+      await pumpLogin(tester, server);
+      await tap(tester, google);
+      await tester.enterText(number, '98765');
+      await tap(tester, another);
+      expect(server.asked, ['google', 'logout']);
+      expect(google, findsOneWidget);
+      await tap(tester, google);
+      expect(typed(tester, number), '');
+    });
+
+    testWidgets('closing the list of accounts says nothing', (tester) async {
+      await pumpLogin(tester, server);
+      await tap(tester, google);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(google, findsOneWidget);
+    });
+
+    testWidgets('what went wrong is shown, and it can be tried again', (
+      tester,
+    ) async {
+      server.error = ApiException('Google login did not work.');
+      await pumpLogin(tester, server);
+      await tap(tester, google);
+      expect(find.text('Google login did not work.'), findsOneWidget);
+      expect(
+        tester.widget<GoogleButton>(find.byType(GoogleButton)).busy,
+        false,
+      );
+      expect(
+        tester.widget<GoogleButton>(find.byType(GoogleButton)).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('while Google is open everything waits', (tester) async {
+      server
+        ..smsOn = true
+        ..googleUser = {...asha, 'phone': '9876543210'}
+        ..wait = Completer();
+      await pumpLogin(tester, server);
+      await tap(tester, google);
+      expect(loginButton('Opening Google…'), findsOneWidget);
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)),
+        isA<PrimaryButton>()
+            .having((b) => b.label, 'label', 'Get OTP')
+            .having((b) => b.onPressed, 'onPressed', isNull),
+      );
+      server.wait!.complete();
+      await settleLogin(tester);
+      expect(find.byType(LoginScreen), findsNothing);
+    });
+
+    testWidgets('the number stays above the keyboard', (tester) async {
+      server.googleUser = {...asha, 'phone': null};
+      await pumpLogin(tester, server, screen: const Size(360, 640));
+      await tap(tester, google);
+      await tester.tap(number);
+      await keyboard(tester, 260);
+      expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(640 - 260));
+    });
+
+    for (final (phone, size, scale) in [
+      ('small, text at 200%', const Size(360, 640), 2.0),
+      ('on its side, text at 200%', const Size(740, 360), 2.0),
+      ('a tablet', const Size(800, 1280), 1.0),
+    ]) {
+      testWidgets('fits $phone', (tester) async {
+        server.googleUser = {...asha, 'phone': null};
+        await pumpLogin(tester, server, screen: size, textScale: scale);
+        expectNoOverflow(tester);
+        await tap(tester, google);
+        expectNoOverflow(tester);
+        expect(another, findsOneWidget);
+      });
+    }
   });
 
   group('the keyboard', () {

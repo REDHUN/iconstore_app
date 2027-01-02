@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/open_pages.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/request_widgets.dart';
@@ -18,7 +19,12 @@ class RepairDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => RepairDetailViewModel(id: id)..load(),
-      child: _RepairDetailView(justBooked: justBooked),
+      child: LivePage(
+        model: NewsModel.repair,
+        id: (_) => id,
+        refresh: (context) => context.read<RepairDetailViewModel>().refresh(),
+        child: _RepairDetailView(justBooked: justBooked),
+      ),
     );
   }
 }

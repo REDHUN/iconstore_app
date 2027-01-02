@@ -10,6 +10,7 @@ import '../../theme/theme.dart';
 ///
 /// The files are Lucide's (ISC licence, `assets/icons/LUCIDE-LICENSE.txt`).
 enum AppGlyph {
+  alert('circle_alert', Icons.error_outline_rounded),
   arrowLeft('arrow_left', Icons.arrow_back_rounded),
   arrowRight('arrow_right', Icons.arrow_forward_rounded),
   archive('archive', Icons.inventory_2_outlined),
@@ -57,6 +58,7 @@ enum AppGlyph {
   shield('shield_check', Icons.verified_user_outlined),
   sort('arrow_down_up', Icons.swap_vert_rounded),
   sparkle('sparkle', Icons.auto_awesome_outlined),
+  star('star', Icons.star_border_rounded),
   store('store', Icons.storefront_outlined),
   swap('arrow_right_left', Icons.swap_horiz_rounded),
   tag('tag', Icons.sell_outlined),

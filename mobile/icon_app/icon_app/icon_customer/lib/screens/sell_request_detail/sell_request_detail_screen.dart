@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/open_pages.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/request_widgets.dart';
@@ -26,7 +27,13 @@ class SellRequestDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => SellRequestDetailViewModel(id: id)..load(),
-      child: _SellRequestDetailView(justBooked: justBooked),
+      child: LivePage(
+        model: NewsModel.sellRequest,
+        id: (_) => id,
+        refresh: (context) =>
+            context.read<SellRequestDetailViewModel>().refresh(),
+        child: _SellRequestDetailView(justBooked: justBooked),
+      ),
     );
   }
 }

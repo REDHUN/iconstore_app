@@ -42,9 +42,34 @@ customer's invoice and no vendor bill is made for it.
 | Razorpay live keys | Payment Providers > Razorpay, then enable it |
 | Razorpay webhook | Razorpay dashboard: `https://<domain>/payment/razorpay/webhook`, event `payment.captured`; copy the secret to the provider |
 | SMS (MSG91) | System parameters `icon_mobile_api.sms_provider` = `msg91`, `msg91_auth_key`, `msg91_template_id` |
-| Outgoing mail | Settings > Technical > Outgoing Mail Servers, and an e-mail address on the company |
+| E-mails to the administrator (Brevo) | Settings > E-mail Notifications > Notification settings, see below |
+| Outgoing mail | Settings > Technical > Outgoing Mail Servers, and an e-mail address on the company. Customers get e-mails from Odoo once there is one |
 | Public address | System parameters `web.base.url` = `https://<domain>` and `web.base.url.freeze` = `True` |
 | Shop administrator | A user with the *Business Administrator* role |
+
+### E-mails to the administrator
+
+They tell the administrator, and nobody else, about new orders, sell requests, repairs, requests a customer cancels,
+orders that need attention and reported ads. They use Brevo's API and no Odoo mail server, so customers get nothing.
+
+1. In Brevo, add the From address under *Senders* and confirm it. Brevo replaces an address of a free provider such as
+   Gmail by one of its own; an address of your own domain stays as it is.
+2. In Brevo, create a key under *SMTP & API*, on the tab *API keys*. It starts with `xkeysib-`.
+3. In Odoo, fill in *Settings > E-mail Notifications > Notification settings*, press *Send a test e-mail*, then *Save*.
+
+*Sent e-mails* in the same menu shows what went out and why something did not. An e-mail that fails is tried again every
+10 minutes for 3 days. If Brevo says the key is not accepted from this server, look at *Security > Authorized IPs* there.
+The privacy policy has to name Brevo: the e-mails hold the name, phone number and address of the customer.
+
+### The pages for Google Play
+
+The shop has the pages `/privacy-policy`, `/terms-of-use` and `/delete-account`. Before the app goes to Google Play:
+
+* Fill in the name, e-mail address and phone number of the company in *Settings > Companies*. The pages show them.
+* Read the three pages and have them checked. They are a draft, and they do not replace legal advice. Change them on the
+  website with *Edit*, but keep their addresses.
+* In the Play Console, give `https://<your shop>/privacy-policy` as the privacy policy, and
+  `https://<your shop>/delete-account` as the page to delete an account under *Data safety*.
 
 ## 4. Check
 

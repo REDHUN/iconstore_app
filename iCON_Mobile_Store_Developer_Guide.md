@@ -80,7 +80,7 @@ All paths below are relative to /api/v1. Use Content-Type: application/json for 
 | Area | Routes |
 |---|---|
 | Public catalog | GET /config, /home, /brands, /models, /models/{id}, /stores |
-| OTP and session | POST /auth/otp/request, /auth/otp/verify, /auth/logout and GET /session |
+| Login and session | POST /auth/google (Firebase ID token), /auth/otp/request, /auth/otp/verify, /auth/logout and GET /session |
 | Profile | GET /me and PUT /me |
 | Sell | GET /sell/questions, POST /sell/quote, GET/POST /sell/requests, GET /sell/requests/{id}, POST /sell/requests/{id}/cancel |
 | Repair | GET /repair/issues and /repair/prices, GET/POST /repair/bookings, GET /repair/bookings/{id}, POST /repair/bookings/{id}/cancel |

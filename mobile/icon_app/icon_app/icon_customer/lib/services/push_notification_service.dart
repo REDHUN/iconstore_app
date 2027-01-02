@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../firebase_options.dart';
 import 'api_service.dart';
 import 'auth_service.dart';
+import 'phone_notifications.dart';
 
 /// Initialise Firebase from the checked-in options rather than from the native
 /// config files.
@@ -17,7 +18,7 @@ import 'auth_service.dart';
 /// platform. `firebase_options.dart` carries both platforms' values, including
 /// the iOS bundle id, so passing them explicitly is what makes iOS work and
 /// keeps the two platforms reading one source.
-Future<void> _ensureFirebase() async {
+Future<void> ensureFirebase() async {
   if (Firebase.apps.isNotEmpty) return;
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
@@ -27,7 +28,7 @@ Future<void> _ensureFirebase() async {
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
-    await _ensureFirebase();
+    await ensureFirebase();
   } catch (e) {
     debugPrint('FCM background init skipped: $e');
   }
@@ -39,19 +40,27 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 class PushNotificationService {
   final AuthService _auth;
   final ApiService _api;
+  final PhoneNotifications _phone;
 
-  PushNotificationService(this._auth, this._api);
+  PushNotificationService(this._auth, this._api, [PhoneNotifications? phone])
+    : _phone = phone ?? PhoneNotifications();
 
   bool _initialized = false;
   bool _permissionRequested = false;
   String? _lastSyncedToken;
   RemoteMessage? _pendingInitialMessage;
 
+  final StreamController<RemoteMessage> _arrivalController =
+      StreamController<RemoteMessage>.broadcast();
   final StreamController<RemoteMessage> _foregroundController =
       StreamController<RemoteMessage>.broadcast();
   final StreamController<RemoteMessage> _tapController =
       StreamController<RemoteMessage>.broadcast();
 
+  /// All messages that come while the app is open, whoever shows them.
+  Stream<RemoteMessage> get onMessageArrived => _arrivalController.stream;
+
+  /// Messages that came while the app is open and that the phone did not show.
   Stream<RemoteMessage> get onForegroundMessage => _foregroundController.stream;
   Stream<RemoteMessage> get onNotificationTap => _tapController.stream;
 
@@ -76,7 +85,7 @@ class PushNotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
     try {
-      await _ensureFirebase();
+      await ensureFirebase();
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       final messaging = FirebaseMessaging.instance;
@@ -92,18 +101,24 @@ class PushNotificationService {
         syncToken(overrideToken: newToken);
       });
 
-      FirebaseMessaging.onMessage.listen(_foregroundController.add);
+      FirebaseMessaging.onMessage.listen(showMessage);
       FirebaseMessaging.onMessageOpenedApp.listen(_tapController.add);
 
-      final initialMessage = await messaging.getInitialMessage();
-      if (initialMessage != null) {
-        _pendingInitialMessage = initialMessage;
-      }
+      final shownByApp = await _phone.initialize(_tapController.add);
+      _pendingInitialMessage =
+          await messaging.getInitialMessage() ?? shownByApp;
 
       _initialized = true;
     } catch (e) {
       debugPrint('PushNotificationService init skipped: $e');
     }
+  }
+
+  /// Shows a message that came while the app is open.
+  @visibleForTesting
+  Future<void> showMessage(RemoteMessage message) async {
+    _arrivalController.add(message);
+    if (!await _phone.show(message)) _foregroundController.add(message);
   }
 
   /// Requests notification permission once per session (after splash/onboarding)

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/repositories/auth_repository.dart';
 import 'package:icon_customer/screens/login/login_screen.dart';
@@ -20,6 +21,15 @@ class FakeLogin implements AuthRepository {
   /// While this is set the server does not answer.
   Completer<void>? wait;
   String role = 'customer';
+
+  /// The ways to log in of this build.
+  @override
+  bool googleOn = false;
+  @override
+  bool smsOn = true;
+
+  /// The customer that Google says it is. Null closes the list of accounts.
+  Map<String, dynamic>? googleUser;
 
   String? _token;
 
@@ -52,6 +62,20 @@ class FakeLogin implements AuthRepository {
   });
 
   @override
+  Future<Map<String, dynamic>?> googleLogin() async {
+    final answer = await _answer('google', {
+      'token': 'a',
+      'role': 'customer',
+      'user': googleUser,
+    });
+    return googleUser == null ? null : answer;
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> values) =>
+      _answer('profile $values', {...?googleUser, ...values});
+
+  @override
   Future<Map<String, dynamic>> staffLogin({
     required String login,
     required String password,
@@ -63,7 +87,20 @@ class FakeLogin implements AuthRepository {
   @override
   Future<void> saveToken(String? token) async => _token = token;
   @override
-  Future<void> logout() async => _token = null;
+  Future<void> logout() async {
+    asked.add('logout');
+    _token = null;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await _answer('delete', const {});
+    _token = null;
+  }
+
+  @override
+  String baseUrl = 'http://shop.test';
+
   @override
   Future<void> saveRole(String role) async {}
   @override
@@ -71,6 +108,22 @@ class FakeLogin implements AuthRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The web pages that are opened from now on. With [works] false the phone has
+/// nothing to open them with.
+List<String> watchBrowser(WidgetTester tester, {bool works = true}) {
+  const browser = MethodChannel('plugins.flutter.io/url_launcher');
+  final opened = <String>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(browser, (call) async {
+    if (call.method == 'launch') {
+      opened.add('${(call.arguments as Map)['url']}');
+    }
+    return works;
+  });
+  addTearDown(() => messenger.setMockMethodCallHandler(browser, null));
+  return opened;
 }
 
 /// What [ensureLoggedIn] said, once the page is gone.

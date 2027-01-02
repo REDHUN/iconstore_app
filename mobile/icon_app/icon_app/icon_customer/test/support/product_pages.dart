@@ -94,6 +94,11 @@ class FakeShop implements ShopRepository {
 
 class FakeAuth implements AuthRepository {
   @override
+  final bool googleOn = true;
+  @override
+  final bool smsOn = false;
+
+  @override
   bool hasToken;
   FakeAuth({this.hasToken = true});
 

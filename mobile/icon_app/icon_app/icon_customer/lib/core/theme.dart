@@ -408,15 +408,6 @@ ThemeData buildTheme() {
       linearTrackColor: IconPalette.border,
       circularTrackColor: IconPalette.border,
     ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: IconPalette.primary,
-      contentTextStyle: IconType.body.copyWith(color: LegacyColors.white),
-      actionTextColor: IconPalette.accent,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(IconRadius.md),
-      ),
-    ),
     dialogTheme: DialogThemeData(
       backgroundColor: IconPalette.card,
       surfaceTintColor: LegacyColors.transparent,
@@ -610,14 +601,6 @@ ThemeData buildDarkTheme() {
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: IconPalette.accent,
       linearTrackColor: IconPalette.darkBorder,
-    ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: IconPalette.darkCard,
-      contentTextStyle: const TextStyle(color: IconPalette.darkTextPrimary),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(IconRadius.md),
-      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: IconPalette.darkCard,

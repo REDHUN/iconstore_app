@@ -190,6 +190,8 @@ class AppLogin {
 
   static TextStyle button(AppTextStyles t) =>
       t.button.copyWith(fontSize: 17, height: 24 / 17);
+  static TextStyle google(AppTextStyles t) =>
+      button(t).copyWith(color: AppMarket.ink(t));
   static TextStyle quietButton(AppTextStyles t) =>
       t.buttonSmall.copyWith(color: _label(t));
   static TextStyle staff(AppTextStyles t) =>
@@ -212,6 +214,7 @@ class AppLogin {
   static const fieldPad = 14.0;
   static const fieldSide = AppSpacing.s16;
   static const ruleHeight = 24.0;
+  static const googleMark = 22.0;
   static const labelGap = 6.0;
 
   /// Between the parts of the second step.

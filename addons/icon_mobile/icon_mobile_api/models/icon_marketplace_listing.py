@@ -21,6 +21,9 @@ CONDITIONS = [
     ('needs_repair', 'Needs repair'),
 ]
 MAX_IMAGES = 6
+# Customers told about a new ad in one go. Each is a request to Firebase, and the
+# server ends a job that takes two minutes.
+ANNOUNCE_BATCH = 50
 
 
 class IconMarketplaceListing(models.Model):
@@ -60,6 +63,9 @@ class IconMarketplaceListing(models.Model):
         ('hidden', 'Hidden by iCON'),
     ], default='active', required=True, index=True, tracking=True)
     published_at = fields.Datetime(default=fields.Datetime.now, index=True)
+    announce_pending = fields.Boolean(
+        'Still to announce', readonly=True, copy=False, index=True,
+        help='On from when a customer posts the ad until the other customers have been told about it.')
     image_ids = fields.One2many('icon.marketplace.image', 'listing_id', 'Photos')
     image_count = fields.Integer(compute='_compute_image_count')
     view_count = fields.Integer('Views', readonly=True)
@@ -192,6 +198,48 @@ class IconMarketplaceListing(models.Model):
     @api.model
     def _cron_geocode_missing(self):
         self.action_geocode_missing()
+
+    # ------------------------------------------------------------------
+    # telling the other customers
+    # ------------------------------------------------------------------
+    def _announce(self):
+        """Tell everybody else with the app about this new ad. A job does it, so the seller does not wait."""
+        self.write({'announce_pending': True})
+        self.env.ref('icon_mobile_api.cron_announce_ads').sudo()._trigger()
+
+    def _customers_to_tell(self):
+        """Customers logged in to the app, without the seller and without who knows of this ad already.
+
+        The second part is for somebody whose saved search matched, and for a job
+        that goes on where the last one stopped.
+        """
+        self.ensure_one()
+        sessions = self.env['icon.mobile.token'].sudo().search([
+            ('app', '=', 'customer'), ('expires_at', '>', fields.Datetime.now()),
+            ('user_id.active', '=', True), ('partner_id.active', '=', True)])
+        told = self.env['icon.mobile.notification'].sudo().search([
+            ('res_model', '=', self._name), ('res_id', '=', self.id)]).partner_id
+        seller = self.partner_id.commercial_partner_id
+        return (sessions.partner_id - told).filtered(lambda p: p.commercial_partner_id != seller).sorted('id')
+
+    @api.model
+    def _cron_announce_ads(self):
+        """One batch of customers for one ad. Odoo starts it again while there is more to do."""
+        pending = [('announce_pending', '=', True)]
+        ad = self.sudo().search(pending, order='id', limit=1)
+        if not ad:
+            return
+        # Sold, removed or hidden in the meantime: nobody needs to hear of it.
+        customers = ad._customers_to_tell() if ad.state == 'active' else self.env['res.partner']
+        if customers:
+            self.env['icon.mobile.notification'].notify(
+                customers[:ANNOUNCE_BATCH], _('New phone in the Marketplace'),
+                _('%(title)s · %(price)s in %(city)s.',
+                  title=ad.name, price=f'₹{int(round(ad.price)):,}', city=ad.city),
+                record=ad)
+        if len(customers) <= ANNOUNCE_BATCH:
+            ad.announce_pending = False
+        self.env['ir.cron']._commit_progress(1, remaining=self.sudo().search_count(pending))
 
     def is_saved_by(self, partner):
         """ids of the ads in ``self`` that ``partner`` has saved — one query for a whole page."""

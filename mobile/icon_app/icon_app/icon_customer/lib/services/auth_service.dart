@@ -28,6 +28,17 @@ class AuthService {
         as Map,
   );
 
+  /// [idToken] is the proof from Firebase of a customer's Google account.
+  Future<Map<String, dynamic>> googleLogin(String idToken) async =>
+      Map<String, dynamic>.from(
+        await _api.post('/auth/google', {
+              'id_token': idToken,
+              'device_name': 'iCON Android app',
+              'platform': 'android',
+            })
+            as Map,
+      );
+
   Future<Map<String, dynamic>> staffLogin({
     required String login,
     required String password,
@@ -56,4 +67,7 @@ class AuthService {
   }
 
   Future<void> logout() => _api.post('/auth/logout');
+
+  /// Deletes the account of this customer on the server, for good.
+  Future<void> deleteAccount() => _api.post('/me/delete');
 }

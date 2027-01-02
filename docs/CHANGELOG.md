@@ -1,5 +1,100 @@
 # Changelog
 
+## 2027-01-01 — A message about each new Marketplace ad
+
+### Added (Odoo)
+
+* When a customer posts an ad, every other customer who is logged in to the app gets a notification, "New phone in the
+  Marketplace". It opens the ad. The seller gets none, and somebody whose saved alert matched gets only that one.
+* A scheduled job sends them (*iCON: tell customers about new ads*), so posting an ad does not get slower. Switch the job
+  off to stop these messages. An ad that is sold, removed or hidden before its turn is skipped. Ads from before this
+  change, ads that staff or a tool add, and ads that are edited or renewed are not announced.
+* The message reaches every version of the app. An app from before the 2027-01-01 builds opens the list of notifications
+  instead of the ad.
+
+### Fixed (Odoo)
+
+* A phone that was used by two customers could get the messages of both. It now belongs to who logged in last.
+
+## 2027-01-01 — The small messages at the foot of the page
+
+### Changed (customer app)
+
+* All small messages are one white card with an icon: done, a problem, removed, a note, or news from the shop
+  (`showAppMessage` in `lib/ui/components/app_feedback.dart`, sizes in `lib/theme/app_message.dart`). They follow the
+  theme from Odoo. No other file makes a `SnackBar`.
+* "Undo" has a line that shows how long it is still there. News waits until a message with "Undo" is gone.
+* News has its title and its text on lines of their own, and an icon for what it is about.
+
+### Fixed (customer app)
+
+* A message with "Undo" or "View" stayed until somebody closed it. It now goes after 5 or 8 seconds. With a screen
+  reader it stays until it is used or closed.
+* "View" opened a second page of an order that was open already. Now the open page loads itself again, also when the
+  phone showed the news. The same for a repair, a sell request and a chat (`lib/common/open_pages.dart`).
+* News about a Marketplace ad led to the list of notifications, and the row there did nothing. It opens the ad. A row
+  about a chat opens the chat (`lib/common/shop_news.dart`).
+* "Alert saved" looked like an error.
+
+## 2027-01-01 — E-mails to the administrator
+
+### Added (Odoo)
+
+* The administrator gets an e-mail for a new order (an online order once it is paid), a new sell request, a new repair, a
+  request the customer cancels, an order that needs attention, and a reported Marketplace ad. Nobody else gets one.
+* They go through Brevo's API (`icon_admin/models/icon_admin_email.py`). A scheduled job sends them, so a customer never
+  waits for it, and tries again what failed. Nothing is sent until the key and the addresses are filled in under
+  *Settings > E-mail Notifications*. Each kind can be switched off there.
+
+## 2027-01-01 — Messages as notifications of the phone
+
+While the app was open, a push message was only a bar at the bottom of the page. On Android it is now a notification
+of the phone, as it is when the app is closed (`lib/services/phone_notifications.dart`). Both use a channel of their
+own, "Orders and messages", that slides in at the top, and the iCON logo as the small mark. The bar is still there for
+a customer who switched notifications off. New package: `flutter_local_notifications`. The phones need a new build.
+
+## 2027-01-01 — Deleting an account, and the terms and privacy pages
+
+### Added (customer app)
+
+* Account has "Delete my account". It asks first, and says why when it has to wait, such as for an order on its way.
+* "Terms" and "Privacy policy" on the login page are links. Account has them too, under "More".
+
+### Added (Odoo)
+
+* `POST /api/v1/me/delete`. The website's own "delete account" does the same: login, ads with their photos, chats, saved
+  items and alerts go at once, and so do the phone number and the e-mail address. Finished orders, repairs and phones we
+  bought stay, with the name and address. Unpaid orders are cancelled. Staff accounts are refused.
+* The pages `/privacy-policy`, `/terms-of-use` and `/delete-account`. They can be edited on the website, and an upgrade
+  does not change them back.
+
+## 2027-01-01 — The new "Sell your phone" ad pages
+
+### Changed (customer app)
+
+* Posting an ad in the Marketplace is three short steps: photos and phone, condition, price and contact. They have the
+  sky of the shop's header and a light sheet, like the Sell pages. The Back button goes one step back.
+* All six places for photos are in view, and the first photo says "Cover". A tap on another photo can make it the cover.
+* The sizes are buttons. "Other size" opens a field for any other size.
+* The price has its commas while it is typed, as in the offer of a chat.
+* An ad that is edited has "Save changes" on every step.
+* The pages follow the theme from Odoo. What is sent to the server and the page after posting are as before.
+
+### Added (customer app)
+
+* "Leave without posting?" when something was filled in. Nothing is asked when nothing was changed.
+
+### Fixed (customer app)
+
+* What is missing stands under its own field, and the page goes to the first one. It was one message at the bottom.
+* A search for a model waits until the typing stops, and an old answer can not replace a newer one.
+* An error in the search for a model fits the sheet, also with the keyboard open.
+* Deleting a comma in a price, also in the offer of a chat, takes the digit before it.
+
+### Removed (customer app)
+
+* `PostPhotoStrip` and `LocationField`. Nothing used them any more.
+
 ## 2026-12-29 — The new error and empty pages
 
 ### Changed (customer app)

@@ -71,6 +71,17 @@ void main() {
       );
     });
 
+    testWidgets('a number that was only typed in is not a verified one', (
+      tester,
+    ) async {
+      await pumpSeller(
+        tester,
+        threeAds(),
+        user: const {'phone': '9876543210', 'phone_verified': false},
+      );
+      expect(find.textContaining('Phone verified'), findsNothing);
+    });
+
     testWidgets('a seller without a name', (tester) async {
       await pumpSeller(tester, newSeller(), user: const {'phone': '98'});
       expect(find.text('Marketplace seller'), findsOneWidget);

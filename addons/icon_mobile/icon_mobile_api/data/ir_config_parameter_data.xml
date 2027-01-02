@@ -11,6 +11,17 @@
         <field name="key">icon_mobile_api.sms_provider</field>
         <field name="value">test</field>
     </record>
+    <!-- The id of the Firebase project, "iconstore-118cc". Left blank on purpose: setting it is what
+         switches Google login on and codes by SMS off, so it is done once the project is ready. -->
+    <record id="param_firebase_project_id" model="ir.config_parameter">
+        <field name="key">icon_mobile_api.firebase_project_id</field>
+        <field name="value"></field>
+    </record>
+    <!-- 1 = codes by SMS stay on beside Google login. -->
+    <record id="param_sms_login" model="ir.config_parameter">
+        <field name="key">icon_mobile_api.sms_login</field>
+        <field name="value">0</field>
+    </record>
     <!-- Razorpay keys for the in-app checkout. Left blank on purpose: the keys
          come from the Razorpay payment provider when payment_razorpay is
          installed, and these are the fallback for a database without it.

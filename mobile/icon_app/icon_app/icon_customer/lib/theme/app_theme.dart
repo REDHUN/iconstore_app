@@ -266,16 +266,6 @@ ThemeData buildAppTheme([
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
 
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: colors.surfaceInverse,
-      contentTextStyle: text.bodySmall.copyWith(color: colors.textOnInverse),
-      actionTextColor: colors.accentSoft,
-      behavior: SnackBarBehavior.floating,
-      elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.buttonR),
-      insetPadding: const EdgeInsets.all(AppSpacing.s16),
-    ),
-
     dialogTheme: DialogThemeData(
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,

@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/shop_pages.dart';
 import '../../common/widgets/common.dart';
 import '../../state/auth_state.dart';
 import '../../theme/theme.dart';
 import '../../ui/components/app_glyph.dart';
 import '../login/login_screen.dart';
+import '../login/widgets/login_link.dart';
 import '../market/widgets/market_filter_bar.dart' show showMarketChoices;
 import '../my_listings/my_listings_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -26,6 +28,7 @@ import 'account_view_model.dart';
 import 'widgets/account_more.dart';
 import 'widgets/account_profile_card.dart';
 import 'widgets/account_tiles.dart';
+import 'widgets/delete_account.dart';
 
 class AccountScreen extends StatelessWidget {
   /// Whether this app was built to try it out: in debug mode, or with
@@ -230,6 +233,18 @@ class _AccountView extends StatelessWidget {
               value: navStyle == NavStyle.classic ? 'Classic' : 'One bar',
               onTap: () => _pickNavStyle(context),
             ),
+            (
+              glyph: AppGlyph.receipt,
+              name: 'Terms of use',
+              value: null,
+              onTap: () => openShopPage(context, ShopPage.terms),
+            ),
+            (
+              glyph: AppGlyph.shield,
+              name: 'Privacy policy',
+              value: null,
+              onTap: () => openShopPage(context, ShopPage.privacy),
+            ),
             //  if (showServer)
             (
               glyph: AppGlyph.hardDrive,
@@ -244,6 +259,14 @@ class _AccountView extends StatelessWidget {
         if (user != null) ...[
           const SizedBox(height: AppAccount.outTop),
           AccountLogOut(onTap: () => context.read<AuthState>().logout()),
+          const SizedBox(height: AppSpacing.s8),
+          LoginLink(
+            'Delete my account',
+            style: AppLogin.quietButton(
+              text,
+            ).copyWith(color: context.colors.danger),
+            onPressed: () => askDeleteAccount(context),
+          ),
         ],
         const SizedBox(height: AppAccount.lastTop),
         Text(

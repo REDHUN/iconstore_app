@@ -14,6 +14,7 @@ import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/catalog_service.dart';
 import '../../services/device_location_service.dart';
+import '../../services/google_login.dart';
 import '../../services/market_service.dart';
 import '../../services/preferences_service.dart';
 import '../../services/push_notification_service.dart';
@@ -51,6 +52,7 @@ void setupDependencies() {
   sl.registerLazySingleton<PushNotificationService>(
     () => PushNotificationService(sl<AuthService>(), sl<ApiService>()),
   );
+  sl.registerLazySingleton<GoogleLogin>(() => GoogleLogin());
   sl.registerLazySingleton<AccountService>(
     () => AccountService(sl<ApiService>()),
   );
@@ -75,6 +77,7 @@ void setupDependencies() {
       sl<ApiService>(),
       sl<PreferencesService>(),
       sl<PushNotificationService>(),
+      sl<GoogleLogin>(),
     ),
   );
   sl.registerLazySingleton<AccountRepository>(

@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Administration',
-    'version': '19.0.1.4.0',
+    'version': '19.0.1.5.0',
     'summary': 'Business administration workspace for the iCON Store: dashboard, sidebar navigation, roles and reports',
     'description': """
 iCON Store administration
@@ -21,6 +21,8 @@ existing iCON modules already own.
   filters. Every figure links to the matching filtered Odoo view.
 * **Improved administration views** for sell requests, repairs, refurbished
   stock, device units, the marketplace, the catalog and the app content.
+* **E-mail notifications** to the administrator, and only to the administrator, through
+  Brevo: new orders, sell requests, repairs, cancellations and what needs attention.
 * **Business reports** as native pivot, graph and list views over existing data.
 * Unrelated Odoo applications are hidden from the business administrator only,
   through the supported menu blacklist hook. No standard menu is changed and no
@@ -39,9 +41,11 @@ existing iCON modules already own.
         'purchase',
         'stock',
     ],
+    'external_dependencies': {'python': ['requests']},
     'data': [
         'security/icon_admin_security.xml',
         'security/ir.model.access.csv',
+        'data/icon_admin_email_data.xml',
         'views/icon_admin_dashboard_views.xml',
         'views/icon_buyback_order_views.xml',
         'views/icon_repair_booking_views.xml',
@@ -53,6 +57,7 @@ existing iCON modules already own.
         'views/icon_inventory_views.xml',
         'views/icon_order_views.xml',
         'views/icon_report_views.xml',
+        'views/icon_admin_email_views.xml',
         'views/icon_admin_menus.xml',
     ],
     'assets': {

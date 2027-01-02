@@ -217,12 +217,16 @@ class SkyTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         name,
-        Text(
-          under!,
-          maxLines: 1,
-          style: AppRepair.stepWords(
-            context.text,
-            ink.words.withValues(alpha: AppRepair.stepQuiet),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            under!,
+            maxLines: 1,
+            style: AppRepair.stepWords(
+              context.text,
+              ink.words.withValues(alpha: AppRepair.stepQuiet),
+            ),
           ),
         ),
       ],

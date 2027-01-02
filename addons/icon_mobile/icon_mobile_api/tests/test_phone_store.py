@@ -63,7 +63,7 @@ class TestPhoneStore(TransactionCase):
             unwrap(customer.IconMobileCustomerApi.shop_products)(self.api, {'phone_type': 'invalid'}, None)
 
     def test_checkout_accepts_all_types_and_rejects_unpublished(self):
-        partner = self.env['res.partner'].create({'name': 'Phone checkout test'})
+        partner = self.env['res.partner'].create({'name': 'Phone checkout test', 'phone': '9876543210'})
         session = SimpleNamespace(user_id=SimpleNamespace(partner_id=partner))
         location = self.env.ref('stock.stock_location_stock')
         for template in self.products:
@@ -88,7 +88,7 @@ class TestPhoneStore(TransactionCase):
             'company_id': self.env.company.id})
         self.env['stock.quant']._update_available_quantity(
             product, self.env.ref('stock.stock_location_stock'), 1, lot_id=lot)
-        partners = self.env['res.partner'].create([{'name': 'First buyer'}, {'name': 'Second buyer'}])
+        partners = self.env['res.partner'].create([{'name': 'First buyer', 'phone': '9876543210'}, {'name': 'Second buyer', 'phone': '9876543210'}])
         body = {'lines': [{'product_id': product.id, 'qty': 1}], 'payment_method': 'online',
                 'city': 'Kochi', 'zip': '682001', 'street': 'Test street', 'idempotency_key': 'retry-1'}
 
@@ -104,7 +104,7 @@ class TestPhoneStore(TransactionCase):
         self.assertNotEqual(place(partners[1], body), first)
 
     def test_checkout_with_exchange(self):
-        partner = self.env['res.partner'].create({'name': 'Exchange checkout test'})
+        partner = self.env['res.partner'].create({'name': 'Exchange checkout test', 'phone': '9876543210'})
         session = SimpleNamespace(user_id=SimpleNamespace(partner_id=partner))
         location = self.env.ref('stock.stock_location_stock')
         product = self.products[0].product_variant_id
@@ -179,7 +179,7 @@ class TestPhoneStore(TransactionCase):
                 self.api, {}, None, multi.id)['variants']))
 
     def test_checkout_refuses_a_line_whose_product_is_not_the_template(self):
-        partner = self.env['res.partner'].create({'name': 'Mismatched line test'})
+        partner = self.env['res.partner'].create({'name': 'Mismatched line test', 'phone': '9876543210'})
         session = SimpleNamespace(user_id=SimpleNamespace(partner_id=partner))
         product = self.products[0].product_variant_id
         lot = self.env['stock.lot'].create({

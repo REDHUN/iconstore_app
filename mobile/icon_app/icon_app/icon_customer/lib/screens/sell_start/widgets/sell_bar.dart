@@ -18,6 +18,10 @@ class SellBar extends StatelessWidget {
   final String? under;
   final VoidCallback? onUnder;
 
+  /// The words of a light button at the left of it, as wide as it is.
+  final String? beside;
+  final VoidCallback? onBeside;
+
   const SellBar({
     super.key,
     required this.label,
@@ -26,12 +30,14 @@ class SellBar extends StatelessWidget {
     required this.onPressed,
     this.under,
     this.onUnder,
+    this.beside,
+    this.onBeside,
   });
 
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context);
-    final button = PrimaryButton(
+    final main = PrimaryButton(
       label: label,
       glyph: arrow ? AppGlyph.arrowRight : null,
       iconTrailing: arrow,
@@ -43,6 +49,15 @@ class SellBar extends StatelessWidget {
       restColor: AppRepair.rest(context.colors),
       restLabelColor: AppRepair.small(context.text).color,
     );
+    final button = beside == null
+        ? main
+        : Row(
+            spacing: AppSell.besideGap,
+            children: [
+              Expanded(child: _beside(context)),
+              Expanded(child: main),
+            ],
+          );
     // A phone on its side has no room for one over the other.
     final low = MediaQuery.sizeOf(context).height < AppRepair.lowScreen;
     return DecoratedBox(
@@ -78,6 +93,28 @@ class SellBar extends StatelessWidget {
       ),
     );
   }
+
+  Widget _beside(BuildContext context) => AppPressable(
+    onTap: onBeside,
+    semanticLabel: beside,
+    child: Container(
+      height: AppSell.button,
+      padding: AppSell.besidePad,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppSell.pale(context.colors),
+        borderRadius: AppSell.buttonR,
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          beside!,
+          maxLines: 1,
+          style: AppSell.besideWords(context.text, on: onBeside != null),
+        ),
+      ),
+    ),
+  );
 
   Widget _under(BuildContext context) => AppPressable(
     onTap: onUnder,

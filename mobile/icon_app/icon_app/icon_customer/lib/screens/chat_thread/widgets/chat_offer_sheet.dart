@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/format.dart';
 import '../../../theme/theme.dart';
 import '../../../ui/components/components.dart';
-import '../../../ui/components/fit_labels.dart';
 import '../../market/widgets/market_filter_bar.dart' show MarketSheetHandle;
 import 'chat_ad_card.dart';
 
@@ -21,39 +19,6 @@ Future<int?> askForOffer(BuildContext context, Map<String, dynamic> listing) =>
       builder: (_) => _Offer(listing),
     );
 
-/// "25,200", as [inr] writes it, without the ₹ that stands before the field.
-String _amount(int value) => inr(value).replaceAll(RegExp(r'[^0-9,]'), '');
-
-int _valueOf(String typed) =>
-    int.tryParse(typed.replaceAll(RegExp(r'\D'), '')) ?? 0;
-
-/// Numbers only, with the commas put in while they are typed.
-class _AmountFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue old,
-    TextEditingValue now,
-  ) {
-    final digits = now.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return TextEditingValue.empty;
-    if (digits.length > AppChat.offerDigits) return old;
-    final text = _amount(int.parse(digits));
-
-    // The cursor stays behind as many digits, counted from the end.
-    final end = now.selection.isValid ? now.selection.end : now.text.length;
-    var after = now.text.substring(end).replaceAll(RegExp(r'\D'), '').length;
-    var at = text.length;
-    while (at > 0 && after > 0) {
-      at--;
-      if (text[at] != ',') after--;
-    }
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: at),
-    );
-  }
-}
-
 class _Offer extends StatefulWidget {
   final Map<String, dynamic> listing;
 
@@ -66,7 +31,7 @@ class _Offer extends StatefulWidget {
 class _OfferState extends State<_Offer> {
   late final _price = widget.listing['price'] as num;
   late final _typed = TextEditingController(
-    text: _amount((_price * 0.9).round()),
+    text: amountText((_price * 0.9).round()),
   );
 
   @override
@@ -76,7 +41,7 @@ class _OfferState extends State<_Offer> {
   }
 
   void _send() {
-    final value = _valueOf(_typed.text);
+    final value = amountOf(_typed.text);
     if (value > 0) Navigator.pop(context, value);
   }
 
@@ -121,7 +86,7 @@ class _OfferState extends State<_Offer> {
                       radius: AppChat.offerButtonR,
                       color: context.market.fill,
                       restColor: AppRepair.rest(context.colors),
-                      onPressed: _valueOf(typed.text) > 0 ? _send : null,
+                      onPressed: amountOf(typed.text) > 0 ? _send : null,
                     ),
                   ),
                 ],
@@ -158,65 +123,14 @@ class _OfferState extends State<_Offer> {
     ),
   );
 
-  Widget _field(BuildContext context) {
-    final style = AppChat.amount(context.text);
-    return Container(
-      constraints: const BoxConstraints(minHeight: AppChat.offerField),
-      padding: AppChat.offerFieldPad,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: AppChat.offerFieldR,
-        border: Border.all(
-          color: context.market.fieldEdge,
-          width: AppChat.offerLine,
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) => ValueListenableBuilder(
-          valueListenable: _typed,
-          builder: (context, typed, _) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              // A long amount gets smaller, so that all of it is seen.
-              textScaler: fitLabels(
-                context,
-                labels: ['₹${typed.text}'],
-                style: style,
-                room: box.maxWidth - AppChat.offerSignGap - AppChat.cursor,
-              ),
-            ),
-            child: Row(
-              children: [
-                ExcludeSemantics(child: Text('₹', style: style)),
-                const SizedBox(width: AppChat.offerSignGap),
-                Expanded(
-                  child: Semantics(
-                    label: 'Your offer amount',
-                    child: TextField(
-                      controller: _typed,
-                      autofocus: true,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [_AmountFormatter()],
-                      onSubmitted: (_) => _send(),
-                      style: style,
-                      cursorColor: context.market.mark,
-                      decoration: const InputDecoration(
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: AppSpacing.s12,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _field(BuildContext context) => AmountField(
+    controller: _typed,
+    label: 'Your offer amount',
+    digits: AppChat.offerDigits,
+    height: AppChat.offerField,
+    radius: AppChat.offerFieldR,
+    style: AppChat.amount(context.text),
+    autofocus: true,
+    onSubmitted: (_) => _send(),
+  );
 }

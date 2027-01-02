@@ -32,6 +32,14 @@ Finder _inList(String words) =>
 bool _works(WidgetTester tester, String label) =>
     tester.widget<AppPressable>(_button(label)).onTap != null;
 
+/// Until a phone is out and its message has come in. Not until all is still: the
+/// line for "Undo" moves for as long as the message is there.
+Future<void> _removed(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
 List<String> _names(WidgetTester tester) => [
   for (final line in tester.widgetList<CartLine>(find.byType(CartLine)))
     cartName(line.item.name).name,
@@ -191,7 +199,7 @@ void main() {
         size: const Size(412, 1400),
       );
       await tester.tap(_button('Remove').at(1));
-      await tester.pumpAndSettle();
+      await _removed(tester);
       expect(_names(tester), [
         'Apple iPhone 15 Pro',
         'Samsung Galaxy S24 Ultra 5G',
@@ -221,13 +229,48 @@ void main() {
     ) async {
       final cart = await pumpCart(tester, items: [iphone14()]);
       await tester.tap(_button('Remove'));
-      await tester.pumpAndSettle();
+      await _removed(tester);
       expect(find.text('Your cart is empty'), findsOneWidget);
       expect(find.byType(AmountBar), findsNothing);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(cart.items.single.productId, 1);
       expect(_inBar('₹39,900'), findsOneWidget);
+    });
+
+    testWidgets('can be undone for 5 seconds, and then no more', (
+      tester,
+    ) async {
+      final cart = await pumpCart(tester, items: [iphone14(), iphone15()]);
+      await tester.tap(_button('Remove').first);
+      await _removed(tester);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(cart.items, hasLength(2));
+      expect(find.byType(SnackBar), findsNothing);
+
+      await tester.tap(_button('Remove').first);
+      await _removed(tester);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsNothing);
+      expect(cart.items.single.productId, 2);
+    });
+
+    testWidgets('a second phone takes the place of the first message', (
+      tester,
+    ) async {
+      final cart = await pumpCart(tester, items: [iphone14(), iphone15()]);
+      await tester.tap(_button('Remove').first);
+      await _removed(tester);
+      await tester.tap(_button('Remove').first);
+      await _removed(tester);
+      expect(find.text('Apple iPhone 15 Pro removed'), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(cart.items.single.productId, 2);
     });
   });
 

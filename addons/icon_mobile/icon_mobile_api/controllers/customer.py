@@ -70,12 +70,34 @@ class IconMobileCustomerApi(http.Controller):
     # ------------------------------------------------------------------
     # auth & profile
     # ------------------------------------------------------------------
+    def _check_sms_login(self):
+        if not request.env['icon.mobile.google']._sms_login_is_on():
+            raise ApiError(_('Codes by SMS are switched off. Please update the iCON app and log in with Google.'),
+                           'forbidden', 403)
+
+    @api_route('/auth/google', methods=('POST',), retry_concurrency=True)
+    def google_login(self, payload, session):
+        """Log a customer in with the Firebase ID token of their Google account.
+
+        Always as a customer: staff have a login and a password of their own.
+        """
+        user, is_new = request.env['icon.mobile.google'].sudo().log_in(payload.get('id_token'))
+        if not user.active:
+            raise ApiError(_('This account is disabled. Please contact iCON.'), 'forbidden', 403)
+        if user.has_group('base.group_user'):
+            raise ApiError(_('This is a staff account. Please use the staff login.'), 'forbidden', 403)
+        token = request.env['icon.mobile.token'].sudo().issue(
+            user, 'customer', payload.get('device_name'), payload.get('platform'))
+        return {'token': token, 'role': 'customer', 'user': self._profile(user.partner_id), 'is_new': is_new}
+
     @api_route('/auth/otp/request', methods=('POST',))
     def otp_request(self, payload, session):
+        self._check_sms_login()
         return request.env['icon.mobile.otp'].sudo().request_otp(payload.get('phone'))
 
     @api_route('/auth/otp/verify', methods=('POST',))
     def otp_verify(self, payload, session):
+        self._check_sms_login()
         phone = request.env['icon.mobile.otp'].sudo().verify_otp(payload.get('phone'), payload.get('code'))
         Token = request.env['icon.mobile.token'].sudo()
         # One app for everyone: staff numbers get the staff role, everyone else the customer role.
@@ -100,7 +122,7 @@ class IconMobileCustomerApi(http.Controller):
             return user
         Partner = request.env['res.partner'].sudo()
         partner = Partner.search(['|', ('phone', '=', phone), ('phone', '=', f'+91{phone}')], limit=1)
-        if partner and partner.user_ids:
+        if partner and partner.with_context(active_test=False).user_ids:
             partner = Partner
         if not partner:
             partner = Partner.create({'name': name or f'Customer {phone[-4:]}', 'phone': phone,
@@ -110,8 +132,21 @@ class IconMobileCustomerApi(http.Controller):
             'group_ids': [(6, 0, [request.env.ref('base.group_portal').id])],
         })
 
+    def _phone_is_proven(self, partner):
+        """Whether the customer logs in with this number, by a code sent to it.
+
+        The number of a customer who logs in with Google is only what they typed.
+        """
+        phone = normalize_phone(partner.phone)
+        return bool(phone) and phone in partner.sudo().user_ids.mapped('login')
+
+    def _need_phone(self, partner):
+        if not partner.phone:
+            raise ApiError(_('Please add your mobile number first, so that we can reach you.'), 'phone_required')
+
     def _profile(self, partner):
-        return {'id': partner.id, 'name': partner.name, 'phone': partner.phone, 'email': partner.email,
+        return {'id': partner.id, 'name': partner.name, 'phone': partner.phone or None,
+                'phone_verified': self._phone_is_proven(partner), 'email': partner.email,
                 'street': partner.street, 'street2': partner.street2, 'city': partner.city,
                 'zip': partner.zip, 'state_id': partner.state_id.id or None, 'state': partner.state_id.name or None}
 
@@ -145,6 +180,14 @@ class IconMobileCustomerApi(http.Controller):
             if email and '@' not in email:
                 raise ApiError(_('Enter a valid email address.'), 'validation_error')
             vals['email'] = email or False
+        if 'phone' in payload:
+            phone = normalize_phone(payload.get('phone'))
+            if not phone:
+                raise ApiError(_('Enter a valid 10 digit mobile number.'), 'validation_error')
+            if phone != normalize_phone(partner.phone):
+                if self._phone_is_proven(partner):
+                    raise ApiError(_('You log in with this number, so it cannot be changed here.'), 'validation_error')
+                vals['phone'] = phone
         if any(k in payload for k in ('street', 'city', 'zip')):
             vals.update(self._address_vals(payload, required=False))
         partner.write(vals)
@@ -152,9 +195,24 @@ class IconMobileCustomerApi(http.Controller):
             session.user_id.sudo().name = vals['name']
         return self._profile(partner)
 
+    @api_route('/me/delete', methods=('POST',), login=True, app='customer', retry_concurrency=True)
+    def me_delete(self, payload, session):
+        """Delete the account of this customer. There is no way back."""
+        user = session.user_id.sudo()
+        if not user.share:
+            raise ApiError(_('This is a staff account. Please ask your manager to remove it.'), 'forbidden', 403)
+        user._deactivate_portal_user()
+        return True
+
     @api_route('/devices', methods=('POST',), login=True)
     def register_device(self, payload, session):
-        session.sudo().write({'push_token': payload.get('push_token') or False,
+        push_token = payload.get('push_token') or False
+        if push_token:
+            # One phone, one customer: who was logged in on it before must not
+            # leave their messages here.
+            session.sudo().search([('push_token', '=', push_token), ('id', '!=', session.id)]).write(
+                {'push_token': False})
+        session.sudo().write({'push_token': push_token,
                               'platform': payload.get('platform') if payload.get('platform') in ('android', 'ios', 'web') else session.platform})
         return True
 
@@ -276,6 +334,7 @@ class IconMobileCustomerApi(http.Controller):
     def sell_create(self, payload, session):
         variant, options, quote = self._quote(payload)
         partner = self._partner(session)
+        self._need_phone(partner)
         mode = 'store' if payload.get('service_mode') == 'store' else 'pickup'
         payout = payload.get('payout_method') if payload.get('payout_method') in ('upi', 'bank', 'cash') else 'upi'
         upi = (payload.get('upi_id') or '').strip()
@@ -354,6 +413,7 @@ class IconMobileCustomerApi(http.Controller):
         if not prices and not extra_issues:
             raise ApiError(_('Select at least one repair.'), 'validation_error')
         partner = self._partner(session)
+        self._need_phone(partner)
         mode = payload.get('service_mode') if payload.get('service_mode') in ('doorstep', 'pickup', 'store') else 'doorstep'
         slots = dict(request.env['icon.repair.booking']._fields['booking_slot'].selection)
         if payload.get('booking_slot') not in slots:
@@ -699,6 +759,7 @@ class IconMobileCustomerApi(http.Controller):
                 if previous.icon_checkout_digest != digest:
                     raise ApiError(_('The checkout reference belongs to another cart.'), 'validation_error', 409)
                 return ser_sale_order(previous, full=True)
+        self._need_phone(partner)
         lines = payload.get('lines') or []
         if not isinstance(lines, list) or not all(isinstance(line, dict) for line in lines):
             raise ApiError(_('Invalid cart.'), 'validation_error')

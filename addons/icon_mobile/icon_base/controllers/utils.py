@@ -68,6 +68,25 @@ def default_contact_values():
     }
 
 
+def guest_contact(field, operator, value):
+    """The contact a guest's booking belongs to, by their email address or number.
+
+    An account shows its bookings, with the address, to whoever logs in to it.
+    So it only gets those of a guest when it is logged in to with this very
+    address or number. One that somebody merely typed in their profile may be
+    another person's.
+    """
+    def plain(text):
+        text = (text or '').strip().lower()
+        return ''.join(c for c in text if c.isdigit())[-10:] if field == 'phone' else text
+
+    for partner in request.env['res.partner'].sudo().search([(field, operator, value)], order='id'):
+        users = partner.with_context(active_test=False).user_ids
+        if not users or plain(value) in [plain(user.login) for user in users]:
+            return partner
+    return request.env['res.partner'].sudo()
+
+
 def get_or_create_partner(post):
     """Customer for a booking: the logged-in user, or a contact matched/created from the form."""
     user = request.env.user
@@ -81,9 +100,9 @@ def get_or_create_partner(post):
     Partner = request.env['res.partner'].sudo()
     partner = Partner
     if vals['email']:
-        partner = Partner.search([('email', '=ilike', vals['email'])], limit=1)
+        partner = guest_contact('email', '=ilike', vals['email'])
     if not partner and vals['phone']:
-        partner = Partner.search([('phone', '=', vals['phone'])], limit=1)
+        partner = guest_contact('phone', '=', vals['phone'])
     if not partner:
         partner = Partner.create(dict(vals, name=post.get('name').strip(),
                                       country_id=request.env.ref('base.in').id))

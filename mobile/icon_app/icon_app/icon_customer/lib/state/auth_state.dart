@@ -20,6 +20,23 @@ class AuthState extends ChangeNotifier {
   bool get loggedIn => _repo.hasToken;
   bool get isStaff => loggedIn && role == 'staff';
 
+  bool get googleOn => _repo.googleOn;
+  bool get smsOn => _repo.smsOn;
+
+  /// Where the shop is, which is also where its web pages are.
+  String get serverUrl => _repo.baseUrl;
+
+  /// Whether a customer still has to give a mobile number. Google does not know
+  /// it, and the shop cannot bring or fetch a phone without one.
+  bool get needsPhone {
+    final user = this.user;
+    return loggedIn &&
+        !isStaff &&
+        user != null &&
+        user.containsKey('phone') &&
+        '${user['phone'] ?? ''}'.trim().isEmpty;
+  }
+
   Future<void> init() async {
     await _repo.initializeApi();
     role = await _repo.storedRole();
@@ -75,7 +92,15 @@ class AuthState extends ChangeNotifier {
     return data['is_new'] == true;
   }
 
-  /// Backup login for staff with their Odoo username and password.
+  /// False when the customer closed the list of Google accounts.
+  Future<bool> googleLogin() async {
+    final data = await _repo.googleLogin();
+    if (data == null) return false;
+    await _setSession(data['token'] as String?, 'customer', data['user']);
+    return true;
+  }
+
+  /// Login for staff with their Odoo username and password.
   Future<void> staffLogin(String login, String password) async {
     final data = await _repo.staffLogin(
       login: login.trim(),
@@ -91,6 +116,13 @@ class AuthState extends ChangeNotifier {
 
   Future<void> logout() async {
     await _repo.logout();
+    user = null;
+    role = 'customer';
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount() async {
+    await _repo.deleteAccount();
     user = null;
     role = 'customer';
     notifyListeners();
