@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:icon_customer/core/api.dart';
 import 'package:icon_customer/core/di/service_locator.dart';
 import 'package:icon_customer/repositories/account_repository.dart';
 import 'package:icon_customer/repositories/market_repository.dart';
@@ -22,7 +25,8 @@ import 'package:icon_customer/ui/components/app_pressable.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/components.dart';
-import '../../support/login.dart' show FakeLogin, loginButton, settleLogin;
+import '../../support/login.dart'
+    show FakeLogin, loginButton, settleLogin, watchBrowser;
 import '../../support/seller.dart' show newSeller, useFake;
 
 class _FakeAccount implements AccountRepository {
@@ -63,7 +67,10 @@ class _FakeShop implements ShopRepository {
 const _customer = {'name': 'Customer 3210', 'phone': '9876543210'};
 
 /// The Account page as a tab, or with [pushed] over a first page.
-Future<({AuthState auth, _FakeAccount account, _FakeShop shop})> pumpAccount(
+Future<
+  ({AuthState auth, _FakeAccount account, _FakeShop shop, FakeLogin server})
+>
+pumpAccount(
   WidgetTester tester, {
   Map<String, dynamic>? user = _customer,
   bool pushed = false,
@@ -118,7 +125,7 @@ Future<({AuthState auth, _FakeAccount account, _FakeShop shop})> pumpAccount(
         .push(MaterialPageRoute<void>(builder: (_) => page));
   }
   await settleLogin(tester);
-  return (auth: auth, account: account, shop: shop);
+  return (auth: auth, account: account, shop: shop, server: server);
 }
 
 /// What each tile and row opens.
@@ -342,6 +349,113 @@ void main() {
         find.text('iCON · Sell · Buy refurbished · Repair'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('the terms and the privacy policy', () {
+    for (final (name, address) in const [
+      ('Terms of use', 'http://shop.test/terms-of-use'),
+      ('Privacy policy', 'http://shop.test/privacy-policy'),
+    ]) {
+      testWidgets('$name is for everybody', (tester) async {
+        final opened = watchBrowser(tester);
+        await pumpAccount(tester, user: null);
+        await tester.tap(loginButton(name));
+        await settleLogin(tester);
+        expect(opened, [address]);
+        expect(find.byType(LoginScreen), findsNothing);
+      });
+    }
+
+    testWidgets('say so when they cannot be opened', (tester) async {
+      watchBrowser(tester, works: false);
+      await pumpAccount(tester);
+      await tester.tap(loginButton('Terms of use'));
+      await settleLogin(tester);
+      expect(
+        find.text('Could not open the page. Please try again.'),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 8));
+    });
+  });
+
+  group('Delete my account', () {
+    Future<void> ask(WidgetTester tester) async {
+      await tester.tap(loginButton('Delete my account'));
+      await settleLogin(tester);
+      expect(find.text('Delete your account?'), findsOneWidget);
+    }
+
+    testWidgets('is not there when nobody is logged in', (tester) async {
+      await pumpAccount(tester, user: null);
+      expect(find.text('Delete my account'), findsNothing);
+    });
+
+    testWidgets('does nothing after Cancel', (tester) async {
+      final it = await pumpAccount(tester);
+      await ask(tester);
+      await tester.tap(find.text('Cancel'));
+      await settleLogin(tester);
+      expect(it.server.asked, isEmpty);
+      expect(it.auth.loggedIn, isTrue);
+      expect(find.text('Customer 3210'), findsOneWidget);
+    });
+
+    testWidgets('deletes it, and the page asks for the login', (tester) async {
+      final it = await pumpAccount(tester);
+      await ask(tester);
+      await tester.tap(find.text('Delete'));
+      await settleLogin(tester);
+      expect(it.server.asked, ['delete']);
+      expect(it.auth.loggedIn, isFalse);
+      expect(it.auth.user, isNull);
+      expect(find.text('Your account is deleted.'), findsOneWidget);
+      expect(find.text('Welcome to iCON'), findsOneWidget);
+      expect(find.text('Delete my account'), findsNothing);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('waits for the server, once', (tester) async {
+      final it = await pumpAccount(tester);
+      final wait = it.server.wait = Completer<void>();
+      await ask(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.pump();
+      await tester.tap(find.text('Deleting…'));
+      await tester.tap(find.text('Cancel'));
+      await tester.tapAt(const Offset(5, 5));
+      await settleLogin(tester);
+      expect(it.server.asked, ['delete']);
+      expect(find.text('Deleting…'), findsOneWidget);
+      wait.complete();
+      await settleLogin(tester);
+      expect(it.auth.loggedIn, isFalse);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('says what has to be finished first', (tester) async {
+      final it = await pumpAccount(tester);
+      it.server.error = ApiException('This is not finished yet: S00042.');
+      await ask(tester);
+      await tester.tap(find.text('Delete'));
+      await settleLogin(tester);
+      expect(find.text('This is not finished yet: S00042.'), findsOneWidget);
+      expect(it.auth.loggedIn, isTrue);
+      await tester.tap(find.text('Cancel'));
+      await settleLogin(tester);
+      expect(find.text('Customer 3210'), findsOneWidget);
+    });
+
+    testWidgets('fits a narrow phone at 200%', (tester) async {
+      final it = await pumpAccount(tester, size: const Size(320, 640), text: 2);
+      it.server.error = ApiException('This is not finished yet: S00042.');
+      await tester.drag(find.byType(ListView), const Offset(0, -4000));
+      await settleLogin(tester);
+      await ask(tester);
+      await tester.tap(find.text('Delete'));
+      await settleLogin(tester);
+      expect(tester.takeException(), isNull);
     });
   });
 

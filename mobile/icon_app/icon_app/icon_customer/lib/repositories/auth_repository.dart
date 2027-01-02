@@ -82,4 +82,14 @@ class AuthRepository {
     await _api.setToken(null);
     await _prefs.clearAuthRole();
   }
+
+  /// When the server says no, such as for an order that is on its way, the
+  /// customer stays logged in.
+  Future<void> deleteAccount() async {
+    await _auth.deleteAccount();
+    await _api.setToken(null);
+    await _prefs.clearAuthRole();
+    // The server has forgotten this phone already; now the app does too.
+    await _push?.clearToken();
+  }
 }

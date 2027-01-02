@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/shop_pages.dart';
 import '../../common/widgets/common.dart';
 import '../../state/auth_state.dart';
 import '../../theme/theme.dart';
@@ -64,6 +66,11 @@ class _LoginViewState extends State<_LoginView>
   /// The button under the fields, which the keyboard must not cover either.
   final _button = GlobalKey();
 
+  late final _openTerms = TapGestureRecognizer()
+    ..onTap = () => openShopPage(context, ShopPage.terms);
+  late final _openPrivacy = TapGestureRecognizer()
+    ..onTap = () => openShopPage(context, ShopPage.privacy);
+
   /// 0 with the pictures, 1 with the panel up under the logo. It has its curve
   /// in it.
   late final AnimationController _lift;
@@ -117,6 +124,8 @@ class _LoginViewState extends State<_LoginView>
     _app.dispose();
     _lift.dispose();
     _scroll.dispose();
+    _openTerms.dispose();
+    _openPrivacy.dispose();
     super.dispose();
   }
 
@@ -560,11 +569,17 @@ class _LoginViewState extends State<_LoginView>
     ),
   ];
 
-  static const _terms =
-      'By continuing you agree to the iCON Terms and Privacy policy.';
+  static const _termsStart = 'By continuing you agree to the iCON ';
+  static const _terms = '${_termsStart}Terms and Privacy policy.';
 
   Widget _foot(BuildContext context, LoginViewModel vm, double width) {
     final style = AppLogin.small(context.text);
+    final color = AppLogin.change(context.colors);
+    final link = TextStyle(
+      color: color,
+      decoration: TextDecoration.underline,
+      decorationColor: color,
+    );
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s24),
       child: Column(
@@ -576,7 +591,23 @@ class _LoginViewState extends State<_LoginView>
               style,
               width: math.min(width, AppLogin.termsMost),
             ),
-            child: Text(_terms, textAlign: TextAlign.center, style: style),
+            child: Text.rich(
+              TextSpan(
+                text: _termsStart,
+                children: [
+                  TextSpan(text: 'Terms', style: link, recognizer: _openTerms),
+                  const TextSpan(text: ' and '),
+                  TextSpan(
+                    text: 'Privacy policy',
+                    style: link,
+                    recognizer: _openPrivacy,
+                  ),
+                  const TextSpan(text: '.'),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              style: style,
+            ),
           ),
           if (vm.step != LoginStep.phone)
             LoginLink(

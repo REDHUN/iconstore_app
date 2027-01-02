@@ -23,6 +23,9 @@ class AuthState extends ChangeNotifier {
   bool get googleOn => _repo.googleOn;
   bool get smsOn => _repo.smsOn;
 
+  /// Where the shop is, which is also where its web pages are.
+  String get serverUrl => _repo.baseUrl;
+
   /// Whether a customer still has to give a mobile number. Google does not know
   /// it, and the shop cannot bring or fetch a phone without one.
   bool get needsPhone {
@@ -113,6 +116,13 @@ class AuthState extends ChangeNotifier {
 
   Future<void> logout() async {
     await _repo.logout();
+    user = null;
+    role = 'customer';
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount() async {
+    await _repo.deleteAccount();
     user = null;
     role = 'customer';
     notifyListeners();

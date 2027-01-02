@@ -195,6 +195,15 @@ class IconMobileCustomerApi(http.Controller):
             session.user_id.sudo().name = vals['name']
         return self._profile(partner)
 
+    @api_route('/me/delete', methods=('POST',), login=True, app='customer', retry_concurrency=True)
+    def me_delete(self, payload, session):
+        """Delete the account of this customer. There is no way back."""
+        user = session.user_id.sudo()
+        if not user.share:
+            raise ApiError(_('This is a staff account. Please ask your manager to remove it.'), 'forbidden', 403)
+        user._deactivate_portal_user()
+        return True
+
     @api_route('/devices', methods=('POST',), login=True)
     def register_device(self, payload, session):
         push_token = payload.get('push_token') or False

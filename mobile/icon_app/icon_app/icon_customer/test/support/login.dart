@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/repositories/auth_repository.dart';
 import 'package:icon_customer/screens/login/login_screen.dart';
@@ -90,6 +91,16 @@ class FakeLogin implements AuthRepository {
     asked.add('logout');
     _token = null;
   }
+
+  @override
+  Future<void> deleteAccount() async {
+    await _answer('delete', const {});
+    _token = null;
+  }
+
+  @override
+  String baseUrl = 'http://shop.test';
+
   @override
   Future<void> saveRole(String role) async {}
   @override
@@ -97,6 +108,22 @@ class FakeLogin implements AuthRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The web pages that are opened from now on. With [works] false the phone has
+/// nothing to open them with.
+List<String> watchBrowser(WidgetTester tester, {bool works = true}) {
+  const browser = MethodChannel('plugins.flutter.io/url_launcher');
+  final opened = <String>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(browser, (call) async {
+    if (call.method == 'launch') {
+      opened.add('${(call.arguments as Map)['url']}');
+    }
+    return works;
+  });
+  addTearDown(() => messenger.setMockMethodCallHandler(browser, null));
+  return opened;
 }
 
 /// What [ensureLoggedIn] said, once the page is gone.

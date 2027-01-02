@@ -17,6 +17,27 @@ import '../../support/login.dart';
 void main() {
   setUpAll(loadAppFonts);
 
+  for (final (words, address) in const [
+    ('Terms', 'http://shop.test/terms-of-use'),
+    ('Privacy policy', 'http://shop.test/privacy-policy'),
+  ]) {
+    testWidgets('"$words" at the foot opens its page', (tester) async {
+      final opened = watchBrowser(tester);
+      await pumpLogin(tester, FakeLogin());
+      await settleLogin(tester);
+      final foot = find.textContaining('By continuing you agree');
+      await tester.ensureVisible(foot);
+      await tester.pump();
+      await tester.tapOnText(find.textRange.ofSubstring(words));
+      await settleLogin(tester);
+      expect(opened, [address]);
+      expect(
+        tester.widget<Text>(foot).textSpan!.toPlainText(),
+        'By continuing you agree to the iCON Terms and Privacy policy.',
+      );
+    });
+  }
+
   late FakeLogin server;
   setUp(() => server = FakeLogin());
 

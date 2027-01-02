@@ -17,3 +17,4 @@ from . import icon_razorpay
 from . import payment_transaction
 from . import product_cutout
 from . import icon_stock_alert
+from . import icon_account_deletion

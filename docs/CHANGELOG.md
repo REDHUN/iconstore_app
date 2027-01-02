@@ -16,6 +16,21 @@
 
 * A phone that was used by two customers could get the messages of both. It now belongs to who logged in last.
 
+## 2027-01-01 — Deleting an account, and the terms and privacy pages
+
+### Added (customer app)
+
+* Account has "Delete my account". It asks first, and says why when it has to wait, such as for an order on its way.
+* "Terms" and "Privacy policy" on the login page are links. Account has them too, under "More".
+
+### Added (Odoo)
+
+* `POST /api/v1/me/delete`. The website's own "delete account" does the same: login, ads with their photos, chats, saved
+  items and alerts go at once, and so do the phone number and the e-mail address. Finished orders, repairs and phones we
+  bought stay, with the name and address. Unpaid orders are cancelled. Staff accounts are refused.
+* The pages `/privacy-policy`, `/terms-of-use` and `/delete-account`. They can be edited on the website, and an upgrade
+  does not change them back.
+
 ## 2027-01-01 — The new "Sell your phone" ad pages
 
 ### Changed (customer app)

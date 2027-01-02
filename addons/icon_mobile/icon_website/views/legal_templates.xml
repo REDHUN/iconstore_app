@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- How to reach the shop, from Settings > Companies. Never an address that nobody filled in. -->
+    <template id="legal_contact" name="iCON Legal Contact">
+        <t t-set="legal_company" t-value="res_company.sudo()"/>
+        <p>
+            <strong t-out="legal_company.name"/><br/>
+            <t t-if="legal_company.email">E-mail: <a t-attf-href="mailto:#{legal_company.email}" t-out="legal_company.email"/><br/></t>
+            <t t-if="legal_company.phone">Phone: <a t-attf-href="tel:#{legal_company.phone}" t-out="legal_company.phone"/><br/></t>
+            <a href="/contactus">Write to us</a>
+        </p>
+    </template>
+</odoo>

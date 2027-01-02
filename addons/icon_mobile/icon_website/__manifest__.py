@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Website',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.3.0',
     'summary': 'iCON homepage, navigation, store locator and branding',
     'description': """
 Website layer of the iCON store
@@ -9,6 +9,7 @@ Website layer of the iCON store
   repair services, how it works, trust badges, store teaser and app download banner
 * Main menu: Sell Phone, Buy Refurbished, Repair, Stores
 * Store locator page (/stores)
+* Privacy policy, terms of use and how to delete an account
 """,
     'author': 'iCON',
     'category': 'iCON Store',
@@ -19,6 +20,8 @@ Website layer of the iCON store
         'views/homepage_templates.xml',
         'views/store_templates.xml',
         'views/marketplace_templates.xml',
+        'views/legal_templates.xml',
+        'data/website_legal_pages.xml',
     ],
     'assets': {
         'web.assets_frontend': [

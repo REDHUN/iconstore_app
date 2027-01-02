@@ -46,6 +46,16 @@ customer's invoice and no vendor bill is made for it.
 | Public address | System parameters `web.base.url` = `https://<domain>` and `web.base.url.freeze` = `True` |
 | Shop administrator | A user with the *Business Administrator* role |
 
+### The pages for Google Play
+
+The shop has the pages `/privacy-policy`, `/terms-of-use` and `/delete-account`. Before the app goes to Google Play:
+
+* Fill in the name, e-mail address and phone number of the company in *Settings > Companies*. The pages show them.
+* Read the three pages and have them checked. They are a draft, and they do not replace legal advice. Change them on the
+  website with *Edit*, but keep their addresses.
+* In the Play Console, give `https://<your shop>/privacy-policy` as the privacy policy, and
+  `https://<your shop>/delete-account` as the page to delete an account under *Data safety*.
+
 ## 4. Check
 
 ```powershell

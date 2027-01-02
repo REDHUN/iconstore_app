@@ -266,3 +266,15 @@ class TestGoogleLogin(GoogleKeys, HttpCase):
             row.with_user(admin).write({'user_id': admin.id})
         with self.assertRaises(AccessError):
             row.with_user(admin).unlink()
+
+    def test_a_deleted_account_does_not_come_back(self):
+        first = self.log_in()
+        user = self.user(first)
+        self.assertTrue(self.call('/me/delete', {}, token=first['token']))
+        self.env.invalidate_all()
+        self.assertFalse(user.active)
+        self.assertFalse(self.env['icon.mobile.google'].search([('user_id', '=', user.id)]))
+        self.call('/me', token=first['token'], status=401)
+        second = self.log_in()
+        self.assertTrue(second['is_new'])
+        self.assertNotEqual(second['user']['id'], first['user']['id'])

@@ -67,4 +67,7 @@ class AuthService {
   }
 
   Future<void> logout() => _api.post('/auth/logout');
+
+  /// Deletes the account of this customer on the server, for good.
+  Future<void> deleteAccount() => _api.post('/me/delete');
 }
