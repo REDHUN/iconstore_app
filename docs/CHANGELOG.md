@@ -16,6 +16,16 @@
 
 * A phone that was used by two customers could get the messages of both. It now belongs to who logged in last.
 
+## 2027-01-01 — E-mails to the administrator
+
+### Added (Odoo)
+
+* The administrator gets an e-mail for a new order (an online order once it is paid), a new sell request, a new repair, a
+  request the customer cancels, an order that needs attention, and a reported Marketplace ad. Nobody else gets one.
+* They go through Brevo's API (`icon_admin/models/icon_admin_email.py`). A scheduled job sends them, so a customer never
+  waits for it, and tries again what failed. Nothing is sent until the key and the addresses are filled in under
+  *Settings > E-mail Notifications*. Each kind can be switched off there.
+
 ## 2027-01-01 — Messages as notifications of the phone
 
 While the app was open, a push message was only a bar at the bottom of the page. On Android it is now a notification

@@ -58,6 +58,8 @@ def check(env):
     need(shutil.which('wkhtmltopdf') or config['bin_path'], 'PDF documents can be made', 'Install wkhtmltopdf 0.12.6.')
     need(env['ir.mail_server'].sudo().search_count([]) or config['smtp_server'] != 'localhost',
          'Outgoing mail', 'Add a mail server in Settings > Technical > Outgoing Mail Servers.')
+    need(env['icon.admin.email']._is_configured(), 'The administrator gets e-mails about orders and requests',
+         'Fill in Settings > E-mail Notifications > Notification settings (Brevo).')
     need(company.email, 'The company has an e-mail address', 'Mails are sent from it: set it on the company.')
 
     print('\nMoney')
