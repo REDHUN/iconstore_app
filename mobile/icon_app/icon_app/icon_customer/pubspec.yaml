@@ -55,6 +55,7 @@ dependencies:
   # The soft light behind a phone, and the bell, bag and microphone that move
   # once when tapped. See SoftGlow and MotionGlyph in lib/ui/components/.
   lottie: ^3.7.0
+  flutter_local_notifications: 22.3.3
 
 dev_dependencies:
   flutter_test:

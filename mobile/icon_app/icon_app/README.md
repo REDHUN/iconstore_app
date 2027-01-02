@@ -49,8 +49,9 @@ flutter build apk --release --dart-define=API_URL=https://erp.iconstore.in
    **SMS OTP**, if you want it as well: build with `--dart-define=SMS_LOGIN=true`, set
    `icon_mobile_api.sms_login = 1`, and System Parameters `icon_mobile_api.sms_provider = msg91`, `icon_mobile_api.msg91_auth_key`,
    `icon_mobile_api.msg91_template_id` (DLT approved), then `icon_mobile_api.otp_test_mode = 0`.
-3. **Push notifications** (optional; in-app notifications already work): Firebase project + `firebase_messaging`,
-   send the token to `POST /api/v1/devices`, service account JSON in `icon_mobile_api.fcm_service_account_json`.
+3. **Push notifications**: the app is ready. The server needs the service account JSON of the Firebase project in the
+   System Parameter `icon_mobile_api.fcm_service_account_json`; without it nothing is sent, and only the list in the
+   app is filled.
 4. **Razorpay** payment provider configured in Odoo (the app's "Pay now" opens Odoo's payment page).
 5. **Signing** keystore in `android/app/build.gradle.kts`, then `flutter build appbundle --release`.
 6. iOS: add the iOS platform (`flutter create --platforms ios .`) and build on a Mac with Xcode.

@@ -16,6 +16,13 @@
 
 * A phone that was used by two customers could get the messages of both. It now belongs to who logged in last.
 
+## 2027-01-01 — Messages as notifications of the phone
+
+While the app was open, a push message was only a bar at the bottom of the page. On Android it is now a notification
+of the phone, as it is when the app is closed (`lib/services/phone_notifications.dart`). Both use a channel of their
+own, "Orders and messages", that slides in at the top, and the iCON logo as the small mark. The bar is still there for
+a customer who switched notifications off. New package: `flutter_local_notifications`. The phones need a new build.
+
 ## 2027-01-01 — Deleting an account, and the terms and privacy pages
 
 ### Added (customer app)
