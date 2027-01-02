@@ -10,7 +10,7 @@ class IconMobileNotification(models.Model):
     title = fields.Char(required=True)
     body = fields.Char()
     res_model = fields.Char()
-    res_id = fields.Integer()
+    res_id = fields.Integer(index=True)
     is_read = fields.Boolean(index=True)
 
     @api.model

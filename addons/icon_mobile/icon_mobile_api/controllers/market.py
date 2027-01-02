@@ -467,6 +467,7 @@ class IconMobileMarketApi(http.Controller):
         images = self._image_commands({'images': payload.get('images')})
         vals.update({'partner_id': partner.id, 'image_ids': images})
         listing = Listing.create(vals)
+        listing._announce()
         return ser_listing(listing, partner, full=True)
 
     @api_route('/market/listings/<int:listing_id>', methods=('PUT', 'POST'), login=True, app='customer')

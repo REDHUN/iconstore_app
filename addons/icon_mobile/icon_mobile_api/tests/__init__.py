@@ -4,3 +4,4 @@ from . import test_razorpay_checkout
 from . import test_geo_cache
 from . import test_device_specs
 from . import test_marketplace_test_ads
+from . import test_marketplace_announce

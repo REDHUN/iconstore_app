@@ -154,7 +154,13 @@ class IconMobileCustomerApi(http.Controller):
 
     @api_route('/devices', methods=('POST',), login=True)
     def register_device(self, payload, session):
-        session.sudo().write({'push_token': payload.get('push_token') or False,
+        push_token = payload.get('push_token') or False
+        if push_token:
+            # One phone, one customer: who was logged in on it before must not
+            # leave their messages here.
+            session.sudo().search([('push_token', '=', push_token), ('id', '!=', session.id)]).write(
+                {'push_token': False})
+        session.sudo().write({'push_token': push_token,
                               'platform': payload.get('platform') if payload.get('platform') in ('android', 'ios', 'web') else session.platform})
         return True
 

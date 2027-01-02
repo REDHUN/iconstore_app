@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-01 — A message about each new Marketplace ad
+
+### Added (Odoo)
+
+* When a customer posts an ad, every other customer who is logged in to the app gets a notification, "New phone in the
+  Marketplace". It opens the ad. The seller gets none, and somebody whose saved alert matched gets only that one.
+* A scheduled job sends them (*iCON: tell customers about new ads*), so posting an ad does not get slower. Switch the job
+  off to stop these messages. An ad that is sold, removed or hidden before its turn is skipped. Ads from before this
+  change, ads that staff or a tool add, and ads that are edited or renewed are not announced.
+* The message reaches every version of the app. An app from before the 2027-01-01 builds opens the list of notifications
+  instead of the ad.
+
+### Fixed (Odoo)
+
+* A phone that was used by two customers could get the messages of both. It now belongs to who logged in last.
+
 ## 2026-12-29 — The new error and empty pages
 
 ### Changed (customer app)

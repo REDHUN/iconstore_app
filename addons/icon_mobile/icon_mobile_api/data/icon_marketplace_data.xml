@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_announce_ads" model="ir.cron">
+        <field name="name">iCON: tell customers about new ads</field>
+        <field name="model_id" ref="model_icon_marketplace_listing"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_announce_ads()</field>
+        <!-- A new ad starts it at once. The interval is for what was left behind. -->
+        <field name="interval_number">10</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

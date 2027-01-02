@@ -1,6 +1,6 @@
 {
     'name': 'iCON Store - Mobile API',
-    'version': '19.0.1.10.0',
+    'version': '19.0.1.13.0',
     'summary': 'JSON REST API for the iCON customer and staff mobile apps (Flutter)',
     'description': """
 REST API used by the iCON Flutter apps
@@ -13,7 +13,7 @@ Marketplace: customers post phone ads (photos, price, condition, city); buyers s
 seller in the app, or contact them by call or WhatsApp. Ads carry real coordinates from a Google
 Places picker, so the feed is filtered by distance from where the buyer is. Staff can mark an ad
 "iCON inspected".
-Ads go live immediately; staff can hide reported ads and close a chat that is being misused.
+The other customers get a message about a new ad. Ads go live immediately; staff can hide reported ads and close a chat that is being misused.
 
 Sold-out phones: a customer can ask to be told when a variant is back, and gets one message.
 
@@ -36,6 +36,7 @@ Authentication: "Authorization: Bearer <token>".
         'data/icon_payment_data.xml',
         'data/icon_store_content_data.xml',
         'data/icon_stock_alert_data.xml',
+        'data/icon_marketplace_data.xml',
         'views/icon_mobile_views.xml',
         'views/res_users_views.xml',
         'views/icon_marketplace_views.xml',
