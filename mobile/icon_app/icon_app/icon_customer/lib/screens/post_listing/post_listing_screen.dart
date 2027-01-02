@@ -1,19 +1,31 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../common/widgets/animations/animated_success_view.dart';
-import '../../common/widgets/common.dart';
-import '../../common/widgets/marketplace_widgets.dart';
+import '../../common/widgets/common.dart' show showMessage;
 import '../../core/format.dart';
 import '../../state/auth_state.dart';
 import '../../theme/theme.dart';
+import '../../ui/components/components.dart';
 import '../location_picker/location_picker_screen.dart';
+import '../login/login_input.dart' show MobileNumberFormatter;
 import '../login/login_screen.dart';
+import '../market/widgets/market_filter_bar.dart' show MarketSheetHandle;
+import '../repair_landing/widgets/repair_step_page.dart';
+import '../sell_booking/widgets/sell_field.dart';
+import '../sell_start/widgets/sell_bar.dart';
+import '../sell_start/widgets/sell_brand_page.dart' show SellHeading;
 import 'post_listing_view_model.dart';
+import 'widgets/ad_condition.dart';
+import 'widgets/ad_contact.dart';
+import 'widgets/ad_parts.dart';
+import 'widgets/ad_phone.dart';
+import 'widgets/ad_photos.dart';
 import 'widgets/model_picker_sheet.dart';
-import 'widgets/post_photo_strip.dart';
 
 /// Opens the post-an-ad form (asks to log in first). Returns true when an ad was saved.
 Future<bool> openPostListing(
@@ -56,43 +68,148 @@ class _PostListingView extends StatefulWidget {
 }
 
 class _PostListingViewState extends State<_PostListingView> {
-  final _form = GlobalKey<FormState>();
+  static const _names = ['Photos and phone', 'Condition', 'Price and contact'];
+
+  /// Each part that can have something missing. Only those of the open step are
+  /// on the page.
+  final _parts = {for (final part in AdPart.values) part: GlobalKey()};
+
+  void _say(String words) => unawaited(
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      words,
+      Directionality.of(context),
+    ),
+  );
+
+  String _stepWords(int step) =>
+      'Step $step of ${AppNewAd.steps}, ${_names[step - 1]}';
+
+  void _open(int step) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    context.read<PostListingViewModel>().openStep(step);
+  }
+
+  void _next() {
+    final vm = context.read<PostListingViewModel>();
+    final missing = vm.check(step: vm.step);
+    if (missing != null) return _show(missing);
+    _open(vm.step + 1);
+    _say(_stepWords(vm.step));
+  }
+
+  /// One step back, and from the first one off the page.
+  Future<void> _back() async {
+    final vm = context.read<PostListingViewModel>();
+    if (vm.busy) return;
+    if (vm.step > 1) {
+      _open(vm.step - 1);
+      _say(_stepWords(vm.step));
+      return;
+    }
+    if (!vm.changed || await _mayLeave(vm.isEditing)) {
+      if (mounted) Navigator.pop(context);
+    }
+  }
+
+  Future<bool> _mayLeave(bool editing) async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(
+          editing ? 'Leave without saving?' : 'Leave without posting?',
+        ),
+        content: Text(
+          editing
+              ? 'Your changes will be lost.'
+              : 'Your photos and words will be lost.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Stay'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text('Leave', style: TextStyle(color: c.colors.danger)),
+          ),
+        ],
+      ),
+    );
+    return leave == true;
+  }
+
+  /// Opens the step of [part], brings what is missing into view, and says it.
+  void _show(AdPart part) {
+    final vm = context.read<PostListingViewModel>();
+    final words = vm.wrong(part);
+    final other = vm.step != part.step;
+    _open(part.step);
+    _say([if (other) _stepWords(part.step), ?words].join('. '));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = _parts[part]!.currentContext;
+      if (!mounted || at == null) return;
+      final box = at.findRenderObject()!;
+      final page = RenderAbstractViewport.of(box);
+      final now = Scrollable.of(at).position.pixels;
+      final seen =
+          now <= page.getOffsetToReveal(box, 0).offset &&
+          now >= page.getOffsetToReveal(box, 1).offset;
+      if (seen) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          at,
+          alignment: AppNewAd.showAt,
+          duration: AppMotion.of(context, AppMotion.standard),
+          curve: AppMotion.curve,
+        ),
+      );
+    });
+  }
+
+  Future<void> _onPhoto(int index) async {
+    final vm = context.read<PostListingViewModel>();
+    final action = await askAboutPhoto(context, isCover: index == 0);
+    if (!mounted) return;
+    switch (action) {
+      case AdPhotoAction.cover:
+        vm.makeCoverPhoto(index);
+      case AdPhotoAction.remove:
+        vm.removePhotoAt(index);
+      case null:
+    }
+  }
+
+  Future<void> _pickPlace() async {
+    final vm = context.read<PostListingViewModel>();
+    final place = await pickListingLocation(context, initial: vm.place);
+    if (place != null && mounted) vm.setPlace(place);
+  }
 
   Future<void> _addPhotos() async {
     final vm = context.read<PostListingViewModel>();
     final left = vm.remainingPhotoSlots;
     if (left <= 0) return;
 
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showAppSheet<ImageSource>(
       context: context,
-      backgroundColor: context.colors.surface,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SelectTile(
-                icon: Icons.photo_camera_outlined,
-                title: 'Take a photo',
-                selected: false,
-                onTap: () => Navigator.pop(c, ImageSource.camera),
-              ),
-              const SizedBox(height: 8),
-              SelectTile(
-                icon: Icons.photo_library_outlined,
-                title: 'Choose from gallery',
-                subtitle: 'Up to $left photos',
-                selected: false,
-                onTap: () => Navigator.pop(c, ImageSource.gallery),
-              ),
-            ],
+      radius: AppNewAd.sheetR,
+      handle: const MarketSheetHandle(),
+      builder: (c) => AdSheet(
+        title: 'Add photos',
+        rows: [
+          AdSheetRow(
+            glyph: AppGlyph.camera,
+            name: 'Take a photo',
+            onTap: () => Navigator.pop(c, ImageSource.camera),
           ),
-        ),
+          AdSheetRow(
+            glyph: AppGlyph.grid,
+            name: 'Choose from gallery',
+            line: 'Up to $left photos',
+            onTap: () => Navigator.pop(c, ImageSource.gallery),
+          ),
+        ],
       ),
     );
     if (source == null) return;
@@ -131,30 +248,19 @@ class _PostListingViewState extends State<_PostListingView> {
 
   Future<void> _pickModel() async {
     final vm = context.read<PostListingViewModel>();
-    final picked = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.colors.surface,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => const ModelPickerSheet(),
-    );
+    final picked = await pickAdModel(context);
     if (picked == null) return;
     vm.setModel(picked);
   }
 
   Future<void> _submit() async {
     final vm = context.read<PostListingViewModel>();
-    final res = await vm.submit(
-      formValid: _form.currentState?.validate() ?? false,
-    );
+    if (vm.busy) return;
+    final missing = vm.check();
+    if (missing != null) return _show(missing);
+    FocusManager.instance.primaryFocus?.unfocus();
+    final res = await vm.submit();
     if (!mounted) return;
-    if (res.validationError != null) {
-      showMessage(context, res.validationError!);
-      return;
-    }
     if (res.error != null) {
       showMessage(context, res.error!);
       return;
@@ -165,11 +271,7 @@ class _PostListingViewState extends State<_PostListingView> {
       return;
     }
     final title = vm.titleController.text.trim();
-    final price =
-        int.tryParse(
-          vm.priceController.text.replaceAll(RegExp(r'[^0-9]'), ''),
-        ) ??
-        0;
+    final price = amountOf(vm.priceController.text);
     final placeName = vm.place?.name ?? '';
     final nav = Navigator.of(context);
     nav.pushReplacement(
@@ -194,269 +296,143 @@ class _PostListingViewState extends State<_PostListingView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Consumer<PostListingViewModel>(
-      builder: (context, vm, _) => Scaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader(
-              vm.isEditing ? 'Edit your ad' : 'Sell your phone',
-              eyebrow: vm.isEditing
-                  ? null
-                  : 'Free ad · buyers contact you directly',
-              back: true,
-            ),
-            Expanded(
-              child: Form(
-                key: _form,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                  children: [
-                    _section(
-                      'Photos',
-                      'Add up to ${PostListingViewModel.maxPhotos}. The first photo is the cover.',
-                    ),
-                    PostPhotoStrip(
-                      photos: vm.photos,
-                      maxPhotos: PostListingViewModel.maxPhotos,
-                      onAddPhotos: _addPhotos,
-                      onRemoveAt: vm.removePhotoAt,
-                      onMakeCoverAt: vm.makeCoverPhoto,
-                    ),
-                    const SizedBox(height: 26),
-                    _section('Your phone', null),
-                    SelectTile(
-                      icon: Icons.smartphone,
-                      title: vm.model == null
-                          ? 'Choose model (optional)'
-                          : '${vm.model!['display_name']}',
-                      subtitle: vm.model == null
-                          ? 'Helps buyers find your ad'
-                          : 'Tap to change',
-                      selected: vm.model != null,
-                      trailing: Icon(
-                        Icons.chevron_right,
-                        color: context.colors.textSecondary,
-                      ),
-                      onTap: _pickModel,
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: vm.titleController,
-                      textCapitalization: TextCapitalization.sentences,
-                      maxLength: 80,
-                      onChanged: (_) => vm.onTitleManuallyEdited(),
-                      decoration: const InputDecoration(
-                        labelText: 'Ad title *',
-                        hintText: 'e.g. iPhone 13, 128 GB, blue',
-                        counterText: '',
-                      ),
-                      validator: (v) => (v ?? '').trim().length < 4
-                          ? 'Add a short title'
-                          : null,
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: vm.storageController,
-                      decoration: const InputDecoration(
-                        labelText: 'RAM / storage',
-                        hintText: '8 / 128 GB',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final s in PostListingViewModel.storages)
-                          Pill(
-                            s,
-                            selected: vm.storageController.text == s,
-                            onTap: () => vm.selectStorage(s),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 26),
-                    _section('Condition *', null),
-                    for (final e in kMarketplaceConditions.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: SelectTile(
-                          title: e.value.$1,
-                          subtitle: e.value.$2,
-                          selected: vm.condition == e.key,
-                          trailing: Icon(
-                            vm.condition == e.key
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            color: vm.condition == e.key
-                                ? context.colors.mainInk
-                                : context.colors.textDisabled,
-                          ),
-                          onTap: () => vm.setCondition(e.key),
-                        ),
-                      ),
-                    const SizedBox(height: 18),
-                    _section('How old is it?', null),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final a in PostListingViewModel.ages)
-                          Pill(
-                            a,
-                            selected: vm.age == a,
-                            onTap: () => vm.toggleAge(a),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _switch('Original bill available', vm.bill, vm.setBill),
-                    _switch('Box and accessories included', vm.box, vm.setBox),
-                    const SizedBox(height: 22),
-                    _section('Price *', null),
-                    TextFormField(
-                      controller: vm.priceController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(7),
-                      ],
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      decoration: const InputDecoration(
-                        prefixText: '₹  ',
-                        hintText: '25000',
-                      ),
-                      validator: (v) {
-                        final n = int.tryParse(v ?? '') ?? 0;
-                        return n <= 0
-                            ? 'Enter your price'
-                            : (n > 1000000 ? 'Price looks too high' : null);
-                      },
-                    ),
-                    const SizedBox(height: 22),
-                    _section(
-                      'Description',
-                      'Battery health, repairs, scratches, why you’re selling…',
-                    ),
-                    TextFormField(
-                      controller: vm.descriptionController,
-                      maxLines: 4,
-                      maxLength: 3000,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Describe your phone honestly',
-                        counterText: '',
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    _section(
-                      'Location & contact',
-                      'Pick the area on the map. Buyers nearby find your ad first.',
-                    ),
-                    LocationField(
-                      value: vm.place,
-                      errorText: vm.placeMissing && vm.place == null
-                          ? 'Pick where the phone is'
-                          : null,
-                      onTap: () async {
-                        final place = await pickListingLocation(
-                          context,
-                          initial: vm.place,
-                        );
-                        if (place != null && mounted) vm.setPlace(place);
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: vm.phoneController,
-                      keyboardType: TextInputType.phone,
-                      autofillHints: const [
-                        AutofillHints.telephoneNumberNational,
-                      ],
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(10),
-                      ],
-                      decoration: const InputDecoration(
-                        labelText: 'Mobile number *',
-                        prefixText: '+91  ',
-                      ),
-                      validator: (v) =>
-                          RegExp(r'^[6-9]\d{9}$').hasMatch(v ?? '')
-                          ? null
-                          : 'Enter a valid 10 digit number',
-                    ),
-                    const SizedBox(height: 6),
-                    _switch(
-                      'Buyers can WhatsApp me',
-                      vm.whatsapp,
-                      vm.setWhatsapp,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Your ad goes live right away. Your number is shown only to logged-in iCON users.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.45,
-                        color: context.colors.textSecondary,
-                      ),
-                    ),
-                  ],
+  Widget build(BuildContext context) => Consumer<PostListingViewModel>(
+    builder: (context, vm, _) => PopScope(
+      canPop: vm.step == 1 && !vm.changed && !vm.busy,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) unawaited(_back());
+      },
+      child: RepairStepPage(
+        title: vm.isEditing ? 'Edit your ad' : 'Sell your phone',
+        under: vm.isEditing ? null : 'Free ad · buyers contact you directly',
+        step: vm.step,
+        steps: AppNewAd.steps,
+        label: _names[vm.step - 1],
+        bar: _bar(vm),
+        // While the ad is being sent nothing of it can change any more.
+        child: AbsorbPointer(
+          absorbing: vm.busy,
+          child: SingleChildScrollView(
+            // Another one for each step: it opens at its top.
+            key: ValueKey(vm.step),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding:
+                RepairStepPage.sides(context) +
+                EdgeInsets.only(
+                  top: AppSell.pageTop,
+                  bottom:
+                      AppSell.pageFoot + MediaQuery.paddingOf(context).bottom,
                 ),
-              ),
-            ),
-          ],
-        ),
-        bottomNavigationBar: BottomAction(
-          child: FilledButton(
-            onPressed: vm.busy ? null : _submit,
-            child: Text(
-              vm.busy
-                  ? (vm.isEditing ? 'Saving…' : 'Posting…')
-                  : (vm.isEditing ? 'Save changes' : 'Post my ad'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: switch (vm.step) {
+                1 => _photosAndPhone(vm),
+                2 => _condition(vm),
+                _ => _priceAndContact(vm),
+              },
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _section(String title, String? hint) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
-        if (hint != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            hint,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: context.colors.textSecondary,
-            ),
-          ),
-        ],
-      ],
     ),
   );
 
-  Widget _switch(String label, bool value, ValueChanged<bool> onChanged) =>
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        title: Text(label, style: const TextStyle(fontSize: 14.5)),
-        value: value,
-        activeThumbColor: context.colors.markOn(context.colors.actionPrimary),
-        activeTrackColor: context.colors.actionPrimary,
-        onChanged: onChanged,
-      );
+  Widget _bar(PostListingViewModel vm) {
+    final send = switch ((vm.isEditing, vm.busy)) {
+      (true, true) => 'Saving…',
+      (true, false) => 'Save changes',
+      (false, true) => 'Posting…',
+      (false, false) => 'Post my ad',
+    };
+    if (vm.step == AppNewAd.steps) {
+      return SellBar(label: send, onPressed: vm.busy ? null : _submit);
+    }
+    return SellBar(
+      label: 'Continue',
+      arrow: true,
+      onPressed: vm.busy ? null : _next,
+      beside: vm.isEditing ? send : null,
+      onBeside: vm.busy ? null : _submit,
+    );
+  }
+
+  List<Widget> _photosAndPhone(PostListingViewModel vm) => [
+    SellHeading(
+      'Photos',
+      first: true,
+      hint:
+          'Add up to ${PostListingViewModel.maxPhotos}. The first photo is the cover.',
+      end: '${vm.photos.length} of ${PostListingViewModel.maxPhotos}',
+    ),
+    AdPhotos(
+      photos: vm.photos,
+      onAdd: _addPhotos,
+      onPhoto: _onPhoto,
+      onRemove: vm.removePhotoAt,
+    ),
+    AdWrong(vm.wrong(AdPart.photos), key: _parts[AdPart.photos]),
+    const SellHeading('Your phone'),
+    AdPhone(vm: vm, onModel: _pickModel, titleKey: _parts[AdPart.title]!),
+  ];
+
+  List<Widget> _condition(PostListingViewModel vm) => [
+    const SellHeading('Condition *', first: true),
+    AdConditions(chosen: vm.condition, onChoose: vm.setCondition),
+    AdWrong(vm.wrong(AdPart.condition), key: _parts[AdPart.condition]),
+    const SellHeading('How old is it?'),
+    AdPicks(
+      choices: PostListingViewModel.ages,
+      chosen: vm.age,
+      onPick: vm.toggleAge,
+    ),
+    const SizedBox(height: AppNewAd.extrasTop),
+    AdExtras(bill: vm.bill, box: vm.box, onBill: vm.setBill, onBox: vm.setBox),
+  ];
+
+  List<Widget> _priceAndContact(PostListingViewModel vm) => [
+    const SellHeading('Price *', first: true),
+    AmountField(
+      controller: vm.priceController,
+      label: ['Price', ?vm.wrong(AdPart.price)].join(', '),
+      digits: PostListingViewModel.priceDigits,
+      height: AppNewAd.price,
+      radius: AppNewAd.priceR,
+      style: AppNewAd.amount(context.text),
+      hint: '25,000',
+      lit: true,
+      wrong: vm.wrong(AdPart.price) != null,
+    ),
+    AdWrong(vm.wrong(AdPart.price), key: _parts[AdPart.price]),
+    const SellHeading(
+      'Description',
+      hint: 'Battery health, repairs, scratches, why you’re selling…',
+    ),
+    AdDescription(controller: vm.descriptionController),
+    const SellHeading(
+      'Location & contact',
+      hint: 'Pick the area on the map.\nBuyers nearby find your ad first.',
+    ),
+    AdPlace(place: vm.place, onTap: _pickPlace),
+    AdWrong(vm.wrong(AdPart.place), key: _parts[AdPart.place]),
+    const SizedBox(height: AppNewAd.gap),
+    SellField(
+      key: _parts[AdPart.phone],
+      label: 'Mobile number *',
+      before: '+91',
+      controller: vm.phoneController,
+      keyboard: TextInputType.phone,
+      autofill: AutofillHints.telephoneNumberNational,
+      action: TextInputAction.done,
+      formatters: const [MobileNumberFormatter()],
+      wrong: vm.wrong(AdPart.phone),
+    ),
+    const SizedBox(height: AppNewAd.chatTop),
+    AdSwitch(
+      label: 'Buyers can WhatsApp me',
+      on: vm.whatsapp,
+      onChanged: vm.setWhatsapp,
+    ),
+    const SizedBox(height: AppNewAd.noteTop),
+    const AdNote(),
+  ];
 }

@@ -38,6 +38,9 @@ class AppSell {
   static const sectionTop = 26.0;
   static const sectionGap = AppSpacing.s12;
   static TextStyle section(AppTextStyles t) => AppRepair.howTitle(t);
+  static const sectionHintTop = 2.0;
+  static TextStyle sectionHint(AppTextStyles t) => AppRepair.hint(t);
+  static TextStyle sectionEnd(AppTextStyles t) => AppMarket.distance(t);
 
   /// The line round a chosen card. It stands outside, so that nothing in the card
   /// moves.
@@ -327,6 +330,12 @@ class AppSell {
   static const underPad = EdgeInsets.symmetric(horizontal: 16);
   static TextStyle underWords(AppTextStyles t) => AppRepair.chosenName(t);
 
+  /// The light button beside it.
+  static const besideGap = AppSpacing.s12;
+  static const besidePad = EdgeInsets.symmetric(horizontal: AppSpacing.s12);
+  static TextStyle besideWords(AppTextStyles t, {required bool on}) => t.button
+      .copyWith(color: on ? AppMarket.ink(t) : AppRepair.small(t).color);
+
   // ── Book pickup ────────────────────────────────────────────────────────────
   static const mode = 100.0;
   static const modePad = EdgeInsets.fromLTRB(14, 14, 12, 14);
@@ -347,12 +356,19 @@ class AppSell {
   static const fieldR = AppRadius.cardR;
   static const fieldPad = EdgeInsets.symmetric(horizontal: 16, vertical: 8.5);
   static const fieldGap = 10.0;
+
+  /// Between "+91" and the number.
+  static const fieldBeforeGap = 6.0;
   static const fieldNameTop = 2.0;
   static const fieldWrongTop = AppSpacing.s4;
   static TextStyle fieldName(AppTextStyles t) =>
       AppMarket.distance(t).copyWith(fontSize: 12.5, height: 18 / 12.5);
   static TextStyle fieldTyped(AppTextStyles t) =>
       t.body.copyWith(fontSize: 16, height: 24 / 16, color: AppMarket.ink(t));
+  static TextStyle fieldBefore(AppTextStyles t) =>
+      fieldTyped(t).copyWith(color: AppMarket.quiet(t));
+  static TextStyle fieldHint(AppTextStyles t) =>
+      fieldTyped(t).copyWith(color: AppMarket.hint(t).color);
   static TextStyle fieldWrong(AppTextStyles t, Color on) =>
       AppMarket.distance(t).copyWith(color: on);
 

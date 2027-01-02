@@ -57,6 +57,7 @@ enum AppGlyph {
   shield('shield_check', Icons.verified_user_outlined),
   sort('arrow_down_up', Icons.swap_vert_rounded),
   sparkle('sparkle', Icons.auto_awesome_outlined),
+  star('star', Icons.star_border_rounded),
   store('store', Icons.storefront_outlined),
   swap('arrow_right_left', Icons.swap_horiz_rounded),
   tag('tag', Icons.sell_outlined),

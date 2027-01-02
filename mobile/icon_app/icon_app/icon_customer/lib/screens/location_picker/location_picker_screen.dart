@@ -9,8 +9,7 @@ import 'location_picker_view_model.dart';
 import 'widgets/centre_target.dart';
 import 'widgets/location_hint.dart';
 
-export '../../common/widgets/location_field.dart'
-    show LocationChoice, LocationField;
+export '../../common/widgets/location_field.dart' show LocationChoice;
 export 'widgets/centre_target.dart'
     show mapFitZoom, mapMetresPerPixel, mapRingFraction;
 

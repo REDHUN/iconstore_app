@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import 'app_colors.dart';
 import 'app_listing.dart';
-import 'app_login.dart';
 import 'app_market.dart';
 import 'app_masthead.dart';
 import 'app_radius.dart';
@@ -181,7 +180,6 @@ class AppChat {
   static const offerField = 64.0;
   static const offerFieldR = AppRadius.cardR;
   static const offerFieldPad = EdgeInsets.symmetric(horizontal: 18);
-  static const offerLine = AppLogin.line;
   static const offerSignGap = 6.0;
   static const offerButtonTop = 18.0;
   static const offerButton = AppListing.button;

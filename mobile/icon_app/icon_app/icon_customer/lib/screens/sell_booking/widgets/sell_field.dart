@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../common/widgets/booking_fields.dart' show AddressField;
 import '../../../theme/theme.dart';
@@ -15,6 +16,18 @@ class SellField extends StatefulWidget {
   final TextInputAction? action;
   final FormFieldValidator<String>? check;
 
+  /// What is wrong with it, where a page finds that out without a form.
+  final String? wrong;
+
+  /// In the empty field, and in front of what is typed.
+  final String? hint;
+  final String? before;
+  final List<TextInputFormatter>? formatters;
+  final ValueChanged<String>? onChanged;
+
+  /// It grows to this many lines.
+  final int lines;
+
   const SellField({
     super.key,
     required this.label,
@@ -24,6 +37,12 @@ class SellField extends StatefulWidget {
     this.keyboard,
     this.action,
     this.check,
+    this.wrong,
+    this.hint,
+    this.before,
+    this.formatters,
+    this.onChanged,
+    this.lines = 1,
   });
 
   /// One of the fields of an address.
@@ -34,7 +53,13 @@ class SellField extends StatefulWidget {
       capitals = field.capitals,
       keyboard = field.keyboard,
       action = field.action,
-      check = field.check;
+      check = field.check,
+      wrong = null,
+      hint = null,
+      before = null,
+      formatters = null,
+      onChanged = null,
+      lines = 1;
 
   @override
   State<SellField> createState() => _SellFieldState();
@@ -55,7 +80,7 @@ class _SellFieldState extends State<SellField> {
     return FormField<String>(
       validator: (_) => widget.check?.call(widget.controller.text),
       builder: (form) {
-        final wrong = form.errorText;
+        final wrong = widget.wrong ?? form.errorText;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -83,27 +108,7 @@ class _SellFieldState extends State<SellField> {
                         style: AppSell.fieldName(text),
                       ),
                     ),
-                    Semantics(
-                      label: [widget.label, ?wrong].join(', '),
-                      child: TextField(
-                        controller: widget.controller,
-                        focusNode: _focus,
-                        keyboardType: widget.keyboard,
-                        autofillHints: [?widget.autofill],
-                        textCapitalization: widget.capitals,
-                        textInputAction: widget.action,
-                        style: AppSell.fieldTyped(text),
-                        cursorColor: context.market.mark,
-                        decoration: const InputDecoration(
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    ),
+                    _typed(context, wrong),
                   ],
                 ),
               ),
@@ -126,6 +131,47 @@ class _SellFieldState extends State<SellField> {
           ],
         );
       },
+    );
+  }
+
+  Widget _typed(BuildContext context, String? wrong) {
+    final text = context.text;
+    final field = Semantics(
+      label: [widget.label, ?wrong].join(', '),
+      child: TextField(
+        controller: widget.controller,
+        focusNode: _focus,
+        keyboardType: widget.keyboard,
+        autofillHints: [?widget.autofill],
+        textCapitalization: widget.capitals,
+        textInputAction: widget.action,
+        inputFormatters: widget.formatters,
+        onChanged: widget.onChanged,
+        minLines: 1,
+        maxLines: widget.lines,
+        style: AppSell.fieldTyped(text),
+        cursorColor: context.market.mark,
+        decoration: InputDecoration(
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          isDense: true,
+          contentPadding: EdgeInsets.zero,
+          hintText: widget.hint,
+          hintMaxLines: widget.lines,
+          hintStyle: AppSell.fieldHint(text),
+        ),
+      ),
+    );
+    final before = widget.before;
+    if (before == null) return field;
+    return Row(
+      children: [
+        ExcludeSemantics(child: Text(before, style: AppSell.fieldBefore(text))),
+        const SizedBox(width: AppSell.fieldBeforeGap),
+        Expanded(child: field),
+      ],
     );
   }
 }

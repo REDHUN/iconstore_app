@@ -11,6 +11,7 @@
 library;
 
 export 'amount_bar.dart';
+export 'amount_field.dart';
 export 'app_bottom_nav.dart';
 export 'app_buttons.dart';
 export 'app_chips.dart';

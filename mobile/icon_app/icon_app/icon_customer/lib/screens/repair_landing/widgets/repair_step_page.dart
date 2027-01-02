@@ -10,6 +10,9 @@ import '../../shell/widgets/sky_sheet_page.dart';
 /// ─────────────────────────────────────────────────────────────────────────────
 class RepairStepPage extends StatelessWidget {
   final String title;
+
+  /// A line right under [title].
+  final String? under;
   final int step;
   final int steps;
 
@@ -27,6 +30,7 @@ class RepairStepPage extends StatelessWidget {
   const RepairStepPage({
     super.key,
     required this.title,
+    this.under,
     required this.step,
     this.steps = 3,
     required this.label,
@@ -42,7 +46,7 @@ class RepairStepPage extends StatelessWidget {
     // On a phone on its side the step stands beside the title.
     final low = MediaQuery.sizeOf(context).height < AppRepair.lowScreen;
     return SkySheetPage(
-      title: (_, ink) => SkyTitle(title, ink: ink),
+      title: (_, ink) => SkyTitle(title, under: under, ink: ink),
       beside: low ? _lowWords : null,
       below: (context, ink) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

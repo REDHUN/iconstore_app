@@ -25,6 +25,9 @@ class AppCard extends StatelessWidget {
   /// rather than hiding.
   final bool dashed;
 
+  /// The colour of that dash, where it is not [AppColors.borderStrong].
+  final Color? dashColor;
+
   /// A fill other than [AppColors.surface]: [AppColors.surfaceMuted] for an
   /// inert panel, [AppColors.surfaceInverse] for a hero or a Flash Sale strip.
   final Color? color;
@@ -40,6 +43,7 @@ class AppCard extends StatelessWidget {
     this.radius = AppRadius.card,
     this.bordered = true,
     this.dashed = false,
+    this.dashColor,
     this.color,
     this.onTap,
     this.semanticLabel,
@@ -54,7 +58,7 @@ class AppCard extends StatelessWidget {
           ? ShapeDecoration(
               color: color ?? colors.surface,
               shape: _DashedRoundedBorder(
-                color: colors.borderStrong,
+                color: dashColor ?? colors.borderStrong,
                 radius: radius,
               ),
             )

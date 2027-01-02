@@ -16,6 +16,33 @@
 
 * A phone that was used by two customers could get the messages of both. It now belongs to who logged in last.
 
+## 2027-01-01 — The new "Sell your phone" ad pages
+
+### Changed (customer app)
+
+* Posting an ad in the Marketplace is three short steps: photos and phone, condition, price and contact. They have the
+  sky of the shop's header and a light sheet, like the Sell pages. The Back button goes one step back.
+* All six places for photos are in view, and the first photo says "Cover". A tap on another photo can make it the cover.
+* The sizes are buttons. "Other size" opens a field for any other size.
+* The price has its commas while it is typed, as in the offer of a chat.
+* An ad that is edited has "Save changes" on every step.
+* The pages follow the theme from Odoo. What is sent to the server and the page after posting are as before.
+
+### Added (customer app)
+
+* "Leave without posting?" when something was filled in. Nothing is asked when nothing was changed.
+
+### Fixed (customer app)
+
+* What is missing stands under its own field, and the page goes to the first one. It was one message at the bottom.
+* A search for a model waits until the typing stops, and an old answer can not replace a newer one.
+* An error in the search for a model fits the sheet, also with the keyboard open.
+* Deleting a comma in a price, also in the offer of a chat, takes the digit before it.
+
+### Removed (customer app)
+
+* `PostPhotoStrip` and `LocationField`. Nothing used them any more.
+
 ## 2026-12-29 — The new error and empty pages
 
 ### Changed (customer app)
