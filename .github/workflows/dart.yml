@@ -50,6 +50,16 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      # Firebase 13 and Google login share two Swift packages. Only
+      # google_sign_in_ios 6.4 and newer accepts the versions Firebase needs,
+      # and it asks for Flutter 3.47. The lock file is made with an older
+      # Flutter, so the newer one is taken here. Remove this step once
+      # pubspec.lock itself holds google_sign_in_ios 6.4 or newer.
+      - name: Use the Google login package that fits Firebase
+        run: |
+          flutter pub upgrade google_sign_in_ios
+          grep -A 7 '^  google_sign_in_ios:' pubspec.lock | grep -E 'version: "(6\.([4-9]|[1-9][0-9])|[7-9])\.'
+
       - name: Build iOS application
         run: flutter build ios --release --no-codesign
 
