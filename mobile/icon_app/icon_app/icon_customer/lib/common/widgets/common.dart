@@ -78,23 +78,11 @@ void showMessage(BuildContext context, Object error, {bool success = false}) {
     AppHaptics.error();
   }
   final text = error is ApiException ? error.message : error.toString();
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        // The failure branch used to come up in brand dark green, so
-        // "Enter a valid 10 digit mobile number" looked exactly like
-        // "Profile saved". Every call site that does not pass success
-        // passes an error, a validation message or a failure, and the
-        // branch already fires the error haptic -- so it gets the error
-        // colour the palette has always defined.
-        content: Text(text),
-        backgroundColor: success
-            ? context.colors.success
-            : context.colors.danger,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  showAppMessage(
+    ScaffoldMessenger.of(context),
+    kind: success ? MessageKind.done : MessageKind.problem,
+    text: text,
+  );
 }
 
 /// Stylised phone silhouette, used while an image loads or when a model has none.

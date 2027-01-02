@@ -12,6 +12,7 @@ import '../../core/format.dart';
 import '../../screens/login/login_screen.dart';
 import '../../state/market_state.dart';
 import '../../theme/theme.dart';
+import '../../ui/components/app_feedback.dart';
 import '../../ui/components/app_glyph.dart';
 import '../../ui/components/app_surface.dart';
 import '../../ui/components/fit_labels.dart';
@@ -79,9 +80,11 @@ Future<void> openMarketplaceDirections(
       opened = false;
     }
   }
-  if (!opened) {
-    messenger?.showSnackBar(
-      const SnackBar(content: Text('Could not open directions')),
+  if (!opened && messenger != null) {
+    showAppMessage(
+      messenger,
+      kind: MessageKind.problem,
+      text: 'Could not open directions',
     );
   }
 }

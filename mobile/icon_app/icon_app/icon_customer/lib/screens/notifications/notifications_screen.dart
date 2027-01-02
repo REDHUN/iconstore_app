@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/shop_news.dart';
 import '../../common/widgets/animations/animated_empty_state.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../state/auth_state.dart';
 import '../login/login_screen.dart';
-import '../order_detail/order_detail_screen.dart';
-import '../product_details/product_details_screen.dart';
-import '../repair_detail/repair_detail_screen.dart';
-import '../sell_request_detail/sell_request_detail_screen.dart';
 import 'notifications_view_model.dart';
 import 'widgets/notification_tile.dart';
 
@@ -51,19 +48,6 @@ class NotificationsScreen extends StatelessWidget {
 class _NotificationsView extends StatelessWidget {
   const _NotificationsView();
 
-  Widget? _targetScreen(Map<String, dynamic> n) {
-    final resId = n['res_id'] as int?;
-    if (resId == null) return null;
-    return switch (n['res_model']) {
-      'sale.order' => OrderDetail(id: resId),
-      'icon.buyback.order' => SellRequestDetail(id: resId),
-      'icon.repair.booking' => RepairDetail(id: resId),
-      // "Back in stock": the id is the phone, not the variant.
-      'product.template' => ProductScreen(productId: resId),
-      _ => null,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -95,7 +79,7 @@ class _NotificationsView extends StatelessWidget {
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final n = Map<String, dynamic>.from(vm.items[i] as Map);
-                      final page = _targetScreen(n);
+                      final page = newsPage(newsSubject(n));
                       return NotificationTile(
                         notification: n,
                         onTap: page == null

@@ -16,6 +16,26 @@
 
 * A phone that was used by two customers could get the messages of both. It now belongs to who logged in last.
 
+## 2027-01-01 — The small messages at the foot of the page
+
+### Changed (customer app)
+
+* All small messages are one white card with an icon: done, a problem, removed, a note, or news from the shop
+  (`showAppMessage` in `lib/ui/components/app_feedback.dart`, sizes in `lib/theme/app_message.dart`). They follow the
+  theme from Odoo. No other file makes a `SnackBar`.
+* "Undo" has a line that shows how long it is still there. News waits until a message with "Undo" is gone.
+* News has its title and its text on lines of their own, and an icon for what it is about.
+
+### Fixed (customer app)
+
+* A message with "Undo" or "View" stayed until somebody closed it. It now goes after 5 or 8 seconds. With a screen
+  reader it stays until it is used or closed.
+* "View" opened a second page of an order that was open already. Now the open page loads itself again, also when the
+  phone showed the news. The same for a repair, a sell request and a chat (`lib/common/open_pages.dart`).
+* News about a Marketplace ad led to the list of notifications, and the row there did nothing. It opens the ad. A row
+  about a chat opens the chat (`lib/common/shop_news.dart`).
+* "Alert saved" looked like an error.
+
 ## 2027-01-01 — E-mails to the administrator
 
 ### Added (Odoo)

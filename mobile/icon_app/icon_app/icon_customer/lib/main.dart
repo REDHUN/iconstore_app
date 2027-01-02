@@ -5,17 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'common/open_pages.dart';
+import 'common/shop_news.dart';
 import 'core/app_prefs.dart';
 import 'core/di/service_locator.dart';
 import 'theme/theme.dart';
-import 'screens/chat_thread/chat_thread_screen.dart';
 import 'screens/jobs/jobs_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
-import 'screens/order_detail/order_detail_screen.dart';
-import 'screens/product_details/product_details_screen.dart';
-import 'screens/repair_detail/repair_detail_screen.dart';
-import 'screens/sell_request_detail/sell_request_detail_screen.dart';
 import 'screens/shell/main_shell_screen.dart';
 import 'screens/shell/main_shell_view_model.dart';
 import 'screens/splash/splash_screen.dart';
@@ -24,6 +21,7 @@ import 'state/auth_state.dart';
 import 'state/cart_state.dart';
 import 'state/market_state.dart';
 import 'state/store_theme.dart';
+import 'ui/components/app_feedback.dart';
 
 export 'screens/shell/main_shell_screen.dart' show MainShell;
 
@@ -71,6 +69,9 @@ class _IconAppState extends State<IconApp> {
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
+  final _pages = OpenPages();
+
+  StreamSubscription<RemoteMessage>? _newsSub;
   StreamSubscription<RemoteMessage>? _fgSub;
   StreamSubscription<RemoteMessage>? _tapSub;
 
@@ -78,57 +79,61 @@ class _IconAppState extends State<IconApp> {
   void initState() {
     super.initState();
     final push = resolve<PushNotificationService>();
-    _fgSub = push.onForegroundMessage.listen(_handleForegroundMessage);
+    _newsSub = push.onMessageArrived.listen(
+      (msg) => _pages.refresh(newsSubject(msg.data)),
+    );
+    _fgSub = push.onForegroundMessage.listen(_showNews);
     _tapSub = push.onNotificationTap.listen(
-      (msg) => _openNotificationTarget(msg.data),
+      (msg) => _openNews(newsSubject(msg.data)),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final initial = push.consumeInitialMessage();
       if (initial != null) {
-        _openNotificationTarget(initial.data);
+        _openNews(newsSubject(initial.data));
       }
     });
   }
 
   @override
   void dispose() {
+    _newsSub?.cancel();
     _fgSub?.cancel();
     _tapSub?.cancel();
     super.dispose();
   }
 
-  void _handleForegroundMessage(RemoteMessage message) {
+  void _showNews(RemoteMessage message) {
     final title = message.notification?.title ?? '';
-    final body = message.notification?.body ?? '';
-    final text = [title, body].where((s) => s.isNotEmpty).join(' — ');
-    if (text.isEmpty) return;
+    final text = message.notification?.body ?? '';
+    final messenger = _messengerKey.currentState;
+    if (messenger == null || (title.isEmpty && text.isEmpty)) return;
 
-    _messengerKey.currentState?.showSnackBar(
-      SnackBar(
-        content: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
-        action: SnackBarAction(
-          label: 'View',
-          onPressed: () => _openNotificationTarget(message.data),
-        ),
-      ),
-    );
+    final about = newsSubject(message.data);
+    afterUndo(messenger, () {
+      // Asked now and not when it came: the customer may have gone to the page
+      // while the news waited.
+      final here = _pages.isOnTop(about);
+      // The new words are in the chat itself.
+      if (here && about.model == NewsModel.chat) return;
+      showAppMessage(
+        messenger,
+        kind: MessageKind.news,
+        icon: newsGlyph(about),
+        title: title,
+        text: text,
+        onView: here ? null : () => _openNews(about),
+      );
+    });
   }
 
-  void _openNotificationTarget(Map<String, dynamic> data) {
-    final resModel = data['res_model']?.toString();
-    final resId = int.tryParse('${data['res_id'] ?? ''}');
-    final Widget page = switch (resModel) {
-      'sale.order' when resId != null => OrderDetail(id: resId),
-      'icon.buyback.order' when resId != null => SellRequestDetail(id: resId),
-      'icon.repair.booking' when resId != null => RepairDetail(id: resId),
-      'icon.marketplace.thread' when resId != null => ChatThreadScreen(
-        threadId: resId,
+  void _openNews(NewsSubject about) {
+    _pages.refresh(about);
+    if (_pages.isOnTop(about)) return;
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => newsPage(about) ?? const NotificationsScreen(),
       ),
-      // "Back in stock": the id is the phone, not the variant.
-      'product.template' when resId != null => ProductScreen(productId: resId),
-      _ => const NotificationsScreen(),
-    };
-    _navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => page));
+    );
   }
 
   @override
@@ -141,6 +146,7 @@ class _IconAppState extends State<IconApp> {
       chosen: resolve<StoreTheme>(),
       builder: (context, theme) => MaterialApp(
         navigatorKey: _navigatorKey,
+        navigatorObservers: [_pages],
         scaffoldMessengerKey: _messengerKey,
         title: 'iCON',
         debugShowCheckedModeBanner: false,

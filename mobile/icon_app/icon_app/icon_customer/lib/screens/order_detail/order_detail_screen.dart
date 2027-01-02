@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/open_pages.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/design/icon_states.dart';
 import '../../common/widgets/request_widgets.dart';
@@ -8,6 +9,7 @@ import '../../core/design.dart';
 import '../../core/format.dart';
 import '../../repositories/payment_repository.dart';
 import '../../theme/theme.dart';
+import '../../ui/components/app_feedback.dart';
 import 'order_detail_view_model.dart';
 import 'widgets/order_detail_card.dart';
 
@@ -21,7 +23,12 @@ class OrderDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => OrderDetailViewModel(id: id)..load(),
-      child: _OrderDetailView(justPlaced: justPlaced),
+      child: LivePage(
+        model: NewsModel.order,
+        id: (_) => id,
+        refresh: (context) => context.read<OrderDetailViewModel>().refresh(),
+        child: _OrderDetailView(justPlaced: justPlaced),
+      ),
     );
   }
 }
@@ -58,9 +65,7 @@ class _OrderDetailView extends StatelessWidget {
         );
       case OrderPaymentStopped(:final message, :final dismissed):
         // Backing out is a choice, not a failure: it is stated once, quietly.
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        showAppMessage(messenger, kind: MessageKind.note, text: message);
         if (!dismissed) await vm.load();
       case OrderPaymentFailed(:final error):
         showMessage(context, error);

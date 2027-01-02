@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../repositories/payment_repository.dart';
 import '../../state/auth_state.dart';
 import '../../state/cart_state.dart';
+import '../../ui/components/app_feedback.dart';
 import '../order_detail/order_detail_screen.dart';
 import 'checkout_view_model.dart';
 
@@ -50,6 +51,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
     // the order placed and awaiting payment — it is never lost, and the
     // order screen can take the payment later.
     var paid = false;
+    var paymentFailed = false;
     String? paymentNote;
     final orderId = order['id'] as int?;
     if (paymentMode == 'online' && orderId != null) {
@@ -65,6 +67,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
           // the single note shown on the order screen below rather than
           // flashed here on a screen that is about to be torn down.
           paymentNote = '$error';
+          paymentFailed = true;
       }
     }
     if (!mounted) return;
@@ -85,17 +88,13 @@ class _CheckoutViewState extends State<_CheckoutView> {
           MaterialPageRoute(builder: (_) => OrderDetail(id: orderId)),
         );
       }
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              '${paymentNote ?? 'Payment not completed.'} '
-              'Your order is saved — pay for it here when you are ready.',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      showAppMessage(
+        messenger,
+        kind: paymentFailed ? MessageKind.problem : MessageKind.note,
+        text:
+            '${paymentNote ?? 'Payment not completed.'} '
+            'Your order is saved — pay for it here when you are ready.',
+      );
       return;
     }
 

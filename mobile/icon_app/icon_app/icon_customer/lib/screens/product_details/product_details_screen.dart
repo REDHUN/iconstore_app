@@ -149,6 +149,7 @@ class _ProductViewState extends State<_ProductView> {
           : wanted
           ? "We'll tell you when it is back in stock"
           : "We won't send you a message about this phone",
+      kind: problem != null ? MessageKind.problem : MessageKind.done,
     );
   }
 

@@ -17,6 +17,7 @@ export 'app_listing.dart';
 export 'app_login.dart';
 export 'app_market.dart';
 export 'app_masthead.dart';
+export 'app_message.dart';
 export 'app_motion.dart';
 export 'app_new_ad.dart';
 export 'app_palette.dart' show AppPalette, AppPaletteOption, DrawnPhone;

@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../state/cart_state.dart';
 import '../../theme/theme.dart';
 import '../../ui/components/amount_bar.dart';
+import '../../ui/components/app_feedback.dart';
 import '../checkout/checkout_screen.dart';
 import '../login/login_screen.dart';
 import '../shell/widgets/sky_sheet_page.dart';
@@ -35,20 +36,12 @@ class _CartView extends StatelessWidget {
     final index = vm.removeItem(item);
     if (index < 0) return;
     AppHaptics.light();
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('${item.name} removed'),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 5),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => vm.restoreItem(index, item),
-          ),
-        ),
-      );
+    showAppMessage(
+      ScaffoldMessenger.of(context),
+      kind: MessageKind.removed,
+      text: '${item.name} removed',
+      onUndo: () => vm.restoreItem(index, item),
+    );
   }
 
   Future<void> _checkout(BuildContext context) async {

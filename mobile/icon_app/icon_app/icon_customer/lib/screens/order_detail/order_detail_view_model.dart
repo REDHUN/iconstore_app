@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 
+import '../../common/latest_answer.dart';
 import '../../core/di/service_locator.dart';
 import '../../repositories/account_repository.dart';
 import '../../repositories/payment_repository.dart';
 
 /// Loads and refreshes a single customer store order.
-class OrderDetailViewModel extends ChangeNotifier {
+class OrderDetailViewModel extends ChangeNotifier with LatestAnswer {
   final int id;
   final AccountRepository _repository;
   final PaymentRepository _payments;
@@ -31,13 +32,14 @@ class OrderDetailViewModel extends ChangeNotifier {
   Map<String, dynamic>? get order => _order;
 
   Future<void> load() async {
+    final question = ask();
     _loading = true;
     _error = null;
     notifyListeners();
     try {
       final data = await _repository.fetchOrder(id);
       if (_disposed) return;
-      _order = data;
+      if (take(question)) _order = data;
     } catch (e) {
       if (_disposed) return;
       _error = e;
@@ -49,6 +51,21 @@ class OrderDetailViewModel extends ChangeNotifier {
     }
   }
 
+  /// Loads it again without a word: what is shown stays until the new data is
+  /// there, and a failure changes nothing.
+  Future<void> refresh() async {
+    final question = ask();
+    try {
+      final data = await _repository.fetchOrder(id);
+      if (_disposed || !take(question)) return;
+      _order = data;
+      _error = null;
+      notifyListeners();
+    } catch (_) {
+      // The page keeps what it has.
+    }
+  }
+
   /// Takes payment for this order in the app, and folds the server's verified
   /// answer straight back into the screen so no refresh is needed.
   Future<OrderPaymentResult> pay() async {
@@ -57,6 +74,7 @@ class OrderDetailViewModel extends ChangeNotifier {
     try {
       final result = await _payments.payForOrder(id);
       if (result is OrderPaymentPaid && !_disposed) {
+        take(ask());
         _order = result.order;
       }
       return result;

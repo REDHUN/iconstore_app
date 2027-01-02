@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../common/open_pages.dart';
 import '../../common/widgets/common.dart';
 import '../../common/widgets/shimmer.dart';
 import '../../core/format.dart';
@@ -54,7 +55,12 @@ class ChatThreadScreen extends StatelessWidget {
         listingId: listingId,
         initialListing: listing,
       )..start(),
-      child: const _ChatThreadView(),
+      child: LivePage(
+        model: NewsModel.chat,
+        id: (context) => context.read<ChatThreadViewModel>().threadId,
+        refresh: (context) => context.read<ChatThreadViewModel>().refresh(),
+        child: const _ChatThreadView(),
+      ),
     );
   }
 }

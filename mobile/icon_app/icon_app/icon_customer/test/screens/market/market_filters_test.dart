@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icon_customer/screens/market/market_view_model.dart';
 import 'package:icon_customer/state/market_state.dart';
+import 'package:icon_customer/ui/components/app_glyph.dart';
 
 import '../../support/market.dart';
 
@@ -92,5 +94,30 @@ void main() {
     await page.refresh();
     expect(page.items, hasLength(1));
     expect(page.error, isNull);
+  });
+
+  testWidgets('"Alert saved" is not an error', (tester) async {
+    final (:page, market: _) = await pumpMarket(tester, shop, loggedIn: true);
+    page.toggleBrand(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Save alert'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Alert saved: Apple near you'), findsOneWidget);
+    Finder icon(AppGlyph glyph) => find.descendant(
+      of: find.byType(SnackBar),
+      matching: find.byWidgetPredicate((w) => w is AppIcon && w.glyph == glyph),
+    );
+    expect(icon(AppGlyph.check), findsOneWidget);
+
+    shop.fails = Exception('no internet');
+    await tester.tap(find.text('Save alert'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(icon(AppGlyph.alert), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 }
